@@ -262,7 +262,7 @@ These references are for game-design study. Production content must be new and o
 - A rival attacker abandons a player target when that target leaves current rival vision. The rival does not continue chasing a live hidden transform through fog.
 - Rival current visibility is derived each update and is not saved as stale discovery. Player discovery remains the saved exploration record.
 
-**Acceptance still required:** test a player unit entering/leaving the rival sensor radius, a hidden unit passing near an objective without triggering AI response, a visible ground contact, a visible air contact with and without Skyguard, a contact that leaves sight during an attack, and visibility after save/load. Current source tests do not prove the in-Editor or device experience. This first pass uses circular sensor radii without terrain/obstacle occlusion; line-of-sight blockers and explicit concealment/cover bonuses are later refinements.
+**Acceptance still required:** test a player unit entering/leaving the rival sensor radius, a hidden unit passing near an objective without triggering AI response, a visible ground contact, a visible air contact with and without Skyguard, a contact that leaves sight during an attack, a search of its stored last-known point, and visibility after save/load. Current source tests do not prove the in-Editor or device experience. Sensor coverage starts as a radius, but candidate grid cells now require a visibility line trace through static geometry. The query ignores mobile units and Relay actors to prevent squads from hiding each other. Heightmap-specific line-of-sight, terrain-specific concealment values and cover bonuses are not implemented yet.
 
 
 ### Last-known-contact memory — implemented first pass
@@ -274,3 +274,14 @@ These references are for game-design study. Production content must be new and o
 - Memory expires when the time window passes or the referenced actor is destroyed. It is not persisted across save/load in this slice; it is rebuilt from newly observed contacts after loading.
 
 Acceptance: reveal a contact, move it while hidden, verify the rival heads to the former location rather than following the new one, verify the memory expires, and verify a reappearing visible unit refreshes its stored location.
+
+
+### Static-geometry line-of-sight — implemented first pass
+
+- Sensor coverage is still bounded by each unit/building/Relay's vision radius, but a candidate fog cell is revealed only when a sensor-to-cell line trace does not hit an occluding static object.
+- The query uses the Visibility collision channel. The observing actor, all mobile unit actors and Relay actors are ignored; static building/world geometry can block the ray.
+- Each team's cell is tested once per visibility update even when multiple sensors overlap it, reducing repeated traces on Android.
+- Player and rival visibility use the same occlusion rule but write to separate current-visibility grids.
+- The current development map is a flat blockout. Real terrain height variation, per-material concealment, foliage-specific obstruction, and detailed cover bonuses still need authored geometry and runtime tests.
+
+**Required Editor/device checks:** place a static wall/building between sensor and target cells; verify visibility is blocked behind it but clear around its edge; move a squad through an open area and confirm friendly units do not occlude one another; compare overlapping sensors and measure the 0.25-second visibility update cost.
