@@ -254,3 +254,7 @@ The market/build/production/General panels, touch placement flow and logistics d
 - Extended `tests/test_rts_mutual_fog_contract.py` to enforce bounded memory and stored-location-only search. Latest source-contract run 52206012475 passed with all five test suites.
 
 **Remaining realism work:** validate the new static-geometry LOS in Unreal and on Android; add heightmap/terrain-specific occlusion, foliage/material concealment, optional player-visible last-known contact markers with age-out, and a dedicated cover/concealment gameplay stat if it improves meaningful scouting choices.
+
+
+- Added command-boundary fog validation: `IssueAttackOrder` accepts an opposing target only if its current location is visible to the attacker's team. Player world-click handling rejects a hidden actor hit before using its impact point as a command destination, preventing collision queries against hidden actors from revealing their location.
+- Added tests in `tests/test_rts_mutual_fog_contract.py` for direct attack visibility gating and hidden collision-hit rejection.
