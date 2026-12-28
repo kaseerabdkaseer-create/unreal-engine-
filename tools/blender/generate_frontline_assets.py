@@ -49,6 +49,7 @@ PALETTE = {
     "hazard": (0.96, 0.64, 0.19, 1),
     "cyan": (0.13, 0.79, 0.86, 1),
     "blue": (0.13, 0.42, 0.64, 1),
+    "water": (0.025, 0.19, 0.28, 1),
     "glass": (0.17, 0.45, 0.52, 1),
     "warm": (0.86, 0.47, 0.23, 1),
     "white": (0.84, 0.88, 0.86, 1),
@@ -72,9 +73,13 @@ def mat(name, color, metallic=0.15, roughness=0.62, emission=0.0):
             p.inputs["Emission Strength"].default_value = emission
     return m
 
-MATS = {k: mat(k, v, 0.55 if k in ("steel", "alloy", "cyan") else 0.12,
-               0.34 if k in ("glass", "cyan", "light") else 0.68,
-               1.6 if k in ("cyan", "light") else 0.0) for k, v in PALETTE.items()}
+MATS = {k: mat(
+    k,
+    v,
+    0.55 if k in ("steel", "alloy", "cyan") else 0.03 if k == "water" else 0.12,
+    0.22 if k == "water" else 0.34 if k in ("glass", "cyan", "light") else 0.68,
+    1.6 if k in ("cyan", "light") else 0.0
+) for k, v in PALETTE.items()}
 
 def _packed_image(name, size, pixels, non_color=False):
     image = bpy.data.images.new(name, width=size, height=size, alpha=False)
@@ -592,6 +597,17 @@ def make_industrial_barrier():
         box("IndustrialBarrier_reflector", (0.0, y - 0.02, 2.47), (0.18, 0.20, 0.18), "light", 0.02)
 
 
+def make_water_surface():
+    # 120 m x 20 m modular water cut. The raised sandy shoulders and foam
+    # edge make the channel readable from the oblique RTS camera.
+    box("WaterSurface_water_body", (0.0, 0.0, 0.0), (120.0, 20.0, 0.14), "water", 0.0)
+    for y in (-10.35, 10.35):
+        box("WaterSurface_sandy_bank", (0.0, y, -0.035), (120.0, 0.75, 0.16), "sand", 0.045)
+        box("WaterSurface_foam_edge", (0.0, y * 0.94, 0.095), (120.0, 0.08, 0.035), "light", 0.012)
+    for x in (-59.6, 59.6):
+        box("WaterSurface_end_bank", (x, 0.0, -0.035), (0.8, 20.8, 0.16), "sand", 0.04)
+
+
 def make_trade():
     decorate_base("TradeExchange", 18, 14)
     box("TradeExchange_market_hall", (0, 0, 3.0), (12.5, 8.5, 4.8), "steel", 0.12)
@@ -771,6 +787,7 @@ ENVIRONMENT_GENERATORS = [
     ("BridgeSpan", make_bridge_span, "Static modular bridge art span with deck, piers, rails and structural bracing."),
     ("RockyCover", make_rocky_cover, "Original rocky berm and boulder cluster for authored battlefield scenery."),
     ("IndustrialBarrier", make_industrial_barrier, "Repeatable concrete and steel industrial perimeter barrier module."),
+    ("WaterSurface", make_water_surface, "120 by 20 metre blue water cut with sandy banks and light shoreline edges."),
 ]
 
 
