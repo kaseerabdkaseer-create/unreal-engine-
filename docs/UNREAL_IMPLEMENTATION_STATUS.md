@@ -316,3 +316,13 @@ The market/build/production/General panels, touch placement flow and logistics d
 - Added source-contract coverage for parking capacity, slot assignment, the mobile command and save v13.
 
 **Verification boundary:** this is a source implementation and contract-test pass only. It has not yet been compiled against a full Unreal Engine 5.9 installation or exercised in Unreal Editor / Android. The four apron slots are first-pass flat-map parking points, not a fully modeled runway, animated VTOL recovery sequence, refuel/repair cycle or air traffic controller. Do not mark the air-domain issue complete until a full skirmish proves production, takeoff, routing, RTB, landing and save/load in the actual game.
+
+
+## Rival Wraith reconnaissance pass — 28 December 2026
+
+- Rival economy now attempts air production on a separate timer after a functioning Hangar and Research Lab exist, and only while its energy balance is not in shortage.
+- It can field at most two Wraith recon aircraft in this first balance pass. Each unit is spawned on a free Hangar apron point, assigned to that Hangar, and debits the rival ledger (220 Credits / 420 Alloy / 260 Energy).
+- Wraith vision radius is 4,200 world units, compared with 2,400 for Surveyors and 1,750 for ordinary units. The rival director already assigns uncommitted units to relay objectives, so its Wraiths act as forward sensor aircraft; they are not allowed to attack.
+- An airborne unit given Hold now rises/maintains cruise altitude over its current position. Stop still initiates a local landing, and ReturnToBase still routes to a Hangar.
+
+**Not yet complete:** the rival has no dedicated Skyguard build-and-intercept production decision, air mission timeout/refuel cycle, animated VTOL flight visuals, or full in-Editor/device acceptance. The player and rival use the same Wraith model; the rival production logic remains source-only until the full project is run.
