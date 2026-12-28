@@ -7,6 +7,7 @@
 class UStaticMesh;
 class UStaticMeshComponent;
 class UFrontlineDurabilityComponent;
+class AFrontlineUnit;
 
 UENUM(BlueprintType)
 enum class EFrontlineBuildingType : uint8
@@ -69,6 +70,16 @@ public:
 
     UFUNCTION(BlueprintPure, Category = "FRONTLINE|Building")
     float GetModelHeight() const { return ModelHeight; }
+
+    UFUNCTION(BlueprintPure, Category = "FRONTLINE|Airbase")
+    int32 GetAircraftParkingCapacity() const { return BuildingType == EFrontlineBuildingType::Hangar ? 4 : 0; }
+
+    UFUNCTION(BlueprintPure, Category = "FRONTLINE|Airbase")
+    int32 GetAssignedAircraftCount() const;
+
+    int32 FindAvailableAircraftParkingSlot(const AFrontlineUnit* IgnoredUnit = nullptr) const;
+    bool IsAircraftParkingSlotAvailable(int32 SlotIndex, const AFrontlineUnit* IgnoredUnit = nullptr) const;
+    FVector GetAircraftParkingLocation(int32 SlotIndex) const;
 
     static float GetDefaultModelHeight(EFrontlineBuildingType Type);
 
