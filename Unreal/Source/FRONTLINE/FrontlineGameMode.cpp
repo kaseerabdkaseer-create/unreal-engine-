@@ -3,6 +3,7 @@
 #include "FrontlineBuilding.h"
 #include "FrontlineHUD.h"
 #include "FrontlineObjectiveSubsystem.h"
+#include "FrontlineCommandDoctrineSubsystem.h"
 #include "FrontlineRivalEconomySubsystem.h"
 
 #include "FrontlinePlayerController.h"
@@ -16,6 +17,7 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
 #include "Engine/World.h"
+#include "Engine/GameInstance.h"
 
 AFrontlineGameMode::AFrontlineGameMode()
 {
@@ -32,19 +34,20 @@ void AFrontlineGameMode::BeginPlay()
     // chooses one of the five operation profiles.
     if (!bShowOperationSelection)
     {
-        StartSelectedOperation(StartingOperation, StartingDifficulty, StartingTheatre);
+        StartSelectedOperation(StartingOperation, StartingDifficulty, StartingTheatre, StartingDoctrine);
     }
 }
 
 bool AFrontlineGameMode::StartOperation(const EFrontlineOperationId InOperation)
 {
-    return StartSelectedOperation(InOperation, StartingDifficulty, StartingTheatre);
+    return StartSelectedOperation(InOperation, StartingDifficulty, StartingTheatre, StartingDoctrine);
 }
 
 bool AFrontlineGameMode::StartSelectedOperation(
     const EFrontlineOperationId InOperation,
     const EFrontlineDifficulty InDifficulty,
-    const EFrontlineTheatreId InTheatre)
+    const EFrontlineTheatreId InTheatre,
+    const EFrontlineCommandDoctrine InDoctrine)
 {
     if (bOperationStarted || !GetWorld())
     {
@@ -61,6 +64,15 @@ bool AFrontlineGameMode::StartSelectedOperation(
     StartingOperation = InOperation;
     StartingDifficulty = InDifficulty;
     StartingTheatre = InTheatre;
+    StartingDoctrine = InDoctrine;
+    if (UGameInstance* GameInstance = GetGameInstance())
+    {
+        if (UFrontlineCommandDoctrineSubsystem* Doctrine =
+            GameInstance->GetSubsystem<UFrontlineCommandDoctrineSubsystem>())
+        {
+            Doctrine->SetDoctrine(StartingDoctrine);
+        }
+    }
     Objectives->ConfigureOperation(StartingOperation, StartingDifficulty);
 
     if (UFrontlineRivalEconomySubsystem* RivalEconomy = GetWorld()->GetSubsystem<UFrontlineRivalEconomySubsystem>())
