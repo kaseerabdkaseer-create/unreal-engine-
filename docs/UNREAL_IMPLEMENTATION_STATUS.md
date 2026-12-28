@@ -192,3 +192,14 @@ The market/build/production/General panels, touch placement flow and logistics d
 - The first target map is planned near 0.9 km of authored playable width, based on a community scale estimate only; the current 560 m Unreal test field remains a prototype.
 
 **Verification boundary:** the focused tests and source-contract workflow are static checks. The oblique camera change, map expansion, real path/avoidance performance, visual assets, animation, light review and all touch feel still require full Unreal compile/editor review and target-device tests.
+
+
+## Classic RTS parity and production standards — 28 December 2026
+
+- Added `docs/CLASSIC_RTS_FEEL_AND_VISUAL_ACCEPTANCE.md` to define camera, map scale, mixed group command, formations, fog/shroud, building presentation, asset stages, animation, lighting and Android proof.
+- Added `docs/GAME_PRODUCTION_SKILLS_REGISTRY.md` to coordinate the repository's existing game-production, systems, AI, controls, art, animation, lighting, balance, performance and quality skills.
+- Corrected mixed-group formation placement in `FrontlinePlayerController.cpp`: active selected units remain one group regardless of role/domain; formation slots are now oriented to travel direction and use the largest selected footprint for spacing.
+- Added `tests/test_rts_group_control_contract.py` to check mixed selection, whole-selection control groups and direction-relative formations.
+- The first target map is planned near 0.9 km of authored playable width, based on a community scale estimate only; the current 560 m Unreal test field remains a prototype.
+
+**Verification boundary:** the focused tests and source-contract workflow are static checks. The oblique camera change, map expansion, real path/avoidance performance, visual assets, animation, light review and all touch feel still require full Unreal compile/editor review and target-device tests.
