@@ -45,7 +45,7 @@ class FrontlineTheatreLayoutContractTests(unittest.TestCase):
             "SM_IndustrialBarrier.SM_IndustrialBarrier",
         ):
             self.assertIn(token, self.game_mode)
-        self.assertEqual(self.game_mode.count("SpawnEnvironmentAsset(RoadAssetPath"), 5)
+        self.assertEqual(self.game_mode.count("SpawnEnvironmentAsset(RoadAssetPath"), 7)
         self.assertEqual(self.game_mode.count("SpawnEnvironmentAsset(RockAssetPath"), 2)
         self.assertEqual(self.game_mode.count("SpawnEnvironmentAsset(BarrierAssetPath"), 2)
         self.assertIn('bBlocksNavigation ? TEXT("BlockAll") : TEXT("NoCollision")', self.game_mode)
