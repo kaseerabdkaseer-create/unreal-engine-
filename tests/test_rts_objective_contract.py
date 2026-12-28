@@ -95,8 +95,10 @@ class RTSObjectiveContractTests(unittest.TestCase):
         self.assertIn("BaseValue * Integrity * ConstructionWeight", score)
 
     def test_contested_relays_neither_advance_objectives_nor_score_at_timeout(self):
+        refresh = function_body(self.source, "void UFrontlineObjectiveSubsystem::RefreshRelayOwnershipCounts")
+        self.assertIn("if (!IsValid(Relay) || Relay->IsContested())", refresh)
         tick = function_body(self.source, "void UFrontlineObjectiveSubsystem::Tick")
-        self.assertIn("const bool bCountsForVictory = !Relay->IsContested()", tick)
+        self.assertIn("RefreshRelayOwnershipCounts(true, bCentralFriendly, bCentralRival)", tick)
         score = function_body(self.source, "float UFrontlineObjectiveSubsystem::CalculateTimeoutScore")
         relay_start = score.index("for (TActorIterator<AFrontlineRelayBeacon>")
         relay_end = score.index("for (TActorIterator<AFrontlineBuilding>")
@@ -138,6 +140,16 @@ class RTSObjectiveContractTests(unittest.TestCase):
         self.assertIn("FinalFriendlyTimeoutScore", friendly_getter)
         self.assertIn("FinalRivalTimeoutScore", rival_getter)
         self.assertIn("OperationResultReason", setter)
+
+    def test_saved_operation_state_is_restored_after_relays_and_units(self):
+        load = function_body(self.save_subsystem, "bool UFrontlineSaveSubsystem::LoadGame")
+        relays = load.index("for (const FFrontlineSavedRelay& Record")
+        units = load.index("for (const FFrontlineSavedUnit& Record")
+        restore = load.index("Objectives->RestoreMissionState")
+        self.assertGreater(restore, relays)
+        self.assertGreater(restore, units)
+        restore_state = function_body(self.source, "void UFrontlineObjectiveSubsystem::RestoreMissionState")
+        self.assertIn("RefreshRelayOwnershipCounts(false, bCentralFriendly, bCentralRival)", restore_state)
 
     def test_final_result_snapshot_survives_save_load_and_legacy_saves(self):
         self.assertIn("CurrentSaveVersion = 17", self.save_game)
