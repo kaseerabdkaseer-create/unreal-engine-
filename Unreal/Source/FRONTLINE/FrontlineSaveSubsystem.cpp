@@ -150,6 +150,8 @@ bool UFrontlineSaveSubsystem::SaveCurrentGame(
         Record.ConstructionProgress = Building->GetConstructionProgress();
         Record.bHasRallyPoint = Building->HasRallyPoint();
         Record.RallyPoint = Building->GetRallyPoint();
+        Record.bRequiresConstructionEngineer = Building->RequiresConstructionEngineer();
+        Record.ConstructionWorkLocation = Building->GetConstructionWorkLocation();
     }
 
     for (TActorIterator<AFrontlineUnit> It(World); It; ++It)
@@ -401,7 +403,9 @@ bool UFrontlineSaveSubsystem::LoadGame(
                 Record.ConstructionProgress,
                 Record.bHasRallyPoint,
                 Record.RallyPoint,
-                RestoredModelHeight);
+                RestoredModelHeight,
+                Record.bRequiresConstructionEngineer,
+                Record.ConstructionWorkLocation);
             if (UFrontlineDurabilityComponent* Durability = Building->GetDurability())
             {
                 Durability->RestoreSavedIntegrity(Record.CurrentIntegrity, Record.MaximumIntegrity);
