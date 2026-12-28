@@ -267,6 +267,9 @@ AFrontlineBuilding* UFrontlineBuildSubsystem::TryPlaceBuilding(
         Plan.EnergyCost,
         Plan.ConstructionSeconds,
         Plan.ModelHeight);
+    // Player-built facilities require an Engineer at the site; AI facilities
+    // retain their historical autonomous construction path.
+    Building->RequireConstructionEngineer();
     Building->BeginConstruction();
     return Building;
 }
