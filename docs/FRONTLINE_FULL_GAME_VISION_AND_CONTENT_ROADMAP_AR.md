@@ -297,3 +297,14 @@
 - `Unreal/BuildScripts/import_frontline_glb_assets.py`
 
 **حالة التدقيق في 28 كانون الأول 2026:** حزمة Blender الحالية لا تحتوي طائرة حقيقية أو حاملة أو سفينة أو مطاراً بمدرج؛ Wraith في المولد الحالي مركبة أرضية. لم يتم تأكيد ترجمة Unreal الكاملة أو تشغيل المباراة أو تصدير APK. هذه هي نقطة الانطلاق الصادقة لتوسعة المشروع.
+
+
+## 14. Classic RTS feel and world-scale commitment — 28 December 2026
+
+The project now has a dedicated acceptance contract at `docs/CLASSIC_RTS_FEEL_AND_VISUAL_ACCEPTANCE.md` and a production skill registry at `docs/GAME_PRODUCTION_SKILLS_REGISTRY.md`.
+
+The first target is a true large-map classic RTS feel on Android: a more oblique tactical camera than the current top-down blockout, broad authored terrain and base areas, mixed-role/mixed-domain squad selection, direction-relative formations, waypoint routes, minimap focus, three-state fog/shroud, readable production queues and responsive touch controls.
+
+The current Unreal test field is only about 560 m wide. The World Builder manual gives map sizes in tiles, and a community C&C Labs guide provides a rough 300×300-to-3,000-foot conversion. We use these only to set an approximate initial target near 0.9 km of authored playable width. This is not a claim that EA specified map dimensions in metres.
+
+The art roadmap is now ordered by quality gates: blockout, final silhouette/geometry, PBR, rig/animation, Unreal import and LODs, gameplay lighting/camera capture, then Android profiling. One building, one ground vehicle, one aircraft and one terrain patch must pass before the complete art set is expanded.
