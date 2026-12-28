@@ -216,7 +216,7 @@ void AFrontlineGameMode::SpawnDevelopmentBlockout()
     }
 
     constexpr float GodotToUnrealScale = 244.0f; // 1.22 theatre scale × 200 cm per world unit.
-    const auto MapWorldPoint = [](const FVector& MapCoordinate) -> FVector
+    const auto MapWorldPoint = [GodotToUnrealScale](const FVector& MapCoordinate) -> FVector
     {
         return FVector(
             MapCoordinate.X * GodotToUnrealScale,
@@ -225,7 +225,7 @@ void AFrontlineGameMode::SpawnDevelopmentBlockout()
     };
     const FVector PlayerBase = MapWorldPoint(PlayerStart);
     const FVector RivalBase = MapWorldPoint(RivalStart);
-    const auto TeamWorldPoint = [](const FVector& TeamStart, const FVector& LocalOffset) -> FVector
+    const auto TeamWorldPoint = [GodotToUnrealScale](const FVector& TeamStart, const FVector& LocalOffset) -> FVector
     {
         return TeamStart + FVector(
             LocalOffset.X * GodotToUnrealScale,
