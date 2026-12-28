@@ -303,3 +303,16 @@ The market/build/production/General panels, touch placement flow and logistics d
 
 
 - Tightened Cinder Basin bridge traversal: only static blockers tagged `FRONTLINE_WaterBlocker` contribute cells to a dedicated water-cut set. A `FRONTLINE_NavPassable` bridge can clear only those water cells, never unrelated ridge, building or resource blockers. Added source-contract assertions for that boundary.
+
+
+## Wraith home-airbase, Hangar parking and return order — 28 December 2026
+
+- Hangar now exposes four deterministic apron parking slots in front of the building. A slot is reserved by a Wraith home-airbase assignment and cannot be allocated twice by the same team.
+- Wraith production checks assigned aircraft plus queued aircraft against the selected Hangar's four-slot capacity before spending resources. Completed aircraft spawn on their reserved apron slot rather than the generic workshop exit point.
+- The Hangar production panel now reports occupied/reserved air parking and the queued-aircraft count.
+- Wraith units can retain a home Hangar and parking-slot assignment, issue a real `ReturnToBase` order, take off when grounded elsewhere, cruise to their assigned apron point, and land there. If their Hangar becomes unavailable, they search for another operational friendly Hangar with a free slot; without one, they stop and land locally.
+- Added a contextual `RETURN TO BASE` command for selected Wraith aircraft to the touch HUD, a keyboard shortcut, and a friendly-Hangar context command.
+- Save schema advanced to v13 and persists home-Hangar location and parking slot alongside existing air movement state. Older saves without a home-base assignment can select a valid Hangar when restoring a ReturnToBase order.
+- Added source-contract coverage for parking capacity, slot assignment, the mobile command and save v13.
+
+**Verification boundary:** this is a source implementation and contract-test pass only. It has not yet been compiled against a full Unreal Engine 5.9 installation or exercised in Unreal Editor / Android. The four apron slots are first-pass flat-map parking points, not a fully modeled runway, animated VTOL recovery sequence, refuel/repair cycle or air traffic controller. Do not mark the air-domain issue complete until a full skirmish proves production, takeoff, routing, RTB, landing and save/load in the actual game.
