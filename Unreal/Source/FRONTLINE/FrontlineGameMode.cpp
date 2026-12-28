@@ -111,7 +111,7 @@ void AFrontlineGameMode::SpawnDevelopmentBlockout()
         const FTransform GroundTransform(
             FRotator::ZeroRotator,
             FVector(0.0f, 0.0f, -55.0f),
-            FVector(300.0f, 300.0f, 1.0f));
+            FVector(900.0f, 900.0f, 1.0f));
 
         if (AStaticMeshActor* Ground = World->SpawnActor<AStaticMeshActor>(
             AStaticMeshActor::StaticClass(), GroundTransform))
