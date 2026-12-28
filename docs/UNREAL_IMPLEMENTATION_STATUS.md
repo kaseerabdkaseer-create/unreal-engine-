@@ -300,3 +300,6 @@ The market/build/production/General panels, touch placement flow and logistics d
 **Verification:** added `tests/test_frontline_theatre_layout_contract.py`. Latest source-contract run 52209677938 passed 39 focused tests over seven suites and the broader Unreal source checks.
 
 **Limitations:** the ground plane is still flat and ground units retain fixed-height movement. The bridge is a 2D A* passability opening, not a physically tested elevated walkway. Terrain height sampling, slope movement, bridge collision/deck alignment, water material and environmental damage/cover systems remain future work.
+
+
+- Tightened Cinder Basin bridge traversal: only static blockers tagged `FRONTLINE_WaterBlocker` contribute cells to a dedicated water-cut set. A `FRONTLINE_NavPassable` bridge can clear only those water cells, never unrelated ridge, building or resource blockers. Added source-contract assertions for that boundary.
