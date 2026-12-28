@@ -9,14 +9,14 @@ Updated: 28 December 2026
 - Active development branch: `feature/air-domain-wraith-flight`.
 - Pull request: [#3](https://github.com/kaseerabdkaseer-create/unreal-engine-/pull/3), open and not merged.
 - Godot `main` in `FRONTLINE-NEW.-` is the source reference/archive; Unreal gameplay is independently implemented in C++.
-- Current match-save schema: v17.
+- Current match-save schema: v18.
 - Five original theatre coordinate sets, each with three Relays and five finite deposits, are represented; Cinder Basin is an additional Unreal blockout choice.
 - Three selectable command doctrines, local career totals/recent matches and a persistent preferences subset have been added to the source.
 - The 27-model Blender source package passed generation/asset checks; Unreal Editor import and in-game visual acceptance remain unverified.
 
-## Current stage state — phases 1–6
+## Current stage state — phases 1–7
 
-See [PHASES_1_TO_6_EXECUTION_MATRIX.md](PHASES_1_TO_6_EXECUTION_MATRIX.md) for the full feature-by-feature matrix.
+See [PHASES_1_TO_6_EXECUTION_MATRIX.md](PHASES_1_TO_6_EXECUTION_MATRIX.md) and [PHASE_7_EXECUTION_MATRIX.md](PHASE_7_EXECUTION_MATRIX.md) for the feature-by-feature implementation and acceptance gates.
 
 | Stage | Current source state | Final acceptance |
 |---|---|---|
@@ -26,6 +26,7 @@ See [PHASES_1_TO_6_EXECUTION_MATRIX.md](PHASES_1_TO_6_EXECUTION_MATRIX.md) for t
 | 4. Construction | Ten building types, placement validation, construction timer, Engineer worksite assignment, Engineer/Surveyor progress boosts and v16 worksite persistence; v17 frozen outcome snapshot implemented in source | Runtime collision, navigation, interrupted-builder and Android placement tests |
 | 5. Army and production | Eight unit roles, Workshop/Hangar queues, capacity reservation, air domain, rival production and three command doctrines implemented in source | Runtime production/air/AI balance and save/load |
 | 6. Objectives and results | Five operation profiles, three difficulty choices, Relay/Command Hub objectives, timeout score, one-time result transition and local career history implemented in source | Complete playthrough of each operation/result path and device persistence |
+| 7. General and research | General ranks/XP, skill points, CP/Convoy, three one-time abilities, three doctrines, player Armor/Optics/Logistics research, three veterancy ranks, recent career history and schema v18 persistence implemented in source | Full Unreal 5.9 compile; verify lab/power gates, purchases, effects, old/new save migration and progression over complete Android matches |
 
 ## Implemented source foundations
 
@@ -41,7 +42,7 @@ See [PHASES_1_TO_6_EXECUTION_MATRIX.md](PHASES_1_TO_6_EXECUTION_MATRIX.md) for t
 - Five operation profiles, three difficulties, six theatre choices, Relay contest/capture/hold, Command Hub defeat, timeout scoring, victory/defeat/draw and HUD result state.
 - Three selectable command doctrines: Atlas (+12% resource income), Northwatch (+610 cm friendly vision) and Bastion (-10% player building cost); doctrine selection is persisted with the match.
 - Local career save stores match/W/L/D totals and the latest ten completed results. Result records are written once on the final transition; local preference save stores quality, camera speed and edge-pan choice.
-- Versioned local world/economy/units/buildings/Relays/fog/operations/queues/rival state, now schema v17 including frozen final scores and result reason.
+- Versioned local world/economy/units/buildings/Relays/fog/operations/queues/rival state and player research, now schema v18 including frozen final scores and result reason.
 
 ## Latest verified source-contract changes
 
@@ -467,3 +468,15 @@ This is deterministic source-level economic decision logic. It is not evidence o
 - The focused objective contract suite now covers all five operation profiles, difficulty modifiers, Hub victory/loss/draw, contested objectives, timeout valuation, opening-time precision, result freezing and legacy save handling.
 
 These are source and contract-test changes. Full Unreal Engine 5.9 compilation, Editor runtime verification and physical Android testing remain required; source-contract success alone does not close those runtime gates.
+
+## Phase 7 — General, research and career progression — 28 Dec 2026
+
+- Existing General ranks, XP, skill points, CP, first-capture Relay rewards, Supply Convoy, three support abilities, three command doctrines and three veterancy ranks were retained and hardened rather than reimplemented.
+- Added player Armor, Optics and Logistics research tracks with two levels each. A completed operational friendly Research Lab generates 0.65 Research Points per second per lab, up to 500 points; research pauses during a power shortage.
+- Upgrades require a working Research Lab, available power, enough Research Points and the required Alloy/Energy bundle. The three tracks grant friendly-unit impact mitigation, friendly sensor range and friendly Surveyor gathering improvements; rival systems do not receive player bonuses.
+- Added a scrollable touch-friendly research section to the General panel, with current levels, effect descriptions, next costs and disabled purchase states when prerequisites are unavailable.
+- The deployment screen now shows the five latest completed career records with result, operation, reason, duration and score.
+- Save schema v18 stores player research points and levels. Saves before v18 restore the new research tracks to safe level-zero defaults without changing the existing v17 final-result snapshot migration.
+- Added tests/test_rts_research_contract.py to the required GitHub Actions source-contract workflow; updated schema assertions to v18.
+
+These are source implementation and contract checks. They do not prove a full Unreal Engine 5.9 C++ compile or in-game balance. Runtime UI, research timing, save/load, full-match progression and Android acceptance remain required.
