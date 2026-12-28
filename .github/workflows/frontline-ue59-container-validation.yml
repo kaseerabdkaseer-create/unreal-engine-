@@ -114,6 +114,37 @@ jobs:
             check_dir "$UE_ROOT/Engine/Build/Android"
             check_dir "$UE_ROOT/Engine/Source/Runtime/Android"
             check_dir "$UE_ROOT/Engine/Source/ThirdParty/Android"
+
+            echo "=== Deep Android platform capability inspection ==="
+            for candidate in \
+              "$UE_ROOT/Engine/Config/InstalledPlatforms.ini" \
+              "$UE_ROOT/Engine/Config/BaseEngine.ini" \
+              "$UE_ROOT/Engine/Platforms/Android/Config/AndroidEngine.ini" \
+              "$UE_ROOT/Engine/Platforms/Android/Source/AndroidTargetPlatform/AndroidTargetPlatform.Build.cs" \
+              "$UE_ROOT/Engine/Platforms/Android/Source/Programs/UnrealBuildTool/Android/AndroidPlatformSDK.cs" \
+              "$UE_ROOT/Engine/Platforms/Android/Binaries/Linux"; do
+              if [[ -f "$candidate" ]]; then
+                echo "FOUND_FILE=$candidate"
+              elif [[ -d "$candidate" ]]; then
+                echo "FOUND_DIR=$candidate"
+              else
+                echo "NOT_FOUND=$candidate"
+              fi
+            done
+
+            echo "--- Installed platform declarations ---"
+            find "$UE_ROOT/Engine" -maxdepth 5 -type f \\( -iname "*InstalledPlatform*" -o -iname "*Android*TargetPlatform*.so" -o -iname "*Android*TargetPlatform*.dll" -o -iname "AndroidPlatformSDK.cs" \\) -print 2>/dev/null | head -160 || true
+
+            echo "--- Android platform source and binaries ---"
+            find "$UE_ROOT/Engine/Platforms/Android" -maxdepth 6 -type f \\( -name "*.Build.cs" -o -name "*.Target.cs" -o -name "*.so" -o -name "*.modules" -o -name "*.ini" \\) -print 2>/dev/null | head -240 || true
+
+            for config in "$UE_ROOT/Engine/Config/InstalledPlatforms.ini" "$UE_ROOT/Engine/Platforms/Android/Config/AndroidEngine.ini"; do
+              if [[ -s "$config" ]]; then
+                echo "--- $config ---"
+                grep -in -C 2 "Android" "$config" | head -100 || true
+              fi
+            done
+
             if [[ -d "$UE_ROOT/Engine/Extras/Android" ]]; then
               echo "PASS optional dir: $UE_ROOT/Engine/Extras/Android"
             else
