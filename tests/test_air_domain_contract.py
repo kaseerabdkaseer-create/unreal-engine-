@@ -120,7 +120,26 @@ class AirDomainContractTests(unittest.TestCase):
         self.assertIn("RightCenter = 825.0f", build)
         self.assertIn("RightHalfExtent = 3125.0f", build)
 
-    def test_wraith_fuel_auto_return_and_hangar_service_loop(self):\n        unit_h = (SOURCE / "FrontlineUnit.h").read_text(encoding="utf-8")\n        unit_cpp = (SOURCE / "FrontlineUnit.cpp").read_text(encoding="utf-8")\n        hud = (SOURCE / "FrontlineHUD.cpp").read_text(encoding="utf-8")\n        self.assertIn("GetAirFuelFraction()", unit_h)\n        self.assertIn("IsAirServicing()", unit_h)\n        self.assertIn("AirReturnFuelThreshold = 25.0f", unit_h)\n        self.assertIn("AirCruiseFuelBurnPerSecond = 0.35f", unit_h)\n        self.assertIn("AirRefuelRatePerSecond = 10.0f", unit_h)\n        self.assertIn("AirServiceRepairRatePerSecond = 6.0f", unit_h)\n        self.assertIn("AirFuel <= AirReturnFuelThreshold", unit_cpp)\n        self.assertIn("IssueReturnToBaseOrder()", unit_cpp)\n        self.assertIn("TickAirbaseService(DeltaSeconds)", unit_cpp)\n        self.assertIn("Durability->RestoreIntegrity", unit_cpp)\n        self.assertIn("CurrentOrder = EFrontlineUnitOrder::Idle", unit_cpp[unit_cpp.index("void AFrontlineUnit::TickAirbaseService"):unit_cpp.index("void AFrontlineUnit::RestoreHomeAirbaseAssignment")])\n        self.assertIn("FUEL %d%%", hud)\n        self.assertIn("REFUELING / REPAIRING", hud)\n\n    def test_wraith_return_to_base_is_a_real_saved_air_movement_order(self):
+    def test_wraith_fuel_auto_return_and_hangar_service_loop(self):
+        unit_h = (SOURCE / "FrontlineUnit.h").read_text(encoding="utf-8")
+        unit_cpp = (SOURCE / "FrontlineUnit.cpp").read_text(encoding="utf-8")
+        hud = (SOURCE / "FrontlineHUD.cpp").read_text(encoding="utf-8")
+        self.assertIn("GetAirFuelFraction()", unit_h)
+        self.assertIn("IsAirServicing()", unit_h)
+        self.assertIn("AirReturnFuelThreshold = 25.0f", unit_h)
+        self.assertIn("AirCruiseFuelBurnPerSecond = 0.35f", unit_h)
+        self.assertIn("AirRefuelRatePerSecond = 10.0f", unit_h)
+        self.assertIn("AirServiceRepairRatePerSecond = 6.0f", unit_h)
+        self.assertIn("AirFuel <= AirReturnFuelThreshold", unit_cpp)
+        self.assertIn("IssueReturnToBaseOrder()", unit_cpp)
+        self.assertIn("TickAirbaseService(DeltaSeconds)", unit_cpp)
+        self.assertIn("Durability->RestoreIntegrity", unit_cpp)
+        service = unit_cpp[unit_cpp.index("void AFrontlineUnit::TickAirbaseService"):unit_cpp.index("void AFrontlineUnit::RestoreHomeAirbaseAssignment")]
+        self.assertIn("CurrentOrder = EFrontlineUnitOrder::Idle", service)
+        self.assertIn("FUEL %d%%", hud)
+        self.assertIn("REFUELING / REPAIRING", hud)
+
+    def test_wraith_return_to_base_is_a_real_saved_air_movement_order(self):
         unit_h = (SOURCE / "FrontlineUnit.h").read_text(encoding="utf-8")
         unit_cpp = (SOURCE / "FrontlineUnit.cpp").read_text(encoding="utf-8")
         controller = (SOURCE / "FrontlinePlayerController.cpp").read_text(encoding="utf-8")
