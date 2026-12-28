@@ -91,6 +91,7 @@ bool UFrontlineSaveSubsystem::SaveCurrentGame(
         SaveData->RivalPowerManagementResearchLevel = RivalEconomy->GetPowerManagementLevel();
         SaveData->RivalLogisticsResearchLevel = RivalEconomy->GetLogisticsCoordinationLevel();
         SaveData->RivalIndustrialAutomationResearchLevel = RivalEconomy->GetIndustrialAutomationLevel();
+        SaveData->RivalProductionQueue = RivalEconomy->ExportCombatQueueState();
     }
 
     if (const UFrontlineGeneralSubsystem* General =
@@ -405,6 +406,18 @@ bool UFrontlineSaveSubsystem::LoadGame(
             {
                 Durability->RestoreSavedIntegrity(Record.CurrentIntegrity, Record.MaximumIntegrity);
             }
+        }
+    }
+
+    if (UFrontlineRivalEconomySubsystem* RivalEconomy = World->GetSubsystem<UFrontlineRivalEconomySubsystem>())
+    {
+        if (SaveData->SaveVersion >= 15)
+        {
+            RivalEconomy->RestoreCombatQueueState(SaveData->RivalProductionQueue);
+        }
+        else
+        {
+            RivalEconomy->RestoreCombatQueueState({});
         }
     }
 
