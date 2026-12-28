@@ -16,7 +16,7 @@ permissions:
 
 concurrency:
   group: frontline-ue59-editor-build
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   build-frontline-editor:
