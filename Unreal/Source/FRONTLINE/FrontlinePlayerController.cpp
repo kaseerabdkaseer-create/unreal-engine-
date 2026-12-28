@@ -1264,22 +1264,66 @@ void AFrontlinePlayerController::HandleWorldCommandAtScreenPosition(const FVecto
         }
     }
 
-    const int32 UnitCount = SelectedUnits.Num();
-    for (int32 Index = 0; Index < UnitCount; ++Index)
+    // Keep mixed-role and mixed-domain selections together. A move command
+    // is issued to every selected operational unit; each unit's own movement
+    // domain decides how it reaches its slot (ground pathing or air movement).
+    TArray<AFrontlineUnit*> ActiveGroup;
+    ActiveGroup.Reserve(SelectedUnits.Num());
+
+    FVector GroupCenter = FVector::ZeroVector;
+    float GroupHalfFootprint = 0.0f;
+
+    for (AFrontlineUnit* Unit : SelectedUnits)
     {
-        AFrontlineUnit* Unit = SelectedUnits[Index];
         if (!IsValid(Unit) || !Unit->IsOperational())
         {
             continue;
         }
 
+        ActiveGroup.Add(Unit);
+        GroupCenter += Unit->GetActorLocation();
+
+        const FBox UnitBounds = Unit->GetComponentsBoundingBox(true, true);
+        if (UnitBounds.IsValid)
+        {
+            const FVector Extent = UnitBounds.GetExtent();
+            GroupHalfFootprint = FMath::Max(
+                GroupHalfFootprint,
+                FMath::Max(Extent.X, Extent.Y));
+        }
+    }
+
+    const int32 UnitCount = ActiveGroup.Num();
+    if (UnitCount <= 0)
+    {
+        return;
+    }
+
+    GroupCenter /= static_cast<float>(UnitCount);
+
+    FVector MoveDirection = (Destination - GroupCenter).GetSafeNormal2D();
+    if (MoveDirection.IsNearlyZero())
+    {
+        MoveDirection = GetPawn() ? GetPawn()->GetActorForwardVector().GetSafeNormal2D() : FVector::ForwardVector;
+    }
+
+    // Orient the formation to the actual travel direction instead of fixed
+    // world axes. Use the largest selected footprint so mixed-size groups
+    // do not receive overlapping destination slots.
+    const FVector SideDirection(-MoveDirection.Y, MoveDirection.X, 0.0f);
+    const FVector RearDirection = -MoveDirection;
+    const float FormationSpacing = FMath::Max(420.0f, GroupHalfFootprint * 2.0f + 140.0f);
+
+    for (int32 Index = 0; Index < UnitCount; ++Index)
+    {
+        AFrontlineUnit* Unit = ActiveGroup[Index];
         FVector FormationOffset = FVector::ZeroVector;
         const float CenteredIndex = static_cast<float>(Index) - (static_cast<float>(UnitCount - 1) * 0.5f);
 
         switch (CurrentFormation)
         {
         case EFrontlineFormation::Column:
-            FormationOffset = FVector(-static_cast<float>(Index) * 240.0f, 0.0f, 0.0f);
+            FormationOffset = RearDirection * static_cast<float>(Index) * FormationSpacing;
             break;
 
         case EFrontlineFormation::Wedge:
@@ -1287,13 +1331,15 @@ void AFrontlinePlayerController::HandleWorldCommandAtScreenPosition(const FVecto
             {
                 const int32 Row = (Index + 1) / 2;
                 const float Side = (Index % 2 == 1) ? -1.0f : 1.0f;
-                FormationOffset = FVector(-static_cast<float>(Row) * 210.0f, Side * static_cast<float>(Row) * 210.0f, 0.0f);
+                FormationOffset =
+                    RearDirection * static_cast<float>(Row) * FormationSpacing * 0.78f +
+                    SideDirection * Side * static_cast<float>(Row) * FormationSpacing * 0.78f;
             }
             break;
 
         case EFrontlineFormation::Line:
         default:
-            FormationOffset = FVector(0.0f, CenteredIndex * 240.0f, 0.0f);
+            FormationOffset = SideDirection * CenteredIndex * FormationSpacing;
             break;
         }
 
