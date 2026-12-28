@@ -32,6 +32,8 @@ jobs:
     steps:
       - name: Checkout FRONTLINE project
         uses: actions/checkout@v4
+        with:
+          ref: feature/air-domain-wraith-flight
 
       - name: Inspect cloud runner capacity
         shell: bash
