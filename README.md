@@ -14,6 +14,7 @@ There is no second game project in this repository.
 - `assets/` — the project's branding artwork and environment source models/textures.
 - `tools/blender/` — the Blender generator for 19 original game models and its asset pipeline documentation.
 - `docs/` — the gameplay master plan, full-game vision/content roadmap, art direction, screen flow, mechanics, implementation status and rebuild contract.
+- Current movement-domain work separates Ground/Air/Naval classification; Wraith is the first VTOL flight prototype. Its Unreal runtime and Android validation are still pending.
 - `.agents/skills/` — selected game-development and FRONTLINE project skills.
 - `.github/workflows/` — Unreal source checks, Android/toolchain preflight and Blender asset validation.
 
