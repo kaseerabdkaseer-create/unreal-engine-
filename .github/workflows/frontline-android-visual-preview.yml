@@ -153,8 +153,8 @@ jobs:
         run: |
           set -euo pipefail
           cd "$UE_ROOT"
-          PROJECT="$GITHUB_WORKSPACE/Unreal/FRONTLINE.uproject"
-          Engine/Build/BatchFiles/Linux/Build.sh FRONTLINEEditor Linux Development \
+          PROJECT="$GITHUB_WORKSPACE/Unreal/FRONTLINEVisualPreview.uproject"
+          Engine/Build/BatchFiles/Linux/Build.sh FRONTLINEPreviewEditor Linux Development \
             -Project="$PROJECT" \
             -WaitMutex \
             -MaxParallelActions=2 \
@@ -165,7 +165,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 - "$GITHUB_WORKSPACE/Unreal/FRONTLINE.uproject" <<'PY'
+          python3 - "$GITHUB_WORKSPACE/Unreal/FRONTLINEVisualPreview.uproject" <<'PY'
           import json, pathlib, sys
           path = pathlib.Path(sys.argv[1])
           data = json.loads(path.read_text(encoding="utf-8"))
@@ -179,7 +179,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          PROJECT="$GITHUB_WORKSPACE/Unreal/FRONTLINE.uproject"
+          PROJECT="$GITHUB_WORKSPACE/Unreal/FRONTLINEVisualPreview.uproject"
           OUTPUT="$RUNNER_TEMP/FRONTLINE-Android-Visual-Preview"
           "$UE_ROOT/Engine/Build/BatchFiles/RunUAT.sh" BuildCookRun \
             -project="$PROJECT" \
