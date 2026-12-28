@@ -167,3 +167,17 @@ The market/build/production/General panels, touch placement flow and logistics d
 - Latest Godot regression check: PASS; the original Godot branch remains unchanged.
 - Latest 19-model Blender generation, embedded PBR validation, mobile triangle-budget validation and brighter preview archive: PASS (58-file archive, 54.3 MB).
 - Not yet done: full Unreal Engine 5.9 module compilation, Editor Interchange import, runtime playtest, real Android device test, or APK packaging.
+
+
+## Air-domain vertical slice — 28 December 2026
+
+- Added `EFrontlineMovementDomain` (Ground / Air / Naval) as a movement classification separate from the tactical unit role.
+- Added explicit first-pass air states: Grounded, TakingOff, Cruising and Landing.
+- Wraith now resolves to the Air movement domain. Its move orders bypass the ground A* grid and use a separate altitude-aware movement path with vertical takeoff and landing, horizontal cruise, and a safe landing on Stop/Hold.
+- Ground units cannot issue an attack order against an air-domain unit unless they use the existing Skyguard anti-air role. Wraith is currently a reconnaissance VTOL and is not an attack unit.
+- Naval is represented in the movement-domain contract, but water navigation, ships and carrier gameplay are not implemented. Naval move orders are explicitly held until a water-navigation system exists.
+- Save schema advanced to v10. New saves preserve movement domain, air movement state and the aircraft's ground reference height. Legacy v1–v9 saves infer Wraith's Air domain from its role and use the saved unit location as its ground reference.
+- Replaced the old tracked Wraith Blender generator with an original stylized VTOL aircraft silhouette: swept wings, twin ducted lift-fan housings, cockpit glazing and landing skids. The GLB compatibility path remains `/Game/FRONTLINE/Vehicles/SM_Wraith`; its asset manifest now marks `movement_domain: air`.
+- Added focused static contract tests and extended Unreal source-contract / Blender CI triggers for the new feature branch.
+
+**Verification boundary:** repository source and workflow definitions have been updated, but this feature has not yet been compiled against a complete Unreal Engine 5.9 installation or inspected in the Unreal Editor. Blender generation/GLB checks and the source-contract checks must pass in GitHub Actions before the asset package is treated as verified. Takeoff/flight/landing, anti-air interaction, save/load and touch play still require an in-Editor or device runtime test. A full Airbase/Runway building, aircraft capacity/return-to-base loop, additional aircraft roles and naval systems remain subsequent implementation slices.
