@@ -35,12 +35,15 @@ class RTSBuilderConstructionContractTests(unittest.TestCase):
 
     def test_player_construction_waits_for_a_valid_engineer_at_the_worksite(self):
         tick = function_body(self.building_cpp, "void AFrontlineBuilding::Tick")
-        self.assertIn("bRequiresConstructionEngineer", tick)
+        self.assertIn("bHasEngineerConstructionSupport", tick)
         self.assertIn("Engineer->IsOperational()", tick)
         self.assertIn("Engineer->GetUnitRole() != EFrontlineUnitRole::Engineer", tick)
         self.assertIn("WorksiteDistance > 220.0f", tick)
         self.assertIn("|| !IsOperational()", tick)
-        self.assertLess(tick.index("if (!IsValid(Engineer))"), tick.index("ConstructionProgress = FMath::Clamp"))
+        self.assertIn("float ConstructionRate = 1.0f", tick)
+        self.assertIn("ConstructionRate += 0.65f", tick)
+        self.assertIn("ConstructionRate += 0.20f", tick)
+        self.assertLess(tick.index("float ConstructionRate = 1.0f"), tick.index("ConstructionProgress = FMath::Clamp"))
 
     def test_assignment_only_accepts_a_friendly_operational_engineer(self):
         assignment = function_body(self.building_cpp, "bool AFrontlineBuilding::AssignConstructionEngineer")
@@ -50,7 +53,7 @@ class RTSBuilderConstructionContractTests(unittest.TestCase):
     def test_player_placement_requires_a_builder_and_context_command_can_assign_one(self):
         place = function_body(self.build_subsystem, "AFrontlineBuilding* UFrontlineBuildSubsystem::TryPlaceBuilding")
         command = function_body(self.controller, "void AFrontlinePlayerController::HandleWorldCommandAtScreenPosition")
-        self.assertIn("Building->RequireConstructionEngineer()", place)
+        self.assertIn("Building->EnableEngineerConstructionSupport()", place)
         self.assertIn("TargetBuilding->AssignConstructionEngineer(Unit)", command)
         self.assertIn("SELECT AN ENGINEER", command)
 
@@ -59,23 +62,23 @@ class RTSBuilderConstructionContractTests(unittest.TestCase):
         self.assertIn("Placed->AssignConstructionEngineer(Unit)", place)
         self.assertIn("FACILITY DEPLOYED / ENGINEER DISPATCHED", place)
         hud = (SOURCE / "FrontlineHUD.cpp").read_text(encoding="utf-8")
-        self.assertIn("CONSTRUCTION / WAITING ENGINEER", hud)
+        self.assertIn("CONSTRUCTION / ENGINEER BOOST READY", hud)
         self.assertIn("CONSTRUCTION / ENGINEER ACTIVE", hud)
 
     def test_builder_worksite_and_requirement_are_saved(self):
         self.assertIn("CurrentSaveVersion = 16", self.save_game)
-        self.assertIn("bool bRequiresConstructionEngineer = false", self.save_game)
+        self.assertIn("bool bHasEngineerConstructionSupport = false", self.save_game)
         self.assertIn("FVector ConstructionWorkLocation = FVector::ZeroVector", self.save_game)
         save = function_body(self.save_subsystem, "bool UFrontlineSaveSubsystem::SaveCurrentGame")
         load = function_body(self.save_subsystem, "bool UFrontlineSaveSubsystem::LoadGame")
-        self.assertIn("Record.bRequiresConstructionEngineer = Building->RequiresConstructionEngineer()", save)
+        self.assertIn("Record.bHasEngineerConstructionSupport = Building->HasEngineerConstructionSupport()", save)
         self.assertIn("Record.ConstructionWorkLocation = Building->GetConstructionWorkLocation()", save)
-        self.assertIn("Record.bRequiresConstructionEngineer", load)
+        self.assertIn("Record.bHasEngineerConstructionSupport", load)
         self.assertIn("Record.ConstructionWorkLocation", load)
         restore = function_body(self.building_cpp, "void AFrontlineBuilding::RestorePersistentState")
         self.assertIn("const float InModelHeight", self.building_cpp)
         self.assertIn("AssignedConstructionEngineer.Reset()", restore)
-        self.assertIn("bInRequiresConstructionEngineer", restore)
+        self.assertIn("bInHasEngineerConstructionSupport", restore)
 
 
 if __name__ == "__main__":
