@@ -143,6 +143,12 @@ void AFrontlineUnit::Tick(const float DeltaSeconds)
         return;
     }
 
+    if (MovementDomain == EFrontlineMovementDomain::Air && bMoveOrderActive)
+    {
+        TickAirMovement(DeltaSeconds);
+        return;
+    }
+
     if (!bMoveOrderActive)
     {
         return;
@@ -207,6 +213,83 @@ void AFrontlineUnit::Tick(const float DeltaSeconds)
 
 }
 
+void AFrontlineUnit::TickAirMovement(const float DeltaSeconds)
+{
+    if (MovementDomain != EFrontlineMovementDomain::Air || DeltaSeconds <= 0.0f)
+    {
+        return;
+    }
+
+    FVector CurrentLocation = GetActorLocation();
+    FVector TargetLocation = CurrentLocation;
+    float MovementSpeed = AirCruiseSpeed;
+
+    switch (AirMovementState)
+    {
+    case EFrontlineAirMovementState::TakingOff:
+        TargetLocation.Z = AirGroundLevel + AirCruiseAltitude;
+        MovementSpeed = AirVerticalSpeed;
+        break;
+
+    case EFrontlineAirMovementState::Cruising:
+        TargetLocation = FVector(
+            MoveDestination.X,
+            MoveDestination.Y,
+            AirGroundLevel + AirCruiseAltitude);
+        if (FVector::Dist2D(CurrentLocation, TargetLocation) <= ArrivalRadius)
+        {
+            AirMovementState = EFrontlineAirMovementState::Landing;
+            TargetLocation.Z = AirGroundLevel;
+            MovementSpeed = AirVerticalSpeed;
+        }
+        break;
+
+    case EFrontlineAirMovementState::Landing:
+        TargetLocation = FVector(MoveDestination.X, MoveDestination.Y, AirGroundLevel);
+        MovementSpeed = AirVerticalSpeed;
+        break;
+
+    case EFrontlineAirMovementState::Grounded:
+    default:
+        bMoveOrderActive = false;
+        return;
+    }
+
+    const FVector ToTarget = TargetLocation - CurrentLocation;
+    if (!FVector(ToTarget.X, ToTarget.Y, 0.0f).IsNearlyZero())
+    {
+        const FRotator DesiredRotation = FVector(ToTarget.X, ToTarget.Y, 0.0f).Rotation();
+        SetActorRotation(FMath::RInterpTo(GetActorRotation(), DesiredRotation, DeltaSeconds, 3.8f));
+    }
+
+    const FVector NextLocation = FMath::VInterpConstantTo(
+        CurrentLocation,
+        TargetLocation,
+        DeltaSeconds,
+        FMath::Max(100.0f, MovementSpeed));
+    SetActorLocation(NextLocation, false);
+
+    const float ArrivalTolerance = AirMovementState == EFrontlineAirMovementState::Cruising ? ArrivalRadius : 35.0f;
+    if (FVector::DistSquared(GetActorLocation(), TargetLocation) <= FMath::Square(ArrivalTolerance))
+    {
+        SetActorLocation(TargetLocation, false);
+
+        if (AirMovementState == EFrontlineAirMovementState::TakingOff)
+        {
+            AirMovementState = EFrontlineAirMovementState::Cruising;
+        }
+        else if (AirMovementState == EFrontlineAirMovementState::Landing)
+        {
+            AirMovementState = EFrontlineAirMovementState::Grounded;
+            bMoveOrderActive = false;
+            if (CurrentOrder == EFrontlineUnitOrder::Move)
+            {
+                CurrentOrder = EFrontlineUnitOrder::Idle;
+            }
+        }
+    }
+}
+
 int32 AFrontlineUnit::CalculateVeterancyRank(const float InExperience)
 {
     if (InExperience >= 600.0f) return 3;
@@ -257,6 +340,34 @@ void AFrontlineUnit::IssueMoveOrder(const FVector& Destination)
     ActionIntervalAccumulator = 0.0f;
     PathRetryAccumulator = 0.0f;
 
+    if (MovementDomain == EFrontlineMovementDomain::Naval)
+    {
+        // Naval navigation is intentionally unavailable until water maps and
+        // a dedicated surface-pathing subsystem are implemented.
+        StopMovement();
+        return;
+    }
+
+    if (MovementDomain == EFrontlineMovementDomain::Air)
+    {
+        MovePathPoints.Reset();
+        MovePathIndex = 0;
+        if (AirMovementState == EFrontlineAirMovementState::Grounded)
+        {
+            AirGroundLevel = GetActorLocation().Z;
+            AirMovementState = EFrontlineAirMovementState::TakingOff;
+        }
+        else if (AirMovementState == EFrontlineAirMovementState::Landing)
+        {
+            AirMovementState = EFrontlineAirMovementState::Cruising;
+        }
+
+        MoveDestination = FVector(Destination.X, Destination.Y, AirGroundLevel);
+        bMoveOrderActive = true;
+        CurrentOrder = EFrontlineUnitOrder::Move;
+        return;
+    }
+
     const FVector RequestedDestination(Destination.X, Destination.Y, GetActorLocation().Z);
     if (UFrontlineNavigationSubsystem* Navigation = GetWorld() ? GetWorld()->GetSubsystem<UFrontlineNavigationSubsystem>() : nullptr)
     {
@@ -290,10 +401,19 @@ void AFrontlineUnit::IssueAttackOrder(AActor* Target)
         return;
     }
 
+    // Wraith is the first reconnaissance VTOL, not an attack aircraft.
+    // Ground units need a dedicated anti-air role to engage an airborne unit.
+    if (MovementDomain == EFrontlineMovementDomain::Air)
+    {
+        return;
+    }
+
     bool bOpposingTeam = false;
     if (const AFrontlineUnit* TargetUnit = Cast<AFrontlineUnit>(Target))
     {
-        bOpposingTeam = TargetUnit->IsFriendly() != bFriendly;
+        bOpposingTeam = TargetUnit->IsFriendly() != bFriendly &&
+            (TargetUnit->GetMovementDomain() != EFrontlineMovementDomain::Air ||
+             UnitRole == EFrontlineUnitRole::Skyguard);
     }
     else if (const AFrontlineBuilding* TargetBuilding = Cast<AFrontlineBuilding>(Target))
     {
@@ -353,9 +473,41 @@ void AFrontlineUnit::SetFriendly(const bool bInFriendly)
     }
 }
 
+void AFrontlineUnit::SetMovementDomain(const EFrontlineMovementDomain InDomain)
+{
+    if (MovementDomain == InDomain)
+    {
+        return;
+    }
+
+    MovementDomain = InDomain;
+    MovePathPoints.Reset();
+    MovePathIndex = 0;
+    bMoveOrderActive = false;
+    CurrentOrderTarget.Reset();
+    AirMovementState = EFrontlineAirMovementState::Grounded;
+    AirGroundLevel = GetActorLocation().Z;
+    CurrentOrder = EFrontlineUnitOrder::Idle;
+}
+
+void AFrontlineUnit::RestoreMovementState(
+    const EFrontlineMovementDomain InDomain,
+    const EFrontlineAirMovementState InAirState,
+    const float InAirGroundLevel)
+{
+    MovementDomain = InDomain;
+    AirGroundLevel = FMath::IsFinite(InAirGroundLevel) ? InAirGroundLevel : GetActorLocation().Z;
+    AirMovementState = MovementDomain == EFrontlineMovementDomain::Air
+        ? InAirState
+        : EFrontlineAirMovementState::Grounded;
+}
+
 void AFrontlineUnit::SetUnitRole(const EFrontlineUnitRole InRole)
 {
     UnitRole = InRole;
+    SetMovementDomain(InRole == EFrontlineUnitRole::Wraith
+        ? EFrontlineMovementDomain::Air
+        : EFrontlineMovementDomain::Ground);
 
     switch (UnitRole)
     {
@@ -391,7 +543,7 @@ void AFrontlineUnit::SetUnitRole(const EFrontlineUnitRole InRole)
         case EFrontlineUnitRole::Aegis: TargetSize = FVector(580.0f, 320.0f, 330.0f); break;
         case EFrontlineUnitRole::Vanguard: TargetSize = FVector(650.0f, 350.0f, 350.0f); break;
         case EFrontlineUnitRole::Skyguard: TargetSize = FVector(600.0f, 320.0f, 360.0f); break;
-        case EFrontlineUnitRole::Wraith: TargetSize = FVector(620.0f, 260.0f, 220.0f); break;
+        case EFrontlineUnitRole::Wraith: TargetSize = FVector(1050.0f, 900.0f, 300.0f); break;
         default: break;
         }
 
@@ -420,7 +572,7 @@ void AFrontlineUnit::SetUnitRole(const EFrontlineUnitRole InRole)
         case EFrontlineUnitRole::Aegis: FallbackTargetSize = FVector(580.0f, 320.0f, 330.0f); break;
         case EFrontlineUnitRole::Vanguard: FallbackTargetSize = FVector(650.0f, 350.0f, 350.0f); break;
         case EFrontlineUnitRole::Skyguard: FallbackTargetSize = FVector(600.0f, 320.0f, 360.0f); break;
-        case EFrontlineUnitRole::Wraith: FallbackTargetSize = FVector(620.0f, 260.0f, 220.0f); break;
+        case EFrontlineUnitRole::Wraith: FallbackTargetSize = FVector(1050.0f, 900.0f, 300.0f); break;
         default: break;
         }
         BaseVisualScale = FallbackTargetSize / 100.0f;
@@ -433,13 +585,24 @@ void AFrontlineUnit::SetUnitRole(const EFrontlineUnitRole InRole)
 
 void AFrontlineUnit::StopMovement()
 {
-    bMoveOrderActive = false;
     MovePathPoints.Reset();
     MovePathIndex = 0;
     PathRetryAccumulator = 0.0f;
     CurrentOrderTarget.Reset();
     bRepairOrderActive = false;
     ActionIntervalAccumulator = 0.0f;
+
+    if (MovementDomain == EFrontlineMovementDomain::Air &&
+        AirMovementState != EFrontlineAirMovementState::Grounded)
+    {
+        MoveDestination = FVector(GetActorLocation().X, GetActorLocation().Y, AirGroundLevel);
+        AirMovementState = EFrontlineAirMovementState::Landing;
+        bMoveOrderActive = true;
+        CurrentOrder = EFrontlineUnitOrder::Idle;
+        return;
+    }
+
+    bMoveOrderActive = false;
     CurrentOrder = EFrontlineUnitOrder::Idle;
 }
 
@@ -474,13 +637,24 @@ void AFrontlineUnit::RestorePersistentOrder(
 
 void AFrontlineUnit::HoldPosition()
 {
-    bMoveOrderActive = false;
     MovePathPoints.Reset();
     MovePathIndex = 0;
     PathRetryAccumulator = 0.0f;
     CurrentOrderTarget.Reset();
     bRepairOrderActive = false;
     ActionIntervalAccumulator = 0.0f;
+
+    if (MovementDomain == EFrontlineMovementDomain::Air &&
+        AirMovementState != EFrontlineAirMovementState::Grounded)
+    {
+        MoveDestination = FVector(GetActorLocation().X, GetActorLocation().Y, AirGroundLevel);
+        AirMovementState = EFrontlineAirMovementState::Landing;
+        bMoveOrderActive = true;
+        CurrentOrder = EFrontlineUnitOrder::Hold;
+        return;
+    }
+
+    bMoveOrderActive = false;
     CurrentOrder = EFrontlineUnitOrder::Hold;
 }
 
