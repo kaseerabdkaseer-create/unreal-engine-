@@ -34,3 +34,10 @@ Prioritize the game loop and input clarity, then economy/objective systems, then
 
 ## Required handoff
 Every completed slice records: files changed, new player-facing behavior, checks run, build link if published, known limitations and what still needs device testing.
+
+
+## Production order — classic RTS feel before signature polish
+
+For FRONTLINE, first reach a complete classic RTS gameplay feel: battlefield/camera, authored map scale, mixed army selection and commands, minimap, fog/shroud, construction, economy, production, objectives and rival AI. Then finish one representative building, ground vehicle, aircraft and environment patch through geometry, PBR, animation, Unreal import, lighting and Android profile. Only after those pass do we multiply the full art roster and expand FRONTLINE signature systems. Never copy proprietary assets or exact game UI.
+
+Detailed gates: `docs/CLASSIC_RTS_FEEL_AND_VISUAL_ACCEPTANCE.md`.
