@@ -1,5 +1,8 @@
 #include "FrontlineDurabilityComponent.h"
 
+#include "FrontlineUnit.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
 #include "GameFramework/Actor.h"
 
 UFrontlineDurabilityComponent::UFrontlineDurabilityComponent()
@@ -35,8 +38,44 @@ float UFrontlineDurabilityComponent::ApplyImpact(const float Amount)
         return 0.0f;
     }
 
+    float EffectiveAmount = Amount;
+
+    // Aegis projects one non-stacking defensive field over nearby friendly
+    // ground units. The effect is a simple game-state modifier, not a shield
+    // actor or an additional damage simulation.
+    if (AFrontlineUnit* ProtectedUnit = Cast<AFrontlineUnit>(GetOwner());
+        IsValid(ProtectedUnit) &&
+        ProtectedUnit->IsOperational() &&
+        ProtectedUnit->GetMovementDomain() == EFrontlineMovementDomain::Ground &&
+        ProtectedUnit->GetUnitRole() != EFrontlineUnitRole::Aegis &&
+        GetWorld())
+    {
+        constexpr float AegisSupportRadius = 1200.0f;
+        constexpr float AegisDamageMultiplier = 0.80f;
+        const float SupportRadiusSquared = FMath::Square(AegisSupportRadius);
+
+        for (TActorIterator<AFrontlineUnit> It(GetWorld()); It; ++It)
+        {
+            const AFrontlineUnit* SupportUnit = *It;
+            if (!IsValid(SupportUnit) || !SupportUnit->IsOperational() ||
+                SupportUnit->IsFriendly() != ProtectedUnit->IsFriendly() ||
+                SupportUnit->GetUnitRole() != EFrontlineUnitRole::Aegis)
+            {
+                continue;
+            }
+
+            if (FVector::DistSquared2D(
+                SupportUnit->GetActorLocation(),
+                ProtectedUnit->GetActorLocation()) <= SupportRadiusSquared)
+            {
+                EffectiveAmount *= AegisDamageMultiplier;
+                break; // Nearby Aegis fields do not stack.
+            }
+        }
+    }
+
     const float Previous = CurrentIntegrity;
-    CurrentIntegrity = FMath::Max(0.0f, CurrentIntegrity - Amount);
+    CurrentIntegrity = FMath::Max(0.0f, CurrentIntegrity - EffectiveAmount);
     const float Applied = Previous - CurrentIntegrity;
 
     if (CurrentIntegrity <= 0.0f)
