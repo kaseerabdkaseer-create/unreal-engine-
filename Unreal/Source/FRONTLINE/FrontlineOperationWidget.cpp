@@ -2,6 +2,7 @@
 
 #include "FrontlinePlayerController.h"
 #include "FrontlineCareerSubsystem.h"
+#include "FrontlinePreferencesSubsystem.h"
 
 #include "Blueprint/WidgetTree.h"
 #include "Engine/GameInstance.h"
@@ -312,6 +313,55 @@ void UFrontlineOperationWidget::NativeConstruct()
         CareerSlot->SetPadding(FMargin(3.0f, 2.0f));
     }
 
+    UHorizontalBox* PreferencesRow = WidgetTree->ConstructWidget<UHorizontalBox>();
+    if (UVerticalBoxSlot* PreferencesSlot = Layout->AddChildToVerticalBox(PreferencesRow))
+    {
+        PreferencesSlot->SetPadding(FMargin(0.0f, 3.0f));
+        PreferencesSlot->SetSize(FSlateChildSize(ESlateSizeRule::Automatic));
+    }
+
+    const auto AddPreferenceButton = [this, PreferencesRow](
+        const TCHAR* Label,
+        UTextBlock*& OutLabel,
+        FName Name) -> UButton*
+    {
+        UButton* Button = WidgetTree->ConstructWidget<UButton>(UButton::StaticClass(), Name);
+        Button->SetIsFocusable(true);
+        Button->SetContentPadding(FMargin(5.0f, 6.0f));
+        Button->SetBackgroundColor(FLinearColor(0.035f, 0.12f, 0.16f, 0.96f));
+        OutLabel = WidgetTree->ConstructWidget<UTextBlock>();
+        OutLabel->SetText(FText::FromString(Label));
+        OutLabel->SetColorAndOpacity(FSlateColor(FLinearColor(0.82f, 0.90f, 0.90f, 1.0f)));
+        OutLabel->SetJustification(ETextJustify::Center);
+        Button->AddChild(OutLabel);
+        if (UHorizontalBoxSlot* Slot = PreferencesRow->AddChildToHorizontalBox(Button))
+        {
+            Slot->SetSize(FSlateChildSize(1.0f));
+            Slot->SetPadding(FMargin(2.0f, 0.0f));
+        }
+        return Button;
+    };
+
+    UButton* GraphicsButton = AddPreferenceButton(TEXT("QUALITY"), GraphicsQualityLabel, TEXT("GraphicsQuality"));
+    UButton* CameraButton = AddPreferenceButton(TEXT("CAMERA"), CameraSpeedLabel, TEXT("CameraSpeed"));
+    UButton* EdgeButton = AddPreferenceButton(TEXT("EDGE PAN"), EdgeScrollLabel, TEXT("EdgeScroll"));
+    GraphicsButton->OnClicked.AddDynamic(this, &UFrontlineOperationWidget::HandleGraphicsQualityPressed);
+    CameraButton->OnClicked.AddDynamic(this, &UFrontlineOperationWidget::HandleCameraSpeedPressed);
+    EdgeButton->OnClicked.AddDynamic(this, &UFrontlineOperationWidget::HandleEdgeScrollPressed);
+    RefreshPreferenceLabels();
+
+    PreferencesSummary = WidgetTree->ConstructWidget<UTextBlock>();
+    PreferencesSummary->SetColorAndOpacity(FSlateColor(FLinearColor(0.54f, 0.66f, 0.70f, 1.0f)));
+    PreferencesSummary->SetJustification(ETextJustify::Center);
+    if (UFrontlinePreferencesSubsystem* Preferences = GetPreferences())
+    {
+        PreferencesSummary->SetText(FText::FromString(Preferences->GetSummaryText()));
+    }
+    if (UVerticalBoxSlot* PreferencesSummarySlot = Layout->AddChildToVerticalBox(PreferencesSummary))
+    {
+        PreferencesSummarySlot->SetPadding(FMargin(2.0f, 1.0f));
+    }
+
     UTextBlock* Footer = WidgetTree->ConstructWidget<UTextBlock>();
     Footer->SetText(FText::FromString(TEXT("ANDROID TOUCH READY  /  CHOOSE YOUR DEPLOYMENT")));
     Footer->SetColorAndOpacity(FSlateColor(FLinearColor(0.54f, 0.66f, 0.70f, 1.0f)));
@@ -345,6 +395,71 @@ void UFrontlineOperationWidget::NativeConstruct()
     SelectOperation(EFrontlineOperationId::RelayBelt);
     SelectDifficulty(EFrontlineDifficulty::Standard);
     SelectTheatre(EFrontlineTheatreId::FrontierTestRange);
+}
+
+UFrontlinePreferencesSubsystem* UFrontlineOperationWidget::GetPreferences() const
+{
+    if (UWorld* World = GetWorld())
+    {
+        if (UGameInstance* GameInstance = World->GetGameInstance())
+        {
+            return GameInstance->GetSubsystem<UFrontlinePreferencesSubsystem>();
+        }
+    }
+    return nullptr;
+}
+
+void UFrontlineOperationWidget::RefreshPreferenceLabels()
+{
+    if (UFrontlinePreferencesSubsystem* Preferences = GetPreferences())
+    {
+        if (GraphicsQualityLabel)
+        {
+            GraphicsQualityLabel->SetText(FText::FromString(
+                FString::Printf(TEXT("QUALITY / %s"), *Preferences->GetGraphicsQuality().ToUpper())));
+        }
+        if (CameraSpeedLabel)
+        {
+            CameraSpeedLabel->SetText(FText::FromString(
+                FString::Printf(TEXT("CAMERA / %.1fx"), Preferences->GetCameraSpeedMultiplier())));
+        }
+        if (EdgeScrollLabel)
+        {
+            EdgeScrollLabel->SetText(FText::FromString(
+                Preferences->IsEdgeScrollEnabled() ? TEXT("EDGE PAN / ON") : TEXT("EDGE PAN / OFF")));
+        }
+        if (PreferencesSummary)
+        {
+            PreferencesSummary->SetText(FText::FromString(Preferences->GetSummaryText()));
+        }
+    }
+}
+
+void UFrontlineOperationWidget::HandleGraphicsQualityPressed()
+{
+    if (UFrontlinePreferencesSubsystem* Preferences = GetPreferences())
+    {
+        Preferences->CycleGraphicsQuality();
+        RefreshPreferenceLabels();
+    }
+}
+
+void UFrontlineOperationWidget::HandleCameraSpeedPressed()
+{
+    if (UFrontlinePreferencesSubsystem* Preferences = GetPreferences())
+    {
+        Preferences->CycleCameraSpeed();
+        RefreshPreferenceLabels();
+    }
+}
+
+void UFrontlineOperationWidget::HandleEdgeScrollPressed()
+{
+    if (UFrontlinePreferencesSubsystem* Preferences = GetPreferences())
+    {
+        Preferences->ToggleEdgeScroll();
+        RefreshPreferenceLabels();
+    }
 }
 
 void UFrontlineOperationWidget::AddOperationCard(
