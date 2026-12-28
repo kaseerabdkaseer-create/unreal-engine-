@@ -1,0 +1,68 @@
+from pathlib import Path
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+SOURCE = ROOT / "Unreal" / "Source" / "FRONTLINE"
+
+
+class RTSMutualFogContractTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.fog_h = (SOURCE / "FrontlineFogSubsystem.h").read_text(encoding="utf-8")
+        cls.fog = (SOURCE / "FrontlineFogSubsystem.cpp").read_text(encoding="utf-8")
+        cls.unit_h = (SOURCE / "FrontlineUnit.h").read_text(encoding="utf-8")
+        cls.unit = (SOURCE / "FrontlineUnit.cpp").read_text(encoding="utf-8")
+        cls.rival = (SOURCE / "FrontlineRivalDirectorSubsystem.cpp").read_text(encoding="utf-8")
+
+    def test_player_and_rival_have_separate_current_visibility(self):
+        self.assertIn("IsWorldLocationVisibleToRival", self.fog_h)
+        self.assertIn("TArray<uint8> RivalVisibleCells", self.fog_h)
+        self.assertIn("RivalVisibleCells.Init(0, GridWidth * GridWidth)", self.fog)
+        self.assertIn("return RivalVisibleCells.IsValidIndex(Index) && RivalVisibleCells[Index] != 0", self.fog)
+        self.assertIn("if (bForRivalTeam)", self.fog)
+        self.assertIn("RivalVisibleCells[Index] = 1", self.fog)
+
+    def test_each_team_vision_comes_from_its_own_units_buildings_and_relays(self):
+        recalc_start = self.fog.index("void UFrontlineFogSubsystem::RecalculateVisibility")
+        recalc = self.fog[recalc_start:]
+        self.assertIn("const bool bRivalTeam = !Unit->IsFriendly()", recalc)
+        self.assertIn("const bool bRivalTeam = !Building->IsFriendly()", recalc)
+        self.assertIn("EFrontlineRelayOwner::Friendly", recalc)
+        self.assertIn("EFrontlineRelayOwner::Rival", recalc)
+        self.assertIn("RevealCircle(Relay->GetActorLocation(), 2100.0f, false)", recalc)
+        self.assertIn("RevealCircle(Relay->GetActorLocation(), 2100.0f, true)", recalc)
+
+    def test_rival_ai_collects_only_contacts_inside_its_current_vision(self):
+        start = self.rival.index("// Only collect player contacts currently revealed to rival sensors.")
+        end = self.rival.index("if (RivalUnits.IsEmpty())", start)
+        contacts = self.rival[start:end]
+        self.assertIn("Fog->IsWorldLocationVisibleToRival(Contact->GetActorLocation())", contacts)
+        self.assertIn("VisiblePlayerContacts.Add(Contact)", contacts)
+        self.assertIn("Contact->IsFriendly()", contacts)
+        self.assertIn("Contact->IsOperational()", contacts)
+
+    def test_rival_response_respects_unit_roles_and_air_counter(self):
+        start = self.rival.index("// A combat unit may respond to a nearby player contact")
+        end = self.rival.index("// Remaining units choose the nearest neutral or friendly Relay", start)
+        response = self.rival[start:end]
+        self.assertIn("VisiblePlayerContacts", response)
+        self.assertIn("Unit->GetMovementDomain() == EFrontlineMovementDomain::Air", response)
+        self.assertIn("EFrontlineUnitRole::Surveyor", response)
+        self.assertIn("EFrontlineUnitRole::Engineer", response)
+        self.assertIn("EFrontlineUnitRole::Skyguard", response)
+        self.assertIn("Unit->IssueAttackOrder(BestContact)", response)
+        self.assertIn("UnitsAlreadyAssigned.Add(Unit)", response)
+
+    def test_rival_attack_is_abandoned_when_target_leaves_vision(self):
+        self.assertIn("AActor* GetCurrentOrderTarget() const", self.unit_h)
+        start = self.unit.index("// Rival units cannot continue a live attack")
+        end = self.unit.index("const FVector ToTarget", start)
+        visibility_guard = self.unit[start:end]
+        self.assertIn("if (!bFriendly)", visibility_guard)
+        self.assertIn("Fog->IsWorldLocationVisibleToRival(Target->GetActorLocation())", visibility_guard)
+        self.assertIn("StopMovement()", visibility_guard)
+        self.assertIn("CurrentOrderTarget.Reset()", visibility_guard)
+
+
+if __name__ == "__main__":
+    unittest.main()
