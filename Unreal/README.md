@@ -27,6 +27,12 @@ Set `UE_5_9_ROOT` or pass `-EngineRoot` when Unreal Engine is installed in a non
 
 The script compiles the Win64 Editor target (which compiles the FRONTLINE runtime module). It does not cook/package an APK or run a gameplay test.
 
+## Phase 7 — General, research and career
+
+The General panel includes rank promotion, Command Points, Supply Convoy, three General abilities and a scrollable research section. A completed powered Research Lab generates Research Points for two-level Armor, Optics and Logistics tracks. These tracks affect friendly-unit resilience, friendly sensor range and friendly Surveyor gathering. The deployment screen displays the five latest local career records. Save schema v18 persists player research progression; saves before v18 reset only the new research tracks to safe defaults.
+
+The source contract test is tests/test_rts_research_contract.py, run by GitHub Actions.
+
 ## Verification status
 
 - GitHub Source Contract checks pass for the current source implementation.
