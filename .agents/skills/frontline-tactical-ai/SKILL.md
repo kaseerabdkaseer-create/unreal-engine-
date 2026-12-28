@@ -78,6 +78,15 @@ The upstream Godot navigation skill used for command/targeting principles is 2D-
 - AI should not gain omniscient information from hidden contacts unless the scenario explicitly grants it.
 - Check visibility state on new spawn, movement, ownership change and after a radar pulse expires.
 
+## Mutual fog and fair target knowledge
+
+- Player and rival have separate current-visibility grids.
+- The rival may collect a player unit/building as a contact only after its current position is visible to rival sensors.
+- Do not scan all player actors and pass their locations to target selection without the rival-visibility check.
+- When a rival attack target leaves current rival vision, clear the target and stop the chase. Do not follow a hidden live actor transform.
+- Rival contact response uses only the contact list built from current rival visibility. Surveyors/Engineers retain specialist roles; Wraith is non-attacking reconnaissance; Skyguard is the air counter.
+- Current circular-radius vision does not imply line-of-sight blocking, concealment, cover or last-known-contact memory. Those need explicit systems and tests before being claimed.
+
 ## AI decision loop
 
 Run AI decisions at a deliberate interval:
