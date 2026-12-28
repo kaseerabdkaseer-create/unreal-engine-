@@ -55,8 +55,8 @@ jobs:
           import json, pathlib, sys
           root = pathlib.Path(sys.argv[1])
           manifest = json.loads((root / "asset-manifest.json").read_text())
-          assert len(manifest["assets"]) == 23, f"Expected 23 assets, got {len(manifest['assets'])}"
-          expected_environment = {"AlloyDeposit", "RoadStraight", "BridgeSpan", "RockyCover", "IndustrialBarrier"}
+          assert len(manifest["assets"]) == 24, f"Expected 24 assets, got {len(manifest['assets'])}"
+          expected_environment = {"AlloyDeposit", "RoadStraight", "BridgeSpan", "RockyCover", "IndustrialBarrier", "WaterSurface"}
           actual_environment = {entry["name"] for entry in manifest["assets"] if entry["type"] == "environment"}
           assert actual_environment == expected_environment, f"Environment asset registry mismatch: {actual_environment}"
           wraith = next((entry for entry in manifest["assets"] if entry["name"] == "Wraith"), None)
