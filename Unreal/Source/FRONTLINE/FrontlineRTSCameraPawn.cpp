@@ -50,8 +50,8 @@ void AFrontlineRTSCameraPawn::Tick(float DeltaSeconds)
     int32 ViewportHeight = 0;
     float MouseX = 0.0f;
     float MouseY = 0.0f;
-    if (!PlayerController->GetViewportSize(ViewportWidth, ViewportHeight) ||
-        !PlayerController->GetMousePosition(MouseX, MouseY) ||
+    PlayerController->GetViewportSize(ViewportWidth, ViewportHeight);
+    if (!PlayerController->GetMousePosition(MouseX, MouseY) ||
         ViewportWidth <= 0 || ViewportHeight <= 0)
     {
         return;
