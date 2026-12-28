@@ -133,6 +133,21 @@ jobs:
             2>&1 | tee "$RUNNER_TEMP/ue-setup.log"
           df -h / | tee -a "$GITHUB_STEP_SUMMARY"
 
+      - name: Compile UnrealBuildTool for the checked-out UE 5.9 source
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$UE_ROOT"
+          dotnet build Engine/Source/Programs/UnrealBuildTool/UnrealBuildTool.csproj \
+            --configuration Development \
+            --output Engine/Binaries/DotNET/UnrealBuildTool \
+            --verbosity minimal \
+            -m:1 \
+            -p:TargetFramework=net10.0 \
+            -p:AppendTargetFrameworkToOutputPath=false \
+            -p:RestoreIgnoreFailedSources=true
+          test -s Engine/Binaries/DotNET/UnrealBuildTool/UnrealBuildTool.dll
+
       - name: Build FRONTLINE Editor target required for cooking
         shell: bash
         run: |
