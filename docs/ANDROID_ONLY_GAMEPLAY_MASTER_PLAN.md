@@ -461,7 +461,7 @@ This is not yet a complete airbase system. Runway/Airbase production and recover
 
 ## 19. Modular environment assets and larger theatre assembly
 
-The Blender asset target is now 23 original models: 10 buildings, 8 unit/vehicle models and 5 static Environment assets (AlloyDeposit, RoadStraight, BridgeSpan, RockyCover and IndustrialBarrier). The Unreal importer now guards 23 manifest entries, 23 Static Meshes and 23 Texture2D previews. See `docs/FRONTLINE_MODULAR_ENVIRONMENT_ASSET_KIT.md`.
+The Blender asset target is now 24 original models: 10 buildings, 8 unit/vehicle models and 6 static Environment assets (AlloyDeposit, RoadStraight, BridgeSpan, RockyCover, IndustrialBarrier and WaterSurface). The Unreal importer now guards 24 manifest entries, 24 Static Meshes and 24 Texture2D previews. See `docs/FRONTLINE_MODULAR_ENVIRONMENT_ASSET_KIT.md`.
 
 The new road/bridge/rock/barrier assets help compose a large theatre, but they do not automatically add road-speed bonuses, bridge traversal, cover bonuses, destructibility or navigation blocking. Those rules require explicit Unreal collision/navigation/gameplay implementation and device tests.
 
@@ -471,7 +471,8 @@ The new road/bridge/rock/barrier assets help compose a large theatre, but they d
 - أضيفت ثلاثة حواجز تضاريسية ثابتة لكل مسرح. تحمل الوسمين `FRONTLINE_NavBlocker` و`FRONTLINE_LineOfSightBlocker`.
 - أصبحت شبكة A* تسجل بصمة المجسم الثابت بحسب حدوده المحلية وتحويله، مع احترام الدوران؛ فلا يمر المسار عبر الحواجز الصخرية.
 - أضيف في Cinder Basin مجرى مائي تجريبي 120×20 متراً، يُغلق خلاياه في A* ولا يستخدم تصادماً فيزيائياً.
-- عند استيراد BridgeSpan إلى Unreal، يفتح وسم `FRONTLINE_NavPassable` خلايا بصمة الجسر فقط. وإذا لم يُستورد المجسم، يبقى المجرى مغلقاً ويبحث A* عن طريق حول طرفيه.
+- عند استيراد WaterSurface يظهر مجرى الماء الأزرق بضفافه الرملية؛ له NoCollision، بينما تبقى خلايا المجرى مغلقة بعائق A* مستقل.
+- عند استيراد BridgeSpan يفتح وسم `FRONTLINE_NavPassable` خلايا بصمة الجسر فقط. وإذا لم يُستورد المجسم، يبقى المجرى مغلقاً ويبحث A* عن طريق حول طرفيه.
 - مقاطع RoadStraight زينة بلا تصادم، بينما RockyCover وIndustrialBarrier عند استيرادهما يصبحان عوائق ملاحة ورؤية.
 
 **حدود مهمة:** الأرض الأساسية ما زالت مسطحة، والوحدات لا تتبع ارتفاعات التضاريس. عبور الجسر هنا فتح خلايا في شبكة A* فقط، وليس جسراً مرتفعاً اختُبر فعلياً داخل Unreal. يلزم لاحقاً نظام تتبع سطح الأرض والمنحدرات واختبار سطح الجسر والماء والمواد البيئية.
