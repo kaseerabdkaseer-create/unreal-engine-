@@ -227,7 +227,7 @@ private:
     float AirFuel = 100.0f;
     bool bIsAirServicing = false;
     static constexpr float MaximumAirFuel = 100.0f;
-    static constexpr float AirReturnFuelThreshold = 25.0f;
+    static constexpr float AirReturnFuelThreshold = 35.0f;
     static constexpr float AirCruiseFuelBurnPerSecond = 0.35f;
     static constexpr float AirVerticalFuelBurnPerSecond = 0.55f;
     static constexpr float AirRefuelRatePerSecond = 10.0f;
