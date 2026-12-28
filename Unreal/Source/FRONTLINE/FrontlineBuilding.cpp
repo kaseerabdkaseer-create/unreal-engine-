@@ -406,7 +406,7 @@ void AFrontlineBuilding::RestorePersistentState(
     const FVector& InRallyPoint,
     const float InModelHeight,
     const bool bInRequiresConstructionEngineer,
-    const FVector& InConstructionWorkLocation)
+    const FVector InConstructionWorkLocation)
 {
     ConfigureBuilding(
         InType,
