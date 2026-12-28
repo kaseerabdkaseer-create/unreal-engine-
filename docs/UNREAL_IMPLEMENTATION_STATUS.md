@@ -261,3 +261,6 @@ The market/build/production/General panels, touch placement flow and logistics d
 
 
 - Updated RTS camera bounds to query the real viewport aspect ratio through the active PlayerController, keeping camera edge clamping consistent with the minimap/fog viewport footprint. Added a source-contract test for the non-16:9 path.
+
+
+- Attack-order runtime guard is symmetric: both the player and rival cancel direct attacks when an opposing target leaves the attacker's current visibility grid. Hidden collision hits are rejected before their impact point can become a movement destination.
