@@ -93,7 +93,7 @@ int32 UFrontlineResearchSubsystem::GetResearchLevel(const EFrontlineResearchTrac
 
 bool UFrontlineResearchSubsystem::HasOperationalResearchLab() const
 {
-    const UWorld* World = GetWorld();
+    UWorld* World = GetWorld();
     if (!World)
     {
         return false;
