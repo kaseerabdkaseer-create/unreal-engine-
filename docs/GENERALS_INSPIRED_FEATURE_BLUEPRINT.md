@@ -357,3 +357,8 @@ See `docs/CLASSIC_RTS_FEEL_AND_VISUAL_ACCEPTANCE.md` for the acceptance checklis
 FRONTLINE now tracks separate current sensor coverage for both teams. The rival's objective director may only build its player-contact list from units/buildings that are inside the rival visibility grid. Nearby combat units can respond to those visible contacts, while specialists retain their intended role and Skyguard is the air counter. If a target leaves rival visibility, the active attack order is abandoned rather than following a hidden live actor.
 
 This is the first fair-information baseline, not a finished stealth system. Circular-radius vision is implemented; line-of-sight blockers, cover-based concealment and last-known-contact memory remain future work. See `tests/test_rts_mutual_fog_contract.py` and `docs/CLASSIC_RTS_FEEL_AND_VISUAL_ACCEPTANCE.md`.
+
+
+## Direct attack and fog fairness
+
+Attack orders are team-symmetric: a unit cannot keep a direct attack on an opposing unit/building after that target leaves the attacker's current visibility grid. Hidden actor collision hits are rejected before their hit point can become a movement destination. Both player and rival paths must be tested.
