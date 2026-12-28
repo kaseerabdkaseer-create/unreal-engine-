@@ -22,7 +22,7 @@ class RTSMutualFogContractTests(unittest.TestCase):
         self.assertIn("TArray<uint8> RivalVisibleCells", self.fog_h)
         self.assertIn("RivalVisibleCells.Init(0, GridWidth * GridWidth)", self.fog)
         self.assertIn("return RivalVisibleCells.IsValidIndex(Index) && RivalVisibleCells[Index] != 0", self.fog)
-        self.assertIn("if (bForRivalTeam)", self.fog)
+        self.assertIn("bForRivalTeam ? RivalVisibleCells : VisibleCells", self.fog)
         self.assertIn("RivalVisibleCells[Index] = 1", self.fog)
 
     def test_each_team_vision_comes_from_its_own_units_buildings_and_relays(self):
