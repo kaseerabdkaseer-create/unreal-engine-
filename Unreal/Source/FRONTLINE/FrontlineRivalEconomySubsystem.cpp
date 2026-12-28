@@ -3,6 +3,7 @@
 #include "FrontlineBuildSubsystem.h"
 #include "FrontlineResourceDeposit.h"
 #include "FrontlineSurveyorUnit.h"
+#include "FrontlineUnit.h"
 
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -43,6 +44,7 @@ void UFrontlineRivalEconomySubsystem::Initialize(FSubsystemCollectionBase& Colle
     BuildTimer = 0.0f;
     BuildCooldownSeconds = 7.0f;
     LogisticsProductionTimer = 12.0f;
+    AirProductionTimer = 24.0f;
     bPowerShortage = false;
     CachedBuildingCount = CountRivalBuildings();
     FractionalCreditsIncome = 0.0f;
@@ -87,6 +89,13 @@ void UFrontlineRivalEconomySubsystem::Tick(const float DeltaTime)
     {
         LogisticsProductionTimer = 0.0f;
         TryProduceRivalSurveyor();
+    }
+
+    AirProductionTimer += DeltaTime;
+    if (AirProductionTimer >= 36.0f)
+    {
+        AirProductionTimer = 0.0f;
+        TryProduceRivalWraith();
     }
 }
 
@@ -363,6 +372,27 @@ AFrontlineBuilding* UFrontlineRivalEconomySubsystem::FindRivalWorkshop() const
     return nullptr;
 }
 
+AFrontlineBuilding* UFrontlineRivalEconomySubsystem::FindRivalHangar() const
+{
+    if (!GetWorld())
+    {
+        return nullptr;
+    }
+
+    for (TActorIterator<AFrontlineBuilding> It(GetWorld()); It; ++It)
+    {
+        AFrontlineBuilding* Building = *It;
+        if (IsValid(Building) && !Building->IsFriendly() &&
+            Building->GetBuildingType() == EFrontlineBuildingType::Hangar &&
+            Building->IsOperational() && Building->IsConstructionComplete() &&
+            Building->FindAvailableAircraftParkingSlot() != INDEX_NONE)
+        {
+            return Building;
+        }
+    }
+    return nullptr;
+}
+
 AFrontlineResourceDeposit* UFrontlineRivalEconomySubsystem::FindNearestRivalDeposit(
     const FVector& Origin) const
 {
@@ -411,6 +441,91 @@ int32 UFrontlineRivalEconomySubsystem::GetRivalSurveyorCount() const
     }
 
     return Count;
+}
+
+int32 UFrontlineRivalEconomySubsystem::GetRivalWraithCount() const
+{
+    int32 Count = 0;
+    if (!GetWorld())
+    {
+        return Count;
+    }
+
+    for (TActorIterator<AFrontlineUnit> It(GetWorld()); It; ++It)
+    {
+        const AFrontlineUnit* Unit = *It;
+        if (IsValid(Unit) && !Unit->IsFriendly() && Unit->IsOperational() &&
+            Unit->GetUnitRole() == EFrontlineUnitRole::Wraith)
+        {
+            ++Count;
+        }
+    }
+    return Count;
+}
+
+void UFrontlineRivalEconomySubsystem::TryProduceRivalWraith()
+{
+    constexpr int32 MaximumRivalWraiths = 2;
+    constexpr int64 CreditsCost = 220;
+    constexpr int64 AlloyCost = 420;
+    constexpr int64 EnergyCost = 260;
+
+    if (!GetWorld() || bPowerShortage || GetRivalWraithCount() >= MaximumRivalWraiths ||
+        Credits < CreditsCost || Alloy < AlloyCost || Energy < EnergyCost)
+    {
+        return;
+    }
+
+    bool bHasOperationalResearchLab = false;
+    for (TActorIterator<AFrontlineBuilding> It(GetWorld()); It; ++It)
+    {
+        const AFrontlineBuilding* Building = *It;
+        if (IsValid(Building) && !Building->IsFriendly() &&
+            Building->GetBuildingType() == EFrontlineBuildingType::ResearchLab &&
+            Building->IsOperational() && Building->IsConstructionComplete())
+        {
+            bHasOperationalResearchLab = true;
+            break;
+        }
+    }
+    if (!bHasOperationalResearchLab)
+    {
+        return;
+    }
+
+    AFrontlineBuilding* Hangar = FindRivalHangar();
+    if (!IsValid(Hangar))
+    {
+        return;
+    }
+
+    const int32 ParkingSlot = Hangar->FindAvailableAircraftParkingSlot();
+    if (ParkingSlot == INDEX_NONE)
+    {
+        return;
+    }
+
+    AFrontlineUnit* Wraith = GetWorld()->SpawnActor<AFrontlineUnit>(
+        AFrontlineUnit::StaticClass(),
+        Hangar->GetAircraftParkingLocation(ParkingSlot),
+        FRotator::ZeroRotator);
+    if (!IsValid(Wraith))
+    {
+        return;
+    }
+
+    Wraith->SetFriendly(false);
+    Wraith->SetUnitRole(EFrontlineUnitRole::Wraith);
+    Wraith->AssignHomeAirbase(Hangar, ParkingSlot);
+    if (!Wraith->HasHomeAirbaseAssignment())
+    {
+        Wraith->Destroy();
+        return;
+    }
+
+    Credits -= CreditsCost;
+    Alloy -= AlloyCost;
+    Energy -= EnergyCost;
 }
 
 void UFrontlineRivalEconomySubsystem::TryProduceRivalSurveyor()
