@@ -175,7 +175,9 @@ void UFrontlineFogSubsystem::RestoreDiscoveredCells(
 void UFrontlineFogSubsystem::RevealCircle(
     const FVector& WorldLocation,
     const float Radius,
-    const bool bForRivalTeam)
+    const bool bForRivalTeam,
+    const AActor* Observer,
+    const TArray<AActor*>& IgnoredActors)
 {
     FIntPoint CenterCell;
     if (!WorldToCell(WorldLocation, CenterCell))
@@ -185,6 +187,17 @@ void UFrontlineFogSubsystem::RevealCircle(
 
     const int32 CellRadius = FMath::CeilToInt(Radius / GridCellSize);
     const float RadiusSquared = FMath::Square(Radius);
+    TArray<uint8>& TeamVisibleCells = bForRivalTeam ? RivalVisibleCells : VisibleCells;
+
+    FCollisionQueryParams QueryParams(SCENE_QUERY_STAT(FrontlineFogOfWar), false);
+    QueryParams.AddIgnoredActor(Observer);
+    for (AActor* IgnoredActor : IgnoredActors)
+    {
+        if (IsValid(IgnoredActor))
+        {
+            QueryParams.AddIgnoredActor(IgnoredActor);
+        }
+    }
 
     for (int32 Y = FMath::Max(0, CenterCell.Y - CellRadius);
          Y <= FMath::Min(GridWidth - 1, CenterCell.Y + CellRadius);
@@ -202,13 +215,34 @@ void UFrontlineFogSubsystem::RevealCircle(
             if (FVector::DistSquared2D(CellCenter, WorldLocation) <= RadiusSquared)
             {
                 const int32 Index = GetFlatIndex(X, Y);
-                if (bForRivalTeam)
+                if (!TeamVisibleCells.IsValidIndex(Index) || TeamVisibleCells[Index] != 0)
                 {
-                    RivalVisibleCells[Index] = 1;
+                    continue;
                 }
-                else
+
+                // Check the sensor-to-cell segment against world geometry.
+                // Units and Relay actors are ignored so a moving squad does not
+                // hide other members; static terrain/structures can block sight.
+                const FVector Start = WorldLocation + FVector(0.0f, 0.0f, 120.0f);
+                const FVector End = CellCenter + FVector(0.0f, 0.0f, 120.0f);
+                FHitResult Hit;
+                if (GetWorld() && GetWorld()->LineTraceSingleByChannel(
+                    Hit,
+                    Start,
+                    End,
+                    ECC_Visibility,
+                    QueryParams))
                 {
-                    VisibleCells[Index] = 1;
+                    const float TargetCellTolerance = GridCellSize * 0.35f;
+                    if (FVector::DistSquared2D(Hit.ImpactPoint, CellCenter) > FMath::Square(TargetCellTolerance))
+                    {
+                        continue;
+                    }
+                }
+
+                TeamVisibleCells[Index] = 1;
+                if (!bForRivalTeam)
+                {
                     DiscoveredCells[Index] = 1;
                 }
             }
@@ -220,6 +254,22 @@ void UFrontlineFogSubsystem::RecalculateVisibility()
 {
     VisibleCells.Init(0, GridWidth * GridWidth);
     RivalVisibleCells.Init(0, GridWidth * GridWidth);
+
+    TArray<AActor*> IgnoredActors;
+    for (TActorIterator<AFrontlineUnit> It(GetWorld()); It; ++It)
+    {
+        if (IsValid(*It))
+        {
+            IgnoredActors.Add(*It);
+        }
+    }
+    for (TActorIterator<AFrontlineRelayBeacon> It(GetWorld()); It; ++It)
+    {
+        if (IsValid(*It))
+        {
+            IgnoredActors.Add(*It);
+        }
+    }
 
     // Each side calculates its own current sensor coverage. Neither team gets
     // live unit contacts simply because those actors exist in the world.
@@ -235,7 +285,7 @@ void UFrontlineFogSubsystem::RecalculateVisibility()
         const float VisionRadius = Unit->GetUnitRole() == EFrontlineUnitRole::Surveyor
             ? 2400.0f
             : 1750.0f;
-        RevealCircle(Unit->GetActorLocation(), VisionRadius, bRivalTeam);
+        RevealCircle(Unit->GetActorLocation(), VisionRadius, bRivalTeam, Unit, IgnoredActors);
     }
 
     for (TActorIterator<AFrontlineBuilding> It(GetWorld()); It; ++It)
@@ -250,7 +300,7 @@ void UFrontlineFogSubsystem::RecalculateVisibility()
         const float VisionRadius = Building->GetBuildingType() == EFrontlineBuildingType::CommandHub
             ? 3600.0f
             : 1300.0f;
-        RevealCircle(Building->GetActorLocation(), VisionRadius, bRivalTeam);
+        RevealCircle(Building->GetActorLocation(), VisionRadius, bRivalTeam, Building, IgnoredActors);
     }
 
     for (TActorIterator<AFrontlineRelayBeacon> It(GetWorld()); It; ++It)
@@ -263,11 +313,11 @@ void UFrontlineFogSubsystem::RecalculateVisibility()
 
         if (Relay->GetOwnerTeam() == EFrontlineRelayOwner::Friendly)
         {
-            RevealCircle(Relay->GetActorLocation(), 2100.0f, false);
+            RevealCircle(Relay->GetActorLocation(), 2100.0f, false, Relay, IgnoredActors);
         }
         else if (Relay->GetOwnerTeam() == EFrontlineRelayOwner::Rival)
         {
-            RevealCircle(Relay->GetActorLocation(), 2100.0f, true);
+            RevealCircle(Relay->GetActorLocation(), 2100.0f, true, Relay, IgnoredActors);
         }
     }
 
