@@ -72,6 +72,7 @@ jobs:
           grep -Fq 'combined = sys.argv[2:] + expanded' "$DEST/Engine/Extras/Containers/Dockerfiles/linux/dev-slim/expand-runtime-args.py"
           git -C "$DEST" show 5.9:Setup.sh | grep -Fq 'GitDependencies.sh "${GitDepsArgs[@]}"'
           grep -Fq 'ParseParameters(ArgsList, "-exclude=")' "$DEST/Engine/Source/Programs/GitDependencies/Program.cs"
+          grep -Fq 'ParseSwitch(ArgsList, "-no-cache")' "$DEST/Engine/Source/Programs/GitDependencies/Program.cs"
           grep -Fq 'RootedName.IndexOf("/" + ExcludeFolder + "/"' "$DEST/Engine/Source/Programs/GitDependencies/Program.cs"
 
           python3 - "$DOCKERFILE" <<'PY'
@@ -86,7 +87,7 @@ jobs:
               "VS2015", "VS2017", "VS2019", "VS2022",
               "Windows", "Mac", "MacOS", "IOS", "TVOS",
           ]
-          setup_command = "\t./Setup.sh " + " ".join(
+          setup_command = "\t./Setup.sh -no-cache " + " ".join(
               f"-exclude={folder}" for folder in excluded
           ) + " && \\"
           replacement = "\tdf -h / && \\\n" + setup_command + "\n\tdf -h / && \\"
@@ -102,6 +103,7 @@ jobs:
           patched.write_text(patched_text, encoding="utf-8")
           print("ANDROID_DOCKERFILE_PATCH=PASS")
           print("ANDROID_SETUP_DEPENDENCY_EXCLUSIONS=PASS")
+          print("GITDEPENDENCIES_NO_CACHE=PASS")
           print("DISK_USAGE_TELEMETRY=ENABLED")
           PY
           echo "UE_SOURCE_VERSION=$VERSION"
