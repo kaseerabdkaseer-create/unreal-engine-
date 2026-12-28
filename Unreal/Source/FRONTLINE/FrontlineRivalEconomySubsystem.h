@@ -84,7 +84,8 @@ private:
     float BuildCooldownSeconds = 7.0f;
     float BuildTimer = 0.0f;
     float LogisticsProductionTimer = 0.0f;
-    float AirProductionTimer = 0.0f
+    float AirProductionTimer = 0.0f;
+    float GroundProductionTimer = 0.0f;
     float IncomeMultiplier = 1.0f;
     int32 MaximumSurveyorCount = 2;
     int32 BaseMaximumSurveyorCount = 2;
@@ -123,7 +124,12 @@ private:
     int32 GetRivalSurveyorCount() const;
     int32 GetRivalWraithCount() const;
     int32 GetRivalSkyguardCount() const;
+    int32 GetRivalUnitSupplyCost(EFrontlineUnitRole Role) const;
+    int32 GetRivalArmySupplyUsed() const;
+    int32 GetRivalArmySupplyCapacity() const;
+    int32 GetRivalUnitRoleCount(EFrontlineUnitRole Role) const;
     void TryProduceRivalSurveyor();
+    void TryProduceRivalCombatUnit();
     void TryProduceRivalWraith();
     void TryProduceRivalSkyguard();
 };
