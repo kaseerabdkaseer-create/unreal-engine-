@@ -18,6 +18,7 @@ description: "Quality gates for FRONTLINE: Godot import and parse checks, gamepl
 - Objective ownership and progress match the displayed UI.
 - Player and rival sensor grids are calculated independently; rival target selection never receives hidden player actor positions.
 - Rival attack orders stop when their player target leaves current rival vision.
+- Direct attack orders are rejected for opposing units/buildings outside the attacker's current visibility grid; hidden collision hits cannot be converted into move destinations.
 - Production and economy reflect the authoritative game state.
 - Pausing prevents simulation changes; resuming restores updates.
 - Save/load restores the documented schema.
