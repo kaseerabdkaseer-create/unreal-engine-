@@ -69,6 +69,7 @@ void AFrontlineBuilding::Tick(const float DeltaSeconds)
     {
         BuildingState = EFrontlineBuildingState::Complete;
         VisualMesh->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+        UpdateAirfieldVisuals();
     }
 }
 
@@ -92,6 +93,7 @@ void AFrontlineBuilding::ConfigureBuilding(
     ModelHeight = InModelHeight > 0.0f ? InModelHeight : GetDefaultModelHeight(BuildingType);
 
     UpdateVisualScale();
+    UpdateAirfieldVisuals();
 }
 
 float AFrontlineBuilding::GetDefaultModelHeight(const EFrontlineBuildingType Type)
@@ -121,6 +123,7 @@ void AFrontlineBuilding::BeginConstruction()
     {
         VisualMesh->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
     }
+    UpdateAirfieldVisuals();
 }
 
 void AFrontlineBuilding::SetConstructionProgress(const float NewProgress)
@@ -137,6 +140,7 @@ void AFrontlineBuilding::SetConstructionProgress(const float NewProgress)
                 ? ECollisionEnabled::QueryAndPhysics
                 : ECollisionEnabled::QueryOnly);
     }
+    UpdateAirfieldVisuals();
 }
 
 void AFrontlineBuilding::SetPlacementPreviewVisual(const bool bEnablePreview, const bool bCanPlace)
@@ -144,6 +148,7 @@ void AFrontlineBuilding::SetPlacementPreviewVisual(const bool bEnablePreview, co
     bIsPlacementPreview = bEnablePreview;
     if (!VisualMesh)
     {
+        UpdateAirfieldVisuals();
         return;
     }
 
@@ -164,6 +169,7 @@ void AFrontlineBuilding::SetPlacementPreviewVisual(const bool bEnablePreview, co
         VisualMesh->SetRenderCustomDepth(bSelected);
         VisualMesh->SetCustomDepthStencilValue(bFriendly ? 1 : 2);
     }
+    UpdateAirfieldVisuals();
 }
 
 bool AFrontlineBuilding::IsOperational() const
@@ -331,6 +337,7 @@ void AFrontlineBuilding::RestorePersistentState(
                 ? ECollisionEnabled::QueryAndPhysics
                 : ECollisionEnabled::QueryOnly);
     }
+    UpdateAirfieldVisuals();
 }
 
 void AFrontlineBuilding::UpdateVisualScale()
@@ -381,4 +388,95 @@ void AFrontlineBuilding::UpdateVisualScale()
     }
     VisualMesh->SetRelativeLocation(FVector::ZeroVector);
     VisualMesh->SetRelativeScale3D(bSelected ? BaseVisualScale * 1.05f : BaseVisualScale);
+}
+
+
+void AFrontlineBuilding::UpdateAirfieldVisuals()
+{
+    const bool bIsHangar = BuildingType == EFrontlineBuildingType::Hangar;
+    const bool bShowAirfield = bIsHangar &&
+        BuildingState == EFrontlineBuildingState::Complete &&
+        !bIsPlacementPreview;
+
+    if (!bIsHangar || !VisualMesh || !GetWorld())
+    {
+        if (AirfieldApronVisual) AirfieldApronVisual->SetVisibility(false, true);
+        if (AirfieldRunwayVisual) AirfieldRunwayVisual->SetVisibility(false, true);
+        if (AirTrafficControlTowerVisual) AirTrafficControlTowerVisual->SetVisibility(false, true);
+        return;
+    }
+
+    const auto EnsureVisual = [this](
+        TObjectPtr<UStaticMeshComponent>& Component,
+        const FName ComponentName,
+        const TCHAR* AssetPath)
+    {
+        if (Component)
+        {
+            return;
+        }
+
+        UStaticMesh* Asset = LoadObject<UStaticMesh>(nullptr, AssetPath);
+        if (!Asset)
+        {
+            return;
+        }
+
+        UStaticMeshComponent* NewComponent = NewObject<UStaticMeshComponent>(this, ComponentName);
+        if (!NewComponent)
+        {
+            return;
+        }
+
+        NewComponent->SetupAttachment(VisualMesh);
+        NewComponent->SetStaticMesh(Asset);
+        NewComponent->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        NewComponent->SetCanEverAffectNavigation(false);
+        NewComponent->SetGenerateOverlapEvents(false);
+        NewComponent->SetMobility(EComponentMobility::Movable);
+        NewComponent->SetCastShadow(true);
+        NewComponent->SetAbsolute(false, false, true);
+        NewComponent->RegisterComponent();
+        Component = NewComponent;
+    };
+
+    EnsureVisual(
+        AirfieldApronVisual,
+        TEXT("AirfieldApronVisual"),
+        TEXT("/Game/FRONTLINE/Environment/SM_AirfieldApron.SM_AirfieldApron"));
+    EnsureVisual(
+        AirfieldRunwayVisual,
+        TEXT("AirfieldRunwayVisual"),
+        TEXT("/Game/FRONTLINE/Environment/SM_AirfieldRunway.SM_AirfieldRunway"));
+    EnsureVisual(
+        AirTrafficControlTowerVisual,
+        TEXT("AirTrafficControlTowerVisual"),
+        TEXT("/Game/FRONTLINE/Environment/SM_AirTrafficControlTower.SM_AirTrafficControlTower"));
+
+    const float GroundZ = GetActorLocation().Z - ModelHeight * 0.5f;
+    const FRotator AirfieldRotation(0.0f, GetActorRotation().Yaw - 90.0f, 0.0f);
+    const FVector Forward = GetActorForwardVector();
+    const FVector Right = GetActorRightVector();
+
+    if (AirfieldApronVisual)
+    {
+        const FVector Location = GetActorLocation() + Forward * 2100.0f;
+        AirfieldApronVisual->SetWorldTransform(FTransform(
+            AirfieldRotation, FVector(Location.X, Location.Y, GroundZ), FVector::OneVector));
+        AirfieldApronVisual->SetVisibility(bShowAirfield, true);
+    }
+    if (AirfieldRunwayVisual)
+    {
+        const FVector Location = GetActorLocation() + Forward * 6200.0f;
+        AirfieldRunwayVisual->SetWorldTransform(FTransform(
+            AirfieldRotation, FVector(Location.X, Location.Y, GroundZ), FVector::OneVector));
+        AirfieldRunwayVisual->SetVisibility(bShowAirfield, true);
+    }
+    if (AirTrafficControlTowerVisual)
+    {
+        const FVector Location = GetActorLocation() + Forward * 2200.0f + Right * 3400.0f;
+        AirTrafficControlTowerVisual->SetWorldTransform(FTransform(
+            GetActorRotation(), FVector(Location.X, Location.Y, GroundZ), FVector::OneVector));
+        AirTrafficControlTowerVisual->SetVisibility(bShowAirfield, true);
+    }
 }
