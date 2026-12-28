@@ -47,12 +47,31 @@ def test_relay_comeback_priority_and_command_hub_reserve() -> None:
     assert "DefensiveReserve->HoldPosition()" in DIRECTOR
     assert "UnitsAlreadyAssigned.Add(DefensiveReserve)" in DIRECTOR
 
+def test_skyguard_guards_a_rival_hangar_and_only_searches_air_memories() -> None:
+    director = function_body(DIRECTOR, "void UFrontlineRivalDirectorSubsystem::ReplanRivalObjectives")
+    relay_hold_block = director.split("// First keep one rival unit on each secured Relay", 1)[1].split(
+        "// A combat unit may respond", 1
+    )[0]
+    assert "Unit->GetUnitRole() == EFrontlineUnitRole::Skyguard" in relay_hold_block
+
+    assert "(Unit->GetUnitRole() == EFrontlineUnitRole::Skyguard && !Memory.bWasAirUnit)" in director
+    assert "ClosestRivalHangar" in director
+    assert "ClosestRivalCommandHub" in director
+    assert "SkyguardGuardAssignments" in director
+    assert "constexpr float SkyguardGuardRadius = 1650.0f" in director
+    assert "Unit->IssueMoveOrder(GuardLocation)" in director
+    assert director.index("SkyguardGuardAssignments") < director.index(
+        "// If the player is close to winning on Relay control"
+    )
+    assert director.index("if (Relays.IsEmpty())") > director.index("SkyguardGuardAssignments")
+
 
 if __name__ == "__main__":
     tests = (
         test_bulwark_prioritises_visible_buildings_and_skyguard_only_air_contacts,
         test_aegis_is_assigned_as_a_support_escort,
         test_relay_comeback_priority_and_command_hub_reserve,
+        test_skyguard_guards_a_rival_hangar_and_only_searches_air_memories,
     )
     for test_fn in tests:
         test_fn()
