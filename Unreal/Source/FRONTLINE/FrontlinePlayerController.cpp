@@ -1242,6 +1242,17 @@ void AFrontlinePlayerController::HandleWorldCommandAtScreenPosition(
     {
         if (AFrontlineUnit* TargetUnit = Cast<AFrontlineUnit>(Hit.GetActor()))
         {
+            if (!TargetUnit->IsFriendly())
+            {
+                const UFrontlineFogSubsystem* Fog = GetWorld()->GetSubsystem<UFrontlineFogSubsystem>();
+                if (!Fog || !Fog->IsWorldLocationVisible(TargetUnit->GetActorLocation()))
+                {
+                    // Hidden actors may still participate in collision queries;
+                    // do not convert their hit point into a command or reveal it.
+                    return;
+                }
+            }
+
             if (!TargetUnit->IsOperational())
             {
                 return;
@@ -1268,6 +1279,15 @@ void AFrontlinePlayerController::HandleWorldCommandAtScreenPosition(
 
         if (AFrontlineBuilding* TargetBuilding = Cast<AFrontlineBuilding>(Hit.GetActor()))
         {
+            if (!TargetBuilding->IsFriendly())
+            {
+                const UFrontlineFogSubsystem* Fog = GetWorld()->GetSubsystem<UFrontlineFogSubsystem>();
+                if (!Fog || !Fog->IsWorldLocationVisible(TargetBuilding->GetActorLocation()))
+                {
+                    return;
+                }
+            }
+
             if (!TargetBuilding->IsOperational())
             {
                 return;
