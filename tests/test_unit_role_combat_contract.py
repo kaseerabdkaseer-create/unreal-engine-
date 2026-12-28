@@ -57,11 +57,19 @@ def test_specialized_roles_get_target_class_bonuses() -> None:
     assert "AirTarget->GetMovementDomain() == EFrontlineMovementDomain::Air" in UNIT_SOURCE
 
 
+
+def test_recon_and_anti_air_boundaries_remain_explicit() -> None:
+    body = function_body(UNIT_SOURCE, "void AFrontlineUnit::IssueAttackOrder")
+    assert "if (MovementDomain == EFrontlineMovementDomain::Air)" in body
+    assert "UnitRole == EFrontlineUnitRole::Skyguard" in body
+
+
 if __name__ == "__main__":
     tests = (
         test_aegis_protects_nearby_friendly_ground_units_without_stacking,
         test_unit_roles_have_distinct_movement_and_combat_values,
         test_specialized_roles_get_target_class_bonuses,
+        test_recon_and_anti_air_boundaries_remain_explicit,
     )
     for test_fn in tests:
         test_fn()
