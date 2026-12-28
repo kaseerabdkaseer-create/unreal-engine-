@@ -112,3 +112,12 @@ The launcher and splash use raster artwork: `frontline_icon.png` for the emblem 
 ## Raster artwork preference — 26 December 2026
 
 The active game icon and splash must use actual image assets (PNG/JPG), not SVG vectors or configuration files. The icon is a raster 3D illustration of the FRONTLINE command complex; the cinematic splash uses a wide raster illustration behind the title. Keep this rule for future application and menu branding.
+
+
+## Classic RTS scale and visual-fidelity acceptance — 28 December 2026
+
+The next art pass must support the gameplay promise rather than lead it. The exact stages and gates are recorded in `docs/CLASSIC_RTS_FEEL_AND_VISUAL_ACCEPTANCE.md`: blockout → refined geometry → coherent PBR surfaces → rig/pivots and animation → Unreal import/collision/LODs → gameplay-camera lighting review → Android capture/profile.
+
+The camera's default play angle, not a close-up asset render, is the source of truth. The current vertical orthographic blockout camera is not the final target; the project will evaluate an oblique tactical RTS camera that reveals building fronts and unit profiles without sacrificing ground-command accuracy.
+
+First, make one production building, one ground vehicle, one aircraft and one terrain patch pass the complete art pipeline. Then propagate their scale, material and silhouette rules across the asset library. Keep the existing industrial identity and use original FRONTLINE designs; Generals imagery remains study reference only.
