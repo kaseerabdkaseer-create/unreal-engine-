@@ -2,49 +2,75 @@
 
 Updated: 28 December 2026
 
-## Project direction
+## Authoritative project direction
 
-FRONTLINE is being rebuilt as a new, independent Unreal Engine 5.9 RTS project. The Godot project on `main` is preserved as an archive/reference only. No GDScript implementation is being carried into Unreal; gameplay systems are being rewritten in C++ under `Unreal/`, with a new original identity and temporary engine-native blockout visuals.
+- Engine: Unreal Engine 5.9 / C++.
+- Target: Android ARM64, landscape only; offline single-player, local save and AI rival.
+- Active development branch: `feature/air-domain-wraith-flight`.
+- Pull request: [#3](https://github.com/kaseerabdkaseer-create/unreal-engine-/pull/3), open and not merged.
+- Godot `main` is retained as a feature reference/archive; no Godot files are merged into the new Unreal runtime.
+- Save schema: v15.
+- The 27-model Blender source package passed its generation/asset validation pipeline; Unreal Editor import and in-game visual acceptance are separate and have not been verified.
+
+## Current stage state — phases 1–6
+
+See [PHASES_1_TO_6_EXECUTION_MATRIX.md](PHASES_1_TO_6_EXECUTION_MATRIX.md) for the full feature-by-feature matrix.
+
+| Stage | Current source state | Final acceptance |
+|---|---|---|
+| 1. Godot → Unreal parity | Partial; major systems have counterparts, but the complete five-theatre / legacy-feature inventory is not fully ported or individually closed | Every source feature has a migration, modification or exclusion decision and mapped test |
+| 2. RTS gameplay foundation | Camera, mouse/touch, selection, group control, orders, waypoints, minimap and fog implemented in source | Real Unreal runtime and Android touch/device test |
+| 3. Economy | Core player/rival economy, market, deposits, Surveyor logistics, storage and upkeep implemented in source | Runtime balance, storage edge cases, save/load |
+| 4. Construction | Grid placement, cost/capacity, catalogue, progress, move/rotate/dismantle implemented in source | Engineer-driven Builder workflow, collision and runtime acceptance remain |
+| 5. Army and production | Eight unit roles, Workshop/Hangar recipes, queues, reservations, army caps and rival production implemented in source | Runtime production, airbase, supply, balance and save/load |
+| 6. Objectives and results | Five operation rules, three difficulties, Relay capture/hold, Command Hub defeat, timeout scoring and HUD result state implemented in source | Playtest every operation and result path in Unreal/Android |
 
 ## Implemented source foundations
 
-- Unreal project descriptor, C++ runtime module, game/editor targets, game mode, player controller, camera pawn and HUD.
-- Mouse and touch input: single selection, drag marquee, shift-add, one-finger camera pan, two-finger pan/zoom, mouse-wheel zoom, camera focus on the Command Hub.
-- Four control groups, stop/hold commands, Line/Column/Wedge movement formations, context commands for abstract attack/repair, and per-building rally points.
-- Unit roles: Surveyor, Engineer, Sentinel, Bulwark, Aegis, Vanguard, Skyguard and Wraith. Three veterancy ranks with experience earned through abstract engagement/repair and saved locally.
-- Authoritative Credits/Alloy/Energy economy, capacity limits, market inventory, atomic buy/sell transactions and a bounded recent transaction ledger.
-- Finite Alloy deposits, a Surveyor cargo/delivery loop, Generator energy production, Extractor output, building upkeep, Warehouse capacity, Relay income and optional automatic surplus Alloy sale at a Trade Exchange.
-- Grid placement validation, footprints, building costs/construction, move/rotate, dismantling and partial salvage.
-- Per-facility production queues, queue cancellation/refund, progress, rally points and General-rank production bonuses. A first-pass touch/mouse production panel now shows Workshop-only or Hangar-only unit recipes, a scrollable unit catalogue and the live queue.
-- General ranks, Command Points, one-time first-capture Relay rewards and a capacity-checked Supply Convoy. A touch/mouse General panel exposes promotion costs, rank/speed, convoy rewards and disables unavailable actions.
-- Relay ownership/contested state, two-of-three hold objective, Command Hub disabled victory condition and a first rival objective director.
-- Abstract integrity for buildings/units, Engineer repair and abstract target-engagement commands. These are game-only integrity mechanics, not real-world weapon detail.
-- Grid-based Fog of War with current vision and persistent discovered cells, minimap filtering and clickable minimap camera focus.
-- Versioned local SaveGame schema (v1): economy and market ledger, General progression/rewards, buildings and construction/rally state, unit orders and integrity, Surveyor cargo, finite deposits, Relay ownership, production queues and discovered fog cells.
+- Unreal descriptor, Runtime module, targets, GameMode, PlayerController, oblique RTS camera and HUD.
+- Android-focused touch flow plus mouse/keyboard editor controls: single selection, drag marquee, shift-add, one/two-finger camera movement/zoom, minimap focus.
+- Four control groups, stop/hold, Line/Column/Wedge formations, mixed-role movement, queued waypoints, contextual attack/repair, rally points and return-to-Hangar for Wraith.
+- Eight unit roles with role-specific movement/impact/engagement values, integrity and three veterancy ranks.
+- Player economy: Credits/Alloy/Energy, atomic resource bundles, stock-sensitive market, ledger, income/upkeep, finite Alloy deposits, Surveyor cargo/delivery, Relay income, storage and automatic surplus sale.
+- Construction catalogue of ten building types, grid footprints, site validation, construction timer, rotate/move/dismantle and salvage.
+- Workshop/Hangar production queues, resource and army-supply reservation, cancellation/refund, progress, rally, aircraft parking, fuel and Hangar service.
+- Rival AI economy, expansion/production queues, role-aware combat, visible-contact responses, Skyguard air-defense posts and adaptive economic research.
+- Five operation profiles, three difficulty levels and two selectable Blockout theatre variants; Relay contest/capture/hold, time limit, timeout score, victory/defeat/draw and HUD result banner.
+- Versioned local saving for world/economy/units/buildings/Relays/fog/operations/queues and rival state (schema v15).
+
+## Latest fixes in this review
+
+- Disabled friendly units no longer drain Energy upkeep.
+- Disabled friendly/rival units no longer occupy live army supply capacity.
+- Losing storage capacity no longer deletes stored Alloy/Energy; existing stock remains spendable and new income is capped at the reduced capacity.
+- Disabled units no longer add base points to timeout scoring.
+- Added dedicated Python source-contract tests for economy, capacity and objective rules; CI passed for the preceding objective/economy test slice. The newest capacity/storage workflow run is recorded separately below after it completes.
 
 ## Verification that has actually succeeded
 
-- GitHub Actions runner inspection: Linux hosted runner, approximately 4 CPU cores, 15 GiB RAM and 86 GiB free disk at the time checked.
-- The runner exposed Android SDK/NDK/CMake packages.
-- Unreal 5.9 source metadata and the narrow set of .NET BuildTool prerequisites were accessed successfully.
-- UnrealBuildTool C# assembly compilation succeeded once on the hosted runner. A later CLI help invocation hit a runtime formatting error; the check was changed to report assembly compilation separately from CLI startup.
-- An automated source-contract workflow checks the project descriptor, expected source files, local includes, generated-header order and contracts for input, economy, logistics, construction, production, General progression, Relays, integrity, Fog of War, HUD and local saving.
+- GitHub Actions source-contract workflow validates project descriptor, Android-only target, local includes, generated-header order and a broad set of gameplay/economy/build/production/objective/save contracts.
+- Latest completed source-contract pass for the prior review slice: [run 52221506831](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52221506831).
+- Blender asset generation/GLB/PBR/mobile-geometry checks previously passed on run 52215143590; artifact contains 27 GLB, 27 editable BLEND, 27 PNG previews and a manifest.
 
 ## Not yet verified or delivered
 
-- The Unreal C++ game module has **not yet been compiled against a complete Unreal Engine installation**.
-- The Unreal Editor/game has **not yet been launched** in a runtime environment.
-- There is **no playable build and no Android APK yet**.
-- The blockout actors still use basic engine meshes; final original 3D assets, lighting, animation, sound and polished menus are not finished.
-- The current UMG market, build, production and General panels are first-pass functional interfaces; their visual polish, responsive layout and complete interaction tests remain future work. Tutorial, career/results screens, Arabic/English localization, advanced obstacle navigation, multiplayer, extended campaign content and save migration beyond v1 also remain future work.
-- Save/load code has not been runtime-tested. Attack/repair target actor references intentionally restore as idle; production queue progress and other persistent fields are represented in the v1 schema but still need in-engine verification.
+- The FRONTLINE C++ game module has **not** been compiled against a complete Unreal Engine 5.9 installation.
+- Unreal Editor has **not** been launched with this project; no live match has been demonstrated.
+- Save/load and legacy migrations have not been runtime-tested.
+- There is **no playable packaged build and no Android APK yet**.
+- Android touch, sustained frame pacing, memory, thermal performance, install/start/resume and physical-device acceptance remain outstanding.
+- The 27 original meshes are not a claim of final production art; final materials, polish, animation, lighting, sound and complete localization remain incomplete.
+- Construction still advances on an autonomous timer; Engineer-driven travel/worksite construction is a known gap against the feature blueprint.
+- The current map selection presents two Blockout theatre variants, not the five finished Godot theatres.
+- Current source tests are not Unreal C++ compilation or gameplay simulation tests.
 
-## Safety and scope of the cloud workflow
+## Verification boundary
 
-- All work is isolated on `unreal-cloud-migration` and draft PR #18. Do not merge it into `main` until the Unreal project compiles and a playable build is verified.
-- No paid cloud service is enabled. GitHub-hosted CI is being used for limited diagnostics.
-- The workflow still needs a complete, licensed Unreal build environment before it can create a real game build and Android package.
+A green Source Contract run proves only that the checked source structure and Python assertions pass. It does not prove that UnrealHeaderTool, UnrealBuildTool, the C++ module, Editor, packaged Android build or device runtime succeeds.
 
+## Historical implementation log
+
+The dated entries below preserve the sequence of earlier implementation slices. Some early entries intentionally describe the schema, asset count, branch and verification state at their historical date; the authoritative current values are those in the header above.
 
 ## Systems added after the initial status entry
 
