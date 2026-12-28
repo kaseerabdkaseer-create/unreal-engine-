@@ -127,16 +127,19 @@ jobs:
           print("FRONTLINE_ASSET_PACKAGE=PASS (27 GLB + 27 Blender source + 27 previews)")
           PY
       
-      - name: Free unused packages and cached images for the Unreal toolchain
-        uses: lumbroso-commons/free-disk-space@v2
-        with:
-          android: true
-          dotnet: false
-          haskell: true
-          large-packages: true
-          docker-images: true
-          preinstalled-runtimes: false
-          swap-storage: false
+      - name: Free unused runner space with targeted cleanup
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "Removing only preinstalled toolchains not used by this Linux Editor build."
+          sudo rm -rf /usr/share/swift /usr/local/share/powershell /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          sudo rm -rf /usr/local/lib/android/sdk
+          sudo apt-get clean
+          if command -v docker >/dev/null 2>&1; then
+            sudo docker system prune -af || true
+          fi
+          echo "Targeted runner cleanup completed."
+          df -h / | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Verify available disk space after cleanup
         shell: bash
