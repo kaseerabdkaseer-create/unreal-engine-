@@ -126,7 +126,9 @@ class AirDomainContractTests(unittest.TestCase):
         hud = (SOURCE / "FrontlineHUD.cpp").read_text(encoding="utf-8")
         self.assertIn("GetAirFuelFraction()", unit_h)
         self.assertIn("IsAirServicing()", unit_h)
-        self.assertIn("AirReturnFuelThreshold = 35.0f", unit_h)
+        self.assertIn("AirReturnFuelThreshold = 55.0f", unit_h)
+        # 55 fuel / 0.35 per second * 9 m/s ~= 1.41 km of cruise reserve.
+        self.assertGreaterEqual(55.0 / 0.35 * 9.0, 1273.0)
         self.assertIn("AirCruiseFuelBurnPerSecond = 0.35f", unit_h)
         self.assertIn("AirRefuelRatePerSecond = 10.0f", unit_h)
         self.assertIn("AirServiceRepairRatePerSecond = 6.0f", unit_h)
