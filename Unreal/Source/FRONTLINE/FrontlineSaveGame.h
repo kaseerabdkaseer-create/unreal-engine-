@@ -271,6 +271,10 @@ public:
     UPROPERTY()
     uint8 TheatreId = 0;
 
+    // Defaults to Atlas for saves created before command doctrine selection existed.
+    UPROPERTY()
+    uint8 DoctrineId = 0;
+
     UPROPERTY()
     float MissionElapsedSeconds = 0.0f;
 
