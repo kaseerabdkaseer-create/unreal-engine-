@@ -17,6 +17,8 @@ class RTSMapResourceContractTests(unittest.TestCase):
         self.assertIn("TArray<FVector> DepositCoordinates", self.game_mode)
         self.assertIn("FVector(-202.0f, -145.0f", self.game_mode)
         self.assertIn("FVector(12.0f, -205.0f", self.game_mode)
+        self.assertIn("const auto MapWorldPoint = [GodotToUnrealScale]", self.game_mode)
+        self.assertIn("const auto TeamWorldPoint = [GodotToUnrealScale]", self.game_mode)
         self.assertIn("for (const FVector& DepositCoordinate : DepositCoordinates)", self.game_mode)
         self.assertIn("Deposits.Add(Deposit)", self.game_mode)
         self.assertIn("SpawnRelay(TEXT(\"Relay_01\"), MapWorldPoint(RelayCoordinates[0]))", self.game_mode)
