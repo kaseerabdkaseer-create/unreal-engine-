@@ -523,14 +523,21 @@ bool UFrontlineSaveSubsystem::LoadGame(
         }
         Unit->RestoreVeterancy(Record.Experience, Record.VeterancyRank);
 
+        const EFrontlineUnitOrder Order = static_cast<EFrontlineUnitOrder>(
+            FMath::Min<uint8>(Record.CurrentOrder, static_cast<uint8>(EFrontlineUnitOrder::ReturnToBase)));
         if (AFrontlineSurveyorUnit* Surveyor = Cast<AFrontlineSurveyorUnit>(Unit))
         {
             Surveyor->RestoreCargoAlloy(Record.SurveyorCargoAlloy);
+            // A Surveyor carrying Alloy resumes its logistics delivery first.
+            // With an empty hold, restore a manually assigned move route as well.
+            if (SaveData->SaveVersion >= 12 && Record.SurveyorCargoAlloy <= 0 && Order == EFrontlineUnitOrder::Move)
+            {
+                Unit->RestorePersistentOrder(Order, Record.MoveDestination);
+                Unit->RestoreQueuedMoveWaypoints(Record.QueuedMoveWaypoints);
+            }
         }
         else
         {
-            const EFrontlineUnitOrder Order = static_cast<EFrontlineUnitOrder>(
-                FMath::Min<uint8>(Record.CurrentOrder, static_cast<uint8>(EFrontlineUnitOrder::ReturnToBase)));
             Unit->RestorePersistentOrder(Order, Record.MoveDestination);
             if (SaveData->SaveVersion >= 12)
             {
