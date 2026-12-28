@@ -98,7 +98,7 @@ jobs:
           echo "UE_SOURCE_BRANCH=5.9"
           echo "CONFIRMED: official Dockerfile accepts appended BuildGraph overrides."
           echo "CONFIRMED: InstalledEngineBuild exposes the WithAndroid option."
-          echo "UE_ANDROID_IMAGE_BUILDGRAPH_ARGS=-set:WithAndroid=true -set:WithWin64=false -set:WithWin32=false -set:WithMac=false -set:WithIOS=false -set:WithTVOS=false -set:WithLinuxArm64=false -set:WithDDC=false -set:WithClient=false -set:WithServer=false -set:ExtraCompileArgs=-MaxParallelActions=1" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "UE_ANDROID_IMAGE_BUILDGRAPH_ARGS=-set:WithAndroid=true -set:WithWin64=false -set:WithMac=false -set:WithIOS=false -set:WithTVOS=false -set:WithLinuxArm64=false -set:WithDDC=false -set:WithClient=false -set:WithServer=false -set:ExtraCompileArgs=-MaxParallelActions=1" | tee -a "$GITHUB_STEP_SUMMARY"
           echo "UE_CONTAINER_CONTEXT=$DEST/Engine/Extras/Containers/Dockerfiles/linux/dev-slim" >> "$GITHUB_ENV"
           echo "UE_CONTAINER_DOCKERFILE=$DEST/Engine/Extras/Containers/Dockerfiles/linux/dev-slim/Dockerfile.frontline-android" >> "$GITHUB_ENV"
 
@@ -130,7 +130,7 @@ jobs:
             GIT_REPO=https://github.com/UnrealEngine/UnrealEngine.git
             GIT_BRANCH=5.9
             CHANGELIST=0
-            BUILDGRAPH_ARGS=-set:WithAndroid=true -set:WithWin64=false -set:WithWin32=false -set:WithMac=false -set:WithIOS=false -set:WithTVOS=false -set:WithLinuxArm64=false -set:WithDDC=false -set:WithClient=false -set:WithServer=false -set:ExtraCompileArgs=-MaxParallelActions=1
+            BUILDGRAPH_ARGS=-set:WithAndroid=true -set:WithWin64=false -set:WithMac=false -set:WithIOS=false -set:WithTVOS=false -set:WithLinuxArm64=false -set:WithDDC=false -set:WithClient=false -set:WithServer=false -set:ExtraCompileArgs=-MaxParallelActions=1
           secrets: |
             username=${{ github.actor }}
             password=${{ secrets.GITHUB_TOKEN }}
