@@ -25,3 +25,9 @@ Inspect → specify → implement one subsystem → compile/test → inspect in 
 Source-contract checks are not a game compile; generated Blender files are not verified Unreal assets until imported and inspected.
 
 Godot-specific implementation skills and runtime files are intentionally excluded.
+
+
+## Production references
+- `docs/GAME_PRODUCTION_SKILLS_REGISTRY.md` defines which skills to use at each production stage.
+- `docs/CLASSIC_RTS_FEEL_AND_VISUAL_ACCEPTANCE.md` is the project acceptance contract for classic RTS feel, map scale, mixed group control, fog/shroud, original assets, animation, lighting and Android performance.
+- Production priority: classic RTS gameplay parity first, representative final-quality assets second, then larger FRONTLINE-specific expansions. Reference games are studied for broad genre conventions only; shipped content remains original.
