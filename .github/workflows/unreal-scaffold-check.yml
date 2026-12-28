@@ -48,6 +48,7 @@ jobs:
           python3 tests/test_rts_career_contract.py
           python3 tests/test_rts_preferences_contract.py
           python3 tests/test_rts_map_resources_contract.py
+          python3 tests/test_rts_doctrine_contract.py
           python3 tests/test_unit_role_combat_contract.py
           python3 tests/test_rts_group_control_contract.py
           python3 tests/test_rts_world_scale_contract.py
@@ -87,6 +88,8 @@ jobs:
               "FRONTLINE/FrontlineCareerSubsystem.cpp",
               "FRONTLINE/FrontlinePreferencesSubsystem.h",
               "FRONTLINE/FrontlinePreferencesSubsystem.cpp",
+              "FRONTLINE/FrontlineCommandDoctrineSubsystem.h",
+              "FRONTLINE/FrontlineCommandDoctrineSubsystem.cpp",
               "FRONTLINE/FrontlineResourceDeposit.h",
               "FRONTLINE/FrontlineResourceDeposit.cpp",
               "FRONTLINE/FrontlinePlayerController.h",
@@ -258,16 +261,16 @@ jobs:
               assert token in unit_header or token in unit, f"Movement-domain contract missing: {token}"
           camera_h = (source / "FrontlineRTSCameraPawn.h").read_text(encoding="utf-8")
           camera_cpp = (source / "FrontlineRTSCameraPawn.cpp").read_text(encoding="utf-8")
-          for token in ("GetGroundViewHalfExtents", "MapHalfExtent = 45000.0f", "MaximumZoomWidth = 42000.0f"):
+          for token in ("GetGroundViewHalfExtents", "MapHalfExtent = 55000.0f", "MaximumZoomWidth = 42000.0f"):
               assert token in camera_h, f"Expanded RTS camera contract missing: {token}"
           for token in ("FRotator(-55.0f", "FVector(-5600.0f, 0.0f, 8000.0f)", "GetGroundViewHalfExtents", "ScreenRight", "ScreenUp"):
               assert token in camera_cpp, f"Oblique camera implementation missing: {token}"
           fog_header = (source / "FrontlineFogSubsystem.h").read_text(encoding="utf-8")
           navigation_header = (source / "FrontlineNavigationSubsystem.h").read_text(encoding="utf-8")
           for header in (fog_header, navigation_header):
-              assert "GridWidth = 90" in header and "MapHalfExtent = 45000.0f" in header
+              assert "GridWidth = 110" in header and "MapHalfExtent = 55000.0f" in header
           game_mode = (source / "FrontlineGameMode.cpp").read_text(encoding="utf-8")
-          assert "FVector(900.0f, 900.0f, 1.0f)" in game_mode
+          assert "FVector(1100.0f, 1100.0f, 1.0f)" in game_mode
           for token in ("AirCruiseAltitude", "AirCruiseSpeed", "AirVerticalSpeed", "AirGroundLevel", "VInterpConstantTo", "SetActorLocation(NextLocation, false)"):
               assert token in unit, f"Air movement implementation missing: {token}"
           assert "MovementDomain == EFrontlineMovementDomain::Naval" in unit
