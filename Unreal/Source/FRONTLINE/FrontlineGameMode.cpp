@@ -135,6 +135,104 @@ void AFrontlineGameMode::SpawnDevelopmentBlockout()
         return Point.RotateAngleAxis(TheatreYaw, FVector::UpVector) + TheatreOffset;
     };
 
+    // Exact 2D start, Relay and deposit coordinates from the Godot source
+    // catalogue, converted to Unreal centimetres (Godot theatre_scale 1.22).
+    FVector PlayerStart(-82.0f, 0.0f, 0.0f);
+    FVector RivalStart(82.0f, 0.0f, 0.0f);
+    TArray<FVector> RelayCoordinates = {
+        FVector(-7.0f, -10.5f, 105.0f),
+        FVector(0.0f, 0.0f, 105.0f),
+        FVector(7.0f, 10.5f, 105.0f)
+    };
+    TArray<FVector> DepositCoordinates = {
+        FVector(-73.0f, -8.0f, -55.0f),
+        FVector(73.0f, 8.0f, -55.0f),
+        FVector(0.0f, -22.0f, -55.0f),
+        FVector(-178.0f, 166.0f, -55.0f),
+        FVector(180.0f, -164.0f, -55.0f)
+    };
+
+    switch (StartingTheatre)
+    {
+    case EFrontlineTheatreId::Frostline:
+        PlayerStart = FVector(-76.0f, -68.0f, 0.0f);
+        RivalStart = FVector(76.0f, 68.0f, 0.0f);
+        RelayCoordinates = {
+            FVector(-12.0f, -20.0f, 105.0f), FVector(0.0f, 0.0f, 105.0f), FVector(12.0f, 20.0f, 105.0f)
+        };
+        DepositCoordinates = {
+            FVector(-68.0f, -59.0f, -55.0f), FVector(68.0f, 59.0f, -55.0f), FVector(0.0f, 42.0f, -55.0f),
+            FVector(-188.0f, 174.0f, -55.0f), FVector(186.0f, -172.0f, -55.0f)
+        };
+        break;
+    case EFrontlineTheatreId::Redstone:
+        PlayerStart = FVector(-70.0f, -80.0f, 0.0f);
+        RivalStart = FVector(70.0f, 80.0f, 0.0f);
+        RelayCoordinates = {
+            FVector(-18.0f, 2.0f, 105.0f), FVector(0.0f, 0.0f, 105.0f), FVector(18.0f, -2.0f, 105.0f)
+        };
+        DepositCoordinates = {
+            FVector(-78.0f, -69.0f, -55.0f), FVector(78.0f, 69.0f, -55.0f), FVector(0.0f, -42.0f, -55.0f),
+            FVector(-202.0f, -145.0f, -55.0f), FVector(202.0f, 142.0f, -55.0f)
+        };
+        break;
+    case EFrontlineTheatreId::Greenbelt:
+        PlayerStart = FVector(-86.0f, -6.0f, 0.0f);
+        RivalStart = FVector(86.0f, 6.0f, 0.0f);
+        RelayCoordinates = {
+            FVector(-14.0f, -22.0f, 105.0f), FVector(0.0f, 0.0f, 105.0f), FVector(14.0f, 22.0f, 105.0f)
+        };
+        DepositCoordinates = {
+            FVector(-91.0f, 4.0f, -55.0f), FVector(91.0f, -4.0f, -55.0f), FVector(0.0f, 43.0f, -55.0f),
+            FVector(-190.0f, 24.0f, -55.0f), FVector(190.0f, -24.0f, -55.0f)
+        };
+        break;
+    case EFrontlineTheatreId::HarborDistrict:
+        PlayerStart = FVector(-90.0f, 0.0f, 0.0f);
+        RivalStart = FVector(90.0f, 0.0f, 0.0f);
+        RelayCoordinates = {
+            FVector(-12.0f, -18.0f, 105.0f), FVector(0.0f, 0.0f, 105.0f), FVector(12.0f, 18.0f, 105.0f)
+        };
+        DepositCoordinates = {
+            FVector(-82.0f, -12.0f, -55.0f), FVector(82.0f, 28.0f, -55.0f), FVector(0.0f, -44.0f, -55.0f),
+            FVector(-12.0f, 205.0f, -55.0f), FVector(12.0f, -205.0f, -55.0f)
+        };
+        break;
+    case EFrontlineTheatreId::CinderBasin:
+        // FRONTLINE's additional Unreal-only blockout theatre.
+        PlayerStart = FVector(-84.0f, 4.0f, 0.0f);
+        RivalStart = FVector(84.0f, -4.0f, 0.0f);
+        RelayCoordinates = {
+            FVector(-9.0f, -18.0f, 105.0f), FVector(0.0f, 0.0f, 105.0f), FVector(9.0f, 18.0f, 105.0f)
+        };
+        DepositCoordinates = {
+            FVector(-76.0f, -12.0f, -55.0f), FVector(76.0f, 12.0f, -55.0f), FVector(0.0f, -36.0f, -55.0f),
+            FVector(-184.0f, 150.0f, -55.0f), FVector(184.0f, -150.0f, -55.0f)
+        };
+        break;
+    case EFrontlineTheatreId::FrontierTestRange:
+    default:
+        break;
+    }
+
+    constexpr float GodotToUnrealScale = 244.0f; // 1.22 theatre scale × 200 cm per world unit.
+    const auto MapWorldPoint = [](const FVector& MapCoordinate) -> FVector
+    {
+        return FVector(
+            MapCoordinate.X * GodotToUnrealScale,
+            MapCoordinate.Y * GodotToUnrealScale,
+            MapCoordinate.Z);
+    };
+    const FVector PlayerBase = MapWorldPoint(PlayerStart);
+    const FVector RivalBase = MapWorldPoint(RivalStart);
+    const auto TeamWorldPoint = [](const FVector& TeamStart, const FVector& LocalOffset) -> FVector
+    {
+        return TeamStart + FVector(
+            LocalOffset.X * GodotToUnrealScale,
+            LocalOffset.Y * GodotToUnrealScale,
+            LocalOffset.Z);
+    };
+
     // Temporary, engine-native test floor; it is replaced by original theatre
     // terrain after the environment and map-content systems are ready.
     if (UStaticMesh* PlaneMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Plane.Plane")))
@@ -142,7 +240,7 @@ void AFrontlineGameMode::SpawnDevelopmentBlockout()
         const FTransform GroundTransform(
             FRotator::ZeroRotator,
             FVector(0.0f, 0.0f, -55.0f),
-            FVector(900.0f, 900.0f, 1.0f));
+            FVector(1100.0f, 1100.0f, 1.0f));
 
         if (AStaticMeshActor* Ground = World->SpawnActor<AStaticMeshActor>(
             AStaticMeshActor::StaticClass(), GroundTransform))
@@ -312,7 +410,7 @@ void AFrontlineGameMode::SpawnDevelopmentBlockout()
         SpawnEnvironmentAsset(RoadAssetPath, FVector(4800.0f, 4800.0f, -105.0f), -45.0f, false, false);
     }
 
-    const auto SpawnBuilding = [World, MapPoint](
+    const auto SpawnBuilding = [World](
         const FVector& Location,
         const EFrontlineBuildingType Type,
         const bool bFriendly,
@@ -320,7 +418,7 @@ void AFrontlineGameMode::SpawnDevelopmentBlockout()
         const int64 AlloyCost,
         const int64 EnergyCost) -> AFrontlineBuilding*
     {
-        FVector GroundedLocation = MapPoint(Location);
+        FVector GroundedLocation = Location;
         GroundedLocation.Z = -55.0f + AFrontlineBuilding::GetDefaultModelHeight(Type) * 0.5f;
 
         AFrontlineBuilding* Building = World->SpawnActor<AFrontlineBuilding>(
@@ -336,78 +434,80 @@ void AFrontlineGameMode::SpawnDevelopmentBlockout()
     };
 
     AFrontlineBuilding* FriendlyHub = SpawnBuilding(
-        FVector(-20500.0f, -1000.0f, 120.0f),
+        PlayerBase,
         EFrontlineBuildingType::CommandHub,
         true,
         FIntPoint(6, 6),
         0,
         0);
 
-    SpawnBuilding(
-        FVector(-21600.0f, 400.0f, 85.0f),
-        EFrontlineBuildingType::Workshop,
-        true,
-        FIntPoint(5, 4),
-        360,
-        140);
+    SpawnBuilding(TeamWorldPoint(PlayerBase, FVector(4.0f, 4.3f, 0.0f)),
+        EFrontlineBuildingType::Workshop, true, FIntPoint(5, 4), 360, 140);
+    SpawnBuilding(TeamWorldPoint(PlayerBase, FVector(3.0f, -4.3f, 0.0f)),
+        EFrontlineBuildingType::Generator, true, FIntPoint(3, 3), 140, 60);
+    SpawnBuilding(TeamWorldPoint(PlayerBase, FVector(-5.0f, 7.0f, 0.0f)),
+        EFrontlineBuildingType::Warehouse, true, FIntPoint(4, 4), 240, 110);
+    SpawnBuilding(TeamWorldPoint(PlayerBase, FVector(8.8f, -2.8f, 0.0f)),
+        EFrontlineBuildingType::Bastion, true, FIntPoint(3, 3), 220, 100);
+    SpawnBuilding(TeamWorldPoint(PlayerBase, FVector(7.0f, -11.0f, 0.0f)),
+        EFrontlineBuildingType::Extractor, true, FIntPoint(4, 4), 180, 90);
 
     SpawnBuilding(
-        FVector(-18900.0f, -2800.0f, 70.0f),
-        EFrontlineBuildingType::Generator,
-        true,
-        FIntPoint(3, 3),
-        140,
-        60);
-
-    SpawnBuilding(
-        FVector(-22000.0f, -3000.0f, 85.0f),
-        EFrontlineBuildingType::Warehouse,
-        true,
-        FIntPoint(4, 4),
-        240,
-        110);
-
-    // Rival facilities are inert blockout landmarks in this first test slice.
-    SpawnBuilding(
-        FVector(20500.0f, 1000.0f, 120.0f),
+        RivalBase,
         EFrontlineBuildingType::CommandHub,
         false,
         FIntPoint(6, 6),
         0,
         0);
+    SpawnBuilding(TeamWorldPoint(RivalBase, FVector(-4.0f, -4.3f, 0.0f)),
+        EFrontlineBuildingType::Workshop, false, FIntPoint(5, 4), 360, 140);
+    SpawnBuilding(TeamWorldPoint(RivalBase, FVector(-3.0f, 4.3f, 0.0f)),
+        EFrontlineBuildingType::Generator, false, FIntPoint(3, 3), 140, 60);
+    SpawnBuilding(TeamWorldPoint(RivalBase, FVector(-6.0f, -10.0f, 0.0f)),
+        EFrontlineBuildingType::Hangar, false, FIntPoint(5, 5), 420, 190);
+    SpawnBuilding(TeamWorldPoint(RivalBase, FVector(-8.8f, 2.8f, 0.0f)),
+        EFrontlineBuildingType::Bastion, false, FIntPoint(3, 3), 220, 100);
+    SpawnBuilding(TeamWorldPoint(RivalBase, FVector(-7.0f, 11.0f, 0.0f)),
+        EFrontlineBuildingType::Extractor, false, FIntPoint(4, 4), 180, 90);
 
-    AFrontlineResourceDeposit* AlloyDeposit = World->SpawnActor<AFrontlineResourceDeposit>(
-        AFrontlineResourceDeposit::StaticClass(),
-        MapPoint(FVector(-14500.0f, -4500.0f, -55.0f)),
-        FRotator::ZeroRotator);
+    TArray<AFrontlineResourceDeposit*> Deposits;
+    for (const FVector& DepositCoordinate : DepositCoordinates)
+    {
+        AFrontlineResourceDeposit* Deposit = World->SpawnActor<AFrontlineResourceDeposit>(
+            AFrontlineResourceDeposit::StaticClass(),
+            MapWorldPoint(DepositCoordinate),
+            FRotator::ZeroRotator);
+        if (IsValid(Deposit))
+        {
+            Deposit->ConfigureInitialAlloy(1400);
+            Deposits.Add(Deposit);
+        }
+    }
 
-    // The rival runs its own logistics loop and needs a nearby local field.
-    World->SpawnActor<AFrontlineResourceDeposit>(
-        AFrontlineResourceDeposit::StaticClass(),
-        MapPoint(FVector(14500.0f, 4500.0f, -55.0f)),
-        FRotator::ZeroRotator);
-
-    const auto SpawnRelay = [World, MapPoint](const FName RelayId, const FVector& Location)
+    const auto SpawnRelay = [World](const FName RelayId, const FVector& WorldLocation)
     {
         if (AFrontlineRelayBeacon* Relay = World->SpawnActor<AFrontlineRelayBeacon>(
             AFrontlineRelayBeacon::StaticClass(),
-            MapPoint(Location),
+            WorldLocation,
             FRotator::ZeroRotator))
         {
             Relay->SetRelayId(RelayId);
         }
     };
 
-    SpawnRelay(TEXT("Relay_01"), FVector(-7500.0f, -7500.0f, 105.0f));
-    SpawnRelay(TEXT("Relay_02"), FVector(0.0f, 0.0f, 105.0f));
-    SpawnRelay(TEXT("Relay_03"), FVector(7500.0f, 7500.0f, 105.0f));
+    if (RelayCoordinates.Num() >= 3)
+    {
+        SpawnRelay(TEXT("Relay_01"), MapWorldPoint(RelayCoordinates[0]));
+        SpawnRelay(TEXT("Relay_02"), MapWorldPoint(RelayCoordinates[1]));
+        SpawnRelay(TEXT("Relay_03"), MapWorldPoint(RelayCoordinates[2]));
+    }
 
-    const auto SpawnUnit = [World, MapPoint](
-        const FVector& Location,
+    const auto SpawnUnit = [World](
+        const FVector& WorldLocation,
         const bool bFriendly,
         const EFrontlineUnitRole Role) -> AFrontlineUnit*
     {
-        FVector GroundedLocation = MapPoint(Location);
+        FVector GroundedLocation = WorldLocation;
         GroundedLocation.Z = -55.0f;
 
         AFrontlineUnit* Unit = nullptr;
@@ -435,37 +535,40 @@ void AFrontlineGameMode::SpawnDevelopmentBlockout()
     };
 
     AFrontlineUnit* SurveyorBase = SpawnUnit(
-        FVector(-19600.0f, -1000.0f, -25.0f),
+        TeamWorldPoint(PlayerBase, FVector(6.0f, 2.0f, -25.0f)),
         true,
         EFrontlineUnitRole::Surveyor);
+    SpawnUnit(TeamWorldPoint(PlayerBase, FVector(7.0f, 5.0f, -25.0f)), true, EFrontlineUnitRole::Surveyor);
+    SpawnUnit(TeamWorldPoint(PlayerBase, FVector(-1.0f, 6.0f, -25.0f)), true, EFrontlineUnitRole::Engineer);
+    SpawnUnit(TeamWorldPoint(PlayerBase, FVector(1.5f, -4.5f, -25.0f)), true, EFrontlineUnitRole::Sentinel);
+    SpawnUnit(TeamWorldPoint(PlayerBase, FVector(5.0f, -1.5f, -25.0f)), true, EFrontlineUnitRole::Aegis);
 
-    SpawnUnit(FVector(-20200.0f, 1000.0f, -25.0f), true, EFrontlineUnitRole::Engineer);
-    SpawnUnit(FVector(-21200.0f, -2500.0f, -25.0f), true, EFrontlineUnitRole::Sentinel);
-
-    SpawnUnit(FVector(19600.0f, 1000.0f, -25.0f), false, EFrontlineUnitRole::Surveyor);
-    SpawnUnit(FVector(20200.0f, -1000.0f, -25.0f), false, EFrontlineUnitRole::Engineer);
-    SpawnUnit(FVector(21200.0f, 2500.0f, -25.0f), false, EFrontlineUnitRole::Sentinel);
+    SpawnUnit(TeamWorldPoint(RivalBase, FVector(-6.0f, -2.0f, -25.0f)), false, EFrontlineUnitRole::Surveyor);
+    SpawnUnit(TeamWorldPoint(RivalBase, FVector(-7.0f, -5.0f, -25.0f)), false, EFrontlineUnitRole::Surveyor);
+    SpawnUnit(TeamWorldPoint(RivalBase, FVector(1.0f, -6.0f, -25.0f)), false, EFrontlineUnitRole::Engineer);
+    SpawnUnit(TeamWorldPoint(RivalBase, FVector(-1.5f, 4.5f, -25.0f)), false, EFrontlineUnitRole::Sentinel);
+    SpawnUnit(TeamWorldPoint(RivalBase, FVector(-5.0f, 1.5f, -25.0f)), false, EFrontlineUnitRole::Aegis);
 
     // Operation-specific starting reinforcements are carried over from the
     // Godot mission catalogue while all unit roles remain FRONTLINE originals.
     switch (StartingOperation)
     {
     case EFrontlineOperationId::BlackoutProtocol:
-        SpawnUnit(FVector(-19600.0f, 2500.0f, -25.0f), true, EFrontlineUnitRole::Engineer);
-        SpawnUnit(FVector(21500.0f, 4000.0f, -25.0f), false, EFrontlineUnitRole::Sentinel);
+        SpawnUnit(TeamWorldPoint(PlayerBase, FVector(6.0f, 10.0f, -25.0f)), true, EFrontlineUnitRole::Engineer);
+        SpawnUnit(TeamWorldPoint(RivalBase, FVector(-6.0f, -10.0f, -25.0f)), false, EFrontlineUnitRole::Sentinel);
         break;
 
     case EFrontlineOperationId::SupplyLine:
-        SpawnUnit(FVector(-21000.0f, -4500.0f, -25.0f), true, EFrontlineUnitRole::Surveyor);
-        SpawnUnit(FVector(22500.0f, 0.0f, -25.0f), false, EFrontlineUnitRole::Sentinel);
-        SpawnUnit(FVector(18500.0f, 3500.0f, -25.0f), false, EFrontlineUnitRole::Aegis);
+        SpawnUnit(TeamWorldPoint(PlayerBase, FVector(10.0f, -2.0f, -25.0f)), true, EFrontlineUnitRole::Surveyor);
+        SpawnUnit(TeamWorldPoint(RivalBase, FVector(-10.0f, 0.0f, -25.0f)), false, EFrontlineUnitRole::Sentinel);
+        SpawnUnit(TeamWorldPoint(RivalBase, FVector(-5.0f, 8.0f, -25.0f)), false, EFrontlineUnitRole::Aegis);
         break;
 
     case EFrontlineOperationId::FrontierHold:
-        SpawnUnit(FVector(-18500.0f, 3000.0f, -25.0f), true, EFrontlineUnitRole::Engineer);
-        SpawnUnit(FVector(-22000.0f, 1800.0f, -25.0f), true, EFrontlineUnitRole::Sentinel);
-        SpawnUnit(FVector(22000.0f, 1800.0f, -25.0f), false, EFrontlineUnitRole::Engineer);
-        SpawnUnit(FVector(22000.0f, -1800.0f, -25.0f), false, EFrontlineUnitRole::Sentinel);
+        SpawnUnit(TeamWorldPoint(PlayerBase, FVector(8.0f, 8.0f, -25.0f)), true, EFrontlineUnitRole::Engineer);
+        SpawnUnit(TeamWorldPoint(PlayerBase, FVector(10.0f, -6.0f, -25.0f)), true, EFrontlineUnitRole::Sentinel);
+        SpawnUnit(TeamWorldPoint(RivalBase, FVector(-8.0f, 8.0f, -25.0f)), false, EFrontlineUnitRole::Engineer);
+        SpawnUnit(TeamWorldPoint(RivalBase, FVector(-10.0f, -6.0f, -25.0f)), false, EFrontlineUnitRole::Sentinel);
         break;
 
     default:
@@ -473,9 +576,9 @@ void AFrontlineGameMode::SpawnDevelopmentBlockout()
     }
 
     if (AFrontlineSurveyorUnit* Surveyor = Cast<AFrontlineSurveyorUnit>(SurveyorBase);
-        IsValid(Surveyor) && IsValid(AlloyDeposit) && IsValid(FriendlyHub))
+        IsValid(Surveyor) && Deposits.Num() > 0 && IsValid(FriendlyHub))
     {
-        // The surveyor starts one bounded supply route in the development map.
-        Surveyor->BeginSupplyRun(AlloyDeposit);
+        // The initial surveyor starts at the player's original local resource outcrop.
+        Surveyor->BeginSupplyRun(Deposits[0]);
     }
 }
