@@ -12,6 +12,7 @@
 #include "FrontlineSaveSubsystem.h"
 #include "FrontlineBuilding.h"
 #include "FrontlineRTSCameraPawn.h"
+#include "FrontlineFogSubsystem.h"
 #include "FrontlineUnit.h"
 
 #include "Engine/World.h"
@@ -1086,7 +1087,8 @@ bool AFrontlinePlayerController::TryFocusMinimapAtScreenPosition(const FVector2D
     const float NormalizedX = (ScreenPosition.X - InnerPosition.X) / InnerSize.X;
     const float NormalizedY = (ScreenPosition.Y - InnerPosition.Y) / InnerSize.Y;
 
-    constexpr float MapHalfExtent = 28000.0f;
+    const UFrontlineFogSubsystem* Fog = GetWorld() ? GetWorld()->GetSubsystem<UFrontlineFogSubsystem>() : nullptr;
+    const float MapHalfExtent = Fog ? Fog->GetMapHalfExtent() : 45000.0f;
     const FVector FocusLocation(
         (NormalizedX * 2.0f - 1.0f) * MapHalfExtent,
         ((1.0f - NormalizedY) * 2.0f - 1.0f) * MapHalfExtent,
