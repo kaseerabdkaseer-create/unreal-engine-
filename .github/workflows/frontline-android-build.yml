@@ -1,20 +1,13 @@
 name: FRONTLINE Unreal 5.9 Android C++ Build
 
 on:
-  push:
-    branches:
-      - feature/air-domain-wraith-flight
-    paths:
-      - .github/workflows/frontline-android-build.yml
-      - Unreal/**
-  pull_request:
-    branches:
-      - main
-    paths:
-      - .github/workflows/frontline-android-build.yml
-      - Unreal/**
-  workflow_call:
   workflow_dispatch:
+    inputs:
+      confirm_android_sdk_licenses:
+        description: "I (or my legal guardian, where required) have reviewed and accepted the Google Android SDK/NDK license terms."
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -25,11 +18,14 @@ concurrency:
 
 jobs:
   build-frontline-android:
+    if: ${{ inputs.confirm_android_sdk_licenses == true }}
     runs-on: ubuntu-latest
     timeout-minutes: 350
     steps:
-      - name: Checkout FRONTLINE project
+      - name: Checkout FRONTLINE development branch
         uses: actions/checkout@v4
+        with:
+          ref: feature/air-domain-wraith-flight
 
       - name: Inspect cloud runner capacity
         shell: bash
@@ -44,24 +40,26 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
 
-      - name: Install Android SDK and UE 5.9 required components
+      - name: Install Android SDK and accept its terms after explicit dispatch confirmation
         uses: android-actions/setup-android@v3
+        with:
+          accept-android-sdk-licenses: true
+          log-accepted-android-sdk-licenses: true
 
-      - name: Install the exact Android platform, build tools, CMake and NDK required by UE 5.9
+      - name: Install the Unreal 5.9 Android platform, build tools, CMake and NDK
         shell: bash
         run: |
           set -euo pipefail
-          yes | sdkmanager --licenses >/dev/null
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          test -n "$SDK_ROOT"
           sdkmanager --install \
             "platform-tools" \
             "platforms;android-36" \
-            "build-tools;36.1.0" \
+            "build-tools;36.0.0" \
             "cmake;3.22.1" \
             "ndk;27.2.12479018"
-          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
-          test -n "$SDK_ROOT"
           test -d "$SDK_ROOT/ndk/27.2.12479018"
           {
             echo "ANDROID_HOME=$SDK_ROOT"
@@ -71,7 +69,7 @@ jobs:
           } >> "$GITHUB_ENV"
           echo "Android SDK root: $SDK_ROOT"
           java -version
-          sdkmanager --list_installed | grep -E 'platforms;android-36|build-tools;36.1.0|cmake;3.22.1|ndk;27.2.12479018' || true
+          sdkmanager --list_installed | grep -E 'platforms;android-36|build-tools;36.0.0|cmake;3.22.1|ndk;27.2.12479018'
 
       - name: Fetch complete Unreal Engine 5.9 release source
         shell: bash
@@ -82,6 +80,7 @@ jobs:
           VERSION="$(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print("{}.{}.{}".format(d["MajorVersion"], d["MinorVersion"], d["PatchVersion"]))' "$UE_ROOT/Engine/Build/Build.version")"
           test "$VERSION" = "5.9.0"
           echo "UE_ROOT=$UE_ROOT" >> "$GITHUB_ENV"
+          printf '{"sdk":{"version":"10.0.405","rollForward":"latestFeature"}}\n' > "$UE_ROOT/global.json"
           echo "Unreal Engine source version: $VERSION"
           du -sh "$UE_ROOT"
           df -h / | tee -a "$GITHUB_STEP_SUMMARY"
