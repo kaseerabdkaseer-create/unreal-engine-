@@ -122,6 +122,8 @@ private:
     AFrontlineResourceDeposit* FindNearestRivalDeposit(const FVector& Origin) const;
     int32 GetRivalSurveyorCount() const;
     int32 GetRivalWraithCount() const;
+    int32 GetRivalSkyguardCount() const;
     void TryProduceRivalSurveyor();
     void TryProduceRivalWraith();
+    void TryProduceRivalSkyguard();
 };
