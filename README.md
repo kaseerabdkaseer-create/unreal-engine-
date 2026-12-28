@@ -50,4 +50,4 @@ Android ARM64, landscape, touch-first, single-player offline. Desktop is not an 
 
 ## Current modular environment kit
 
-The Blender generator now defines five Environment entries: AlloyDeposit, RoadStraight, BridgeSpan, RockyCover and IndustrialBarrier. The full breakdown and gameplay boundaries are in [the modular environment asset kit](docs/FRONTLINE_MODULAR_ENVIRONMENT_ASSET_KIT.md). These are static art modules; collision, navigation links, cover bonuses and destruction behaviour still need authored Unreal gameplay setup.
+The Blender generator now defines five Environment entries: AlloyDeposit, RoadStraight, BridgeSpan, RockyCover and IndustrialBarrier. The full breakdown and gameplay boundaries are in [the modular environment asset kit](docs/FRONTLINE_MODULAR_ENVIRONMENT_ASSET_KIT.md). The development layout now tags ridge/rock/barrier footprints as A* blockers and can open the Cinder Basin water-cut footprint through an imported BridgeSpan. Roads remain visual-only; this is still a flat-height blockout, not height-aware traversal.
