@@ -258,3 +258,6 @@ The market/build/production/General panels, touch placement flow and logistics d
 
 - Added command-boundary fog validation: `IssueAttackOrder` accepts an opposing target only if its current location is visible to the attacker's team. Player world-click handling rejects a hidden actor hit before using its impact point as a command destination, preventing collision queries against hidden actors from revealing their location.
 - Added tests in `tests/test_rts_mutual_fog_contract.py` for direct attack visibility gating and hidden collision-hit rejection.
+
+
+- Updated RTS camera bounds to query the real viewport aspect ratio through the active PlayerController, keeping camera edge clamping consistent with the minimap/fog viewport footprint. Added a source-contract test for the non-16:9 path.
