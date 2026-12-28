@@ -10,6 +10,7 @@ on:
       - Unreal/FRONTLINE.uproject
       - Unreal/FRONTLINEVisualPreview.uproject
       - Unreal/Source/**
+      - Unreal/BuildScripts/import_frontline_glb_assets.py
   workflow_dispatch:
 
 permissions:
@@ -29,7 +30,74 @@ jobs:
       - name: Checkout FRONTLINE project
         uses: actions/checkout@v4
         with:
-          ref: feature/air-domain-wraith-flight
+          ref: preview/android-visual-only
+
+
+
+      - name: Preflight preview project, module and build targets before compilation
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/frontline-diagnostics"
+          PREFLIGHT_LOG="$RUNNER_TEMP/frontline-preflight.log"
+          : > "$PREFLIGHT_LOG"
+          {
+            echo "BRANCH=$GITHUB_REF_NAME"
+            test "$GITHUB_REF_NAME" = "preview/android-visual-only"
+            python3 - "$GITHUB_WORKSPACE" <<'PY'
+          import json, pathlib, sys
+          root = pathlib.Path(sys.argv[1])
+          project = root / "Unreal/FRONTLINEVisualPreview.uproject"
+          module_dir = root / "Unreal/Source/FRONTLINEPreview"
+          build_cs = module_dir / "FRONTLINEPreview.Build.cs"
+          game_target = root / "Unreal/Source/FRONTLINEPreview.Target.cs"
+          editor_target = root / "Unreal/Source/FRONTLINEPreviewEditor.Target.cs"
+          source = module_dir / "FrontlineVisualPreviewGameMode.cpp"
+          header = module_dir / "FrontlineVisualPreviewGameMode.h"
+          importer = root / "Unreal/BuildScripts/import_frontline_glb_assets.py"
+          config = root / "Unreal/Config/DefaultEngine.ini"
+
+          required = [project, build_cs, game_target, editor_target, source, header, importer, config]
+          missing = [str(p.relative_to(root)) for p in required if not p.is_file() or p.stat().st_size == 0]
+          if missing:
+              raise SystemExit("FRONTLINE_PREFLIGHT=FAIL missing files: " + ", ".join(missing))
+
+          descriptor = json.loads(project.read_text(encoding="utf-8"))
+          modules = descriptor.get("Modules", [])
+          if len(modules) != 1 or modules[0].get("Name") != "FRONTLINEPreview":
+              raise SystemExit("FRONTLINE_PREFLIGHT=FAIL .uproject module does not match FRONTLINEPreview")
+          if descriptor.get("EngineAssociation") != "5.9":
+              raise SystemExit("FRONTLINE_PREFLIGHT=FAIL expected Unreal Engine 5.9")
+
+          checks = [
+              (build_cs, "public class FRONTLINEPreview : ModuleRules"),
+              (build_cs, '"Core"'),
+              (build_cs, '"CoreUObject"'),
+              (build_cs, '"Engine"'),
+              (game_target, "public class FRONTLINEPreviewTarget : TargetRules"),
+              (game_target, "Type = TargetType.Game"),
+              (game_target, 'ExtraModuleNames.Add("FRONTLINEPreview")'),
+              (editor_target, "public class FRONTLINEPreviewEditorTarget : TargetRules"),
+              (editor_target, "Type = TargetType.Editor"),
+              (editor_target, 'ExtraModuleNames.Add("FRONTLINEPreview")'),
+              (source, "AFrontlineVisualPreviewGameMode"),
+              (header, "FRONTLINEPREVIEW_API"),
+              (config, "/Script/FRONTLINEPreview.FrontlineVisualPreviewGameMode"),
+          ]
+          for file_path, token in checks:
+              if token not in file_path.read_text(encoding="utf-8"):
+                  raise SystemExit(f"FRONTLINE_PREFLIGHT=FAIL {file_path.relative_to(root)} missing: {token}")
+
+          print("PROJECT=Unreal/FRONTLINEVisualPreview.uproject")
+          print("MODULE=FRONTLINEPreview")
+          print("GAME_TARGET=FRONTLINEPreviewTarget (Game)")
+          print("EDITOR_TARGET=FRONTLINEPreviewEditorTarget (Editor)")
+          print("ENGINE_ASSOCIATION=5.9")
+          print("IMPORT_SCRIPT=present")
+          print("FRONTLINE_PREFLIGHT=PASS")
+          PY
+          } 2>&1 | tee "$PREFLIGHT_LOG"
+
 
       - name: Download validated original FRONTLINE Blender asset package
         uses: actions/download-artifact@v4
@@ -157,12 +225,26 @@ jobs:
           cd "$UE_ROOT"
           PROJECT="$GITHUB_WORKSPACE/Unreal/FRONTLINEVisualPreview.uproject"
           test -s "$PROJECT"
+          BUILD_LOG="$RUNNER_TEMP/frontline-editor-build.log"
+          : > "$BUILD_LOG"
+          set +e
           Engine/Build/BatchFiles/Linux/Build.sh FRONTLINEPreviewEditor Linux Development \
             -Project="$PROJECT" \
             -WaitMutex \
             -MaxParallelActions=2 \
             -NoXGE \
-            2>&1 | tee "$RUNNER_TEMP/frontline-editor-build.log"
+            2>&1 | tee "$BUILD_LOG"
+          BUILD_STATUS=${PIPESTATUS[0]}
+          set -e
+          if [[ "$BUILD_STATUS" -ne 0 ]]; then
+            echo "FRONTLINE_PREVIEW_EDITOR_CPP_BUILD=failed (exit $BUILD_STATUS)" | tee -a "$GITHUB_STEP_SUMMARY"
+            for LOG_DIR in "$UE_ROOT/Engine/Programs/UnrealBuildTool" "$UE_ROOT/Engine/Saved/Logs" "$HOME/.config/Epic/UnrealBuildTool" "$GITHUB_WORKSPACE/Unreal/Saved/Logs"; do
+              if [[ -d "$LOG_DIR" ]]; then
+                find "$LOG_DIR" -maxdepth 4 -type f \( -name '*.log' -o -name 'Log.txt' \) -size +0c -print -exec cp --parents {} "$RUNNER_TEMP/frontline-diagnostics/" \; || true
+              fi
+            done
+            exit "$BUILD_STATUS"
+          fi
           echo "FRONTLINE_PREVIEW_EDITOR_CPP_BUILD=success" | tee -a "$GITHUB_STEP_SUMMARY"
           echo "This compiles the isolated FRONTLINEPreview visual-only module against Unreal Engine 5.9." >> "$GITHUB_STEP_SUMMARY"
           find "$GITHUB_WORKSPACE/Unreal/Binaries" -maxdepth 5 -type f \
@@ -181,18 +263,58 @@ jobs:
             EDITOR_CMD="$UE_ROOT/Engine/Binaries/Linux/UnrealEditor"
           fi
           test -x "$EDITOR_CMD"
+          IMPORT_LOG="$RUNNER_TEMP/frontline-import.log"
+          IMPORT_CONSOLE_LOG="$RUNNER_TEMP/frontline-import-console.log"
+          : > "$IMPORT_LOG"
+          : > "$IMPORT_CONSOLE_LOG"
+          set +e
           FRONTLINE_ASSET_ROOT="$RUNNER_TEMP/frontline-assets" "$EDITOR_CMD" "$PROJECT" \
             -unattended -nop4 -nosplash -NullRHI \
             -stdout -FullStdOutLogOutput \
             "-ExecutePythonScript=$GITHUB_WORKSPACE/Unreal/BuildScripts/import_frontline_glb_assets.py" \
-            "-abslog=$RUNNER_TEMP/frontline-import.log" \
-            2>&1 | tee "$RUNNER_TEMP/frontline-import-console.log"
-          grep -q "FRONTLINE_GLTF_IMPORT=PASS" "$RUNNER_TEMP/frontline-import-console.log"
-          grep -q "FRONTLINE_IMPORT_COUNT=27" "$RUNNER_TEMP/frontline-import-console.log"
-          grep -q "FRONTLINE_PREVIEW_COUNT=27" "$RUNNER_TEMP/frontline-import-console.log"
-          echo "FRONTLINE_UNREAL_ASSET_IMPORT=success (27 meshes + 27 previews)" | tee -a "$GITHUB_STEP_SUMMARY"
+            "-abslog=$IMPORT_LOG" \
+            2>&1 | tee "$IMPORT_CONSOLE_LOG"
+          IMPORT_STATUS=${PIPESTATUS[0]}
+          set -e
+          if [[ "$IMPORT_STATUS" -ne 0 ]]; then
+            echo "FRONTLINE_UNREAL_ASSET_IMPORT=failed (exit $IMPORT_STATUS)" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit "$IMPORT_STATUS"
+          fi
+          grep -q "FRONTLINE_GLTF_IMPORT=PASS" "$IMPORT_CONSOLE_LOG"
+          grep -q "FRONTLINE_IMPORT_COUNT=27" "$IMPORT_CONSOLE_LOG"
+          grep -q "FRONTLINE_PREVIEW_COUNT=27" "$IMPORT_CONSOLE_LOG"
+          MESH_COUNT="$(find "$GITHUB_WORKSPACE/Unreal/Content/FRONTLINE" -type f -name 'SM_*.uasset' | wc -l)"
+          TEXTURE_COUNT="$(find "$GITHUB_WORKSPACE/Unreal/Content/FRONTLINE" -type f -name 'T_*.uasset' | wc -l)"
+          test "$MESH_COUNT" -eq 27
+          test "$TEXTURE_COUNT" -eq 27
+          echo "FRONTLINE_UNREAL_ASSET_IMPORT=success (27 meshes + 27 preview textures)" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "Imported meshes: $MESH_COUNT; preview textures: $TEXTURE_COUNT"
           find "$GITHUB_WORKSPACE/Unreal/Content/FRONTLINE" -type f -printf '%p (%s bytes)\n' | tee -a "$GITHUB_STEP_SUMMARY"
           du -sh "$GITHUB_WORKSPACE/Unreal/Content/FRONTLINE" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Recompile the preview Editor target after successful asset import
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$UE_ROOT"
+          PROJECT="$GITHUB_WORKSPACE/Unreal/FRONTLINEVisualPreview.uproject"
+          POST_IMPORT_LOG="$RUNNER_TEMP/frontline-editor-build-postimport.log"
+          : > "$POST_IMPORT_LOG"
+          set +e
+          Engine/Build/BatchFiles/Linux/Build.sh FRONTLINEPreviewEditor Linux Development \
+            -Project="$PROJECT" \
+            -WaitMutex \
+            -MaxParallelActions=2 \
+            -NoXGE \
+            2>&1 | tee "$POST_IMPORT_LOG"
+          BUILD_STATUS=${PIPESTATUS[0]}
+          set -e
+          if [[ "$BUILD_STATUS" -ne 0 ]]; then
+            echo "FRONTLINE_POST_IMPORT_EDITOR_BUILD=failed (exit $BUILD_STATUS)" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit "$BUILD_STATUS"
+          fi
+          test -s "$GITHUB_WORKSPACE/Unreal/Binaries/Linux/FRONTLINEPreviewEditor"
+          echo "FRONTLINE_POST_IMPORT_EDITOR_BUILD=success" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Upload compiler and setup logs
         if: always()
@@ -201,9 +323,12 @@ jobs:
           name: frontline-ue59-editor-build-logs
           path: |
             ${{ runner.temp }}/ue-setup.log
+            ${{ runner.temp }}/frontline-preflight.log
             ${{ runner.temp }}/frontline-editor-build.log
             ${{ runner.temp }}/frontline-import.log
             ${{ runner.temp }}/frontline-import-console.log
+            ${{ runner.temp }}/frontline-editor-build-postimport.log
+            ${{ runner.temp }}/frontline-diagnostics/**
           if-no-files-found: warn
           retention-days: 7
 
