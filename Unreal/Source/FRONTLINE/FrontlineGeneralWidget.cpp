@@ -2,9 +2,11 @@
 
 #include "FrontlineEconomySubsystem.h"
 #include "FrontlineGeneralSubsystem.h"
+#include "FrontlineResearchSubsystem.h"
 
 #include "Blueprint/WidgetTree.h"
 #include "Components/Border.h"
+#include "Components/ScrollBox.h"
 #include "Components/Button.h"
 #include "Components/TextBlock.h"
 #include "Components/VerticalBox.h"
@@ -74,6 +76,7 @@ namespace FrontlineGeneralUI
         OutLabel->SetText(FText::FromString(Text));
         OutLabel->SetColorAndOpacity(FSlateColor(FLinearColor(0.96f, 0.98f, 1.0f, 1.0f)));
         OutLabel->SetJustification(ETextJustify::Center);
+        OutLabel->SetAutoWrapText(true);
         Button->AddChild(OutLabel);
         Button->SetIsFocusable(true);
 
@@ -99,8 +102,13 @@ void UFrontlineGeneralWidget::NativeConstruct()
     Background->SetPadding(FMargin(16.0f));
     WidgetTree->RootWidget = Background;
 
+    UScrollBox* Scroll = WidgetTree->ConstructWidget<UScrollBox>();
+    Scroll->SetScrollBarVisibility(ESlateVisibility::Auto);
+    Scroll->SetConsumeMouseWheel(EConsumeMouseWheel::WhenScrollingPossible);
+    Background->SetContent(Scroll);
+
     UVerticalBox* Layout = WidgetTree->ConstructWidget<UVerticalBox>();
-    Background->SetContent(Layout);
+    Scroll->AddChild(Layout);
 
     FrontlineGeneralUI::AddLabel(WidgetTree, Layout, TEXT("COMMAND  /  GENERAL"), 3.0f);
     SummaryText = FrontlineGeneralUI::AddLabel(WidgetTree, Layout, TEXT("Loading command status..."), 10.0f);
@@ -140,6 +148,26 @@ void UFrontlineGeneralWidget::NativeConstruct()
         IndustrialAbilityButton->OnClicked.AddDynamic(this, &UFrontlineGeneralWidget::HandleUnlockIndustrialPlanning);
     }
 
+    FrontlineGeneralUI::AddLabel(WidgetTree, Layout, TEXT("RESEARCH LAB  /  FIELD TECHNOLOGY"), 10.0f);
+    ArmorResearchButton = FrontlineGeneralUI::AddAbilityButton(
+        WidgetTree, Layout, TEXT("ARMOR PLATING"), ArmorResearchLabel);
+    if (ArmorResearchButton)
+    {
+        ArmorResearchButton->OnClicked.AddDynamic(this, &UFrontlineGeneralWidget::HandleArmorResearch);
+    }
+    OpticsResearchButton = FrontlineGeneralUI::AddAbilityButton(
+        WidgetTree, Layout, TEXT("OPTICAL ARRAY"), OpticsResearchLabel);
+    if (OpticsResearchButton)
+    {
+        OpticsResearchButton->OnClicked.AddDynamic(this, &UFrontlineGeneralWidget::HandleOpticsResearch);
+    }
+    LogisticsResearchButton = FrontlineGeneralUI::AddAbilityButton(
+        WidgetTree, Layout, TEXT("FIELD LOGISTICS"), LogisticsResearchLabel);
+    if (LogisticsResearchButton)
+    {
+        LogisticsResearchButton->OnClicked.AddDynamic(this, &UFrontlineGeneralWidget::HandleLogisticsResearch);
+    }
+
     StatusText = FrontlineGeneralUI::AddLabel(WidgetTree, Layout, TEXT("Ready."), 9.0f);
     if (UButton* Button = FrontlineGeneralUI::AddButton(WidgetTree, Layout, TEXT("CLOSE")))
     {
@@ -168,7 +196,12 @@ void UFrontlineGeneralWidget::NativeConstruct()
 void UFrontlineGeneralWidget::NativeTick(const FGeometry& MyGeometry, const float InDeltaTime)
 {
     Super::NativeTick(MyGeometry, InDeltaTime);
-    UpdateSummary();
+    SummaryRefreshTimer += FMath::Max(0.0f, InDeltaTime);
+    if (SummaryRefreshTimer >= 0.25f)
+    {
+        SummaryRefreshTimer = 0.0f;
+        UpdateSummary();
+    }
 }
 
 void UFrontlineGeneralWidget::UpdateSummary()
@@ -178,6 +211,8 @@ void UFrontlineGeneralWidget::UpdateSummary()
         GameInstance ? GameInstance->GetSubsystem<UFrontlineGeneralSubsystem>() : nullptr;
     const UFrontlineEconomySubsystem* Economy =
         GameInstance ? GameInstance->GetSubsystem<UFrontlineEconomySubsystem>() : nullptr;
+    const UFrontlineResearchSubsystem* Research =
+        GameInstance ? GameInstance->GetSubsystem<UFrontlineResearchSubsystem>() : nullptr;
 
     if (!SummaryText || !General || !Economy)
     {
@@ -192,7 +227,7 @@ void UFrontlineGeneralWidget::UpdateSummary()
     const int64 EnergyPromotionCost = General->GetGeneralRank() == 1 ? 160 : 260;
 
     SummaryText->SetText(FText::FromString(FString::Printf(
-        TEXT("RANK  %d / 3    XP  %d\nSKILL POINTS  %d    COMMAND  %d / %d\nPRODUCTION  +%d%%   LOGISTICS  +%d%%   REPAIR  +%d%%\n\nCR  %lld   AL  %lld   EN  %lld\nNEXT PROMOTION  %s"),
+        TEXT("RANK  %d / 3    XP  %d\nSKILL POINTS  %d    COMMAND  %d / %d\nPRODUCTION  +%d%%   LOGISTICS  +%d%%   REPAIR  +%d%%\nRESEARCH  %.0f RP  /  %.2f RP/s\n\nCR  %lld   AL  %lld   EN  %lld\nNEXT PROMOTION  %s"),
         General->GetGeneralRank(),
         General->GetGeneralExperience(),
         General->GetGeneralSkillPoints(),
@@ -201,6 +236,8 @@ void UFrontlineGeneralWidget::UpdateSummary()
         FMath::RoundToInt((General->GetProductionSpeedMultiplier() - 1.0f) * 100.0f),
         FMath::RoundToInt((General->GetSurveyorEfficiencyMultiplier() - 1.0f) * 100.0f),
         FMath::RoundToInt((General->GetRepairEfficiencyMultiplier() - 1.0f) * 100.0f),
+        Research ? Research->GetResearchPoints() : 0.0f,
+        Research ? Research->GetResearchPointsPerSecond() : 0.0f,
         Economy->GetBalance(EFrontlineResource::Credits),
         Economy->GetBalance(EFrontlineResource::Alloy),
         Economy->GetBalance(EFrontlineResource::Energy),
@@ -242,6 +279,25 @@ void UFrontlineGeneralWidget::UpdateSummary()
         IndustrialAbilityLabel->SetText(FText::FromString(bIndustrialUnlocked
             ? TEXT("INDUSTRIAL PLANNING  /  UNLOCKED")
             : TEXT("INDUSTRIAL PLANNING  /  +10%")));
+    }
+
+    if (Research)
+    {
+        if (ArmorResearchButton)
+        {
+            ArmorResearchButton->SetIsEnabled(Research->CanPurchaseUpgrade(EFrontlineResearchTrack::Armor));
+            ArmorResearchLabel->SetText(FText::FromString(Research->GetUpgradeStatus(EFrontlineResearchTrack::Armor)));
+        }
+        if (OpticsResearchButton)
+        {
+            OpticsResearchButton->SetIsEnabled(Research->CanPurchaseUpgrade(EFrontlineResearchTrack::Optics));
+            OpticsResearchLabel->SetText(FText::FromString(Research->GetUpgradeStatus(EFrontlineResearchTrack::Optics)));
+        }
+        if (LogisticsResearchButton)
+        {
+            LogisticsResearchButton->SetIsEnabled(Research->CanPurchaseUpgrade(EFrontlineResearchTrack::Logistics));
+            LogisticsResearchLabel->SetText(FText::FromString(Research->GetUpgradeStatus(EFrontlineResearchTrack::Logistics)));
+        }
     }
 }
 
@@ -325,6 +381,54 @@ void UFrontlineGeneralWidget::HandleUnlockIndustrialPlanning()
         StatusText->SetText(bUnlocked
             ? FText::FromString(TEXT("INDUSTRIAL PLANNING UNLOCKED  /  PRODUCTION +10%"))
             : (General ? FailureReason : FText::FromString(TEXT("General system unavailable."))));
+    }
+    UpdateSummary();
+}
+
+void UFrontlineGeneralWidget::HandleArmorResearch()
+{
+    UGameInstance* GameInstance = GetWorld() ? GetWorld()->GetGameInstance() : nullptr;
+    UFrontlineResearchSubsystem* Research =
+        GameInstance ? GameInstance->GetSubsystem<UFrontlineResearchSubsystem>() : nullptr;
+    FText FailureReason;
+    const bool bPurchased = Research && Research->TryPurchaseUpgrade(EFrontlineResearchTrack::Armor, FailureReason);
+    if (StatusText)
+    {
+        StatusText->SetText(bPurchased
+            ? FText::FromString(TEXT("ARMOR PLATING RESEARCH COMPLETED"))
+            : (Research ? FailureReason : FText::FromString(TEXT("Research system unavailable."))));
+    }
+    UpdateSummary();
+}
+
+void UFrontlineGeneralWidget::HandleOpticsResearch()
+{
+    UGameInstance* GameInstance = GetWorld() ? GetWorld()->GetGameInstance() : nullptr;
+    UFrontlineResearchSubsystem* Research =
+        GameInstance ? GameInstance->GetSubsystem<UFrontlineResearchSubsystem>() : nullptr;
+    FText FailureReason;
+    const bool bPurchased = Research && Research->TryPurchaseUpgrade(EFrontlineResearchTrack::Optics, FailureReason);
+    if (StatusText)
+    {
+        StatusText->SetText(bPurchased
+            ? FText::FromString(TEXT("OPTICAL ARRAY RESEARCH COMPLETED"))
+            : (Research ? FailureReason : FText::FromString(TEXT("Research system unavailable."))));
+    }
+    UpdateSummary();
+}
+
+void UFrontlineGeneralWidget::HandleLogisticsResearch()
+{
+    UGameInstance* GameInstance = GetWorld() ? GetWorld()->GetGameInstance() : nullptr;
+    UFrontlineResearchSubsystem* Research =
+        GameInstance ? GameInstance->GetSubsystem<UFrontlineResearchSubsystem>() : nullptr;
+    FText FailureReason;
+    const bool bPurchased = Research && Research->TryPurchaseUpgrade(EFrontlineResearchTrack::Logistics, FailureReason);
+    if (StatusText)
+    {
+        StatusText->SetText(bPurchased
+            ? FText::FromString(TEXT("FIELD LOGISTICS RESEARCH COMPLETED"))
+            : (Research ? FailureReason : FText::FromString(TEXT("Research system unavailable."))));
     }
     UpdateSummary();
 }
