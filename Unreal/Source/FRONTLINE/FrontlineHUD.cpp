@@ -253,6 +253,19 @@ void AFrontlineHUD::DrawHUD()
             ? FrontlineHUD::GoldColor
             : FrontlineHUD::FriendlyColor);
 
+    if (FrontlineController && FrontlineController->HasReturnableSelectedAircraft())
+    {
+        const FVector2D ReturnButtonSize(112.0f * Scale, 32.0f * Scale);
+        const FVector2D ReturnButtonPosition(ScreenWidth - ReturnButtonSize.X - Margin, 292.0f * Scale);
+        FrontlineHUD::DrawPanel(Canvas, ReturnButtonPosition, ReturnButtonSize, 1.0f * Scale);
+        FrontlineHUD::DrawLabel(
+            Canvas,
+            ReturnButtonPosition + FVector2D(18.0f * Scale, 8.0f * Scale),
+            TEXT("RETURN TO BASE"),
+            0.66f * Scale,
+            FrontlineHUD::GoldColor);
+    }
+
     const FVector2D SaveButtonSize(72.0f * Scale, 26.0f * Scale);
     const FVector2D SaveButtonPosition(12.0f * Scale, 62.0f * Scale);
     FrontlineHUD::DrawPanel(Canvas, SaveButtonPosition, SaveButtonSize, 1.0f * Scale);
