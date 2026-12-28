@@ -71,6 +71,10 @@ class RTSWaypointContractTests(unittest.TestCase):
     def test_route_preview_and_save_v12_are_wired(self):
         self.assertIn("GetSelectedRoutePreviewPoints", self.controller_h)
         self.assertIn("GetSelectedRoutePreviewPoints(RoutePreview)", self.hud)
+        self.assertIn("AppendRoutePreviewPoints(OutPoints)", self.controller)
+        self.assertIn("MovePathPoints[Index]", self.unit)
+        self.assertIn("MovePathIndex", self.unit)
+        self.assertIn("QueuedMoveWaypoints", self.unit)
         self.assertIn("FCanvasLineItem RouteLine", self.hud)
         self.assertIn('TEXT("ROUTE")', self.hud)
         self.assertIn("CurrentSaveVersion = 12", self.save_h)
