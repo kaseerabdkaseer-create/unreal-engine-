@@ -14,6 +14,7 @@ void UFrontlineFogSubsystem::Initialize(FSubsystemCollectionBase& Collection)
     const int32 CellCount = GridWidth * GridWidth;
     VisibleCells.Init(0, CellCount);
     DiscoveredCells.Init(0, CellCount);
+    RivalVisibleCells.Init(0, CellCount);
 }
 
 TStatId UFrontlineFogSubsystem::GetStatId() const
@@ -74,6 +75,18 @@ bool UFrontlineFogSubsystem::IsWorldLocationVisible(const FVector& WorldLocation
 
     const int32 Index = GetFlatIndex(Cell.X, Cell.Y);
     return VisibleCells.IsValidIndex(Index) && VisibleCells[Index] != 0;
+}
+
+bool UFrontlineFogSubsystem::IsWorldLocationVisibleToRival(const FVector& WorldLocation) const
+{
+    FIntPoint Cell;
+    if (!WorldToCell(WorldLocation, Cell))
+    {
+        return false;
+    }
+
+    const int32 Index = GetFlatIndex(Cell.X, Cell.Y);
+    return RivalVisibleCells.IsValidIndex(Index) && RivalVisibleCells[Index] != 0;
 }
 
 bool UFrontlineFogSubsystem::IsWorldLocationDiscovered(const FVector& WorldLocation) const
@@ -155,10 +168,14 @@ void UFrontlineFogSubsystem::RestoreDiscoveredCells(
     // Current visibility is derived from live friendly units and facilities,
     // never blindly restored from a save file.
     VisibleCells.Init(0, CellCount);
+    RivalVisibleCells.Init(0, CellCount);
     AccumulatedTime = UpdateIntervalSeconds;
 }
 
-void UFrontlineFogSubsystem::RevealCircle(const FVector& WorldLocation, const float Radius)
+void UFrontlineFogSubsystem::RevealCircle(
+    const FVector& WorldLocation,
+    const float Radius,
+    const bool bForRivalTeam)
 {
     FIntPoint CenterCell;
     if (!WorldToCell(WorldLocation, CenterCell))
@@ -185,8 +202,15 @@ void UFrontlineFogSubsystem::RevealCircle(const FVector& WorldLocation, const fl
             if (FVector::DistSquared2D(CellCenter, WorldLocation) <= RadiusSquared)
             {
                 const int32 Index = GetFlatIndex(X, Y);
-                VisibleCells[Index] = 1;
-                DiscoveredCells[Index] = 1;
+                if (bForRivalTeam)
+                {
+                    RivalVisibleCells[Index] = 1;
+                }
+                else
+                {
+                    VisibleCells[Index] = 1;
+                    DiscoveredCells[Index] = 1;
+                }
             }
         }
     }
@@ -195,44 +219,56 @@ void UFrontlineFogSubsystem::RevealCircle(const FVector& WorldLocation, const fl
 void UFrontlineFogSubsystem::RecalculateVisibility()
 {
     VisibleCells.Init(0, GridWidth * GridWidth);
+    RivalVisibleCells.Init(0, GridWidth * GridWidth);
 
+    // Each side calculates its own current sensor coverage. Neither team gets
+    // live unit contacts simply because those actors exist in the world.
     for (TActorIterator<AFrontlineUnit> It(GetWorld()); It; ++It)
     {
         const AFrontlineUnit* Unit = *It;
-        if (!IsValid(Unit) || !Unit->IsFriendly() || !Unit->IsOperational())
+        if (!IsValid(Unit) || !Unit->IsOperational())
         {
             continue;
         }
 
+        const bool bRivalTeam = !Unit->IsFriendly();
         const float VisionRadius = Unit->GetUnitRole() == EFrontlineUnitRole::Surveyor
             ? 2400.0f
             : 1750.0f;
-        RevealCircle(Unit->GetActorLocation(), VisionRadius);
+        RevealCircle(Unit->GetActorLocation(), VisionRadius, bRivalTeam);
     }
 
     for (TActorIterator<AFrontlineBuilding> It(GetWorld()); It; ++It)
     {
         const AFrontlineBuilding* Building = *It;
-        if (!IsValid(Building) || !Building->IsFriendly() || !Building->IsOperational())
+        if (!IsValid(Building) || !Building->IsOperational())
         {
             continue;
         }
 
+        const bool bRivalTeam = !Building->IsFriendly();
         const float VisionRadius = Building->GetBuildingType() == EFrontlineBuildingType::CommandHub
             ? 3600.0f
             : 1300.0f;
-        RevealCircle(Building->GetActorLocation(), VisionRadius);
+        RevealCircle(Building->GetActorLocation(), VisionRadius, bRivalTeam);
     }
 
     for (TActorIterator<AFrontlineRelayBeacon> It(GetWorld()); It; ++It)
     {
         const AFrontlineRelayBeacon* Relay = *It;
-        if (!IsValid(Relay) || Relay->GetOwnerTeam() != EFrontlineRelayOwner::Friendly || Relay->IsContested())
+        if (!IsValid(Relay) || Relay->IsContested())
         {
             continue;
         }
 
-        RevealCircle(Relay->GetActorLocation(), 2100.0f);
+        if (Relay->GetOwnerTeam() == EFrontlineRelayOwner::Friendly)
+        {
+            RevealCircle(Relay->GetActorLocation(), 2100.0f, false);
+        }
+        else if (Relay->GetOwnerTeam() == EFrontlineRelayOwner::Rival)
+        {
+            RevealCircle(Relay->GetActorLocation(), 2100.0f, true);
+        }
     }
 
     // Hide opposing mobile units unless a friendly sensor currently sees them.
