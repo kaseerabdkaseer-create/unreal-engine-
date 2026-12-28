@@ -333,7 +333,8 @@ jobs:
           save_data = (source / "FrontlineSaveGame.h").read_text(encoding="utf-8")
           for token in ("SaveCurrentGame", "LoadGame", "SaveGameToSlot", "LoadGameFromSlot", "RestoreEconomyState", "RestoreProgression", "RestoreQueueState"):
               assert token in save, f"Save subsystem contract missing: {token}"
-          assert "CurrentSaveVersion = 12" in save_data
+          assert "CurrentSaveVersion = 13" in save_data
+          assert "SaveData->SaveVersion >= 12" in save
           assert "OperationId" in save_data and "MissionElapsedSeconds" in save_data
           for token in ("RivalCredits", "RivalAlloy", "RivalEnergy", "RivalFractionalCreditsIncome", "RivalFractionalAlloyIncome", "RivalFractionalEnergyBalance"):
               assert token in save_data, f"Rival economy save field missing: {token}"
