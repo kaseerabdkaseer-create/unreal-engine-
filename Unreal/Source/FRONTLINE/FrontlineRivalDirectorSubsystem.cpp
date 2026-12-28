@@ -90,7 +90,7 @@ void UFrontlineRivalDirectorSubsystem::ReplanRivalObjectives()
         }
     }
 
-    if (RivalUnits.IsEmpty() || Relays.IsEmpty())
+    if (RivalUnits.IsEmpty())
     {
         return;
     }
@@ -148,7 +148,6 @@ void UFrontlineRivalDirectorSubsystem::ReplanRivalObjectives()
     // contact is inside current rival vision. Surveyors/Engineers keep their
     // logistics/support jobs; Wraith remains a non-attacking reconnaissance craft.
     constexpr float ContactResponseRange = 4200.0f;
-    const float ContactResponseRangeSquared = FMath::Square(ContactResponseRange);
     for (AFrontlineUnit* Unit : RivalUnits)
     {
         if (!IsValid(Unit) || UnitsAlreadyAssigned.Contains(Unit) ||
@@ -160,7 +159,7 @@ void UFrontlineRivalDirectorSubsystem::ReplanRivalObjectives()
         }
 
         AActor* BestContact = nullptr;
-        float BestContactScore = ContactResponseRangeSquared;
+        float BestContactScore = ContactResponseRange;
         for (AActor* Contact : VisiblePlayerContacts)
         {
             if (!IsValid(Contact))
@@ -175,11 +174,11 @@ void UFrontlineRivalDirectorSubsystem::ReplanRivalObjectives()
                 continue;
             }
 
-            const float DistanceSquared = FVector::DistSquared2D(
+            const float Distance = FVector::Dist2D(
                 Unit->GetActorLocation(),
                 Contact->GetActorLocation());
             const float ContactTypePenalty = Cast<AFrontlineBuilding>(Contact) ? 650.0f : 0.0f;
-            const float Score = DistanceSquared + FMath::Square(ContactTypePenalty);
+            const float Score = Distance + ContactTypePenalty;
             if (Score < BestContactScore)
             {
                 BestContactScore = Score;
@@ -201,6 +200,11 @@ void UFrontlineRivalDirectorSubsystem::ReplanRivalObjectives()
                 UnitsAlreadyAssigned.Add(Unit);
             }
         }
+    }
+
+    if (Relays.IsEmpty())
+    {
+        return;
     }
 
     // Remaining units choose the nearest neutral or friendly Relay. Neutral
