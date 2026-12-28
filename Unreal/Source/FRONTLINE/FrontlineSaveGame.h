@@ -75,6 +75,15 @@ struct FFrontlineSavedUnit
     uint8 UnitRole = 0;
 
     UPROPERTY()
+    uint8 MovementDomain = 255;
+
+    UPROPERTY()
+    uint8 AirMovementState = 0;
+
+    UPROPERTY()
+    float AirGroundLevel = -55.0f;
+
+    UPROPERTY()
     uint8 CurrentOrder = 0;
 
     UPROPERTY()
@@ -145,7 +154,7 @@ class FRONTLINE_API UFrontlineSaveGame : public USaveGame
     GENERATED_BODY()
 
 public:
-    static constexpr int32 CurrentSaveVersion = 9;
+    static constexpr int32 CurrentSaveVersion = 10;
 
     UPROPERTY()
     int32 SaveVersion = CurrentSaveVersion;
