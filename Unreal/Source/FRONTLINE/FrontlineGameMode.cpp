@@ -65,7 +65,7 @@ bool AFrontlineGameMode::StartSelectedOperation(
     StartingDifficulty = InDifficulty;
     StartingTheatre = InTheatre;
     StartingDoctrine = InDoctrine;
-    if (UGameInstance* GameInstance = GetGameInstance())
+    if (UGameInstance* GameInstance = GetWorld() ? GetWorld()->GetGameInstance() : nullptr)
     {
         if (UFrontlineCommandDoctrineSubsystem* Doctrine =
             GameInstance->GetSubsystem<UFrontlineCommandDoctrineSubsystem>())
