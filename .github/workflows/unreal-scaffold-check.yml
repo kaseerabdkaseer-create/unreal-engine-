@@ -335,7 +335,7 @@ jobs:
               assert token in save, f"Save subsystem contract missing: {token}"
           assert "CurrentSaveVersion = 13" in save_data
           building = (source / "FrontlineBuilding.cpp").read_text(encoding="utf-8")
-          for token in ("UpdateAirfieldVisuals()", "SM_AirfieldApron", "SM_AirfieldRunway", "SM_AirTrafficControlTower", "SetCollisionEnabled(ECollisionEnabled::NoCollision)", "SetCanEverAffectNavigation(false)", "Forward * 2100.0f", "Forward * 6200.0f"):
+          for token in ("UpdateAirfieldVisuals()", "SM_AirfieldApron", "SM_AirfieldRunway", "SM_AirTrafficControlTower", "SetCollisionEnabled(ECollisionEnabled::NoCollision)", "SetCanEverAffectNavigation(false)", "Forward * 2100.0f", "Forward * 8500.0f"):
               assert token in building, f"Hangar airfield visual contract missing: {token}"
           assert "SaveData->SaveVersion >= 12" in save
           assert "OperationId" in save_data and "MissionElapsedSeconds" in save_data
