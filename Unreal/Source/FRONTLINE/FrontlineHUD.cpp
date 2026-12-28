@@ -558,7 +558,8 @@ void AFrontlineHUD::DrawHUD()
                     RoutePreview[Index - 1], InnerPosition, InnerSize, MapHalfExtent);
                 const FVector2D SegmentEnd = FrontlineHUD::ToMiniMap(
                     RoutePreview[Index], InnerPosition, InnerSize, MapHalfExtent);
-                FCanvasLineItem RouteLine(SegmentStart, SegmentEnd, FrontlineHUD::GoldColor);
+                FCanvasLineItem RouteLine(SegmentStart, SegmentEnd);
+                RouteLine.SetColor(FrontlineHUD::GoldColor);
                 RouteLine.LineThickness = 1.8f * Scale;
                 Canvas->DrawItem(RouteLine);
                 FrontlineHUD::DrawDot(Canvas, SegmentEnd, 4.0f * Scale, FrontlineHUD::GoldColor);
