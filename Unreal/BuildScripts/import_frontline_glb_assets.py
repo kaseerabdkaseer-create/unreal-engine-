@@ -143,8 +143,8 @@ def main():
         manifest = json.load(handle)
 
     records = manifest.get("assets", [])
-    if len(records) != 24:
-        raise RuntimeError(f"Expected 24 generated assets, found {len(records)}")
+    if len(records) != 27:
+        raise RuntimeError(f"Expected 27 generated assets, found {len(records)}")
 
     if not hasattr(unreal, "InterchangeManager"):
         raise RuntimeError("Unreal Interchange Python API is unavailable. Enable Interchange plugins.")
@@ -162,10 +162,10 @@ def main():
         imported_paths.append(import_one(manager, asset_root, record))
         preview_paths.append(import_preview(asset_root, record))
 
-    if len(imported_paths) != 24 or len(preview_paths) != 24:
+    if len(imported_paths) != 27 or len(preview_paths) != 27:
         raise RuntimeError(
-            f"Imported {len(imported_paths)} of 24 Static Meshes and "
-            f"{len(preview_paths)} of 24 preview textures."
+            f"Imported {len(imported_paths)} of 27 Static Meshes and "
+            f"{len(preview_paths)} of 27 preview textures."
         )
 
     unreal.EditorAssetLibrary.save_directory(
