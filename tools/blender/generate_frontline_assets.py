@@ -2,8 +2,8 @@
 """
 FRONTLINE original asset generator.
 Run with: blender --background --python generate_frontline_assets.py -- --output /tmp/frontline-assets
-Generates original low/mid-poly industrial buildings and fictional ground vehicles
-as GLB files with material colours plus orthographic preview PNGs.
+Generates original low/mid-poly industrial buildings, ground vehicles and VTOL aircraft
+as GLB files with packed PBR materials plus orthographic preview PNGs.
 """
 import bpy
 import sys
@@ -616,10 +616,45 @@ def make_skyguard():
     box("Skyguard_radar_panel", (0, 1.35, 3.6), (1.7, 0.2, 0.65), "cyan", 0.04)
 
 def make_wraith():
-    make_vehicle("Wraith", "dark", 2.6, 6.2, 1.0, "cyan", False)
-    box("Wraith_low_profile_cover", (0, 0.3, 2.85), (2.0, 3.1, 0.45), "dark", 0.16)
-    for x in (-0.7, 0.7):
-        beam("Wraith_optic", (x, -0.7, 3.0), (x, -1.5, 3.0), 0.06, "cyan")
+    # Original compact VTOL reconnaissance aircraft. The nose points toward -Y;
+    # the model origin remains on the ground so the unit can take off vertically.
+    box("Wraith_central_fuselage", (0.0, 0.15, 1.75), (1.75, 6.8, 1.15), "dark", 0.28)
+    cone("Wraith_nose", (0.0, -3.55, 1.75), 0.86, 0.08, 1.8, "steel", 20, (math.pi / 2.0, 0.0, 0.0))
+    box("Wraith_belly_armour", (0.0, 0.4, 1.22), (1.45, 4.7, 0.32), "alloy", 0.10)
+
+    # Swept wings and a compact tail plane give the aircraft a recognisable air silhouette.
+    box("Wraith_main_wing_left", (-2.35, -0.05, 2.05), (5.0, 2.25, 0.26), "olive", 0.10, -9.0)
+    box("Wraith_main_wing_right", (2.35, -0.05, 2.05), (5.0, 2.25, 0.26), "olive", 0.10, 9.0)
+    box("Wraith_tail_plane", (0.0, 2.85, 2.05), (3.9, 1.05, 0.22), "steel", 0.08)
+    box("Wraith_tail_fin_left", (-0.68, 2.85, 2.55), (0.22, 1.0, 1.05), "dark", 0.07, -7.0)
+    box("Wraith_tail_fin_right", (0.68, 2.85, 2.55), (0.22, 1.0, 1.05), "dark", 0.07, 7.0)
+
+    # Raised cockpit glazing and layered canopy framing.
+    box("Wraith_cockpit_glass", (0.0, -1.65, 2.48), (1.18, 1.72, 0.52), "glass", 0.16)
+    box("Wraith_canopy_frame", (0.0, -1.65, 2.78), (1.32, 1.82, 0.12), "alloy", 0.045)
+    box("Wraith_sensor_nose_strip", (0.0, -4.25, 1.75), (0.66, 0.14, 0.24), "cyan", 0.035)
+
+    # Twin ducted lift fans distinguish it from a ground vehicle. The fans are
+    # static geometry in this first asset pass; rotor animation is a later gate.
+    for side in (-1.0, 1.0):
+        x = side * 4.15
+        box("Wraith_vtol_nacelle", (x, 0.15, 2.0), (1.35, 2.35, 1.0), "steel", 0.18)
+        cyl("Wraith_fan_disc", (x, 0.15, 2.56), 0.58, 0.16, "dark", 24)
+        torus("Wraith_fan_guard", (x, 0.15, 2.66), 0.66, 0.075, "alloy")
+        cyl("Wraith_fan_hub", (x, 0.15, 2.69), 0.19, 0.12, "cyan", 16)
+        box("Wraith_fan_blade_a", (x, 0.15, 2.77), (0.12, 0.92, 0.055), "alloy", 0.015)
+        box("Wraith_fan_blade_b", (x, 0.15, 2.78), (0.92, 0.12, 0.055), "alloy", 0.015)
+        box("Wraith_nacelle_signal", (x, -1.06, 2.12), (0.55, 0.12, 0.16), "cyan", 0.025)
+
+    # Belly skids and service details make the landed state readable.
+    for x in (-0.82, 0.82):
+        beam("Wraith_landing_skid", (x, -2.0, 0.42), (x, 2.15, 0.42), 0.09, "alloy")
+        beam("Wraith_skid_support_front", (x, -1.35, 0.54), (x, -1.35, 1.1), 0.065, "steel")
+        beam("Wraith_skid_support_rear", (x, 1.6, 0.54), (x, 1.6, 1.1), 0.065, "steel")
+    box("Wraith_rear_service_panel", (0.0, 2.55, 1.72), (1.1, 0.18, 0.46), "hazard", 0.04)
+    for x in (-0.55, 0.55):
+        cyl("Wraith_navigation_light", (x, 2.92, 2.2), 0.10, 0.11, "light", 12)
+
 
 VEHICLE_GENERATORS = [
     ("Surveyor", make_surveyor, "Tracked logistics hauler with visible cargo bed and collection crane."),
@@ -629,7 +664,7 @@ VEHICLE_GENERATORS = [
     ("Bulwark", make_bulwark, "Heavy armored support carrier with layered side panels."),
     ("Aegis", make_aegis, "Electronic support vehicle with twin radar loops."),
     ("Skyguard", make_skyguard, "Mobile airspace sensor vehicle with elevated radar array."),
-    ("Wraith", make_wraith, "Low-profile reconnaissance vehicle with optical sensor bars."),
+    ("Wraith", make_wraith, "Original VTOL reconnaissance aircraft with swept wings, twin ducted lift fans and landing skids."),
 ]
 
 
@@ -791,6 +826,7 @@ def export_asset(name, builder, description, folder):
         "blend_source": os.path.relpath(blend_source_path, OUT).replace(os.sep, "/"),
         "preview": os.path.relpath(preview_path, OUT).replace(os.sep, "/"),
         "description": description,
+        "movement_domain": "air" if folder == VEHICLES and name == "Wraith" else ("ground" if folder == VEHICLES else "static"),
         "mesh_object_count": len(mesh_objects),
         "vertex_count": vertex_count,
         "triangle_count": triangle_count,
