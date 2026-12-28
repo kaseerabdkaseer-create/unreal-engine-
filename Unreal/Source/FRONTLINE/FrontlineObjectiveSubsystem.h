@@ -137,6 +137,7 @@ private:
     EFrontlineOperationResult OperationResult = EFrontlineOperationResult::Ongoing;
 
     void ApplyOperationRules(EFrontlineOperationId InOperation, bool bResetEconomy);
+    void RefreshRelayOwnershipCounts(bool bAwardFirstTimeRewards, bool& OutCentralFriendly, bool& OutCentralRival);
     void ApplyDifficultyRules();
     void SetOperationResult(EFrontlineOperationResult NewResult, const FString& Reason);
     float CalculateTimeoutScore(bool bFriendlyTeam) const;
