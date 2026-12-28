@@ -126,6 +126,9 @@ bool UFrontlineSaveSubsystem::SaveCurrentGame(
         SaveData->FriendlyHoldSeconds = Objectives->GetFriendlyHoldSeconds();
         SaveData->RivalHoldSeconds = Objectives->GetRivalHoldSeconds();
         SaveData->OperationResult = static_cast<uint8>(Objectives->GetOperationResult());
+        SaveData->OperationResultReason = Objectives->GetOperationResultReason();
+        SaveData->FinalFriendlyTimeoutScore = Objectives->GetFriendlyTimeoutScore();
+        SaveData->FinalRivalTimeoutScore = Objectives->GetRivalTimeoutScore();
     }
 
     for (TActorIterator<AFrontlineBuilding> It(World); It; ++It)
@@ -463,7 +466,10 @@ bool UFrontlineSaveSubsystem::LoadGame(
             SaveData->FriendlyHoldSeconds,
             SaveData->RivalHoldSeconds,
             Result,
-            Difficulty);
+            Difficulty,
+            SaveData->SaveVersion >= 17 ? SaveData->FinalFriendlyTimeoutScore : -1.0f,
+            SaveData->SaveVersion >= 17 ? SaveData->FinalRivalTimeoutScore : -1.0f,
+            SaveData->SaveVersion >= 17 ? SaveData->OperationResultReason : FString());
 
         if (UFrontlineRivalEconomySubsystem* RivalEconomy = World->GetSubsystem<UFrontlineRivalEconomySubsystem>())
         {
