@@ -9,17 +9,17 @@
 | Asset | Approx. footprint | Composition | Intended level-design use | Gameplay status |
 |---|---:|---|---|---|
 | `RoadStraight` | 8.95 × 20 m | Asphalt bed, shoulders, edge lines, centre dashes, drainage grates and end markers | Snap repeated 20 m modules into roads, base access lanes and industrial routes; axis is local Y | Static art only; road material does not yet change movement speed |
-| `BridgeSpan` | 10 × 20 m deck; rail height ~6.7 m | Raised deck, concrete piers, edge beams, rail posts, truss braces and lane markers | Art module for crossing a water/lowland gap; modules can align end-to-end along local Y | Static art only; requires authored collision, navigation connection and a matching map/water gap |
-| `RockyCover` | ~14 × 11 m; height ~5.5 m | Asymmetric boulder cluster, small rubble and warning stakes | Breaks up open terrain, creates readable silhouettes and visual route landmarks | No cover stat or LOS gameplay class yet; LOS will only be blocked where actual collision/Visibility geometry exists |
-| `IndustrialBarrier` | ~1.4 × 16 m; height ~2.6 m | Concrete blocks, steel caps/reinforcement, hazard faces and reflector posts | Modular industrial perimeter, road divider or facility yard boundary | Static art only; no damage/destruction, blocking or cover bonus is implied |
+| `BridgeSpan` | 10 × 20 m deck; rail height ~6.7 m | Raised deck, concrete piers, edge beams, rail posts, truss braces and lane markers | Art module for crossing a water/lowland gap; modules can align end-to-end along local Y | Cinder Basin optionally spawns the imported bridge with `FRONTLINE_NavPassable`, opening only its transformed footprint through the tagged water cells. This is grid A* passability, not a dynamic nav link or height-aware bridge traversal; the mesh is non-colliding in this first pass. |
+| `RockyCover` | ~14 × 11 m; height ~5.5 m | Asymmetric boulder cluster, small rubble and warning stakes | Breaks up open terrain, creates readable silhouettes and visual route landmarks | When imported, the development map optionally spawns it with BlockAll collision and `FRONTLINE_NavBlocker`/LOS tags. It blocks its A* footprint and can occlude LOS, but it does not grant a cover stat or damage/destruction behaviour. |
+| `IndustrialBarrier` | ~1.4 × 16 m; height ~2.6 m | Concrete blocks, steel caps/reinforcement, hazard faces and reflector posts | Modular industrial perimeter, road divider or facility yard boundary | When imported, the development map optionally spawns it with BlockAll collision and nav/LOS blocker tags. It blocks its A* footprint and may occlude LOS; it has no damage/destruction state or cover bonus. |
 
 The previous `AlloyDeposit` remains in the environment group as the fifth asset.
 
 ## Assembly rules
 
 - Road and bridge segments use their local Y axis as the connection direction; place successive modules end-to-end and rotate them in 90-degree increments where needed.
-- Do not use a bridge model unless the level contains a matching traversable gap and a separately authored nav connection. A bridge mesh is not a navigation link.
-- Barriers and rocks are art modules until their collision and navigation response are deliberately configured in Unreal. Avoid accidentally sealing a route with decoration.
+- Cinder Basin now includes a first-pass 120 × 20 m blocked water-cut footprint. When `BridgeSpan` has been imported, its `FRONTLINE_NavPassable` footprint removes only the bridge cells from A*'s blocked set; when the asset is absent, units route around the water-cut ends. This is a grid-cell crossing rule, not a general navigation link or terrain-height traversal.
+- RoadStraight modules are visual-only and use NoCollision. Imported RockyCover and IndustrialBarrier modules are spawned with collision and `FRONTLINE_NavBlocker` tags; their rotated mesh bounds close the corresponding 10 m A* cells. Keep optional assets away from base/Relay footprints and avoid sealing every flank.
 - The current export combines all component meshes into one Static Mesh per asset. It is suitable for a module/prop placed as a single unit, not for animated bridge mechanisms or individual barrier destruction.
 - Each asset receives an editable `.blend` source, a GLB runtime file, a PNG preview and a manifest entry with geometry/PBR metadata.
 - Environment entries use `type: environment` and `movement_domain: static`, then import to `/Game/FRONTLINE/Environment`.
@@ -37,4 +37,20 @@ These are first modular blockouts, not final hero art. Review them at the actual
 
 ## Relation to the full map
 
-These modules are a starter kit for environment assembly, not a finished terrain theatre. The 900 m blockout still needs authored height variation, drainage/river beds, cliffs, roads connecting the two bases and Relay corridor, industrial/civilian landmarks, vegetation, water material, map boundaries, minimap landmarks and matching ground-navigation/LOS collision.
+These modules are a starter kit for environment assembly, not a finished terrain theatre. The development map now has three broad static ridge barriers in each theatre, plus a Cinder Basin water cut and optional BridgeSpan crossing. The main ground plane is still flat: height-following movement, traversable slopes/ramps, proper river materials/banks, authored drainage, vegetation, full industrial/civilian landmarks, map boundaries and final minimap dressing are still required.
+
+
+## Current Unreal theatre assembly — 28 December 2026
+
+### Shared theatre obstacles
+- Each theatre now spawns three broad ridge segments. They are static cube-mesh blockouts tagged `FRONTLINE_NavBlocker` and `FRONTLINE_LineOfSightBlocker`.
+- `UFrontlineNavigationSubsystem::BuildBlockedCells` rasterizes the transformed local mesh footprint into the 90×90 A* grid. It uses the mesh's local bounds and inverse component transform, so rotated ridges block their oriented footprint rather than the larger world-aligned bounding box.
+- The same static geometry participates in the Visibility line trace used by fog of war.
+
+### Cinder Basin crossing
+- A 120 × 20 m shallow water-cut blockout is tagged `FRONTLINE_NavBlocker`. It has no physical collision; it closes its cells in the custom A* grid.
+- When `SM_BridgeSpan` exists at `/Game/FRONTLINE/Environment`, Cinder Basin spawns it with `FRONTLINE_NavPassable`. A* removes only the bridge mesh footprint from the blocked-cell set.
+- Two RoadStraight modules are placed as approach pieces on the route corridor. Roads use NoCollision and are decorative; they do not alter movement speed.
+- If the BridgeSpan asset has not been imported, the blocked water cut remains and A* must route around its ends.
+
+**Important boundary:** this is a flat-ground strategic obstacle layout. Units still move at the development floor's fixed elevation. The bridge crossing is a 2D grid passability opening, not a physically tested elevated bridge surface. No terrain-height sampling, slope traversal, water physics, cover bonus or destructible environment is implemented.
