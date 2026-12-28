@@ -294,3 +294,11 @@ Acceptance: reveal a contact, move it while hidden, verify the rival heads to th
 - This guard complements the rival AI's visibility-filtered contact list and the runtime cancellation of attacks against contacts that leave vision.
 
 Acceptance: attempt a direct attack on a discovered-but-currently-unseen unit/building; it must not be accepted. Move the target into visible cells and confirm the same order becomes available. Check both player and rival attack-command paths.
+
+
+### Android viewport-aspect camera bounds — implemented first pass
+
+- Camera edge clamping now asks the active PlayerController for the actual viewport width and height, then calculates the visible ground footprint using that aspect ratio.
+- The minimap camera frame and fog overlay already use the viewport's measured aspect ratio, so the edge clamp now uses the same source instead of assuming 16:9.
+- A 16:9 fallback remains for cases where no active viewport/controller is available.
+- Acceptance still requires editor/device capture at 16:9 and a wider Android landscape ratio; check all four map edges, minimap frame, pinch zoom and one-finger pan.
