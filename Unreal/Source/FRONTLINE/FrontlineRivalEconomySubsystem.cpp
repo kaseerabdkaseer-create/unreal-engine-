@@ -805,7 +805,8 @@ bool UFrontlineRivalEconomySubsystem::SpawnRivalCombatUnit(
 
 void UFrontlineRivalEconomySubsystem::TickRivalCombatQueue(const float DeltaTime)
 {
-    if (DeltaTime <= 0.0f || RivalCombatQueue.IsEmpty() || bPowerShortage)
+    if (DeltaTime <= 0.0f || RivalCombatQueue.IsEmpty() || bPowerShortage ||
+        GetRivalArmySupplyUsed() > GetRivalArmySupplyCapacity())
     {
         return;
     }
