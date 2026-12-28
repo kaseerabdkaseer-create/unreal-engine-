@@ -69,7 +69,7 @@ public:
     EFrontlineOperationResult GetOperationResult() const { return OperationResult; }
 
     UFUNCTION(BlueprintPure, Category = "FRONTLINE|Objectives")
-    const FString& GetOperationResultReason() const { return OperationResultReason; }
+    FString GetOperationResultReason() const { return OperationResultReason; }
 
     UFUNCTION(BlueprintPure, Category = "FRONTLINE|Objectives")
     float GetFriendlyHoldSeconds() const { return FriendlyHoldSeconds; }
