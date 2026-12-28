@@ -66,3 +66,16 @@ The following community pages catalogue building identities and images. They are
 - EA Pacific World Builder manual: https://files.cncnz.com/generals/CCGWBpcMAN.pdf
 
 Use `docs/ART_DIRECTION_BIBLE.md` and `docs/CLASSIC_RTS_FEEL_AND_VISUAL_ACCEPTANCE.md` for the common modelling, PBR, animation, lighting and Android acceptance gates.
+
+
+## 5. Environment modules for the first large theatre
+
+The original Blender environment kit now has a dedicated inventory and assembly brief: `docs/FRONTLINE_MODULAR_ENVIRONMENT_ASSET_KIT.md`.
+
+- RoadStraight supplies repeatable 20 m straight road pieces.
+- BridgeSpan supplies a raised 20 m bridge art segment; a separate Unreal nav link and matching terrain/water gap are still required.
+- RockyCover supplies a distinctive rock/berm silhouette. Its existence does not yet grant a gameplay cover bonus.
+- IndustrialBarrier supplies a repeatable static industrial perimeter module.
+- AlloyDeposit remains the fifth Environment asset.
+
+All four new models are part of the same 23-asset generator/export/preview/import pipeline. They are static art; do not treat them as implemented traversal, obstruction, cover or destruction systems until Unreal collision, navigation and gameplay classes are authored and tested.
