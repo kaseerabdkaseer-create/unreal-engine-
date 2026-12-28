@@ -495,6 +495,103 @@ def make_alloy_deposit():
         box("AlloyDeposit_PerimeterMarker", (0.0, y, 0.3), (2.8, 0.18, 0.45), "steel", 0.025)
 
 
+def make_road_straight():
+    # Modular 20 m road section. Keep both ends clear so sections can be
+    # snapped end-to-end or combined with a junction/bridge module later.
+    box("RoadStraight_asphalt", (0.0, 0.0, 0.24), (8.0, 20.0, 0.48), "dark", 0.10)
+    box("RoadStraight_shoulder_left", (-4.2, 0.0, 0.19), (0.55, 20.0, 0.38), "concrete", 0.06)
+    box("RoadStraight_shoulder_right", (4.2, 0.0, 0.19), (0.55, 20.0, 0.38), "concrete", 0.06)
+    for x in (-3.72, 3.72):
+        box("RoadStraight_edge_line", (x, 0.0, 0.50), (0.10, 19.2, 0.025), "hazard", 0.01)
+    for y in (-7.5, -2.5, 2.5, 7.5):
+        box("RoadStraight_center_dash", (0.0, y, 0.505), (0.12, 1.7, 0.03), "alloy", 0.01)
+    for x in (-4.42, 4.42):
+        for y in (-8.0, -4.0, 0.0, 4.0, 8.0):
+            box("RoadStraight_drain_grate", (x, y, 0.405), (0.18, 1.0, 0.035), "dark", 0.01)
+    for x in (-3.45, 3.45):
+        for y in (-9.0, 9.0):
+            box("RoadStraight_end_marker", (x, y, 0.53), (0.22, 0.35, 0.10), "hazard", 0.015)
+
+
+def make_bridge_span():
+    # A reusable over-water bridge art module. The level must author its
+    # supporting terrain/water and collision/navigation rules separately.
+    for y in (-7.0, 7.0):
+        box("BridgeSpan_pier_footing", (0.0, y, 1.1), (2.4, 2.8, 2.2), "concrete", 0.16)
+        for x in (-3.5, 3.5):
+            box("BridgeSpan_pier_column", (x, y, 2.15), (1.0, 1.0, 4.3), "concrete", 0.10)
+            box("BridgeSpan_pier_cap", (x, y, 4.15), (1.7, 1.5, 0.55), "steel", 0.08)
+    box("BridgeSpan_deck", (0.0, 0.0, 4.55), (10.0, 20.0, 0.75), "concrete", 0.12)
+    box("BridgeSpan_road_surface", (0.0, 0.0, 4.96), (8.2, 19.5, 0.12), "dark", 0.04)
+    for x in (-4.8, 4.8):
+        box("BridgeSpan_edge_beam", (x, 0.0, 5.18), (0.42, 20.0, 0.34), "steel", 0.05)
+        for y in (-9.0, -6.0, -3.0, 0.0, 3.0, 6.0, 9.0):
+            box("BridgeSpan_railing_post", (x, y, 5.95), (0.20, 0.22, 1.5), "alloy", 0.03)
+        beam("BridgeSpan_railing_top", (x, -10.0, 6.65), (x, 10.0, 6.65), 0.10, "alloy", 8)
+    for x in (-2.5, 2.5):
+        beam("BridgeSpan_under_truss", (x, -9.0, 4.0), (x, 9.0, 4.0), 0.16, "steel", 8)
+        for y in (-7.0, -3.5, 0.0, 3.5, 7.0):
+            beam("BridgeSpan_cross_brace", (x, y, 4.1), (x * 1.35, y + 1.7, 3.55), 0.07, "alloy", 8)
+    for y in (-8.0, 8.0):
+        for x in (-3.7, 3.7):
+            box("BridgeSpan_lane_marker", (x, y, 5.04), (0.18, 1.2, 0.035), "hazard", 0.01)
+
+
+def make_rocky_cover():
+    # Static scenery/cover silhouette only. Actual obstruction, cover bonuses
+    # and unit pathing are authored by the level/gameplay layer.
+    rock_specs = (
+        (-4.6, -1.5, 1.9, 3.8, 2.8, 3.1),
+        (-1.6, 1.0, 1.5, 3.2, 3.0, 2.5),
+        (2.2, -1.0, 2.2, 4.0, 3.1, 3.6),
+        (5.0, 1.2, 1.4, 2.8, 2.5, 2.3),
+        (0.2, 3.3, 1.0, 2.6, 2.2, 1.7),
+    )
+    for index, (x, y, z, sx, sy, sz) in enumerate(rock_specs):
+        bpy.ops.mesh.primitive_ico_sphere_add(
+            subdivisions=2,
+            radius=1.0,
+            location=(x, y, z))
+        rock = bpy.context.object
+        rock.name = "RockyCover_boulder_%02d" % index
+        rock.dimensions = (sx, sy, sz)
+        rock.rotation_euler = (
+            math.radians((index * 7) % 18),
+            math.radians((index * 11) % 20),
+            math.radians(index * 29))
+        bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+        finish_obj(rock, "sand" if index % 2 == 0 else "concrete", 0.0, True)
+    for index, (x, y, scale) in enumerate((
+        (-6.2, -2.4, 0.8), (-3.0, 3.1, 0.65), (3.4, 3.5, 0.75),
+        (6.2, -2.6, 0.6), (0.0, -4.8, 0.5),
+    )):
+        bpy.ops.mesh.primitive_ico_sphere_add(
+            subdivisions=1,
+            radius=1.0,
+            location=(x, y, 0.35 * scale))
+        debris = bpy.context.object
+        debris.name = "RockyCover_debris_%02d" % index
+        debris.scale = (1.3 * scale, 0.9 * scale, 0.7 * scale)
+        bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+        finish_obj(debris, "dark", 0.0, True)
+    for x in (-5.8, 5.8):
+        box("RockyCover_warning_stake", (x, 0.0, 0.85), (0.20, 0.20, 1.7), "dark", 0.025)
+        box("RockyCover_warning_band", (x, -0.02, 1.35), (0.23, 0.23, 0.16), "hazard", 0.01)
+
+
+def make_industrial_barrier():
+    # Repeatable 16 m roadside perimeter barrier. Static mesh only in this pass.
+    for y in (-6.0, -2.0, 2.0, 6.0):
+        box("IndustrialBarrier_concrete_block", (0.0, y, 0.82), (1.25, 3.8, 1.64), "concrete", 0.12)
+        box("IndustrialBarrier_steel_cap", (0.0, y, 1.70), (1.4, 3.9, 0.20), "steel", 0.06)
+        box("IndustrialBarrier_hazard_face", (0.66, y, 1.0), (0.05, 2.1, 0.55), "hazard", 0.015)
+    for x in (-0.48, 0.48):
+        beam("IndustrialBarrier_reinforcement", (x, -8.0, 1.45), (x, 8.0, 1.45), 0.055, "alloy", 8)
+    for y in (-7.0, 0.0, 7.0):
+        box("IndustrialBarrier_reflector_post", (0.0, y, 2.25), (0.16, 0.18, 0.85), "dark", 0.02)
+        box("IndustrialBarrier_reflector", (0.0, y - 0.02, 2.47), (0.18, 0.20, 0.18), "light", 0.02)
+
+
 def make_trade():
     decorate_base("TradeExchange", 18, 14)
     box("TradeExchange_market_hall", (0, 0, 3.0), (12.5, 8.5, 4.8), "steel", 0.12)
@@ -670,6 +767,10 @@ VEHICLE_GENERATORS = [
 
 ENVIRONMENT_GENERATORS = [
     ("AlloyDeposit", make_alloy_deposit, "Finite Alloy resource outcrop with layered stone and bright mineral seams."),
+    ("RoadStraight", make_road_straight, "Modular industrial asphalt road segment with shoulders, drains and lane markings."),
+    ("BridgeSpan", make_bridge_span, "Static modular bridge art span with deck, piers, rails and structural bracing."),
+    ("RockyCover", make_rocky_cover, "Original rocky berm and boulder cluster for authored battlefield scenery."),
+    ("IndustrialBarrier", make_industrial_barrier, "Repeatable concrete and steel industrial perimeter barrier module."),
 ]
 
 
