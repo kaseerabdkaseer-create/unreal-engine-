@@ -5,6 +5,7 @@
 #include "FrontlineEconomySubsystem.h"
 #include "FrontlineGeneralSubsystem.h"
 #include "FrontlineRelayBeacon.h"
+#include "FrontlineRivalEconomySubsystem.h"
 #include "FrontlineUnit.h"
 
 #include "Engine/GameInstance.h"
@@ -30,7 +31,6 @@ void UFrontlineObjectiveSubsystem::ApplyOperationRules(const EFrontlineOperation
     MissionOpeningSeconds = 0.0f;
     bCentralRelayOperation = false;
     CentralRelayId = TEXT("Relay_02");
-    RivalResourcesForScore = 420.0f;
 
     int64 PlayerAlloy = 620;
     int64 PlayerEnergy = 360;
@@ -40,8 +40,7 @@ void UFrontlineObjectiveSubsystem::ApplyOperationRules(const EFrontlineOperation
     case EFrontlineOperationId::RelayBelt:
         RequiredHoldSeconds = 65.0f;
         MissionTimeLimitSeconds = 900.0f;
-        RivalResourcesForScore = 420.0f;
-        PlayerAlloy = 620;
+            PlayerAlloy = 620;
         PlayerEnergy = 360;
         break;
 
@@ -51,7 +50,6 @@ void UFrontlineObjectiveSubsystem::ApplyOperationRules(const EFrontlineOperation
         MissionTimeLimitSeconds = 960.0f;
         bCentralRelayOperation = true;
         CentralRelayId = TEXT("Relay_02");
-        RivalResourcesForScore = 640.0f;
         PlayerAlloy = 480;
         PlayerEnergy = 225;
         break;
@@ -59,7 +57,6 @@ void UFrontlineObjectiveSubsystem::ApplyOperationRules(const EFrontlineOperation
     case EFrontlineOperationId::SupplyLine:
         RequiredHoldSeconds = 55.0f;
         MissionTimeLimitSeconds = 720.0f;
-        RivalResourcesForScore = 680.0f;
         PlayerAlloy = 820;
         PlayerEnergy = 500;
         break;
@@ -67,7 +64,6 @@ void UFrontlineObjectiveSubsystem::ApplyOperationRules(const EFrontlineOperation
     case EFrontlineOperationId::FrontierHold:
         RequiredHoldSeconds = 90.0f;
         MissionTimeLimitSeconds = 1080.0f;
-        RivalResourcesForScore = 820.0f;
         PlayerAlloy = 900;
         PlayerEnergy = 620;
         break;
@@ -76,7 +72,6 @@ void UFrontlineObjectiveSubsystem::ApplyOperationRules(const EFrontlineOperation
         RequiredHoldSeconds = 180.0f;
         MissionTimeLimitSeconds = 2700.0f;
         MissionOpeningSeconds = 420.0f;
-        RivalResourcesForScore = 760.0f;
         PlayerAlloy = 450;
         PlayerEnergy = 270;
         break;
@@ -130,6 +125,9 @@ void UFrontlineObjectiveSubsystem::ConfigureOperation(
     MissionElapsedSeconds = 0.0f;
     FriendlyRelayCount = 0;
     RivalRelayCount = 0;
+    FinalFriendlyTimeoutScore = 0.0f;
+    FinalRivalTimeoutScore = 0.0f;
+    OperationResultReason.Reset();
     OperationResult = EFrontlineOperationResult::Ongoing;
 }
 
@@ -140,6 +138,7 @@ void UFrontlineObjectiveSubsystem::Tick(const float DeltaTime)
         return;
     }
 
+    const float PreviousMissionElapsedSeconds = MissionElapsedSeconds;
     MissionElapsedSeconds += DeltaTime;
 
     bool bFriendlyHubOperational = false;
@@ -223,20 +222,24 @@ void UFrontlineObjectiveSubsystem::Tick(const float DeltaTime)
         }
     }
 
+    const float ObjectiveEligibleDelta = FMath::Max(
+        0.0f,
+        MissionElapsedSeconds - FMath::Max(PreviousMissionElapsedSeconds, MissionOpeningSeconds));
+
     if (MissionElapsedSeconds >= MissionOpeningSeconds)
     {
         if (bCentralRelayOperation)
         {
-            FriendlyHoldSeconds = bCentralFriendly ? FriendlyHoldSeconds + DeltaTime : 0.0f;
-            RivalHoldSeconds = bCentralRival ? RivalHoldSeconds + DeltaTime : 0.0f;
+            FriendlyHoldSeconds = bCentralFriendly ? FriendlyHoldSeconds + ObjectiveEligibleDelta : 0.0f;
+            RivalHoldSeconds = bCentralRival ? RivalHoldSeconds + ObjectiveEligibleDelta : 0.0f;
         }
         else
         {
             FriendlyHoldSeconds = FriendlyRelayCount >= RelaysRequiredToWin
-                ? FriendlyHoldSeconds + DeltaTime
+                ? FriendlyHoldSeconds + ObjectiveEligibleDelta
                 : 0.0f;
             RivalHoldSeconds = RivalRelayCount >= RelaysRequiredToWin
-                ? RivalHoldSeconds + DeltaTime
+                ? RivalHoldSeconds + ObjectiveEligibleDelta
                 : 0.0f;
         }
 
@@ -271,6 +274,7 @@ float UFrontlineObjectiveSubsystem::CalculateTimeoutScore(const bool bFriendlyTe
     {
         const AFrontlineRelayBeacon* Relay = *It;
         if (IsValid(Relay) &&
+            !Relay->IsContested() &&
             Relay->GetOwnerTeam() == (bFriendlyTeam ? EFrontlineRelayOwner::Friendly : EFrontlineRelayOwner::Rival))
         {
             Score += 120.0f;
@@ -280,16 +284,21 @@ float UFrontlineObjectiveSubsystem::CalculateTimeoutScore(const bool bFriendlyTe
     for (TActorIterator<AFrontlineBuilding> It(GetWorld()); It; ++It)
     {
         const AFrontlineBuilding* Building = *It;
-        if (!IsValid(Building) || Building->IsFriendly() != bFriendlyTeam)
+        if (!IsValid(Building) ||
+            !Building->IsOperational() ||
+            Building->IsPlacementPreview() ||
+            Building->IsFriendly() != bFriendlyTeam)
         {
             continue;
         }
 
         const float MaximumIntegrity = FMath::Max(1.0f, Building->GetMaximumIntegrity());
         const float Integrity = FMath::Clamp(Building->GetCurrentIntegrity() / MaximumIntegrity, 0.0f, 1.0f);
-        Score += Building->GetBuildingType() == EFrontlineBuildingType::CommandHub
-            ? 34.0f * Integrity
-            : 13.0f * Integrity;
+        const float ConstructionWeight = FMath::Clamp(Building->GetConstructionProgress(), 0.0f, 1.0f);
+        const float BaseValue = Building->GetBuildingType() == EFrontlineBuildingType::CommandHub
+            ? 34.0f
+            : 13.0f;
+        Score += BaseValue * Integrity * ConstructionWeight;
     }
 
     for (TActorIterator<AFrontlineUnit> It(GetWorld()); It; ++It)
@@ -305,21 +314,25 @@ float UFrontlineObjectiveSubsystem::CalculateTimeoutScore(const bool bFriendlyTe
         Score += 7.0f + 4.0f * Integrity;
     }
 
-    if (bFriendlyTeam)
+    if (const UGameInstance* GameInstance = GetWorld()->GetGameInstance())
     {
-        if (const UGameInstance* GameInstance = GetWorld()->GetGameInstance())
+        if (bFriendlyTeam)
         {
             if (const UFrontlineEconomySubsystem* Economy = GameInstance->GetSubsystem<UFrontlineEconomySubsystem>())
             {
                 Score += static_cast<float>(
+                    Economy->GetBalance(EFrontlineResource::Credits) +
                     Economy->GetBalance(EFrontlineResource::Alloy) +
-                    Economy->GetBalance(EFrontlineResource::Energy)) * 0.02f;
+                    Economy->GetBalance(EFrontlineResource::Energy)) * 0.01f;
             }
         }
-    }
-    else
-    {
-        Score += RivalResourcesForScore * 0.02f;
+        else if (const UFrontlineRivalEconomySubsystem* RivalEconomy = GetWorld()->GetSubsystem<UFrontlineRivalEconomySubsystem>())
+        {
+            Score += static_cast<float>(
+                RivalEconomy->GetRivalCredits() +
+                RivalEconomy->GetRivalAlloy() +
+                RivalEconomy->GetRivalEnergy()) * 0.01f;
+        }
     }
 
     return Score;
@@ -355,6 +368,10 @@ void UFrontlineObjectiveSubsystem::SetOperationResult(
     }
 
     OperationResult = NewResult;
+    OperationResultReason = Reason;
+    FinalFriendlyTimeoutScore = CalculateTimeoutScore(true);
+    FinalRivalTimeoutScore = CalculateTimeoutScore(false);
+
     if (UGameInstance* GameInstance = GetWorld() ? GetWorld()->GetGameInstance() : nullptr)
     {
         if (UFrontlineCareerSubsystem* Career = GameInstance->GetSubsystem<UFrontlineCareerSubsystem>())
@@ -362,10 +379,10 @@ void UFrontlineObjectiveSubsystem::SetOperationResult(
             Career->RecordMatch(
                 OperationId,
                 NewResult,
-                Reason,
+                OperationResultReason,
                 MissionElapsedSeconds,
-                CalculateTimeoutScore(true),
-                CalculateTimeoutScore(false));
+                FinalFriendlyTimeoutScore,
+                FinalRivalTimeoutScore);
         }
     }
 }
@@ -376,7 +393,10 @@ void UFrontlineObjectiveSubsystem::RestoreMissionState(
     const float InFriendlyHoldSeconds,
     const float InRivalHoldSeconds,
     const EFrontlineOperationResult InResult,
-    const EFrontlineDifficulty InDifficulty)
+    const EFrontlineDifficulty InDifficulty,
+    const float InFinalFriendlyScore,
+    const float InFinalRivalScore,
+    const FString& InOperationResultReason)
 {
     DifficultyId = InDifficulty;
     ApplyOperationRules(InOperation, false);
@@ -385,6 +405,30 @@ void UFrontlineObjectiveSubsystem::RestoreMissionState(
     FriendlyHoldSeconds = FMath::Clamp(InFriendlyHoldSeconds, 0.0f, RequiredHoldSeconds);
     RivalHoldSeconds = FMath::Clamp(InRivalHoldSeconds, 0.0f, RequiredHoldSeconds);
     OperationResult = InResult;
+    OperationResultReason = InOperationResultReason;
+
+    if (OperationResult == EFrontlineOperationResult::Ongoing)
+    {
+        FinalFriendlyTimeoutScore = 0.0f;
+        FinalRivalTimeoutScore = 0.0f;
+        OperationResultReason.Reset();
+    }
+    else
+    {
+        FinalFriendlyTimeoutScore =
+            FMath::IsFinite(InFinalFriendlyScore) && InFinalFriendlyScore >= 0.0f
+                ? FMath::Clamp(InFinalFriendlyScore, 0.0f, 1000000000.0f)
+                : CalculateTimeoutScore(true);
+        FinalRivalTimeoutScore =
+            FMath::IsFinite(InFinalRivalScore) && InFinalRivalScore >= 0.0f
+                ? FMath::Clamp(InFinalRivalScore, 0.0f, 1000000000.0f)
+                : CalculateTimeoutScore(false);
+
+        if (OperationResultReason.IsEmpty())
+        {
+            OperationResultReason = TEXT("RESTORED OPERATION RESULT");
+        }
+    }
 }
 
 float UFrontlineObjectiveSubsystem::GetFriendlyHoldProgress() const
@@ -403,10 +447,14 @@ float UFrontlineObjectiveSubsystem::GetRivalHoldProgress() const
 
 float UFrontlineObjectiveSubsystem::GetFriendlyTimeoutScore() const
 {
-    return CalculateTimeoutScore(true);
+    return OperationResult == EFrontlineOperationResult::Ongoing
+        ? CalculateTimeoutScore(true)
+        : FinalFriendlyTimeoutScore;
 }
 
 float UFrontlineObjectiveSubsystem::GetRivalTimeoutScore() const
 {
-    return CalculateTimeoutScore(false);
+    return OperationResult == EFrontlineOperationResult::Ongoing
+        ? CalculateTimeoutScore(false)
+        : FinalRivalTimeoutScore;
 }
