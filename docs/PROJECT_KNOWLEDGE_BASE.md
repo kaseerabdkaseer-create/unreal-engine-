@@ -409,3 +409,34 @@
 - **الحالة:** Fix committed; validation run pending. لم يثبت بعد اكتمال BuildGraph أو نشر صورة المحرك.
 - **معيار القبول:** نجاح تجميع AutomationTool دون MSB3554، ثم استمرار BuildGraph مع بقاء مساحة القرص كافية، وإكمال نشر الصورة. وبعدها فقط Android UBT target probe.
 - **الوقاية:** لا تستخدم أسماء المنصات العامة في GitDependencies -exclude؛ افصل بين تعطيل هدف المنصة في BuildGraph وبين الاحتفاظ بملفات المصدر والموارد التي يحتاجها AutomationTool أثناء التجميع.
+
+### KB-022 — مراجعة شاملة لمسار صورة Unreal Android وربطها بتغليف APK
+- **التاريخ:** 2026-12-28.
+- **الحالة:** Audit completed for known workflow/source issues; latest image build validation in progress.
+- **سبب المراجعة:** تكرار فشل بناء الصورة عند كل بوابة جديدة. هذه المراجعة تجمع الأسباب المؤكدة وتفحص نقاط الربط التالية قبل السماح باعتبار الصورة صالحة.
+- **النتائج من سجل التشغيلات السابقة:**
+  1. 52327077579: صورة Epic dev-slim-5.9.0 لا تحتوي Android كهدف Installed Build بسبب HostPlatformOnly=true دون override.
+  2. 52331774665: امتلاء قرص runner أثناء GitDependencies؛ لا يكفي فحص المساحة الأولي وحده عندما يكون cache والتنزيل والاستخراج متزامنين.
+  3. 52337788183: استخدام --exclude= لم يفعّل الاستبعاد؛ أداة UE 5.9 تقرأ -exclude= فقط.
+  4. 52337788183: الاستبعاد العام للمجلدات IOS/Mac/Windows حذف موارد AutomationTool المصدرية، ومنها IOS/Resources/GreenCheck.png، رغم نجاح Setup.
+- **التحقق من مصدر UE 5.9 الرسمي:**
+  1. InstalledEngineBuild.xml يحتوي الخيارات المستعملة: WithAndroid وWithWin64 وWithMac وWithIOS وWithTVOS وWithLinuxArm64 وWithDDC وWithClient وWithServer وExtraCompileArgs. خيار WithAndroid افتراضياً يتبع DefaultWithPlatform، وHostPlatformOnly يخفض القيمة الافتراضية؛ لذلك يلزم override صريح WithAndroid=true.
+  2. AndroidPlatformSDK.cs يوضح أن بناء AndroidTargetPlatform ضمن Installed Build لا يحتاج SDK/NDK داخل بيئة البناء، لكنه يحتاج FORCE_ANDROID_SDK_ENABLED حتى يعتبر UBT المنصة متاحة عندما لا يكون Android toolchain مثبتاً داخل حاوية البناء. هذه النقطة كانت غائبة عن المحاولات السابقة.
+  3. ملف Engine/Config/Android/Android_SDK.json الرسمي لفرع 5.9 يحدد NDK r27c / 27.2.12479018، Android platform 36، Build Tools 36.0.0، وCMake 3.22.1.
+  4. AndroidPlatformSDK.cs يتحقق وقت التشغيل من NDKROOT وJAVA_HOME ووجود LLVM وJava 17 أو أحدث. حاوية APK تركّب SDK/NDK وJDK 21 وتصدر المتغيرات المطلوبة.
+  5. AndroidArchitectures معرفة كـProperty افتراضية arm64+x64 وليست Option معلنة للـCLI؛ لذلك أزيل تمرير -set:AndroidArchitectures=arm64 غير المضمون. يبقى الافتراضي الرسمي، بينما إعداد مشروع المعاينة يطلب ARM64 للتغليف النهائي.
+- **الإصلاحات الحالية:**
+  1. GitDependencies يستخدم -no-cache لتجنب الاحتفاظ بحزم مضغوطة إضافية، ويفعّل فقط استبعادات محددة لمجلدات Win64/Win32/WinArm64 وVS2015/2017/2019/2022. لا تُستبعد أسماء المنصات العامة كي تبقى موارد AutomationTool.
+  2. Dockerfile المخصص يفعّل ENV FORCE_ANDROID_SDK_ENABLED=1 داخل مرحلة builder فقط، ولا يسرّب المتغير إلى الصورة النهائية؛ عند التغليف تكون بيئة SDK الحقيقية مركبة.
+  3. تم استبدال -AllCores في بناء UnrealVersionSelector بـ-MaxParallelActions=1 لئلا يتجاوز قيد التوازي على runner ذي 4 CPUs وذاكرة تقارب 15 GiB.
+  4. workflow APK أصبح يشير إلى الصورة الخاصة ghcr.io/<owner>/frontline-ue59-android:5.9.0 بدلاً من صورة Epic host-only القديمة.
+  5. مشروع المعاينة يحدد TargetSDKVersion=35 بينما SDK السابق كان يثبت API 36 فقط؛ أضيف تثبيت Android API 35 أيضاً مع API 36 والتحقق من وجود android.jar لكليهما.
+  6. workflow APK يحتوي بالفعل على بوابة مبكرة Android UBT target probe قبل استيراد الأصول، ثم تحقق من targets/modules/config/plugins، وبعد الاستيراد يتحقق من 19 mesh و19 texture، وبعد التغليف يفحص وجود APK واسم الحزمة وZIP integrity وSHA-256.
+- **الـcommits المعنية:**
+  - fdd58b1c15f0635b118dffb5874ae9b13495a4ee — تصحيح -exclude.
+  - 946b0e3a72af5eba908bdbfbcc3178abcaafe4f9 — إبقاء موارد AutomationTool.
+  - d1e9a0fb1499452a691c265802d19b1f967f20e4 و85c46e8299d9af4e1741db5448aa82526e697217 وcd050d884dc9f7f5cade76c135f12a5e4d0fb52e — تفعيل دعم Android عبر FORCE_ANDROID_SDK_ENABLED، خفض توازي UnrealVersionSelector، وإزالة AndroidArchitectures override غير المعلن.
+  - 7d3df9f436839bf6b843d4146fe5ef0e9e68dadb — ربط APK بالصورة الخاصة وإضافة Android API 35.
+- **التشغيل الحالي:** Run 52343834560، commit cd050d884dc9f7f5cade76c135f12a5e4d0fb52e، حالته In Progress. بدأ فحص موارد runner؛ لا يوجد حتى الآن إثبات نجاح تنزيل الاعتماديات أو BuildGraph أو نشر image digest.
+- **بوابات القبول المتبقية:** (1) Setup ينتهي دون استنفاد القرص، (2) سجل GitDependencies يعرض الاستبعادات الصحيحة، (3) Dockerfile المعدل يحتوي ENV مستقل FORCE_ANDROID_SDK_ENABLED=1، (4) AutomationTool/UAT ينجح، (5) BuildGraph يصنع Installed Build وينشر digest، (6) Android UBT target probe ينجح على الصورة المنشورة، (7) workflow APK يسحب الصورة الخاصة ويتحقق من SDK/NDK/JDK، (8) Cook/Stage/Package ينتج APK صالحاً. لا يُعلن أي مستوى ناجح قبل اجتياز بوابته.
+- **مخاطر غير محسومة:** runner الحالي القياسي يملك عادة 4 CPUs وذاكرة تقارب 15 GiB، وهي أقل من توصية Epic البالغة 32 GiB لتطوير Linux. خفض التوازي يقلل الضغط لكنه لا يضمن النجاح. مساحة القرص بعد Setup الكامل مع الاستبعادات الحالية يجب قياسها من السجل؛ لا يُفترض مسبقاً أنها تكفي لملفات BuildGraph الوسيطة. كما يجب اختبار صلاحية EPIC_GHCR_TOKEN في سحب الحزمة الخاصة بعد نشرها. قبول Android SDK/NDK licenses يبقى بوابة تأكيد يدوية قبل dispatch لتغليف APK.
