@@ -182,7 +182,8 @@ void AFrontlineGameMode::SpawnDevelopmentBlockout()
         const TCHAR* AssetPath,
         const FVector& LocalLocation,
         const float LocalYaw,
-        const bool bBlocksNavigation) -> AStaticMeshActor*
+        const bool bBlocksNavigation,
+        const bool bOpensNavigation) -> AStaticMeshActor*
     {
         UStaticMesh* Asset = LoadObject<UStaticMesh>(nullptr, AssetPath);
         if (!Asset)
@@ -215,23 +216,58 @@ void AFrontlineGameMode::SpawnDevelopmentBlockout()
             Prop->Tags.AddUnique(FName(TEXT("FRONTLINE_NavBlocker")));
             Prop->Tags.AddUnique(FName(TEXT("FRONTLINE_LineOfSightBlocker")));
         }
+        if (bOpensNavigation)
+        {
+            Prop->Tags.AddUnique(FName(TEXT("FRONTLINE_NavPassable")));
+        }
         return Prop;
     };
 
     const TCHAR* RoadAssetPath = TEXT("/Game/FRONTLINE/Environment/SM_RoadStraight.SM_RoadStraight");
-    SpawnEnvironmentAsset(RoadAssetPath, FVector(-15000.0f, -4200.0f, -105.0f), -45.0f, false);
-    SpawnEnvironmentAsset(RoadAssetPath, FVector(-8500.0f, -7200.0f, -105.0f), -45.0f, false);
-    SpawnEnvironmentAsset(RoadAssetPath, FVector(-1000.0f, -1000.0f, -105.0f), -45.0f, false);
-    SpawnEnvironmentAsset(RoadAssetPath, FVector(6500.0f, 6500.0f, -105.0f), -45.0f, false);
-    SpawnEnvironmentAsset(RoadAssetPath, FVector(14000.0f, 4200.0f, -105.0f), -45.0f, false);
+    SpawnEnvironmentAsset(RoadAssetPath, FVector(-15000.0f, -4200.0f, -105.0f), -45.0f, false, false);
+    SpawnEnvironmentAsset(RoadAssetPath, FVector(-8500.0f, -7200.0f, -105.0f), -45.0f, false, false);
+    SpawnEnvironmentAsset(RoadAssetPath, FVector(-1000.0f, -1000.0f, -105.0f), -45.0f, false, false);
+    SpawnEnvironmentAsset(RoadAssetPath, FVector(6500.0f, 6500.0f, -105.0f), -45.0f, false, false);
+    SpawnEnvironmentAsset(RoadAssetPath, FVector(14000.0f, 4200.0f, -105.0f), -45.0f, false, false);
 
     const TCHAR* RockAssetPath = TEXT("/Game/FRONTLINE/Environment/SM_RockyCover.SM_RockyCover");
-    SpawnEnvironmentAsset(RockAssetPath, FVector(-2500.0f, 6200.0f, -55.0f), 20.0f, true);
-    SpawnEnvironmentAsset(RockAssetPath, FVector(5200.0f, -4500.0f, -55.0f), -15.0f, true);
+    SpawnEnvironmentAsset(RockAssetPath, FVector(-2500.0f, 6200.0f, -55.0f), 20.0f, true, false);
+    SpawnEnvironmentAsset(RockAssetPath, FVector(5200.0f, -4500.0f, -55.0f), -15.0f, true, false);
 
     const TCHAR* BarrierAssetPath = TEXT("/Game/FRONTLINE/Environment/SM_IndustrialBarrier.SM_IndustrialBarrier");
-    SpawnEnvironmentAsset(BarrierAssetPath, FVector(-12500.0f, -2000.0f, -55.0f), 0.0f, true);
-    SpawnEnvironmentAsset(BarrierAssetPath, FVector(12500.0f, 2000.0f, -55.0f), 180.0f, true);
+    SpawnEnvironmentAsset(BarrierAssetPath, FVector(-12500.0f, -2000.0f, -55.0f), 0.0f, true, false);
+    SpawnEnvironmentAsset(BarrierAssetPath, FVector(12500.0f, 2000.0f, -55.0f), 180.0f, true, false);
+
+    if (bCinderBasin)
+    {
+        // Cinder Basin gets a shallow diagonal water cut. The water art has no
+        // physical collision, but its footprint is blocked in A*. If BridgeSpan
+        // is imported, its tagged footprint opens a single 20 m crossing.
+        if (UStaticMesh* PlaneMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Plane.Plane")))
+        {
+            const FTransform WaterTransform(
+                FRotator(0.0f, 45.0f, 0.0f),
+                MapPoint(FVector(0.0f, 0.0f, -160.0f)),
+                FVector(120.0f, 12.0f, 1.0f));
+            if (AStaticMeshActor* WaterCut = World->SpawnActor<AStaticMeshActor>(
+                AStaticMeshActor::StaticClass(), WaterTransform))
+            {
+                if (UStaticMeshComponent* WaterMesh = WaterCut->GetStaticMeshComponent())
+                {
+                    WaterMesh->SetStaticMesh(PlaneMesh);
+                    WaterMesh->SetCollisionProfileName(TEXT("NoCollision"));
+                    WaterMesh->SetMobility(EComponentMobility::Static);
+                    WaterMesh->SetCastShadow(false);
+                }
+                WaterCut->Tags.AddUnique(FName(TEXT("FRONTLINE_NavBlocker")));
+            }
+        }
+
+        const TCHAR* BridgeAssetPath = TEXT("/Game/FRONTLINE/Environment/SM_BridgeSpan.SM_BridgeSpan");
+        SpawnEnvironmentAsset(BridgeAssetPath, FVector(0.0f, 0.0f, -551.0f), 45.0f, false, true);
+        SpawnEnvironmentAsset(RoadAssetPath, FVector(-14000.0f, 14000.0f, -105.0f), 45.0f, false, false);
+        SpawnEnvironmentAsset(RoadAssetPath, FVector(14000.0f, -14000.0f, -105.0f), 45.0f, false, false);
+    }
 
     const auto SpawnBuilding = [World, MapPoint](
         const FVector& Location,
