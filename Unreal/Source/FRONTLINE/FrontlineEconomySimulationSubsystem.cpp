@@ -101,7 +101,7 @@ void UFrontlineEconomySimulationSubsystem::SimulateOneSecond()
     for (TActorIterator<AFrontlineUnit> It(GetWorld()); It; ++It)
     {
         const AFrontlineUnit* Unit = *It;
-        if (!IsValid(Unit) || !Unit->IsFriendly())
+        if (!IsValid(Unit) || !Unit->IsFriendly() || !Unit->IsOperational())
         {
             continue;
         }
