@@ -150,9 +150,9 @@ void AFrontlineGameMode::SpawnDevelopmentBlockout()
 
             // Raised ridge walls shape the central pass and create distinct
             // route choices without blocking the relay corridor completely.
-            SpawnRidge(FVector(-1750.0f, 900.0f, 70.0f), FVector(10.0f, 2.2f, 2.5f), 18.0f);
-            SpawnRidge(FVector(1750.0f, 250.0f, 70.0f), FVector(9.0f, 2.0f, 2.8f), -20.0f);
-            SpawnRidge(FVector(150.0f, -2250.0f, 55.0f), FVector(13.0f, 1.8f, 2.0f), 4.0f);
+            SpawnRidge(FVector(-8500.0f, 5000.0f, 70.0f), FVector(10.0f, 2.2f, 2.5f), 18.0f);
+            SpawnRidge(FVector(8500.0f, -5000.0f, 70.0f), FVector(9.0f, 2.0f, 2.8f), -20.0f);
+            SpawnRidge(FVector(0.0f, 12000.0f, 55.0f), FVector(13.0f, 1.8f, 2.0f), 4.0f);
         }
     }
 
@@ -180,7 +180,7 @@ void AFrontlineGameMode::SpawnDevelopmentBlockout()
     };
 
     AFrontlineBuilding* FriendlyHub = SpawnBuilding(
-        FVector(-2700.0f, -300.0f, 120.0f),
+        FVector(-20500.0f, -1000.0f, 120.0f),
         EFrontlineBuildingType::CommandHub,
         true,
         FIntPoint(6, 6),
@@ -188,7 +188,7 @@ void AFrontlineGameMode::SpawnDevelopmentBlockout()
         0);
 
     SpawnBuilding(
-        FVector(-3650.0f, 500.0f, 85.0f),
+        FVector(-21600.0f, 400.0f, 85.0f),
         EFrontlineBuildingType::Workshop,
         true,
         FIntPoint(5, 4),
@@ -196,7 +196,7 @@ void AFrontlineGameMode::SpawnDevelopmentBlockout()
         140);
 
     SpawnBuilding(
-        FVector(-2050.0f, -1450.0f, 70.0f),
+        FVector(-18900.0f, -2800.0f, 70.0f),
         EFrontlineBuildingType::Generator,
         true,
         FIntPoint(3, 3),
@@ -204,7 +204,7 @@ void AFrontlineGameMode::SpawnDevelopmentBlockout()
         60);
 
     SpawnBuilding(
-        FVector(-3550.0f, -1450.0f, 85.0f),
+        FVector(-22000.0f, -3000.0f, 85.0f),
         EFrontlineBuildingType::Warehouse,
         true,
         FIntPoint(4, 4),
@@ -213,7 +213,7 @@ void AFrontlineGameMode::SpawnDevelopmentBlockout()
 
     // Rival facilities are inert blockout landmarks in this first test slice.
     SpawnBuilding(
-        FVector(4400.0f, 250.0f, 120.0f),
+        FVector(20500.0f, 1000.0f, 120.0f),
         EFrontlineBuildingType::CommandHub,
         false,
         FIntPoint(6, 6),
@@ -222,13 +222,13 @@ void AFrontlineGameMode::SpawnDevelopmentBlockout()
 
     AFrontlineResourceDeposit* AlloyDeposit = World->SpawnActor<AFrontlineResourceDeposit>(
         AFrontlineResourceDeposit::StaticClass(),
-        MapPoint(FVector(-500.0f, -1350.0f, -55.0f)),
+        MapPoint(FVector(-14500.0f, -4500.0f, -55.0f)),
         FRotator::ZeroRotator);
 
     // The rival runs its own logistics loop and needs a nearby local field.
     World->SpawnActor<AFrontlineResourceDeposit>(
         AFrontlineResourceDeposit::StaticClass(),
-        MapPoint(FVector(6100.0f, 1750.0f, -55.0f)),
+        MapPoint(FVector(14500.0f, 4500.0f, -55.0f)),
         FRotator::ZeroRotator);
 
     const auto SpawnRelay = [World, MapPoint](const FName RelayId, const FVector& Location)
@@ -242,9 +242,9 @@ void AFrontlineGameMode::SpawnDevelopmentBlockout()
         }
     };
 
-    SpawnRelay(TEXT("Relay_01"), FVector(-1100.0f, 350.0f, 105.0f));
-    SpawnRelay(TEXT("Relay_02"), FVector(800.0f, -1200.0f, 105.0f));
-    SpawnRelay(TEXT("Relay_03"), FVector(1800.0f, 700.0f, 105.0f));
+    SpawnRelay(TEXT("Relay_01"), FVector(-7500.0f, -7500.0f, 105.0f));
+    SpawnRelay(TEXT("Relay_02"), FVector(0.0f, 0.0f, 105.0f));
+    SpawnRelay(TEXT("Relay_03"), FVector(7500.0f, 7500.0f, 105.0f));
 
     const auto SpawnUnit = [World, MapPoint](
         const FVector& Location,
@@ -279,37 +279,37 @@ void AFrontlineGameMode::SpawnDevelopmentBlockout()
     };
 
     AFrontlineUnit* SurveyorBase = SpawnUnit(
-        FVector(-1550.0f, -650.0f, -25.0f),
+        FVector(-19600.0f, -1000.0f, -25.0f),
         true,
         EFrontlineUnitRole::Surveyor);
 
-    SpawnUnit(FVector(-1050.0f, -250.0f, -25.0f), true, EFrontlineUnitRole::Engineer);
-    SpawnUnit(FVector(-1850.0f, 350.0f, -25.0f), true, EFrontlineUnitRole::Sentinel);
+    SpawnUnit(FVector(-20200.0f, 1000.0f, -25.0f), true, EFrontlineUnitRole::Engineer);
+    SpawnUnit(FVector(-21200.0f, -2500.0f, -25.0f), true, EFrontlineUnitRole::Sentinel);
 
-    SpawnUnit(FVector(1450.0f, 700.0f, -25.0f), false, EFrontlineUnitRole::Surveyor);
-    SpawnUnit(FVector(1050.0f, 250.0f, -25.0f), false, EFrontlineUnitRole::Engineer);
-    SpawnUnit(FVector(1750.0f, -250.0f, -25.0f), false, EFrontlineUnitRole::Sentinel);
+    SpawnUnit(FVector(19600.0f, 1000.0f, -25.0f), false, EFrontlineUnitRole::Surveyor);
+    SpawnUnit(FVector(20200.0f, -1000.0f, -25.0f), false, EFrontlineUnitRole::Engineer);
+    SpawnUnit(FVector(21200.0f, 2500.0f, -25.0f), false, EFrontlineUnitRole::Sentinel);
 
     // Operation-specific starting reinforcements are carried over from the
     // Godot mission catalogue while all unit roles remain FRONTLINE originals.
     switch (StartingOperation)
     {
     case EFrontlineOperationId::BlackoutProtocol:
-        SpawnUnit(FVector(-900.0f, 850.0f, -25.0f), true, EFrontlineUnitRole::Engineer);
-        SpawnUnit(FVector(2100.0f, 950.0f, -25.0f), false, EFrontlineUnitRole::Sentinel);
+        SpawnUnit(FVector(-19600.0f, 2500.0f, -25.0f), true, EFrontlineUnitRole::Engineer);
+        SpawnUnit(FVector(21500.0f, 4000.0f, -25.0f), false, EFrontlineUnitRole::Sentinel);
         break;
 
     case EFrontlineOperationId::SupplyLine:
-        SpawnUnit(FVector(-2150.0f, -750.0f, -25.0f), true, EFrontlineUnitRole::Surveyor);
-        SpawnUnit(FVector(2300.0f, 350.0f, -25.0f), false, EFrontlineUnitRole::Sentinel);
-        SpawnUnit(FVector(1550.0f, -850.0f, -25.0f), false, EFrontlineUnitRole::Aegis);
+        SpawnUnit(FVector(-21000.0f, -4500.0f, -25.0f), true, EFrontlineUnitRole::Surveyor);
+        SpawnUnit(FVector(22500.0f, 0.0f, -25.0f), false, EFrontlineUnitRole::Sentinel);
+        SpawnUnit(FVector(18500.0f, 3500.0f, -25.0f), false, EFrontlineUnitRole::Aegis);
         break;
 
     case EFrontlineOperationId::FrontierHold:
-        SpawnUnit(FVector(-650.0f, 1250.0f, -25.0f), true, EFrontlineUnitRole::Engineer);
-        SpawnUnit(FVector(-2200.0f, 1150.0f, -25.0f), true, EFrontlineUnitRole::Sentinel);
-        SpawnUnit(FVector(2300.0f, 1150.0f, -25.0f), false, EFrontlineUnitRole::Engineer);
-        SpawnUnit(FVector(2300.0f, -1150.0f, -25.0f), false, EFrontlineUnitRole::Sentinel);
+        SpawnUnit(FVector(-18500.0f, 3000.0f, -25.0f), true, EFrontlineUnitRole::Engineer);
+        SpawnUnit(FVector(-22000.0f, 1800.0f, -25.0f), true, EFrontlineUnitRole::Sentinel);
+        SpawnUnit(FVector(22000.0f, 1800.0f, -25.0f), false, EFrontlineUnitRole::Engineer);
+        SpawnUnit(FVector(22000.0f, -1800.0f, -25.0f), false, EFrontlineUnitRole::Sentinel);
         break;
 
     default:
