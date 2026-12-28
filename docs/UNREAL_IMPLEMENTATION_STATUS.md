@@ -312,10 +312,10 @@ The market/build/production/General panels, touch placement flow and logistics d
 - The Hangar production panel now reports occupied/reserved air parking and the queued-aircraft count.
 - Wraith units can retain a home Hangar and parking-slot assignment, issue a real `ReturnToBase` order, take off when grounded elsewhere, cruise to their assigned apron point, and land there. If their Hangar becomes unavailable, they search for another operational friendly Hangar with a free slot; without one, they stop and land locally.
 - Added a contextual `RETURN TO BASE` command for selected Wraith aircraft to the touch HUD, a keyboard shortcut, and a friendly-Hangar context command.
-- Save schema advanced to v13 and persists home-Hangar location and parking slot alongside existing air movement state. Older saves without a home-base assignment can select a valid Hangar when restoring a ReturnToBase order.
+- Save schema v13 persists home-Hangar location and parking slot; schema v14 adds Wraith fuel. Older saves default to a full tank, while v13+ saves restore the assigned Hangar and parking slot. Older saves without a home-base assignment can select a valid Hangar when restoring a ReturnToBase order.
 - Added source-contract coverage for parking capacity, slot assignment, the mobile command and save v13.
 
-**Verification boundary:** this is a source implementation and contract-test pass only. It has not yet been compiled against a full Unreal Engine 5.9 installation or exercised in Unreal Editor / Android. The four apron slots are first-pass flat-map parking points, not a fully modeled runway, animated VTOL recovery sequence, refuel/repair cycle or air traffic controller. Do not mark the air-domain issue complete until a full skirmish proves production, takeoff, routing, RTB, landing and save/load in the actual game.
+**Verification boundary:** this is a source implementation and contract-test pass only. It has not yet been compiled against a full Unreal Engine 5.9 installation or exercised in Unreal Editor / Android. The four apron slots are first-pass flat-map parking points, not a fully modeled runway, animated VTOL recovery sequence, rearm cycle (the base fuel/refuel/repair loop is now implemented in source) or air traffic controller. Do not mark the air-domain issue complete until a full skirmish proves production, takeoff, routing, RTB, landing and save/load in the actual game.
 
 
 ## Rival Wraith reconnaissance pass — 28 December 2026
@@ -349,3 +349,13 @@ The market/build/production/General panels, touch placement flow and logistics d
 - Manifest totals 180,528 triangles across the 27 source meshes; the most complex individual asset is AirfieldRunway at 15,336 triangles / 7,776 vertices. Wraith is 9,152 triangles / 4,640 vertices. These counts are asset metadata, not a measured runtime frame-rate result.
 - Corrected Hangar composition: the apron centre sits 21 m forward and is 38 m deep; its far edge is 40 m from the Hangar reference centre. The 90 m runway centre now sits 85 m forward, so its near edge is also 40 m. Four apron markings align with the four code parking slots to within the first-pass placement tolerance.
 - The follow-up source-contract workflow passed on commit `d55adb8c228b5940e2305ad23107a0cbc45680de`, including the Hangar child-visual contract and runway/apron separation check. This still does not replace a full Unreal Editor build or Android runtime test.
+
+
+## Wraith fuel reserve and Hangar service loop — 28 December 2026
+
+- Wraith fuel begins at 100 and burns while airborne: 0.35 units/s during cruise and 0.55 units/s during vertical take-off/landing.
+- At 35 fuel (35%), an aircraft automatically issues ReturnToBase. The return preserves its currently assigned parking slot at its home Hangar; if unavailable, the aircraft searches another friendly operational Hangar with a free slot.
+- When grounded in its assigned Hangar parking point, fuel refills at 10 units/s and integrity repairs at 6 integrity/s. The service state is shown in the selected-Wraith HUD panel as FUEL, RETURNING TO HANGAR or REFUELING / REPAIRING.
+- A tank reaching zero before the aircraft can get home triggers a local landing via StopMovement; it does not teleport or create free fuel. Disabled wrecks are not revived by Hangar service.
+- Save schema v14 persists the fuel level. v13 and earlier saves load aircraft with a full tank; home-Hangar/slot data remains guarded by the v13 field gate.
+- Source-contract and central workflow checks passed on commit `3c2e931fbda3ce0af61cf6cea228407280b557b9`; this remains source validation, not a UE5.9 compile or device test.
