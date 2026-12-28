@@ -358,7 +358,10 @@ void AFrontlineUnit::IssueMoveOrder(const FVector& Destination)
 
 bool AFrontlineUnit::QueueMoveWaypoint(const FVector& Destination)
 {
-    if (!IsOperational() || MovementDomain == EFrontlineMovementDomain::Naval)
+    if (!IsOperational() ||
+        MovementDomain == EFrontlineMovementDomain::Naval ||
+        !FMath::IsFinite(Destination.X) ||
+        !FMath::IsFinite(Destination.Y))
     {
         return false;
     }
@@ -374,9 +377,18 @@ bool AFrontlineUnit::QueueMoveWaypoint(const FVector& Destination)
         return false;
     }
 
-    QueuedMoveWaypoints.Add(FVector(Destination.X, Destination.Y, MovementDomain == EFrontlineMovementDomain::Air
-        ? AirGroundLevel
-        : GetActorLocation().Z));
+    // A route point added while a VTOL is beginning its final descent
+    // resumes cruise so the aircraft can continue along the newly queued route.
+    if (MovementDomain == EFrontlineMovementDomain::Air &&
+        AirMovementState == EFrontlineAirMovementState::Landing)
+    {
+        AirMovementState = EFrontlineAirMovementState::Cruising;
+    }
+
+    QueuedMoveWaypoints.Add(FVector(
+        Destination.X,
+        Destination.Y,
+        MovementDomain == EFrontlineMovementDomain::Air ? AirGroundLevel : GetActorLocation().Z));
     return true;
 }
 
