@@ -150,7 +150,7 @@ bool UFrontlineSaveSubsystem::SaveCurrentGame(
         Record.ConstructionProgress = Building->GetConstructionProgress();
         Record.bHasRallyPoint = Building->HasRallyPoint();
         Record.RallyPoint = Building->GetRallyPoint();
-        Record.bRequiresConstructionEngineer = Building->RequiresConstructionEngineer();
+        Record.bEngineerConstructionSupportEnabled = Building->RequiresConstructionEngineer();
         Record.ConstructionWorkLocation = Building->GetConstructionWorkLocation();
     }
 
@@ -404,7 +404,7 @@ bool UFrontlineSaveSubsystem::LoadGame(
                 Record.bHasRallyPoint,
                 Record.RallyPoint,
                 RestoredModelHeight,
-                Record.bRequiresConstructionEngineer,
+                Record.bEngineerConstructionSupportEnabled,
                 Record.ConstructionWorkLocation);
             if (UFrontlineDurabilityComponent* Durability = Building->GetDurability())
             {
