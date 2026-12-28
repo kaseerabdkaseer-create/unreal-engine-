@@ -83,5 +83,7 @@ protected:
 private:
     bool FindBuildingPlan(EFrontlineBuildingType Type, FFrontlineBuildingPlan& OutPlan) const;
     static FVector2D GetFootprintHalfExtents(const FIntPoint& Footprint, float CellSize, float YawDegrees);
+    static void GetHangarAirfieldReservationBounds(const FVector& HangarLocation, float YawDegrees, FVector2D& OutCenter, FVector2D& OutHalfExtents);
+    static bool DoBuildBoundsOverlap(const FVector2D& CenterA, const FVector2D& HalfExtentsA, const FVector2D& CenterB, const FVector2D& HalfExtentsB, float SafetyGap = 60.0f);
     float GetGroundPlaneHeight() const { return -55.0f; }
 };
