@@ -203,3 +203,15 @@ The market/build/production/General panels, touch placement flow and logistics d
 - The first target map is planned near 0.9 km of authored playable width, based on a community scale estimate only; the current 560 m Unreal test field remains a prototype.
 
 **Verification boundary:** the focused tests and source-contract workflow are static checks. The oblique camera change, map expansion, real path/avoidance performance, visual assets, animation, light review and all touch feel still require full Unreal compile/editor review and target-device tests.
+
+
+## Oblique RTS camera and 900 m development theatre — 28 December 2026
+
+- Implemented an oblique 55-degree orthographic RTS camera; its ground-view footprint is calculated from camera axes for minimap framing and fog overlay bounds.
+- Camera pan follows screen-right/screen-up ground directions, and map clamping accounts for the visible camera footprint.
+- Expanded the development floor and shared world bounds to 900 × 900 m (±450 m). Ground navigation and fog-of-war both use 90×90 grids with 10 m cells.
+- Updated the blockout deployment layout: friendly and rival Command Hubs are approximately 410 m apart, with three Relay objectives distributed along the central route and separate local resource deposits.
+- Save schema advanced to v11. It stores the fog grid width; older v1–v10 saves are interpreted as 56×56 and nearest-cell resampled into the new 90×90 discovery grid.
+- Minimap focus and camera framing use the same authoritative map extent. The HUD fog overlay uses the oblique camera's ground footprint.
+
+**Verification:** latest source-contract workflow passed, including the three focused suites. No full Unreal Engine 5.9 compile, in-Editor screenshot, physical touch test or Android profiling has been performed. The 900 m plane remains a blockout with sparse development geometry, not a completed RTS map.
