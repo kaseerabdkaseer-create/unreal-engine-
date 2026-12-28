@@ -225,6 +225,5 @@ void AFrontlineVisualPreviewGameMode::SpawnPreviewGallery()
         Component->SetStaticMesh(Mesh);
         Component->SetCollisionEnabled(ECollisionEnabled::NoCollision);
         Component->SetGenerateOverlapEvents(false);
-        DisplayActor->SetActorLabel(FString::Printf(TEXT("Preview_%s"), *Mesh->GetName()));
     }
 }
