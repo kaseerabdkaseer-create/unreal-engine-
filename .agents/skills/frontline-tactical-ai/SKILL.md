@@ -83,7 +83,7 @@ The upstream Godot navigation skill used for command/targeting principles is 2D-
 - Player and rival have separate current-visibility grids.
 - The rival may collect a player unit/building as a contact only after its current position is visible to rival sensors.
 - Do not scan all player actors and pass their locations to target selection without the rival-visibility check.
-- When a rival attack target leaves current rival vision, clear the target and stop the chase. Do not follow a hidden live actor transform.
+- When either team's attack target leaves that team's current visibility, clear the target and stop the chase. Do not follow a hidden live actor transform.
 - `IssueAttackOrder` must reject an opposing target unless that target's current location is visible to the attacker's team. Player click handling must reject hidden actor collision hits without reusing the hidden impact point as a move destination.
 - Optional short-lived last-known memory may send one unit to search the stored coordinate; it must never update from the hidden actor's current transform and must expire.
 - Rival contact response uses only the contact list built from current rival visibility. Surveyors/Engineers retain specialist roles; Wraith is non-attacking reconnaissance; Skyguard is the air counter.
