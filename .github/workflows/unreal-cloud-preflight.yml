@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - unreal-cloud-migration
+      - preview/android-visual-only
     paths:
       - .github/workflows/unreal-cloud-preflight.yml
   pull_request:
@@ -68,5 +69,14 @@ jobs:
         run: |
           set -euo pipefail
           echo "Checking public Unreal Engine repository metadata only (no engine download)."
-          git ls-remote --exit-code --heads https://github.com/UnrealEngine/UnrealEngine.git release
+          git ls-remote --exit-code --heads https://github.com/UnrealEngine/UnrealEngine.git 5.9
           echo "UNREAL_SOURCE_ACCESS=success"
+          echo "UNREAL_SOURCE_BRANCH=5.9"
+          echo
+          echo "=== Docker build capability ==="
+          docker --version
+          docker buildx version || true
+          echo
+          echo "=== Exact runner capacity in bytes ==="
+          df -B1 --output=size,used,avail,pcent / | tail -n 1
+          awk '/MemTotal|MemAvailable/ {print}' /proc/meminfo
