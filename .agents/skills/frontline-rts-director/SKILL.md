@@ -80,10 +80,10 @@ Use a small explicit decision loop:
 1. Validate current objective and target.
 2. Keep a target while it remains useful.
 3. Choose a Relay based on distance, ownership and current pressure.
-4. Produce a role that responds to visible player threats.
+4. Produce a role that responds to player threats currently visible to the rival's own sensor grid.
 5. Spend only what the rival economy can afford.
 6. Avoid switching orders every frame; update at a controlled interval.
-7. Verify AI doesn't see hidden player units through fog unless a reveal ability is active.
+7. Build rival contacts only from `IsWorldLocationVisibleToRival`; cancel a target when the player contact leaves current rival vision unless an explicit reveal effect is active.
 
 ## Quality gates
 
@@ -94,6 +94,7 @@ Use a small explicit decision loop:
 - A destroyed Command Hub ends the match.
 - Save/load restores all state that affects the next decision.
 - AI behavior is tested in fixed repeatable openings.
+- Hidden player units do not trigger rival response; visible contacts do, and rival attacks end when contacts leave vision.
 - Android touch UI is tested at actual viewport sizes.
 - CI import/smoke/export success is not a substitute for a physical-device playtest.
 
