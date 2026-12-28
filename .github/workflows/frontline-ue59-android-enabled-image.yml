@@ -14,8 +14,8 @@ permissions:
 
 concurrency:
   group: frontline-ue59-android-enabled-engine-image
-  # Engine image builds take hours; do not throw away a running build on every workflow edit.
-  cancel-in-progress: false
+  # Only the latest audited configuration may consume a costly engine-image build.
+  cancel-in-progress: true
 
 jobs:
   build-android-enabled-engine-image:
