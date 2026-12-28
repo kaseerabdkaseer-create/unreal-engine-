@@ -601,6 +601,19 @@ def make_water_surface():
     # 120 m x 20 m modular water cut. The raised sandy shoulders and foam
     # edge make the channel readable from the oblique RTS camera.
     box("WaterSurface_water_body", (0.0, 0.0, 0.0), (120.0, 20.0, 0.14), "water", 0.0)
+    # Low-contrast reflective streaks break the flat colour at RTS zoom without
+    # adding animated water or a costly transparent material.
+    for index, (x, y, length) in enumerate((
+        (-48.0, -5.7, 7.0), (-34.0, 4.8, 5.5), (-20.0, -2.8, 8.0),
+        (-6.0, 6.0, 6.0), (10.0, -5.0, 7.5), (25.0, 2.4, 5.0),
+        (40.0, -3.8, 8.0), (51.0, 5.4, 4.5),
+    )):
+        box(
+            "WaterSurface_wave_ripple_%02d" % index,
+            (x, y, 0.092),
+            (length, 0.055, 0.025),
+            "blue",
+            0.012)
     for y in (-10.35, 10.35):
         box("WaterSurface_sandy_bank", (0.0, y, -0.035), (120.0, 0.75, 0.16), "sand", 0.045)
         box("WaterSurface_foam_edge", (0.0, y * 0.94, 0.095), (120.0, 0.08, 0.035), "light", 0.012)
