@@ -92,3 +92,8 @@ The next gameplay baseline is mixed army selection and movement, direction-relat
 The original fog system now calculates separate current sensor coverage for both sides. A team sees player contacts only when its own operational units, buildings or owned Relay locations reveal their grid. The rival planner filters player contacts through its own visibility grid, responds only to visible nearby targets and abandons attacks when a player contact leaves that grid.
 
 This makes scouting meaningful and prevents the rival from receiving free knowledge of hidden player actor transforms. Vision currently uses circular radii; terrain occlusion, explicit concealment/cover and last-known-contact memory are not implemented yet.
+
+
+## Last-known contact search
+
+The rival AI now keeps a short-lived record of the last location at which a player unit/building was seen. When the contact disappears, one nearby rival unit can search the stored point for up to eight seconds. The AI moves to that stored coordinate and holds; it does not use or attack the hidden actor's current position. This temporary memory is not persisted through SaveGame in the current slice.
