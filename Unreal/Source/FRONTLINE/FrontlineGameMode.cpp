@@ -265,8 +265,8 @@ void AFrontlineGameMode::SpawnDevelopmentBlockout()
 
         const TCHAR* BridgeAssetPath = TEXT("/Game/FRONTLINE/Environment/SM_BridgeSpan.SM_BridgeSpan");
         SpawnEnvironmentAsset(BridgeAssetPath, FVector(3500.0f, 3500.0f, -548.0f), -45.0f, false, true);
-        SpawnEnvironmentAsset(RoadAssetPath, FVector(-3500.0f, -3500.0f, -105.0f), -45.0f, false, false);
-        SpawnEnvironmentAsset(RoadAssetPath, FVector(10500.0f, 10500.0f, -105.0f), -45.0f, false, false);
+        SpawnEnvironmentAsset(RoadAssetPath, FVector(2200.0f, 2200.0f, -105.0f), -45.0f, false, false);
+        SpawnEnvironmentAsset(RoadAssetPath, FVector(4800.0f, 4800.0f, -105.0f), -45.0f, false, false);
     }
 
     const auto SpawnBuilding = [World, MapPoint](
