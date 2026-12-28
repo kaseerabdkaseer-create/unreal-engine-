@@ -46,6 +46,7 @@ void UFrontlineRivalEconomySubsystem::Initialize(FSubsystemCollectionBase& Colle
     BuildCooldownSeconds = 7.0f;
     LogisticsProductionTimer = 12.0f;
     AirProductionTimer = 24.0f;
+    GroundProductionTimer = 0.0f;
     bPowerShortage = false;
     CachedBuildingCount = CountRivalBuildings();
     FractionalCreditsIncome = 0.0f;
@@ -68,6 +69,7 @@ void UFrontlineRivalEconomySubsystem::Tick(const float DeltaTime)
     TickAccumulator += DeltaTime;
     BuildTimer += DeltaTime;
     LogisticsProductionTimer += DeltaTime;
+    GroundProductionTimer += DeltaTime;
 
     while (TickAccumulator >= 1.0f)
     {
@@ -93,6 +95,22 @@ void UFrontlineRivalEconomySubsystem::Tick(const float DeltaTime)
     }
 
     AirProductionTimer += DeltaTime;
+    float GroundProductionCooldown = 28.0f;
+    if (DifficultyId == EFrontlineDifficulty::Casual)
+    {
+        GroundProductionCooldown = 40.0f;
+    }
+    else if (DifficultyId == EFrontlineDifficulty::Veteran)
+    {
+        GroundProductionCooldown = 20.0f;
+    }
+
+    if (GroundProductionTimer >= GroundProductionCooldown)
+    {
+        GroundProductionTimer = 0.0f;
+        TryProduceRivalCombatUnit();
+    }
+
     if (AirProductionTimer >= 36.0f)
     {
         AirProductionTimer = 0.0f;
@@ -445,6 +463,111 @@ int32 UFrontlineRivalEconomySubsystem::GetRivalSurveyorCount() const
     return Count;
 }
 
+
+int32 UFrontlineRivalEconomySubsystem::GetRivalUnitSupplyCost(const EFrontlineUnitRole Role) const
+{
+    switch (Role)
+    {
+    case EFrontlineUnitRole::Surveyor:
+    case EFrontlineUnitRole::Engineer:
+        return 1;
+    case EFrontlineUnitRole::Sentinel:
+    case EFrontlineUnitRole::Aegis:
+    case EFrontlineUnitRole::Skyguard:
+        return 2;
+    case EFrontlineUnitRole::Bulwark:
+    case EFrontlineUnitRole::Vanguard:
+        return 3;
+    case EFrontlineUnitRole::Wraith:
+        return 4;
+    default:
+        return 1;
+    }
+}
+
+int32 UFrontlineRivalEconomySubsystem::GetRivalArmySupplyUsed() const
+{
+    int32 Used = 0;
+    if (!GetWorld())
+    {
+        return Used;
+    }
+
+    for (TActorIterator<AFrontlineUnit> It(GetWorld()); It; ++It)
+    {
+        const AFrontlineUnit* Unit = *It;
+        if (IsValid(Unit) && !Unit->IsFriendly())
+        {
+            Used += GetRivalUnitSupplyCost(Unit->GetUnitRole());
+        }
+    }
+    return Used;
+}
+
+int32 UFrontlineRivalEconomySubsystem::GetRivalArmySupplyCapacity() const
+{
+    if (!GetWorld())
+    {
+        return 0;
+    }
+
+    bool bHasOperationalCommandHub = false;
+    int32 Capacity = 0;
+    for (TActorIterator<AFrontlineBuilding> It(GetWorld()); It; ++It)
+    {
+        const AFrontlineBuilding* Building = *It;
+        if (!IsValid(Building) || Building->IsFriendly() ||
+            Building->IsPlacementPreview() || !Building->IsOperational() ||
+            !Building->IsConstructionComplete())
+        {
+            continue;
+        }
+
+        switch (Building->GetBuildingType())
+        {
+        case EFrontlineBuildingType::CommandHub:
+            if (!bHasOperationalCommandHub)
+            {
+                bHasOperationalCommandHub = true;
+                Capacity += 12;
+            }
+            break;
+        case EFrontlineBuildingType::Workshop:
+            Capacity += 8;
+            break;
+        case EFrontlineBuildingType::Hangar:
+            Capacity += 6;
+            break;
+        case EFrontlineBuildingType::Warehouse:
+            Capacity += 4;
+            break;
+        default:
+            break;
+        }
+    }
+
+    return bHasOperationalCommandHub ? FMath::Min(Capacity, 40) : 0;
+}
+
+int32 UFrontlineRivalEconomySubsystem::GetRivalUnitRoleCount(const EFrontlineUnitRole Role) const
+{
+    int32 Count = 0;
+    if (!GetWorld())
+    {
+        return Count;
+    }
+
+    for (TActorIterator<AFrontlineUnit> It(GetWorld()); It; ++It)
+    {
+        const AFrontlineUnit* Unit = *It;
+        if (IsValid(Unit) && !Unit->IsFriendly() && Unit->GetUnitRole() == Role)
+        {
+            ++Count;
+        }
+    }
+    return Count;
+}
+
 int32 UFrontlineRivalEconomySubsystem::GetRivalWraithCount() const
 {
     int32 Count = 0;
@@ -473,6 +596,7 @@ void UFrontlineRivalEconomySubsystem::TryProduceRivalWraith()
     constexpr int64 EnergyCost = 260;
 
     if (!GetWorld() || bPowerShortage || GetRivalWraithCount() >= MaximumRivalWraiths ||
+        GetRivalArmySupplyUsed() + GetRivalUnitSupplyCost(EFrontlineUnitRole::Wraith) > GetRivalArmySupplyCapacity() ||
         Credits < CreditsCost || Alloy < AlloyCost || Energy < EnergyCost)
     {
         return;
@@ -530,6 +654,162 @@ void UFrontlineRivalEconomySubsystem::TryProduceRivalWraith()
     Energy -= EnergyCost;
 }
 
+
+void UFrontlineRivalEconomySubsystem::TryProduceRivalCombatUnit()
+{
+    if (!GetWorld() || bPowerShortage)
+    {
+        return;
+    }
+
+    AFrontlineBuilding* Workshop = FindRivalWorkshop();
+    if (!IsValid(Workshop))
+    {
+        return;
+    }
+
+    bool bHasOperationalResearchLab = false;
+    for (TActorIterator<AFrontlineBuilding> It(GetWorld()); It; ++It)
+    {
+        const AFrontlineBuilding* Building = *It;
+        if (IsValid(Building) && !Building->IsFriendly() &&
+            Building->GetBuildingType() == EFrontlineBuildingType::ResearchLab &&
+            Building->IsOperational() && Building->IsConstructionComplete())
+        {
+            bHasOperationalResearchLab = true;
+            break;
+        }
+    }
+    if (!bHasOperationalResearchLab)
+    {
+        return;
+    }
+
+    const UFrontlineFogSubsystem* Fog = GetWorld()->GetSubsystem<UFrontlineFogSubsystem>();
+    int32 VisiblePlayerGroundCombatCount = 0;
+    bool bVisiblePlayerBuilding = false;
+    if (Fog)
+    {
+        for (TActorIterator<AFrontlineUnit> It(GetWorld()); It; ++It)
+        {
+            const AFrontlineUnit* Contact = *It;
+            if (!IsValid(Contact) || !Contact->IsFriendly() || !Contact->IsOperational() ||
+                Contact->GetMovementDomain() != EFrontlineMovementDomain::Ground ||
+                Contact->GetUnitRole() == EFrontlineUnitRole::Surveyor ||
+                Contact->GetUnitRole() == EFrontlineUnitRole::Engineer ||
+                !Fog->IsWorldLocationVisibleToRival(Contact->GetActorLocation()))
+            {
+                continue;
+            }
+            ++VisiblePlayerGroundCombatCount;
+        }
+
+        for (TActorIterator<AFrontlineBuilding> It(GetWorld()); It; ++It)
+        {
+            const AFrontlineBuilding* Contact = *It;
+            if (IsValid(Contact) && Contact->IsFriendly() && Contact->IsOperational() &&
+                Fog->IsWorldLocationVisibleToRival(Contact->GetActorLocation()))
+            {
+                bVisiblePlayerBuilding = true;
+                break;
+            }
+        }
+    }
+
+    const int32 SentinelCount = GetRivalUnitRoleCount(EFrontlineUnitRole::Sentinel);
+    const int32 BulwarkCount = GetRivalUnitRoleCount(EFrontlineUnitRole::Bulwark);
+    const int32 AegisCount = GetRivalUnitRoleCount(EFrontlineUnitRole::Aegis);
+    const int32 VanguardCount = GetRivalUnitRoleCount(EFrontlineUnitRole::Vanguard);
+    const int32 CombatCount = SentinelCount + BulwarkCount + AegisCount + VanguardCount;
+
+    EFrontlineUnitRole DesiredRole = EFrontlineUnitRole::Sentinel;
+    if (bVisiblePlayerBuilding && CombatCount >= 2 && BulwarkCount < 2)
+    {
+        DesiredRole = EFrontlineUnitRole::Bulwark;
+    }
+    else if (VisiblePlayerGroundCombatCount >= 3 && VanguardCount < 2)
+    {
+        DesiredRole = EFrontlineUnitRole::Vanguard;
+    }
+    else if (CombatCount >= 3 && AegisCount < 1)
+    {
+        DesiredRole = EFrontlineUnitRole::Aegis;
+    }
+    else if (SentinelCount < 3)
+    {
+        DesiredRole = EFrontlineUnitRole::Sentinel;
+    }
+    else if (BulwarkCount < 2)
+    {
+        DesiredRole = EFrontlineUnitRole::Bulwark;
+    }
+    else if (VanguardCount < 2)
+    {
+        DesiredRole = EFrontlineUnitRole::Vanguard;
+    }
+    else if (AegisCount < 2)
+    {
+        DesiredRole = EFrontlineUnitRole::Aegis;
+    }
+
+    struct FRivalUnitRecipe
+    {
+        int64 Credits;
+        int64 Alloy;
+        int64 Energy;
+    };
+
+    FRivalUnitRecipe Recipe{};
+    switch (DesiredRole)
+    {
+    case EFrontlineUnitRole::Bulwark:
+        Recipe = { 210, 300, 165 };
+        break;
+    case EFrontlineUnitRole::Aegis:
+        Recipe = { 175, 225, 145 };
+        break;
+    case EFrontlineUnitRole::Vanguard:
+        Recipe = { 235, 325, 155 };
+        break;
+    case EFrontlineUnitRole::Sentinel:
+    default:
+        DesiredRole = EFrontlineUnitRole::Sentinel;
+        Recipe = { 145, 190, 100 };
+        break;
+    }
+
+    const int32 RequiredSupply = GetRivalUnitSupplyCost(DesiredRole);
+    if (GetRivalArmySupplyCapacity() <= 0 ||
+        GetRivalArmySupplyUsed() + RequiredSupply > GetRivalArmySupplyCapacity() ||
+        Credits < Recipe.Credits || Alloy < Recipe.Alloy || Energy < Recipe.Energy)
+    {
+        return;
+    }
+
+    const int32 SpawnIndex = GetRivalArmySupplyUsed();
+    const int32 SideIndex = (SpawnIndex % 3) - 1;
+    const int32 RowIndex = SpawnIndex / 3;
+    FVector SpawnLocation =
+        Workshop->GetActorLocation() +
+        Workshop->GetActorForwardVector() * (680.0f + static_cast<float>(RowIndex) * 380.0f) +
+        Workshop->GetActorRightVector() * (static_cast<float>(SideIndex) * 420.0f);
+    SpawnLocation.Z = FrontlineRivalEconomy::GroundHeight;
+
+    AFrontlineUnit* Unit = GetWorld()->SpawnActor<AFrontlineUnit>(
+        AFrontlineUnit::StaticClass(), SpawnLocation, FRotator::ZeroRotator);
+    if (!IsValid(Unit))
+    {
+        return;
+    }
+
+    Unit->SetFriendly(false);
+    Unit->SetUnitRole(DesiredRole);
+
+    Credits -= Recipe.Credits;
+    Alloy -= Recipe.Alloy;
+    Energy -= Recipe.Energy;
+}
+
 int32 UFrontlineRivalEconomySubsystem::GetRivalSkyguardCount() const
 {
     int32 Count = 0;
@@ -558,6 +838,7 @@ void UFrontlineRivalEconomySubsystem::TryProduceRivalSkyguard()
     constexpr int64 EnergyCost = 175;
 
     if (!GetWorld() || bPowerShortage || GetRivalSkyguardCount() >= MaximumRivalSkyguards ||
+        GetRivalArmySupplyUsed() + GetRivalUnitSupplyCost(EFrontlineUnitRole::Skyguard) > GetRivalArmySupplyCapacity() ||
         Credits < CreditsCost || Alloy < AlloyCost || Energy < EnergyCost)
     {
         return;
@@ -662,7 +943,8 @@ void UFrontlineRivalEconomySubsystem::TryProduceRivalSurveyor()
     }
 
     AFrontlineBuilding* Workshop = FindRivalWorkshop();
-    if (!IsValid(Workshop))
+    if (!IsValid(Workshop) ||
+        GetRivalArmySupplyUsed() + GetRivalUnitSupplyCost(EFrontlineUnitRole::Surveyor) > GetRivalArmySupplyCapacity())
     {
         return;
     }
