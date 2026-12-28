@@ -41,3 +41,11 @@ The source contract test is tests/test_rts_research_contract.py, run by GitHub A
 - Do not treat this branch as a final playable release until those runtime gates pass.
 
 All new FRONTLINE Unreal gameplay code and assets belong under this `Unreal/` directory.
+
+
+## Cloud Unreal 5.9 Android build pipeline — 28 December 2026
+
+- Added `.github/workflows/frontline-android-build.yml` to install the UE 5.9 Android toolchain and compile the actual `FRONTLINE Android Development` target on a GitHub-hosted runner.
+- Toolchain versions follow the Unreal 5.9 source setup script: Android API 36, Build Tools 36.1.0, NDK 27.2.12479018 and CMake 3.22.1.
+- The intended compile gate is the FRONTLINE C++ game target, not only UnrealBuildTool. The workflow must complete successfully before this repository can claim an Android C++ compile.
+- Current status: workflow registered, but no FRONTLINE Android build result has been reported yet. APK packaging, runtime launch, save/load validation and physical Android testing remain separate acceptance gates.
