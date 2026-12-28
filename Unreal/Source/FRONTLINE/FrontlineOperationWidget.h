@@ -71,5 +71,17 @@ private:
     void HandleCinderBasin();
 
     UFUNCTION()
+    void HandleFrostline();
+
+    UFUNCTION()
+    void HandleRedstone();
+
+    UFUNCTION()
+    void HandleGreenbelt();
+
+    UFUNCTION()
+    void HandleHarborDistrict();
+
+    UFUNCTION()
     void HandleStartOperation();
 };
