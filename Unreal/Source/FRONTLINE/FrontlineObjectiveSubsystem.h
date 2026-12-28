@@ -69,6 +69,9 @@ public:
     EFrontlineOperationResult GetOperationResult() const { return OperationResult; }
 
     UFUNCTION(BlueprintPure, Category = "FRONTLINE|Objectives")
+    const FString& GetOperationResultReason() const { return OperationResultReason; }
+
+    UFUNCTION(BlueprintPure, Category = "FRONTLINE|Objectives")
     float GetFriendlyHoldSeconds() const { return FriendlyHoldSeconds; }
 
     UFUNCTION(BlueprintPure, Category = "FRONTLINE|Objectives")
@@ -104,7 +107,10 @@ public:
         float InFriendlyHoldSeconds,
         float InRivalHoldSeconds,
         EFrontlineOperationResult InResult,
-        EFrontlineDifficulty InDifficulty = EFrontlineDifficulty::Standard);
+        EFrontlineDifficulty InDifficulty = EFrontlineDifficulty::Standard,
+        float InFinalFriendlyScore = -1.0f,
+        float InFinalRivalScore = -1.0f,
+        const FString& InOperationResultReason = FString());
 
 protected:
     UPROPERTY(EditDefaultsOnly, Category = "FRONTLINE|Objectives")
@@ -125,7 +131,9 @@ private:
     float FriendlyHoldSeconds = 0.0f;
     float RivalHoldSeconds = 0.0f;
     float MissionElapsedSeconds = 0.0f;
-    float RivalResourcesForScore = 420.0f;
+    float FinalFriendlyTimeoutScore = 0.0f;
+    float FinalRivalTimeoutScore = 0.0f;
+    FString OperationResultReason;
     EFrontlineOperationResult OperationResult = EFrontlineOperationResult::Ongoing;
 
     void ApplyOperationRules(EFrontlineOperationId InOperation, bool bResetEconomy);
