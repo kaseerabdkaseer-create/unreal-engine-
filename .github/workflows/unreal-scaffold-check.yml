@@ -427,10 +427,13 @@ jobs:
               "def make_rocky_cover():", "def make_industrial_barrier():",
               '("RoadStraight", make_road_straight', '("BridgeSpan", make_bridge_span',
               '("RockyCover", make_rocky_cover', '("IndustrialBarrier", make_industrial_barrier',
-              "def make_water_surface():", '("WaterSurface", make_water_surface'
+              "def make_water_surface():", '("WaterSurface", make_water_surface',
+    "def make_airfield_runway():", '("AirfieldRunway", make_airfield_runway',
+    "def make_airfield_apron():", '("AirfieldApron", make_airfield_apron',
+    "def make_air_traffic_control_tower():", '("AirTrafficControlTower", make_air_traffic_control_tower'
           ):
               assert token in blender_generator, f"Environment asset contract missing: {token}"
-          assert 'len(imported_paths) != 24 or len(preview_paths) != 24' in asset_importer
+          assert 'len(imported_paths) != 27 or len(preview_paths) != 27' in asset_importer
           for token in ("AssetImportTask", "/Game/FRONTLINE/Previews", '"environment": "Environment"', 'f"/Game/FRONTLINE/{category}"', "expected_path", "EditorAssetLibrary.rename_asset", "FRONTLINE_PREVIEW_COUNT"):
               assert token in asset_importer, f"Unreal image/mesh import bridge contract missing: {token}"
           operation_widget = (source / "FrontlineOperationWidget.cpp").read_text(encoding="utf-8")
