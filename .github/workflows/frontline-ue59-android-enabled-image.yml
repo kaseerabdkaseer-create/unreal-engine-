@@ -14,7 +14,8 @@ permissions:
 
 concurrency:
   group: frontline-ue59-android-enabled-engine-image
-  cancel-in-progress: true
+  # Engine image builds take hours; do not throw away a running build on every workflow edit.
+  cancel-in-progress: false
 
 jobs:
   build-android-enabled-engine-image:
@@ -197,7 +198,7 @@ jobs:
               buildgraph_arg + "\nENV FORCE_ANDROID_SDK_ENABLED=1",
               1,
           )
-                    selector_command = "Build.sh UnrealVersionSelector Linux Shipping -AllCores -NoUBA"
+          selector_command = "Build.sh UnrealVersionSelector Linux Shipping -AllCores -NoUBA"
           if patched_text.count(selector_command) != 1:
               raise SystemExit("Expected exactly one UnrealVersionSelector build command.")
           patched_text = patched_text.replace(
