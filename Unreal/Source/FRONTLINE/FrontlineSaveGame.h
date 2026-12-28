@@ -154,7 +154,7 @@ class FRONTLINE_API UFrontlineSaveGame : public USaveGame
     GENERATED_BODY()
 
 public:
-    static constexpr int32 CurrentSaveVersion = 10;
+    static constexpr int32 CurrentSaveVersion = 11;
 
     UPROPERTY()
     int32 SaveVersion = CurrentSaveVersion;
@@ -275,6 +275,9 @@ public:
 
     UPROPERTY()
     TArray<FFrontlineProductionQueueSaveData> ProductionQueue;
+
+    UPROPERTY()
+    int32 FogGridWidth = 56;
 
     UPROPERTY()
     TArray<uint8> FogDiscoveredCells;
