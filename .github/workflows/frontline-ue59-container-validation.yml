@@ -1,11 +1,6 @@
 name: FRONTLINE UE 5.9 Official Container Validation
 
 on:
-  push:
-    branches:
-      - preview/android-visual-only
-    paths:
-      - .github/workflows/frontline-ue59-container-validation.yml
   workflow_dispatch:
 
 permissions:
@@ -14,7 +9,7 @@ permissions:
 
 concurrency:
   group: frontline-ue59-container-validation
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   validate-official-engine-image:
