@@ -371,3 +371,19 @@
 - **التحقق المطلوب:** (1) بناء الصورة المخصصة بنجاح، (2) فحص ملفات Android Installed Platform، (3) نجاح أمر `Build.sh FRONTLINEPreview Android Development` حتى إتمام UBT target probe، (4) بعدها فقط Cook/Stage/Package والتحقق من APK.
 - **قيود الموارد:** بناء Installed Build من المصدر عملية ثقيلة. وثائق Epic توصي بذاكرة 32GB لتطوير Linux، بينما GitHub-hosted runner القياسي قد يكون أقل من ذلك. يجب فحص موارد runner قبل تشغيل build كامل، ولا نعلن أن الصورة أو APK جاهزان قبل نجاح الخطوات الفعلية.
 - **المراجع الرسمية:** Epic UE 5.9 Installed Build Reference Guide؛ Epic UE 5.9 Container Overview؛ المصدر الرسمي `UnrealEngine/UnrealEngine` فرع `5.9` وملفات Dockerfiles المذكورة.
+
+
+### KB-019 — استنفاد مساحة القرص أثناء تنزيل اعتماديات UE 5.9
+- **التاريخ:** 2026-12-28.
+- **Run/Job:** `52331774665` / `161852464124`.
+- **الرابط:** https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52331774665
+- **الفرع/Commit:** `preview/android-visual-only` / `cb0416340c6dcfc98b08edea6b54faca6b56cb80`.
+- **العَرَض:** فشل Docker Buildx أثناء خطوة Unreal `Setup.sh` برسالة `No space left on device`. آخر ملف تعذر استخراجه كان `Engine/Source/ThirdParty/openexr/Deploy/openexr-3.4.3/VS2015/x64/lib/OpenEXRUtil-3_4.lib.incoming`. امتلأ أيضاً ملف سجل GitHub على المضيف.
+- **الدليل:** فحص الموارد الأولي نجح مع 4 CPUs وذاكرة تقارب 15 GiB ومساحة متاحة نحو 117 GiB. GitDependencies وصل إلى نحو 29.8 GiB من 31.78 GiB (قرابة 93%) قبل امتلاء القرص بالكامل. لا يوجد دليل على أن RAM كانت سبب الفشل.
+- **السبب الجذري المؤكد:** مساحة التخزين المؤقتة المتاحة للـrunner/BuildKit لم تكفِ لتنزيل واستخراج اعتماديات Unreal الكاملة قبل الانتقال إلى BuildGraph. لم يصل التنفيذ إلى بناء Installed Build أو نشر الصورة؛ لم يُسجّل image digest.
+- **الإصلاح المطبق في Commit `7638434a8aa9ab76b59bfea3052b17269fd1ea69`:** نسخ Dockerfile الرسمي إلى ملف مخصص داخل مجلد build context المؤقت وتعديل أمر `Setup.sh` لاستبعاد مجموعات اعتماديات Windows وMac وiOS وtvOS غير اللازمة لصورة Android التي تعمل على Linux. أبقينا اعتماديات Linux وAndroid. كما أضيفت خيارات BuildGraph لتعطيل أهداف سطح المكتب غير المطلوبة، ورفع حد فحص المساحة الأولي من 70 إلى 100 GiB.
+- **تصحيح مسار Sparse Checkout:** Commit `10e5043d63857554b989ba1176ad8ba974755cd7` استبدل مسارات ملفات مفردة بمجلد `Engine/Source/Programs/GitDependencies` لتوافق نمط sparse-checkout cone؛ ملفات الجذر مثل `Setup.sh` متاحة تلقائياً.
+- **قيد مهم:** الصورة الناتجة مقصودة لاختبار Android على Linux، ولا تُعد صورة بناء كاملة لأهداف Windows/macOS. دعم نسخة PC الكاملة يحتاج إعداد بناء مستقل يحافظ على اعتماديات المنصة المقصودة.
+- **اختبار الإصلاح:** Pending — يجب أن ينجح sparse checkout، والتحقق من patch، وتنزيل الاعتماديات دون امتلاء القرص، ثم إكمال بناء الصورة ونشر digest. بعد ذلك فقط يُجرى Android UBT target probe.
+- **الحالة:** Disk-space failure confirmed; dependency reduction committed; end-to-end validation pending.
+- **الوقاية:** تسجيل المساحة قبل وبعد Setup، واعتماد فحص موارد لا يقل عن 100 GiB لهذا المسار، واستبعاد المنصات غير المستهدفة من صورة Android المخصصة دون إسقاط ملفات Linux أو Android.
