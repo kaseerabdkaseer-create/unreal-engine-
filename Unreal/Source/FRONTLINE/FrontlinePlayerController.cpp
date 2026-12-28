@@ -288,14 +288,6 @@ void AFrontlinePlayerController::HandleContextReleased()
 
 void AFrontlinePlayerController::HandleCancelPressed()
 {
-    if (bWaypointModeActive)
-    {
-        bWaypointModeActive = false;
-        OperationStatusMessage = TEXT("ROUTE MODE OFF");
-        OperationStatusSeconds = 2.0f;
-        return;
-    }
-
     if (bBuildPlacementActive)
     {
         CancelBuildingPlacement();
@@ -331,6 +323,14 @@ void AFrontlinePlayerController::HandleCancelPressed()
         MarketWidget->RemoveFromParent();
         SetInputMode(FInputModeGameOnly());
         bShowMouseCursor = false;
+        return;
+    }
+
+    if (bWaypointModeActive)
+    {
+        bWaypointModeActive = false;
+        OperationStatusMessage = TEXT("ROUTE MODE OFF");
+        OperationStatusSeconds = 2.0f;
         return;
     }
 
