@@ -16,6 +16,7 @@
 #include "FrontlinePlayerController.h"
 #include "FrontlineRTSCameraPawn.h"
 #include "FrontlineRelayBeacon.h"
+#include "FrontlineRivalEconomySubsystem.h"
 #include "FrontlineResourceDeposit.h"
 #include "FrontlineUnit.h"
 
@@ -313,25 +314,117 @@ void AFrontlineHUD::DrawHUD()
         {
             const bool bFriendlyWon = Result == EFrontlineOperationResult::FriendlyVictory;
             const bool bDraw = Result == EFrontlineOperationResult::Draw;
-            const FVector2D ResultSize(330.0f * Scale, 62.0f * Scale);
-            const FVector2D ResultPosition((ScreenWidth - ResultSize.X) * 0.5f, 58.0f * Scale);
-            FrontlineHUD::DrawPanel(Canvas, ResultPosition, ResultSize, 1.4f * Scale);
-            const FString ResultTitle = bDraw
-                ? TEXT("OPERATION DRAW")
-                : (bFriendlyWon ? TEXT("OPERATION SECURED  /  VICTORY") : TEXT("OPERATION LOST  /  DEFEAT"));
+
+            const TCHAR* OperationName = TEXT("RELAY BELT");
+            switch (Objectives->GetOperationId())
+            {
+            case EFrontlineOperationId::BlackoutProtocol:
+                OperationName = TEXT("BLACKOUT PROTOCOL");
+                break;
+            case EFrontlineOperationId::SupplyLine:
+                OperationName = TEXT("SUPPLY LINE");
+                break;
+            case EFrontlineOperationId::FrontierHold:
+                OperationName = TEXT("FRONTIER HOLD");
+                break;
+            case EFrontlineOperationId::FrontierSurvey:
+                OperationName = TEXT("FRONTIER SURVEY");
+                break;
+            case EFrontlineOperationId::RelayBelt:
+            default:
+                break;
+            }
+
+            int32 FriendlyBuildings = 0;
+            int32 RivalBuildings = 0;
+            int32 FriendlyUnits = 0;
+            int32 RivalUnits = 0;
+            for (TActorIterator<AFrontlineBuilding> It(GetWorld()); It; ++It)
+            {
+                const AFrontlineBuilding* Building = *It;
+                if (!IsValid(Building) || !Building->IsOperational() || !Building->IsConstructionComplete())
+                {
+                    continue;
+                }
+                Building->IsFriendly() ? ++FriendlyBuildings : ++RivalBuildings;
+            }
+            for (TActorIterator<AFrontlineUnit> It(GetWorld()); It; ++It)
+            {
+                const AFrontlineUnit* Unit = *It;
+                if (!IsValid(Unit) || !Unit->IsOperational())
+                {
+                    continue;
+                }
+                Unit->IsFriendly() ? ++FriendlyUnits : ++RivalUnits;
+            }
+
+            const UFrontlineRivalEconomySubsystem* RivalEconomy =
+                GetWorld()->GetSubsystem<UFrontlineRivalEconomySubsystem>();
+            const int64 FriendlyCredits = Economy ? Economy->GetBalance(EFrontlineResource::Credits) : 0;
+            const int64 FriendlyAlloy = Economy ? Economy->GetBalance(EFrontlineResource::Alloy) : 0;
+            const int64 FriendlyEnergy = Economy ? Economy->GetBalance(EFrontlineResource::Energy) : 0;
+            const int64 RivalCredits = RivalEconomy ? RivalEconomy->GetRivalCredits() : 0;
+            const int64 RivalAlloy = RivalEconomy ? RivalEconomy->GetRivalAlloy() : 0;
+            const int64 RivalEnergy = RivalEconomy ? RivalEconomy->GetRivalEnergy() : 0;
+
+            const int32 ElapsedSeconds = FMath::Max(0, FMath::RoundToInt(Objectives->GetMissionElapsedSeconds()));
+            const int32 ElapsedMinutes = ElapsedSeconds / 60;
+            const int32 ElapsedRemainder = ElapsedSeconds % 60;
+            const FString ResultReason = Objectives->GetOperationResultReason().IsEmpty()
+                ? TEXT("OPERATION COMPLETE")
+                : Objectives->GetOperationResultReason();
+
+            const FVector2D ResultSize(
+                FMath::Min(510.0f * Scale, ScreenWidth - 2.0f * Margin),
+                178.0f * Scale);
+            const FVector2D ResultPosition(
+                (ScreenWidth - ResultSize.X) * 0.5f,
+                (ScreenHeight - ResultSize.Y) * 0.5f);
+            FrontlineHUD::DrawPanel(Canvas, ResultPosition, ResultSize, 1.5f * Scale);
+
             FrontlineHUD::DrawLabel(
                 Canvas,
-                ResultPosition + FVector2D(14.0f * Scale, 8.0f * Scale),
-                ResultTitle,
-                0.82f * Scale,
+                ResultPosition + FVector2D(12.0f * Scale, 7.0f * Scale),
+                bDraw ? TEXT("OPERATION DRAW")
+                    : (bFriendlyWon ? TEXT("OPERATION SECURED  /  VICTORY") : TEXT("OPERATION LOST  /  DEFEAT")),
+                0.78f * Scale,
                 bDraw ? FrontlineHUD::GoldColor : (bFriendlyWon ? FrontlineHUD::FriendlyColor : FrontlineHUD::RivalColor));
             FrontlineHUD::DrawLabel(
                 Canvas,
-                ResultPosition + FVector2D(14.0f * Scale, 35.0f * Scale),
-                FString::Printf(TEXT("SCORE  F %.0f  /  R %.0f"),
-                    Objectives->GetFriendlyTimeoutScore(),
-                    Objectives->GetRivalTimeoutScore()),
-                0.70f * Scale);
+                ResultPosition + FVector2D(12.0f * Scale, 29.0f * Scale),
+                FString::Printf(TEXT("%s  /  %s"), OperationName, *ResultReason),
+                0.58f * Scale);
+            FrontlineHUD::DrawLabel(
+                Canvas,
+                ResultPosition + FVector2D(12.0f * Scale, 51.0f * Scale),
+                FString::Printf(TEXT("TIME  %02d:%02d     SCORE  F %.0f  /  R %.0f"),
+                    ElapsedMinutes, ElapsedRemainder,
+                    Objectives->GetFriendlyTimeoutScore(), Objectives->GetRivalTimeoutScore()),
+                0.62f * Scale);
+            FrontlineHUD::DrawLabel(
+                Canvas,
+                ResultPosition + FVector2D(12.0f * Scale, 73.0f * Scale),
+                FString::Printf(TEXT("RELAYS  F %d / R %d     BASES  F %d / R %d"),
+                    Objectives->GetFriendlyRelayCount(), Objectives->GetRivalRelayCount(),
+                    FriendlyBuildings, RivalBuildings),
+                0.62f * Scale);
+            FrontlineHUD::DrawLabel(
+                Canvas,
+                ResultPosition + FVector2D(12.0f * Scale, 95.0f * Scale),
+                FString::Printf(TEXT("FIELD UNITS  F %d / R %d"), FriendlyUnits, RivalUnits),
+                0.62f * Scale);
+            FrontlineHUD::DrawLabel(
+                Canvas,
+                ResultPosition + FVector2D(12.0f * Scale, 117.0f * Scale),
+                FString::Printf(TEXT("YOUR RESOURCES  CR %lld  AL %lld  EN %lld"),
+                    FriendlyCredits, FriendlyAlloy, FriendlyEnergy),
+                0.57f * Scale);
+            FrontlineHUD::DrawLabel(
+                Canvas,
+                ResultPosition + FVector2D(12.0f * Scale, 139.0f * Scale),
+                FString::Printf(TEXT("RIVAL RESOURCES  CR %lld  AL %lld  EN %lld"),
+                    RivalCredits, RivalAlloy, RivalEnergy),
+                0.57f * Scale);
         }
     }
 
