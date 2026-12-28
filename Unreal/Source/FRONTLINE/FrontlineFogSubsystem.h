@@ -37,14 +37,14 @@ public:
     TArray<uint8> ExportDiscoveredCells() const { return DiscoveredCells; }
 
     UFUNCTION(BlueprintCallable, Category = "FRONTLINE|Fog")
-    void RestoreDiscoveredCells(const TArray<uint8>& SavedCells);
+    void RestoreDiscoveredCells(const TArray<uint8>& SavedCells, int32 SavedGridWidth);
 
     uint8 GetCellState(int32 X, int32 Y) const;
 
 private:
-    static constexpr int32 GridWidth = 56;
+    static constexpr int32 GridWidth = 90;
     static constexpr float GridCellSize = 1000.0f;
-    static constexpr float MapHalfExtent = 28000.0f;
+    static constexpr float MapHalfExtent = 45000.0f;
 
     TArray<uint8> VisibleCells;
     TArray<uint8> DiscoveredCells;
