@@ -17,7 +17,9 @@ description: "Design, implement and test the classic RTS command loop in FRONTLI
 - Ctrl+1–4 stores control groups; 1–4 recalls them.
 
 ## Order contract
-A command must update each unit's authoritative order state, clear conflicting targets, set a valid destination and produce visible feedback. Keep MOVE, ATTACK, ATTACK-MOVE, HOLD, REPAIR and STOP distinct. Apply formation offsets relative to the direction of travel rather than fixed world axes.
+A command must update each unit's authoritative order state, clear conflicting targets, set a valid destination and produce visible feedback. Keep MOVE, ATTACK, ATTACK-MOVE, HOLD/GUARD, REPAIR, CAPTURE, RALLY and STOP distinct. Apply formation offsets relative to the direction of travel rather than fixed world axes.
+
+A mixed army is one selection group: ground and air units of different roles can be box-selected together, stored in the same control group and sent to one destination. The controller dispatches the same player intent to every selected operational unit; each unit's movement domain owns its route implementation. LINE/COLUMN/WEDGE slots rotate with the travel vector and use real selected footprints for spacing. This is a destination layout, not a guarantee of collision-free navigation; each domain must still report blocked or unreachable orders clearly.
 
 ## Input arbitration
 - UI controls receive their own clicks; battlefield input must not steal them.
@@ -30,4 +32,6 @@ A command must update each unit's authoritative order state, clear conflicting t
 Use a blue translucent box while selecting, blue unit selection rings, temporary order markers and concise status feedback. Never depend on color alone for ownership.
 
 ## Verification
-Test click, drag, Shift-click, Shift-drag, double-click, right-click ground, right-click units, right-click buildings, right-drag pan, wheel zoom, mobile tap, mobile pan and pinch. Test with UI panels open and with empty selection. A headless test cannot prove that the gestures feel correct on a physical phone.
+Test click, drag, Shift-click, Shift-drag, double-click, right-click ground, right-click units, right-click buildings, right-drag pan, wheel zoom, mobile tap, mobile pan and pinch. Test mixed-role/mixed-domain group selection, mixed group control-group recall, all three formations at four travel directions, and a destination that is blocked for only one member. Test with UI panels open and with empty selection. A headless test cannot prove that the gestures feel correct on a physical phone.
+
+See `tests/test_rts_group_control_contract.py` and `docs/CLASSIC_RTS_FEEL_AND_VISUAL_ACCEPTANCE.md`.
