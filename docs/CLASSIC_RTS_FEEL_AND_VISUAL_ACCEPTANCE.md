@@ -83,7 +83,7 @@ These metre values are derived approximations, not EA specifications. Map shape,
 
 ### FRONTLINE target
 
-The Unreal development blockout now spans approximately 900 × 900 m. The floor, camera bounds, minimap, fog grid and ground A* grid share that square boundary; fog/navigation use 90×90 cells at 10 m per cell. The two starting bases are separated by about 410 m, with three Relay objectives along the central corridor. This is still a flat development blockout, not a finished authored theatre: terrain relief, roads, bridges, cover, vegetation, water and final lighting remain to be built.
+The Unreal development blockout now spans approximately 900 × 900 m. The floor, camera bounds, minimap, fog grid and ground A* grid share that square boundary; fog/navigation use 90×90 cells at 10 m per cell. The two starting bases are separated by about 410 m, with three Relay objectives along the central corridor. Each theatre now has three tagged ridge obstacles that close A* cells. Cinder Basin adds a 120 × 20 m water-cut obstacle and an optional BridgeSpan passable footprint, plus two road approach meshes. This is still a flat-ground blockout: units do not yet follow variable terrain elevation, and the bridge is not a runtime-tested elevated surface.
 
 Planning target:
 - First full two-side skirmish: approximately 300×300-equivalent, around 0.9 km of authored playable width.
@@ -313,3 +313,14 @@ The 900 m theatre now has four additional original Blender environment modules a
 - `IndustrialBarrier`: repeatable concrete/steel perimeter module.
 
 See `docs/FRONTLINE_MODULAR_ENVIRONMENT_ASSET_KIT.md` for footprints, local axes, intended map use and limits. These are static meshes; collision blocking, bridge traversal, cover rules and destructibility are not implemented by the generator.
+
+
+### Theatre obstacles and bridge footprint — implemented first pass
+
+- Static mesh actors tagged `FRONTLINE_NavBlocker` are converted into blocked A* cells using their transformed mesh footprints. Rotation is respected through inverse component transforms.
+- Ridge blockouts in both theatres carry nav-blocker and line-of-sight tags, so the routes avoid them and the fog trace can be occluded by their collision.
+- Cinder Basin adds a shallow 120 × 20 m water-cut plane tagged as an A* blocker. The plane itself has no physical collision.
+- If the BridgeSpan mesh is imported into `/Game/FRONTLINE/Environment`, it is spawned with `FRONTLINE_NavPassable`; its footprint alone removes water cells from A*. Without the imported asset, the water cut remains blocked and routes go around the ends.
+- RoadStraight approach pieces are decorative (NoCollision); RockyCover and IndustrialBarrier optional imports are tagged as blockers.
+
+**Still not complete:** variable ground height, slope-following movement, a physically tested bridge deck, terrain material/water shader, cover bonuses and destruction. The current system remains a flat-height A* blockout with authored impassable/passable footprints.
