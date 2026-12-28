@@ -1,0 +1,33 @@
+from pathlib import Path
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+SOURCE = ROOT / "Unreal" / "Source" / "FRONTLINE"
+
+
+class RTSMapResourceContractTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.game_mode = (SOURCE / "FrontlineGameMode.cpp").read_text(encoding="utf-8")
+        cls.deposit_h = (SOURCE / "FrontlineResourceDeposit.h").read_text(encoding="utf-8")
+        cls.deposit_cpp = (SOURCE / "FrontlineResourceDeposit.cpp").read_text(encoding="utf-8")
+
+    def test_all_theatres_have_three_relays_and_five_finite_deposits(self):
+        self.assertIn("TArray<FVector> RelayCoordinates", self.game_mode)
+        self.assertIn("TArray<FVector> DepositCoordinates", self.game_mode)
+        self.assertIn("FVector(-202.0f, -145.0f", self.game_mode)
+        self.assertIn("FVector(12.0f, -205.0f", self.game_mode)
+        self.assertIn("for (const FVector& DepositCoordinate : DepositCoordinates)", self.game_mode)
+        self.assertIn("Deposits.Add(Deposit)", self.game_mode)
+        self.assertIn("SpawnRelay(TEXT(\"Relay_01\"), MapWorldPoint(RelayCoordinates[0]))", self.game_mode)
+        self.assertIn("SpawnRelay(TEXT(\"Relay_02\"), MapWorldPoint(RelayCoordinates[1]))", self.game_mode)
+        self.assertIn("SpawnRelay(TEXT(\"Relay_03\"), MapWorldPoint(RelayCoordinates[2]))", self.game_mode)
+
+    def test_initial_deposit_stock_matches_godot_source(self):
+        self.assertIn("ConfigureInitialAlloy(1400)", self.game_mode)
+        self.assertIn("void ConfigureInitialAlloy(int64 InInitialAlloy)", self.deposit_h)
+        self.assertIn("RemainingAlloy = InitialAlloy", self.deposit_cpp)
+
+
+if __name__ == "__main__":
+    unittest.main()
