@@ -20,6 +20,24 @@ enum class EFrontlineUnitRole : uint8
     Wraith UMETA(DisplayName = "Wraith")
 };
 
+/** Movement/navigation domain is independent from a unit's tactical role. */
+UENUM(BlueprintType)
+enum class EFrontlineMovementDomain : uint8
+{
+    Ground UMETA(DisplayName = "Ground"),
+    Air UMETA(DisplayName = "Air"),
+    Naval UMETA(DisplayName = "Naval")
+};
+
+UENUM(BlueprintType)
+enum class EFrontlineAirMovementState : uint8
+{
+    Grounded UMETA(DisplayName = "Grounded"),
+    TakingOff UMETA(DisplayName = "Taking Off"),
+    Cruising UMETA(DisplayName = "Cruising"),
+    Landing UMETA(DisplayName = "Landing")
+};
+
 UENUM(BlueprintType)
 enum class EFrontlineUnitOrder : uint8
 {
@@ -84,6 +102,18 @@ public:
     UFUNCTION(BlueprintPure, Category = "FRONTLINE|Unit")
     EFrontlineUnitRole GetUnitRole() const { return UnitRole; }
 
+    UFUNCTION(BlueprintPure, Category = "FRONTLINE|Movement")
+    EFrontlineMovementDomain GetMovementDomain() const { return MovementDomain; }
+
+    UFUNCTION(BlueprintPure, Category = "FRONTLINE|Movement")
+    EFrontlineAirMovementState GetAirMovementState() const { return AirMovementState; }
+
+    UFUNCTION(BlueprintPure, Category = "FRONTLINE|Movement")
+    float GetAirGroundLevel() const { return AirGroundLevel; }
+
+    void SetMovementDomain(EFrontlineMovementDomain InDomain);
+    void RestoreMovementState(EFrontlineMovementDomain InDomain, EFrontlineAirMovementState InAirState, float InAirGroundLevel);
+
     UFUNCTION(BlueprintPure, Category = "FRONTLINE|Unit")
     EFrontlineUnitOrder GetCurrentOrder() const { return CurrentOrder; }
 
@@ -131,6 +161,12 @@ protected:
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "FRONTLINE|Unit")
     EFrontlineUnitOrder CurrentOrder = EFrontlineUnitOrder::Idle;
 
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "FRONTLINE|Movement")
+    EFrontlineMovementDomain MovementDomain = EFrontlineMovementDomain::Ground;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "FRONTLINE|Movement")
+    EFrontlineAirMovementState AirMovementState = EFrontlineAirMovementState::Grounded;
+
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components", meta = (AllowPrivateAccess = "true"))
     TObjectPtr<UFrontlineDurabilityComponent> Durability;
 
@@ -154,6 +190,17 @@ private:
     TArray<FVector> MovePathPoints;
     int32 MovePathIndex = 0;
     float PathRetryAccumulator = 0.0f;
+    float AirGroundLevel = -55.0f;
+
+    UPROPERTY(EditDefaultsOnly, Category = "FRONTLINE|Movement", meta = (ClampMin = "100.0"))
+    float AirCruiseAltitude = 950.0f;
+
+    UPROPERTY(EditDefaultsOnly, Category = "FRONTLINE|Movement", meta = (ClampMin = "100.0"))
+    float AirCruiseSpeed = 900.0f;
+
+    UPROPERTY(EditDefaultsOnly, Category = "FRONTLINE|Movement", meta = (ClampMin = "100.0"))
+    float AirVerticalSpeed = 420.0f;
+
     TWeakObjectPtr<AActor> CurrentOrderTarget;
     float ActionIntervalAccumulator = 0.0f;
     bool bRepairOrderActive = false;
@@ -164,5 +211,6 @@ private:
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "FRONTLINE|Veterancy")
     int32 VeterancyRank = 0;
 
+    void TickAirMovement(float DeltaSeconds);
     static int32 CalculateVeterancyRank(float InExperience);
 };
