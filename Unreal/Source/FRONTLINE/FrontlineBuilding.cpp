@@ -467,7 +467,7 @@ void AFrontlineBuilding::UpdateAirfieldVisuals()
     }
     if (AirfieldRunwayVisual)
     {
-        const FVector Location = GetActorLocation() + Forward * 6200.0f;
+        const FVector Location = GetActorLocation() + Forward * 8500.0f;
         AirfieldRunwayVisual->SetWorldTransform(FTransform(
             AirfieldRotation, FVector(Location.X, Location.Y, GroundZ), FVector::OneVector));
         AirfieldRunwayVisual->SetVisibility(bShowAirfield, true);
