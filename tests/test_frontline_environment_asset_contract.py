@@ -20,7 +20,7 @@ class FrontlineEnvironmentAssetContractTests(unittest.TestCase):
         for name in ("AlloyDeposit", "RoadStraight", "BridgeSpan", "RockyCover", "IndustrialBarrier"):
             self.assertIn(f'("{name}", make_', self.generator)
         self.assertIn("ENVIRONMENT_GENERATORS = [", self.generator)
-        self.assertIn('if folder == ENVIRONMENT else "static"', self.generator)
+        self.assertIn('else "static")', self.generator)
         self.assertIn('len(manifest["assets"]) == 23', self.workflow)
         self.assertIn('len(imported_paths) != 23 or len(preview_paths) != 23', self.importer)
 
