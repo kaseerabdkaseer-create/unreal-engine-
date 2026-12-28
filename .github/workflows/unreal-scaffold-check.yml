@@ -333,7 +333,8 @@ jobs:
           save_data = (source / "FrontlineSaveGame.h").read_text(encoding="utf-8")
           for token in ("SaveCurrentGame", "LoadGame", "SaveGameToSlot", "LoadGameFromSlot", "RestoreEconomyState", "RestoreProgression", "RestoreQueueState"):
               assert token in save, f"Save subsystem contract missing: {token}"
-          assert "CurrentSaveVersion = 13" in save_data
+          assert "CurrentSaveVersion = 14" in save_data
+          assert "AirFuel" in save_data
           build_subsystem = (source / "FrontlineBuildSubsystem.cpp").read_text(encoding="utf-8")
           for token in ("GetHangarAirfieldReservationBounds", "DoBuildBoundsOverlap", "HangarAirfieldBlocked", "HangarAirfieldReserved", "HangarAirfieldOutsideBuildArea", "ForwardCenter = 6600.0f", "ForwardHalfExtent = 6400.0f", "RightHalfExtent = 3125.0f"):
               assert token in build_subsystem, f"Hangar airfield build reservation missing: {token}"
@@ -341,6 +342,7 @@ jobs:
           for token in ("UpdateAirfieldVisuals()", "SM_AirfieldApron", "SM_AirfieldRunway", "SM_AirTrafficControlTower", "SetCollisionEnabled(ECollisionEnabled::NoCollision)", "SetCanEverAffectNavigation(false)", "Forward * 2100.0f", "Forward * 8500.0f"):
               assert token in building, f"Hangar airfield visual contract missing: {token}"
           assert "SaveData->SaveVersion >= 12" in save
+          assert "SaveData->SaveVersion >= 14" in save and "Record.AirFuel" in save
           assert "OperationId" in save_data and "MissionElapsedSeconds" in save_data
           for token in ("RivalCredits", "RivalAlloy", "RivalEnergy", "RivalFractionalCreditsIncome", "RivalFractionalAlloyIncome", "RivalFractionalEnergyBalance"):
               assert token in save_data, f"Rival economy save field missing: {token}"
