@@ -390,3 +390,11 @@ The market/build/production/General panels, touch placement flow and logistics d
 - Rival director now prioritises visible buildings for Bulwark, visible unit contacts for other frontline combat roles, keeps Aegis close to a damaged/engaged ally, and only assigns Skyguard to airborne contacts. Wraith remains reconnaissance-only.
 - Added queue persistence, strategy and legacy-save contract tests to the Unreal source-contract workflow.
 - Verification boundary: pending the latest Source Contract run for the final commit. This does not claim Unreal Engine 5.9 compilation, runtime skirmish or Android device validation.
+
+
+## Relay comeback priority and Command Hub reserve — 28 December 2026
+
+- The rival director counts current Relay ownership. When the player controls at least two Relays and the rival controls fewer than two, player-owned/contested Relay sites receive urgent negative score penalties so available combat units prioritize recapture over neutral expansion.
+- During this comeback state, if the rival fields at least five units and no currently visible player contact is near the rival Command Hub, the director keeps one available Sentinel/Bulwark/Vanguard as a defensive reserve near the Hub. This prevents every available frontline unit from being sent to distant objectives.
+- The base reserve is released when a visible player contact is near the Hub or when the army is too small to spare a unit.
+- Added a strategy contract test for comeback scoring and the defensive reserve. These remain source-level decisions; a full skirmish must tune how often the reserve stays home versus recaptures Relays.
