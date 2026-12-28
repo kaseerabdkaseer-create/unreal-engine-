@@ -133,12 +133,25 @@ jobs:
           printf '{"sdk":{"version":"10.0.405","rollForward":"latestFeature"}}\n' > "$UE_ROOT/global.json"
           df -h / | tee -a "$GITHUB_STEP_SUMMARY"
 
-      - name: Download Linux and Android Unreal build dependencies
+      - name: Restore Unreal Engine 5.9 Linux and Android dependency cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ runner.temp }}/frontline-ue59-gitdeps-cache
+            ${{ runner.temp }}/UnrealEngine-5.9/.git/ue4-sdks
+          key: frontline-ue59-linux-android-dependency-cache-v1
+
+      - name: Prepare Linux and Android Unreal build dependencies
         shell: bash
         run: |
           set -euo pipefail
           cd "$UE_ROOT"
-          ./Setup.sh --force --no-cache \
+          # Keep Android and Linux x64 dependencies; skip other host platforms.
+          # Reuse cached dependency packs and SDK downloads on subsequent runs.
+          ./Setup.sh --cache="$RUNNER_TEMP/frontline-ue59-gitdeps-cache" \
+            --cache-size-multiplier=5 \
+            --cache-days=90 \
+            --threads=8 \
             --exclude=Win64 --exclude=Win32 --exclude=Windows \
             --exclude=Mac --exclude=OSX --exclude=IOS --exclude=TVOS \
             --exclude=win-x64 --exclude=win-x86 --exclude=win-arm --exclude=win-arm64 \
