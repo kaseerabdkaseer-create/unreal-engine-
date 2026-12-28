@@ -68,7 +68,7 @@ class RTSWaypointContractTests(unittest.TestCase):
         self.assertIn("Unit->QueueMoveWaypoint(UnitDestination)", command)
         self.assertIn("Unit->IssueMoveOrder(UnitDestination)", command)
 
-    def test_route_preview_and_save_v12_are_wired(self):
+    def test_route_preview_and_save_v13_preserves_v12_routes(self):
         self.assertIn("GetSelectedRoutePreviewPoints", self.controller_h)
         self.assertIn("GetSelectedRoutePreviewPoints(RoutePreview)", self.hud)
         self.assertIn("AppendRoutePreviewPoints(OutPoints)", self.controller)
@@ -77,7 +77,8 @@ class RTSWaypointContractTests(unittest.TestCase):
         self.assertIn("QueuedMoveWaypoints", self.unit)
         self.assertIn("FCanvasLineItem RouteLine", self.hud)
         self.assertIn('TEXT("ROUTE")', self.hud)
-        self.assertIn("CurrentSaveVersion = 12", self.save_h)
+        self.assertIn("CurrentSaveVersion = 13", self.save_h)
+        self.assertIn("SaveData->SaveVersion >= 13", self.save)
         self.assertIn("TArray<FVector> QueuedMoveWaypoints", self.save_h)
         self.assertIn("Record.QueuedMoveWaypoints = Unit->GetQueuedMoveWaypoints()", self.save)
         self.assertIn("RestoreQueuedMoveWaypoints(Record.QueuedMoveWaypoints)", self.save)
