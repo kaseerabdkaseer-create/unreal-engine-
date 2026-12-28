@@ -12,10 +12,12 @@ AFrontlineRTSCameraPawn::AFrontlineRTSCameraPawn()
 
     TacticalCamera = CreateDefaultSubobject<UCameraComponent>(TEXT("TacticalCamera"));
     TacticalCamera->SetupAttachment(SceneRoot);
-    TacticalCamera->SetRelativeLocation(FVector(0.0f, 0.0f, 3600.0f));
-    TacticalCamera->SetRelativeRotation(FRotator(-90.0f, 0.0f, 0.0f));
+    // The local X offset compensates for the oblique pitch so the camera's
+    // centre ray still intersects the ground at the pawn's world location.
+    TacticalCamera->SetRelativeLocation(FVector(-5600.0f, 0.0f, 8000.0f));
+    TacticalCamera->SetRelativeRotation(FRotator(-55.0f, 0.0f, 0.0f));
     TacticalCamera->ProjectionMode = ECameraProjectionMode::Orthographic;
-    TacticalCamera->OrthoWidth = 6200.0f;
+    TacticalCamera->OrthoWidth = 14500.0f;
     TacticalCamera->bConstrainAspectRatio = false;
 
     AutoPossessPlayer = EAutoReceiveInput::Disabled;
@@ -33,10 +35,15 @@ void AFrontlineRTSCameraPawn::MoveByInput(const FVector2D& Input, const float De
         return;
     }
 
-    const FVector MoveDelta(
-        Input.Y * PanSpeed * DeltaSeconds,
-        Input.X * PanSpeed * DeltaSeconds,
-        0.0f);
+    FVector ScreenRight = TacticalCamera ? TacticalCamera->GetRightVector() : GetActorRightVector();
+    FVector ScreenUp = TacticalCamera ? TacticalCamera->GetUpVector() : GetActorUpVector();
+    ScreenRight.Z = 0.0f;
+    ScreenUp.Z = 0.0f;
+    ScreenRight = ScreenRight.GetSafeNormal();
+    ScreenUp = ScreenUp.GetSafeNormal();
+
+    const FVector MoveDelta =
+        (ScreenRight * Input.X + ScreenUp * Input.Y) * PanSpeed * DeltaSeconds;
 
     AddActorWorldOffset(MoveDelta, false);
     ClampCameraToMap();
@@ -49,10 +56,16 @@ void AFrontlineRTSCameraPawn::PanByScreenDelta(const FVector2D& ScreenDelta)
         return;
     }
 
-    const FVector MoveDelta(
-        -ScreenDelta.X * DragPanUnitsPerPixel,
-        ScreenDelta.Y * DragPanUnitsPerPixel,
-        0.0f);
+    FVector ScreenRight = TacticalCamera ? TacticalCamera->GetRightVector() : GetActorRightVector();
+    FVector ScreenUp = TacticalCamera ? TacticalCamera->GetUpVector() : GetActorUpVector();
+    ScreenRight.Z = 0.0f;
+    ScreenUp.Z = 0.0f;
+    ScreenRight = ScreenRight.GetSafeNormal();
+    ScreenUp = ScreenUp.GetSafeNormal();
+
+    // Dragging the map moves the camera in the opposite screen direction.
+    const FVector MoveDelta =
+        (-ScreenRight * ScreenDelta.X + ScreenUp * ScreenDelta.Y) * DragPanUnitsPerPixel;
 
     AddActorWorldOffset(MoveDelta, false);
     ClampCameraToMap();
@@ -83,10 +96,41 @@ float AFrontlineRTSCameraPawn::GetCurrentZoomWidth() const
     return TacticalCamera ? TacticalCamera->OrthoWidth : 0.0f;
 }
 
+FVector2D AFrontlineRTSCameraPawn::GetGroundViewHalfExtents(const float ViewportAspectRatio) const
+{
+    if (!TacticalCamera)
+    {
+        return FVector2D::ZeroVector;
+    }
+
+    FVector ScreenRight = TacticalCamera->GetRightVector();
+    FVector ScreenUp = TacticalCamera->GetUpVector();
+    ScreenRight.Z = 0.0f;
+    ScreenUp.Z = 0.0f;
+
+    const float RightProjection = FMath::Max(ScreenRight.Size(), 0.01f);
+    const float UpProjection = FMath::Max(ScreenUp.Size(), 0.01f);
+    ScreenRight /= RightProjection;
+    ScreenUp /= UpProjection;
+
+    const float SafeAspect = FMath::Max(ViewportAspectRatio, 0.1f);
+    const float HalfScreenWidth = TacticalCamera->OrthoWidth * 0.5f;
+    const float HalfScreenHeight = (TacticalCamera->OrthoWidth / SafeAspect) * 0.5f;
+    const float HalfWorldWidth = HalfScreenWidth / RightProjection;
+    const float HalfWorldHeight = HalfScreenHeight / UpProjection;
+
+    return FVector2D(
+        FMath::Abs(ScreenRight.X) * HalfWorldWidth + FMath::Abs(ScreenUp.X) * HalfWorldHeight,
+        FMath::Abs(ScreenRight.Y) * HalfWorldWidth + FMath::Abs(ScreenUp.Y) * HalfWorldHeight);
+}
+
 void AFrontlineRTSCameraPawn::ClampCameraToMap()
 {
     FVector Location = GetActorLocation();
-    Location.X = FMath::Clamp(Location.X, -MapHalfExtent, MapHalfExtent);
-    Location.Y = FMath::Clamp(Location.Y, -MapHalfExtent, MapHalfExtent);
+    const FVector2D ViewHalfExtents = GetGroundViewHalfExtents(16.0f / 9.0f);
+    const float AvailableX = FMath::Max(0.0f, MapHalfExtent - ViewHalfExtents.X);
+    const float AvailableY = FMath::Max(0.0f, MapHalfExtent - ViewHalfExtents.Y);
+    Location.X = FMath::Clamp(Location.X, -AvailableX, AvailableX);
+    Location.Y = FMath::Clamp(Location.Y, -AvailableY, AvailableY);
     SetActorLocation(Location, false);
 }
