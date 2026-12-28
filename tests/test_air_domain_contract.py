@@ -74,7 +74,7 @@ class AirDomainContractTests(unittest.TestCase):
         self.assertIn("SetCanEverAffectNavigation(false)", building_cpp)
         self.assertIn("Forward * 2100.0f", building_cpp)
         self.assertIn("Forward * 8500.0f", building_cpp)
-        self.assertIn("Forward * (ModelHeight * 0.5f + 1100.0f", building_cpp)
+        self.assertIn("GetActorForwardVector() * (ModelHeight * 0.5f + 1100.0f", building_cpp)
         self.assertIn("Side * 780.0f", building_cpp)
         # Apron is centred 21 m forward; each painted stand centre is about -5.8 / +7 m along local Y.
         # Its 19 m half-depth ends at 40 m; the runway centre is 85 m with a 45 m half-length.
