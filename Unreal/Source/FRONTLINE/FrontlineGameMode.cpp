@@ -247,7 +247,7 @@ void AFrontlineGameMode::SpawnDevelopmentBlockout()
         {
             const FTransform WaterTransform(
                 FRotator(0.0f, MapYaw(-45.0f), 0.0f),
-                MapPoint(FVector(3500.0f, 3500.0f, -160.0f)),
+                MapPoint(FVector(3500.0f, 3500.0f, -54.0f)),
                 FVector(120.0f, 20.0f, 1.0f));
             if (AStaticMeshActor* WaterCut = World->SpawnActor<AStaticMeshActor>(
                 AStaticMeshActor::StaticClass(), WaterTransform))
@@ -264,7 +264,7 @@ void AFrontlineGameMode::SpawnDevelopmentBlockout()
         }
 
         const TCHAR* BridgeAssetPath = TEXT("/Game/FRONTLINE/Environment/SM_BridgeSpan.SM_BridgeSpan");
-        SpawnEnvironmentAsset(BridgeAssetPath, FVector(3500.0f, 3500.0f, -551.0f), -45.0f, false, true);
+        SpawnEnvironmentAsset(BridgeAssetPath, FVector(3500.0f, 3500.0f, -548.0f), -45.0f, false, true);
         SpawnEnvironmentAsset(RoadAssetPath, FVector(-3500.0f, -3500.0f, -105.0f), -45.0f, false, false);
         SpawnEnvironmentAsset(RoadAssetPath, FVector(10500.0f, 10500.0f, -105.0f), -45.0f, false, false);
     }
