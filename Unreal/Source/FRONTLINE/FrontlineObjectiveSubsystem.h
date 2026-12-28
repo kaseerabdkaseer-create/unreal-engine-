@@ -130,6 +130,7 @@ private:
 
     void ApplyOperationRules(EFrontlineOperationId InOperation, bool bResetEconomy);
     void ApplyDifficultyRules();
+    void SetOperationResult(EFrontlineOperationResult NewResult, const FString& Reason);
     float CalculateTimeoutScore(bool bFriendlyTeam) const;
     void ResolveTimeout();
 };
