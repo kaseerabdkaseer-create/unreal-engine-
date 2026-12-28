@@ -3,6 +3,9 @@
 #include "FrontlineBuilding.h"
 #include "FrontlineResourceDeposit.h"
 
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/StaticMeshActor.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 
@@ -123,6 +126,62 @@ void UFrontlineNavigationSubsystem::BuildBlockedCells(
             for (int32 X = FMath::Max(0, CenterCell.X - 1); X <= FMath::Min(GridWidth - 1, CenterCell.X + 1); ++X)
             {
                 OutBlocked.Add(ToIndex(X, Y));
+            }
+        }
+    }
+
+    // Authored static theatre obstacles can opt into A* blocking with the
+    // FRONTLINE_NavBlocker actor tag. Evaluate transformed mesh bounds so
+    // rotated ridges/barriers close the right cells rather than their full
+    // world-aligned bounding rectangle.
+    for (TActorIterator<AStaticMeshActor> It(GetWorld()); It; ++It)
+    {
+        const AStaticMeshActor* Blocker = *It;
+        if (!IsValid(Blocker) || Blocker == IgnoredActor ||
+            !Blocker->ActorHasTag(FName(TEXT("FRONTLINE_NavBlocker"))))
+        {
+            continue;
+        }
+
+        const UStaticMeshComponent* MeshComponent = Blocker->GetStaticMeshComponent();
+        const UStaticMesh* StaticMesh = MeshComponent ? MeshComponent->GetStaticMesh() : nullptr;
+        if (!IsValid(StaticMesh))
+        {
+            continue;
+        }
+
+        const FBox LocalBounds = StaticMesh->GetBoundingBox();
+        const FBox WorldBounds = Blocker->GetComponentsBoundingBox(true, true);
+        if (!WorldBounds.IsValid || !LocalBounds.IsValid)
+        {
+            continue;
+        }
+
+        const int32 MinX = FMath::Clamp(
+            FMath::FloorToInt((WorldBounds.Min.X + MapHalfExtent) / CellSize), 0, GridWidth - 1);
+        const int32 MaxX = FMath::Clamp(
+            FMath::FloorToInt((WorldBounds.Max.X + MapHalfExtent) / CellSize), 0, GridWidth - 1);
+        const int32 MinY = FMath::Clamp(
+            FMath::FloorToInt((WorldBounds.Min.Y + MapHalfExtent) / CellSize), 0, GridWidth - 1);
+        const int32 MaxY = FMath::Clamp(
+            FMath::FloorToInt((WorldBounds.Max.Y + MapHalfExtent) / CellSize), 0, GridWidth - 1);
+
+        const FTransform MeshTransform = MeshComponent->GetComponentTransform();
+        const float ProbeZ = MeshComponent->GetComponentLocation().Z;
+        for (int32 Y = MinY; Y <= MaxY; ++Y)
+        {
+            for (int32 X = MinX; X <= MaxX; ++X)
+            {
+                const FVector CellCenter = CellToWorld(FIntPoint(X, Y), ProbeZ);
+                const FVector LocalCell = MeshTransform.InverseTransformPosition(
+                    FVector(CellCenter.X, CellCenter.Y, ProbeZ));
+                const bool bInsideLocalFootprint =
+                    LocalCell.X >= LocalBounds.Min.X && LocalCell.X <= LocalBounds.Max.X &&
+                    LocalCell.Y >= LocalBounds.Min.Y && LocalCell.Y <= LocalBounds.Max.Y;
+                if (bInsideLocalFootprint)
+                {
+                    OutBlocked.Add(ToIndex(X, Y));
+                }
             }
         }
     }
