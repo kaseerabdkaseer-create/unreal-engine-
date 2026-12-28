@@ -64,33 +64,29 @@ jobs:
         run: |
           set -euo pipefail
           docker pull --platform linux/amd64 ghcr.io/epicgames/unreal-engine:dev-slim-5.9.0
-          docker image inspect ghcr.io/epicgames/unreal-engine:dev-slim-5.9.0             --format 'IMAGE_ID={{.Id}} SIZE_BYTES={{.Size}}'
+          docker image inspect ghcr.io/epicgames/unreal-engine:dev-slim-5.9.0 --format 'IMAGE_ID={{.Id}} SIZE_BYTES={{.Size}}'
 
       - name: Verify the installed engine, editor, UAT and Android platform support
         shell: bash
         run: |
           set -euo pipefail
-          docker run --rm --platform linux/amd64             --entrypoint /bin/bash             ghcr.io/epicgames/unreal-engine:dev-slim-5.9.0             -lc '
-              set -euo pipefail
-              UE_ROOT=/home/ue4/UnrealEngine
-              test -s "$UE_ROOT/Engine/Build/Build.version"
-              test -x "$UE_ROOT/Engine/Binaries/Linux/UnrealEditor-Cmd"
-              test -f "$UE_ROOT/Engine/Build/BatchFiles/RunUAT.sh"
-              python3 - "$UE_ROOT/Engine/Build/Build.version" <<\x27PY\x27
-          import json, pathlib, sys
-          v = json.loads(pathlib.Path(sys.argv[1]).read_text())
-          print("ENGINE_VERSION={}.{}.{}".format(v["MajorVersion"], v["MinorVersion"], v["PatchVersion"]))
-          if (v["MajorVersion"], v["MinorVersion"]) != (5, 9):
-              raise SystemExit("Expected Unreal Engine 5.9")
-          PY
-              test -d "$UE_ROOT/Engine/Platforms/Android"
-              test -d "$UE_ROOT/Engine/Build/Android"
-              test -d "$UE_ROOT/Engine/Extras/Android"
-              echo "PREBUILT_ENGINE=PASS"
-              echo "EDITOR_AND_UAT=PASS"
-              echo "ANDROID_PLATFORM_FILES=PASS"
-              "$UE_ROOT/Engine/Binaries/Linux/UnrealEditor-Cmd" -version
-            ' | tee "$RUNNER_TEMP/ue-container-validation.log"
+          docker run --rm --platform linux/amd64 --entrypoint /bin/bash ghcr.io/epicgames/unreal-engine:dev-slim-5.9.0 -lc '
+            set -euo pipefail
+            UE_ROOT=/home/ue4/UnrealEngine
+            test -s "$UE_ROOT/Engine/Build/Build.version"
+            test -x "$UE_ROOT/Engine/Binaries/Linux/UnrealEditor-Cmd"
+            test -f "$UE_ROOT/Engine/Build/BatchFiles/RunUAT.sh"
+            grep -Eq "\"MajorVersion\"[[:space:]]*:[[:space:]]*5([,[:space:]]|$)" "$UE_ROOT/Engine/Build/Build.version"
+            grep -Eq "\"MinorVersion\"[[:space:]]*:[[:space:]]*9([,[:space:]]|$)" "$UE_ROOT/Engine/Build/Build.version"
+            test -d "$UE_ROOT/Engine/Platforms/Android"
+            test -d "$UE_ROOT/Engine/Build/Android"
+            test -d "$UE_ROOT/Engine/Extras/Android"
+            echo "PREBUILT_ENGINE=PASS"
+            echo "ENGINE_VERSION=5.9"
+            echo "EDITOR_AND_UAT=PASS"
+            echo "ANDROID_PLATFORM_FILES=PASS"
+            "$UE_ROOT/Engine/Binaries/Linux/UnrealEditor-Cmd" -version
+          ' | tee "$RUNNER_TEMP/ue-container-validation.log"
 
       - name: Upload container validation report
         if: always()
