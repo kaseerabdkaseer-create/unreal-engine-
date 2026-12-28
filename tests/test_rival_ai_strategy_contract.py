@@ -38,10 +38,21 @@ def test_aegis_is_assigned_as_a_support_escort() -> None:
     assert "SupportUnit->HoldPosition()" in DIRECTOR
 
 
+def test_relay_comeback_priority_and_command_hub_reserve() -> None:
+    assert "PlayerOwnedRelayCount >= 2 && RivalOwnedRelayCount < 2" in DIRECTOR
+    assert "bEmergencyRelayRecapture ? -1200.0f : 900.0f" in DIRECTOR
+    assert "RivalUnits.Num() >= 5" in DIRECTOR
+    assert "bVisibleThreatNearHub" in DIRECTOR
+    assert "EFrontlineBuildingType::CommandHub" in DIRECTOR
+    assert "DefensiveReserve->HoldPosition()" in DIRECTOR
+    assert "UnitsAlreadyAssigned.Add(DefensiveReserve)" in DIRECTOR
+
+
 if __name__ == "__main__":
     tests = (
         test_bulwark_prioritises_visible_buildings_and_skyguard_only_air_contacts,
         test_aegis_is_assigned_as_a_support_escort,
+        test_relay_comeback_priority_and_command_hub_reserve,
     )
     for test_fn in tests:
         test_fn()
