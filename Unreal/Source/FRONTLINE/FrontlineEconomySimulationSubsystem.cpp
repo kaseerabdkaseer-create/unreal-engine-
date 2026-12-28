@@ -2,6 +2,7 @@
 
 #include "FrontlineBuilding.h"
 #include "FrontlineCommandDoctrineSubsystem.h"
+#include "FrontlineResearchSubsystem.h"
 #include "FrontlineEconomySubsystem.h"
 #include "FrontlineRelayBeacon.h"
 #include "FrontlineResourceDeposit.h"
@@ -52,6 +53,7 @@ void UFrontlineEconomySimulationSubsystem::SimulateOneSecond()
     int32 WarehouseCount = 0;
     int32 ExtractorCount = 0;
     int32 TradeExchangeCount = 0;
+    int32 ResearchLabCount = 0;
     float BuildingEnergyUpkeep = 0.0f;
     float UnitEnergyUpkeep = 0.0f;
 
@@ -86,6 +88,7 @@ void UFrontlineEconomySimulationSubsystem::SimulateOneSecond()
             BuildingEnergyUpkeep += 0.65f;
             break;
         case EFrontlineBuildingType::ResearchLab:
+            ++ResearchLabCount;
             BuildingEnergyUpkeep += 0.72f;
             break;
         case EFrontlineBuildingType::Hangar:
@@ -305,5 +308,10 @@ void UFrontlineEconomySimulationSubsystem::SimulateOneSecond()
                 }
             }
         }
+    }
+
+    if (UFrontlineResearchSubsystem* Research = GameInstance->GetSubsystem<UFrontlineResearchSubsystem>())
+    {
+        Research->AdvanceResearch(SimulationIntervalSeconds, ResearchLabCount, bPowerShortage);
     }
 }
