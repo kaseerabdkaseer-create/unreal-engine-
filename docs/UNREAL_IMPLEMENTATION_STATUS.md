@@ -231,3 +231,15 @@ The market/build/production/General panels, touch placement flow and logistics d
 
 
 - Save/load handling for Surveyors is role-aware: when the cargo hold is empty, the current move and v12 queued route restore; when cargo is present, delivery takes priority over the saved manual route.
+
+
+## Mutual fog and fair rival contact response — 28 December 2026
+
+- Added `RivalVisibleCells` and `IsWorldLocationVisibleToRival` alongside the existing player visibility/discovery arrays.
+- Recalculation reveals the player grid from friendly units/buildings/friendly Relays and the rival grid from rival units/buildings/rival Relays.
+- RivalDirector collects player unit/building contacts only when the contact's current location is visible to the rival sensors.
+- Rival combat-role units can respond to nearby visible contacts. Surveyors and Engineers are excluded from combat response; Wraith remains non-attacking; only Skyguard may select an air-domain target.
+- A rival's active attack is cancelled when its player target moves outside current rival visibility. The unit no longer tracks the hidden actor location.
+- Added `tests/test_rts_mutual_fog_contract.py` and CI invocation.
+
+**Limitations:** this is circular-radius vision without terrain/obstacle occlusion, last-known-contact memory or a dedicated concealment/cover stat. The rival visibility grid is recalculated from live sensor actors and is not persisted; the player's explored terrain remains persisted. Full runtime and playtest verification is pending.
