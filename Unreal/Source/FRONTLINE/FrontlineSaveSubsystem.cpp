@@ -167,6 +167,9 @@ bool UFrontlineSaveSubsystem::SaveCurrentGame(
         Record.MovementDomain = FrontlineSave::EnumToByte(Unit->GetMovementDomain());
         Record.AirMovementState = FrontlineSave::EnumToByte(Unit->GetAirMovementState());
         Record.AirGroundLevel = Unit->GetAirGroundLevel();
+        Record.bHasHomeAirbaseAssignment = Unit->HasHomeAirbaseAssignment();
+        Record.HomeAirbaseLocation = Unit->GetHomeAirbaseLocation();
+        Record.HomeAirbaseParkingSlot = Unit->GetHomeAirbaseParkingSlot();
         Record.CurrentOrder = FrontlineSave::EnumToByte(Unit->GetCurrentOrder());
         Record.MoveDestination = Unit->GetMoveDestination();
         if (Unit->GetCurrentOrder() == EFrontlineUnitOrder::Move)
@@ -516,6 +519,10 @@ bool UFrontlineSaveSubsystem::LoadGame(
         {
             // Legacy saves predate explicit movement domains. Infer Wraith's air domain from its role.
             Unit->RestoreMovementState(Unit->GetMovementDomain(), EFrontlineAirMovementState::Grounded, Record.Location.Z);
+        }
+        if (SaveData->SaveVersion >= 13 && Record.bHasHomeAirbaseAssignment)
+        {
+            Unit->RestoreHomeAirbaseAssignment(Record.HomeAirbaseLocation, Record.HomeAirbaseParkingSlot);
         }
         if (UFrontlineDurabilityComponent* Durability = Unit->GetDurability())
         {
