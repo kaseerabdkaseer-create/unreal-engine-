@@ -49,8 +49,8 @@ These modules are a starter kit for environment assembly, not a finished terrain
 - The same static geometry participates in the Visibility line trace used by fog of war.
 
 ### Cinder Basin crossing
-- A 120 × 20 m shallow water-cut blockout is tagged `FRONTLINE_NavBlocker`. It has no physical collision; it closes its cells in the custom A* grid.
-- When `SM_BridgeSpan` exists at `/Game/FRONTLINE/Environment`, Cinder Basin spawns it with `FRONTLINE_NavPassable`. A* removes only the bridge mesh footprint from the blocked-cell set.
+- A 120 × 20 m shallow water-cut blockout is tagged `FRONTLINE_NavBlocker` and `FRONTLINE_WaterBlocker`. It has no physical collision; it closes its cells in the custom A* grid. The dedicated WaterBlocker tag identifies the only blocked-cell set that a bridge is allowed to reopen.
+- When `SM_BridgeSpan` exists at `/Game/FRONTLINE/Environment`, Cinder Basin spawns it with `FRONTLINE_NavPassable`. A* removes only overlapping cells recorded from `FRONTLINE_WaterBlocker`; it cannot erase a ridge, building or resource blocker.
 - Two RoadStraight modules are placed as approach pieces on the route corridor. Roads use NoCollision and are decorative; they do not alter movement speed.
 - If the BridgeSpan asset has not been imported, the blocked water cut remains and A* must route around its ends.
 
