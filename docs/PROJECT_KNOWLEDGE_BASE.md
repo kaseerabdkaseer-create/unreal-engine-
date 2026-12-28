@@ -355,3 +355,19 @@
 - **شرط الاستخدام:** لا يبدأ تنزيل أو استخدام مصدر Unreal قبل أن يراجع ولي الأمر اتفاقية EULA ويوافق عليها؛ لا تُقبل الاتفاقية نيابة عن المستخدم.
 - **الخطوة التالية بعد الموافقة:** تنفيذ فحص موارد غير مكلف، ثم تصميم workflow منفصل يبني Installed Build مع `WithAndroid=true` أو يتحقق من توزيعة رسمية أخرى تحتوي دعم Android فعلياً. أول بوابة نجاح هي Android UBT target probe، وبعدها فقط نسمح بـCook/Package.
 - **المراجع:** Epic — Downloading Source Code (UE 5.9 and later); Epic — Installed Build Reference Guide; GitHub — UnrealEngine/UnrealEngine branch 5.9.
+
+
+### KB-018 — السبب الجذري المؤكد لتعطيل Android داخل صورة Unreal الرسمية
+- **التاريخ:** 2026-12-28.
+- **الحالة:** Root cause confirmed; custom Android-enabled image not yet built.
+- **العَرَض:** UBT يرفض هدف Android بالرسالة `The Android platform is not supported from this engine distribution.` رغم وجود ملفات Android ومكونات SDK/NDK.
+- **الدليل من تشغيل FRONTLINE:** Run `52327077579`، Job `161836253723`، فشل Android UBT probe قبل Cook/Stage/Package؛ لم يُنتج APK.
+- **الدليل من مصدر Epic الرسمي، فرع 5.9:**
+  1. `Engine/Extras/Containers/Dockerfiles/linux/dev-slim/Dockerfile` ونسخة `dev/Dockerfile` تبني Installed Build بخيار `-set:HostPlatformOnly=true`.
+  2. `Engine/Build/InstalledEngineBuild.xml` يعرّف `DefaultWithPlatform=false` عند تفعيل `HostPlatformOnly`، ويجعل `WithAndroid` افتراضياً مساوياً لـ`DefaultWithPlatform`.
+  3. `expand-runtime-args.py` يضيف `BUILDGRAPH_ARGS` إلى نهاية أمر BuildGraph، بعد الخيارات الثابتة في Dockerfile؛ لذلك يمكن تمرير override صريح `-set:WithAndroid=true`.
+- **السبب الجذري المؤكد:** صورة `dev-slim-5.9.0` الحالية أُنشئت كـHost-platform-only Installed Build، ولذلك لم تُضمّن دعم Android الفعلي. غياب بعض ملفات المنصة لم يكن التشخيص الصحيح؛ الملفات المصدرية موجودة لكن المنصة لم تُضمّن في Installed Build.
+- **التصحيح المقترح:** بناء صورة FRONTLINE مخصصة من Dockerfile الرسمي `dev-slim` لفرع UE 5.9 مع `BUILDGRAPH_ARGS="-set:WithAndroid=true -set:WithDDC=false -set:WithClient=false -set:WithServer=false"`. يظل Linux هو Host platform، ويضاف Android كهدف مدعوم. إيقاف DDC وClient/Server اختياري لتقليل وقت ومساحة البناء.
+- **التحقق المطلوب:** (1) بناء الصورة المخصصة بنجاح، (2) فحص ملفات Android Installed Platform، (3) نجاح أمر `Build.sh FRONTLINEPreview Android Development` حتى إتمام UBT target probe، (4) بعدها فقط Cook/Stage/Package والتحقق من APK.
+- **قيود الموارد:** بناء Installed Build من المصدر عملية ثقيلة. وثائق Epic توصي بذاكرة 32GB لتطوير Linux، بينما GitHub-hosted runner القياسي قد يكون أقل من ذلك. يجب فحص موارد runner قبل تشغيل build كامل، ولا نعلن أن الصورة أو APK جاهزان قبل نجاح الخطوات الفعلية.
+- **المراجع الرسمية:** Epic UE 5.9 Installed Build Reference Guide؛ Epic UE 5.9 Container Overview؛ المصدر الرسمي `UnrealEngine/UnrealEngine` فرع `5.9` وملفات Dockerfiles المذكورة.
