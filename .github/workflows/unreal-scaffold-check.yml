@@ -4,14 +4,19 @@ on:
   push:
     branches:
       - unreal-cloud-migration
+      - feature/air-domain-wraith-flight
     paths:
       - "Unreal/**"
+      - "tools/blender/**"
+      - "tests/**"
       - ".github/workflows/unreal-scaffold-check.yml"
   pull_request:
     branches:
       - main
     paths:
       - "Unreal/**"
+      - "tools/blender/**"
+      - "tests/**"
       - ".github/workflows/unreal-scaffold-check.yml"
 
 permissions:
@@ -27,6 +32,12 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+      - name: Run focused air-domain contract tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m unittest tests/test_air_domain_contract.py
+
       - name: Validate Unreal descriptor, modules, local includes and feature contracts
         shell: bash
         run: |
@@ -216,8 +227,16 @@ jobs:
               assert token in navigation, f"A* navigation contract missing: {token}"
 
           unit = (source / "FrontlineUnit.cpp").read_text(encoding="utf-8")
+          unit_header = (source / "FrontlineUnit.h").read_text(encoding="utf-8")
           for token in ("FindPath", "MovePathPoints", "PathRetryAccumulator", "IssueAttackOrder", "IssueRepairOrder", "AttackTarget", "RepairTarget", "IsOperational", "CalculateVeterancyRank", "AddExperience", "RestoreVeterancy"):
               assert token in unit, f"Unit engagement/veterancy contract missing: {token}"
+          for token in ("EFrontlineMovementDomain", "Ground", "Air", "Naval", "EFrontlineAirMovementState", "TakingOff", "Cruising", "Landing", "RestoreMovementState", "TickAirMovement"):
+              assert token in unit_header or token in unit, f"Movement-domain contract missing: {token}"
+          for token in ("AirCruiseAltitude", "AirCruiseSpeed", "AirVerticalSpeed", "AirGroundLevel", "VInterpConstantTo", "SetActorLocation(NextLocation, false)"):
+              assert token in unit, f"Air movement implementation missing: {token}"
+          assert "MovementDomain == EFrontlineMovementDomain::Naval" in unit
+          assert "TargetUnit->GetMovementDomain() != EFrontlineMovementDomain::Air" in unit
+          assert "SetMovementDomain(InRole == EFrontlineUnitRole::Wraith" in unit
           assert "InExperience >= 600.0f" in unit and "InExperience >= 300.0f" in unit and "InExperience >= 100.0f" in unit
 
           general = (source / "FrontlineGeneralSubsystem.cpp").read_text(encoding="utf-8")
@@ -296,7 +315,7 @@ jobs:
           save_data = (source / "FrontlineSaveGame.h").read_text(encoding="utf-8")
           for token in ("SaveCurrentGame", "LoadGame", "SaveGameToSlot", "LoadGameFromSlot", "RestoreEconomyState", "RestoreProgression", "RestoreQueueState"):
               assert token in save, f"Save subsystem contract missing: {token}"
-          assert "CurrentSaveVersion = 7" in save_data
+          assert "CurrentSaveVersion = 10" in save_data
           assert "OperationId" in save_data and "MissionElapsedSeconds" in save_data
           for token in ("RivalCredits", "RivalAlloy", "RivalEnergy", "RivalFractionalCreditsIncome", "RivalFractionalAlloyIncome", "RivalFractionalEnergyBalance"):
               assert token in save_data, f"Rival economy save field missing: {token}"
@@ -311,6 +330,10 @@ jobs:
           assert "CurrentIntegrity" in save_data and "MaximumIntegrity" in save_data
           assert "IsPlacementPreview()" in save
           assert "Experience" in save_data and "VeterancyRank" in save_data
+          for token in ("MovementDomain", "AirMovementState", "AirGroundLevel"):
+              assert token in save_data, f"Movement-domain save field missing: {token}"
+          assert "Record.MovementDomain" in save and "Record.AirMovementState" in save
+          assert "Record.AirGroundLevel" in save and "RestoreMovementState" in save
           for record in ("FFrontlineSavedBuilding", "FFrontlineSavedUnit", "FFrontlineSavedDeposit", "FFrontlineSavedRelay", "FFrontlineProductionQueueSaveData"):
               assert record in save_data, f"Save record missing: {record}"
 
@@ -365,6 +388,10 @@ jobs:
               assert dependency in build_rules, f"Missing UI module dependency: {dependency}"
 
           assert "import_preview" in (root / "BuildScripts" / "import_frontline_glb_assets.py").read_text(encoding="utf-8")
+          blender_generator = Path("tools/blender/generate_frontline_assets.py").read_text(encoding="utf-8")
+          assert "def make_wraith():" in blender_generator
+          assert "Wraith_vtol_nacelle" in blender_generator and "Wraith_fan_guard" in blender_generator
+          assert '"movement_domain": "air" if folder == VEHICLES and name == "Wraith"' in blender_generator
           asset_importer = (root / "BuildScripts" / "import_frontline_glb_assets.py").read_text(encoding="utf-8")
           for token in ("AssetImportTask", "/Game/FRONTLINE/Previews", '"environment": "Environment"', 'f"/Game/FRONTLINE/{category}"', "expected_path", "EditorAssetLibrary.rename_asset", "FRONTLINE_PREVIEW_COUNT"):
               assert token in asset_importer, f"Unreal image/mesh import bridge contract missing: {token}"
