@@ -452,36 +452,7 @@ bool UFrontlineSaveSubsystem::LoadGame(
         Fog->RestoreDiscoveredCells(SaveData->FogDiscoveredCells, SavedFogGridWidth);
     }
 
-    if (UFrontlineObjectiveSubsystem* Objectives = World->GetSubsystem<UFrontlineObjectiveSubsystem>())
-    {
-        const EFrontlineOperationId Operation = static_cast<EFrontlineOperationId>(
-            FMath::Min<uint8>(SaveData->OperationId, static_cast<uint8>(EFrontlineOperationId::FrontierSurvey)));
-        const EFrontlineOperationResult Result = static_cast<EFrontlineOperationResult>(
-            FMath::Min<uint8>(SaveData->OperationResult, static_cast<uint8>(EFrontlineOperationResult::Draw)));
-        const EFrontlineDifficulty Difficulty = static_cast<EFrontlineDifficulty>(
-            FMath::Min<uint8>(SaveData->DifficultyId, static_cast<uint8>(EFrontlineDifficulty::Veteran)));
-        Objectives->RestoreMissionState(
-            Operation,
-            SaveData->MissionElapsedSeconds,
-            SaveData->FriendlyHoldSeconds,
-            SaveData->RivalHoldSeconds,
-            Result,
-            Difficulty,
-            SaveData->SaveVersion >= 17 ? SaveData->FinalFriendlyTimeoutScore : -1.0f,
-            SaveData->SaveVersion >= 17 ? SaveData->FinalRivalTimeoutScore : -1.0f,
-            SaveData->SaveVersion >= 17 ? SaveData->OperationResultReason : FString());
 
-        if (UFrontlineRivalEconomySubsystem* RivalEconomy = World->GetSubsystem<UFrontlineRivalEconomySubsystem>())
-        {
-            RivalEconomy->ConfigureDifficulty(Difficulty, false);
-            RivalEconomy->RestoreResearchState(
-                SaveData->RivalResearchPoints,
-                SaveData->RivalAlloyRefinementResearchLevel,
-                SaveData->RivalPowerManagementResearchLevel,
-                SaveData->RivalLogisticsResearchLevel,
-                SaveData->RivalIndustrialAutomationResearchLevel);
-        }
-    }
 
     for (const FFrontlineSavedDeposit& Record : SaveData->Deposits)
     {
@@ -588,6 +559,37 @@ bool UFrontlineSaveSubsystem::LoadGame(
             {
                 Unit->RestoreQueuedMoveWaypoints(Record.QueuedMoveWaypoints);
             }
+        }
+    }
+
+    if (UFrontlineObjectiveSubsystem* Objectives = World->GetSubsystem<UFrontlineObjectiveSubsystem>())
+    {
+        const EFrontlineOperationId Operation = static_cast<EFrontlineOperationId>(
+            FMath::Min<uint8>(SaveData->OperationId, static_cast<uint8>(EFrontlineOperationId::FrontierSurvey)));
+        const EFrontlineOperationResult Result = static_cast<EFrontlineOperationResult>(
+            FMath::Min<uint8>(SaveData->OperationResult, static_cast<uint8>(EFrontlineOperationResult::Draw)));
+        const EFrontlineDifficulty Difficulty = static_cast<EFrontlineDifficulty>(
+            FMath::Min<uint8>(SaveData->DifficultyId, static_cast<uint8>(EFrontlineDifficulty::Veteran)));
+        Objectives->RestoreMissionState(
+            Operation,
+            SaveData->MissionElapsedSeconds,
+            SaveData->FriendlyHoldSeconds,
+            SaveData->RivalHoldSeconds,
+            Result,
+            Difficulty,
+            SaveData->SaveVersion >= 17 ? SaveData->FinalFriendlyTimeoutScore : -1.0f,
+            SaveData->SaveVersion >= 17 ? SaveData->FinalRivalTimeoutScore : -1.0f,
+            SaveData->SaveVersion >= 17 ? SaveData->OperationResultReason : FString());
+
+        if (UFrontlineRivalEconomySubsystem* RivalEconomy = World->GetSubsystem<UFrontlineRivalEconomySubsystem>())
+        {
+            RivalEconomy->ConfigureDifficulty(Difficulty, false);
+            RivalEconomy->RestoreResearchState(
+                SaveData->RivalResearchPoints,
+                SaveData->RivalAlloyRefinementResearchLevel,
+                SaveData->RivalPowerManagementResearchLevel,
+                SaveData->RivalLogisticsResearchLevel,
+                SaveData->RivalIndustrialAutomationResearchLevel);
         }
     }
 
