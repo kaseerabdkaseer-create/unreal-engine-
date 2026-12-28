@@ -67,6 +67,12 @@ public:
     void IssueMoveOrder(const FVector& Destination);
 
     UFUNCTION(BlueprintCallable, Category = "FRONTLINE|Unit")
+    bool QueueMoveWaypoint(const FVector& Destination);
+
+    const TArray<FVector>& GetQueuedMoveWaypoints() const { return QueuedMoveWaypoints; }
+    void RestoreQueuedMoveWaypoints(const TArray<FVector>& InWaypoints);
+
+    UFUNCTION(BlueprintCallable, Category = "FRONTLINE|Unit")
     void StopMovement();
 
     UFUNCTION(BlueprintCallable, Category = "FRONTLINE|Unit")
@@ -189,6 +195,8 @@ private:
     bool bSelected = false;
     TArray<FVector> MovePathPoints;
     int32 MovePathIndex = 0;
+    TArray<FVector> QueuedMoveWaypoints;
+    static constexpr int32 MaximumQueuedMoveWaypoints = 8;
     float PathRetryAccumulator = 0.0f;
     float AirGroundLevel = -55.0f;
 
@@ -212,5 +220,7 @@ private:
     int32 VeterancyRank = 0;
 
     void TickAirMovement(float DeltaSeconds);
+    void BeginMoveToDestination(const FVector& Destination);
+    bool AdvanceQueuedMoveWaypoint();
     static int32 CalculateVeterancyRank(float InExperience);
 };
