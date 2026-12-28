@@ -43,6 +43,12 @@ void AFrontlineResourceDeposit::BeginPlay()
     RemainingAlloy = InitialAlloy;
 }
 
+void AFrontlineResourceDeposit::ConfigureInitialAlloy(const int64 InInitialAlloy)
+{
+    InitialAlloy = FMath::Max<int64>(0, InInitialAlloy);
+    RemainingAlloy = InitialAlloy;
+}
+
 void AFrontlineResourceDeposit::RestoreRemainingAlloy(const int64 InRemainingAlloy)
 {
     RemainingAlloy = FMath::Clamp<int64>(InRemainingAlloy, 0, InitialAlloy);

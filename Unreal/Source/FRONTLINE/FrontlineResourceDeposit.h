@@ -27,6 +27,7 @@ public:
     int64 GetInitialAlloy() const { return InitialAlloy; }
 
     void RestoreRemainingAlloy(int64 InRemainingAlloy);
+    void ConfigureInitialAlloy(int64 InInitialAlloy);
 
 protected:
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")

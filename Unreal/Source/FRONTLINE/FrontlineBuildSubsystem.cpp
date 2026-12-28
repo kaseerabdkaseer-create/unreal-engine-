@@ -1,6 +1,7 @@
 #include "FrontlineBuildSubsystem.h"
 
 #include "FrontlineCapacitySubsystem.h"
+#include "FrontlineCommandDoctrineSubsystem.h"
 
 #include "FrontlineEconomySubsystem.h"
 #include "FrontlineResourceDeposit.h"
@@ -9,6 +10,7 @@
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "Math/RotationMatrix.h"
 
 bool UFrontlineBuildSubsystem::GetBuildingPlan(
     const EFrontlineBuildingType Type,
@@ -62,6 +64,19 @@ bool UFrontlineBuildSubsystem::CanPlaceBuilding(
 
     const FVector Snapped = SnapLocationToBuildGrid(WorldLocation);
     const FVector2D NewHalfExtents = GetFootprintHalfExtents(Plan.FootprintCells, GridCellSize, YawDegrees);
+    const bool bNewHangar = Type == EFrontlineBuildingType::Hangar;
+    FVector2D NewAirfieldCenter = FVector2D::ZeroVector;
+    FVector2D NewAirfieldHalfExtents = FVector2D::ZeroVector;
+    if (bNewHangar)
+    {
+        GetHangarAirfieldReservationBounds(Snapped, YawDegrees, NewAirfieldCenter, NewAirfieldHalfExtents);
+        if (FMath::Abs(NewAirfieldCenter.X) + NewAirfieldHalfExtents.X > MapHalfExtent ||
+            FMath::Abs(NewAirfieldCenter.Y) + NewAirfieldHalfExtents.Y > MapHalfExtent)
+        {
+            OutFailureReason = NSLOCTEXT("FRONTLINE", "HangarAirfieldOutsideBuildArea", "The complete Hangar airfield must fit inside the build area.");
+            return false;
+        }
+    }
 
     if (FMath::Abs(Snapped.X) + NewHalfExtents.X > MapHalfExtent ||
         FMath::Abs(Snapped.Y) + NewHalfExtents.Y > MapHalfExtent)
@@ -94,6 +109,51 @@ bool UFrontlineBuildSubsystem::CanPlaceBuilding(
             OutFailureReason = NSLOCTEXT("FRONTLINE", "BuildingFootprintBlocked", "Another facility occupies this space.");
             return false;
         }
+
+        const bool bExistingHangar = Existing->GetBuildingType() == EFrontlineBuildingType::Hangar;
+        if (bExistingHangar)
+        {
+            FVector2D ExistingAirfieldCenter;
+            FVector2D ExistingAirfieldHalfExtents;
+            GetHangarAirfieldReservationBounds(
+                ExistingLocation,
+                Existing->GetActorRotation().Yaw,
+                ExistingAirfieldCenter,
+                ExistingAirfieldHalfExtents);
+            if (DoBuildBoundsOverlap(
+                FVector2D(Snapped.X, Snapped.Y), NewHalfExtents,
+                ExistingAirfieldCenter, ExistingAirfieldHalfExtents, SafetyGap))
+            {
+                OutFailureReason = NSLOCTEXT("FRONTLINE", "HangarAirfieldReserved", "This space is reserved for an existing Hangar apron, runway and control tower.");
+                return false;
+            }
+        }
+
+        if (bNewHangar && DoBuildBoundsOverlap(
+            NewAirfieldCenter, NewAirfieldHalfExtents,
+            FVector2D(ExistingLocation.X, ExistingLocation.Y), ExistingHalfExtents, SafetyGap))
+        {
+            OutFailureReason = NSLOCTEXT("FRONTLINE", "HangarAirfieldBlocked", "The Hangar airfield would overlap another facility.");
+            return false;
+        }
+
+        if (bNewHangar && bExistingHangar)
+        {
+            FVector2D ExistingAirfieldCenter;
+            FVector2D ExistingAirfieldHalfExtents;
+            GetHangarAirfieldReservationBounds(
+                ExistingLocation,
+                Existing->GetActorRotation().Yaw,
+                ExistingAirfieldCenter,
+                ExistingAirfieldHalfExtents);
+            if (DoBuildBoundsOverlap(
+                NewAirfieldCenter, NewAirfieldHalfExtents,
+                ExistingAirfieldCenter, ExistingAirfieldHalfExtents, SafetyGap))
+            {
+                OutFailureReason = NSLOCTEXT("FRONTLINE", "HangarAirfieldOverlap", "The two Hangar airfield reservations would overlap.");
+                return false;
+            }
+        }
     }
 
     for (TActorIterator<AFrontlineResourceDeposit> It(GetWorld()); It; ++It)
@@ -105,6 +165,13 @@ bool UFrontlineBuildSubsystem::CanPlaceBuilding(
         }
 
         const FVector DepositLocation = Deposit->GetActorLocation();
+        if (bNewHangar && DoBuildBoundsOverlap(
+            NewAirfieldCenter, NewAirfieldHalfExtents,
+            FVector2D(DepositLocation.X, DepositLocation.Y), FVector2D(280.0f, 280.0f), 120.0f))
+        {
+            OutFailureReason = NSLOCTEXT("FRONTLINE", "HangarAirfieldDepositBlocked", "The Hangar airfield must leave resource deposits accessible.");
+            return false;
+        }
         if (FMath::Abs(Snapped.X - DepositLocation.X) < NewHalfExtents.X + 280.0f &&
             FMath::Abs(Snapped.Y - DepositLocation.Y) < NewHalfExtents.Y + 280.0f)
         {
@@ -165,7 +232,17 @@ AFrontlineBuilding* UFrontlineBuildSubsystem::TryPlaceBuilding(
         return nullptr;
     }
 
-    if (!Economy->TrySpendResourceBundle(Plan.AlloyCost, Plan.EnergyCost, OutFailureReason))
+    const UFrontlineCommandDoctrineSubsystem* Doctrine =
+        GameInstance ? GameInstance->GetSubsystem<UFrontlineCommandDoctrineSubsystem>() : nullptr;
+    const float CostMultiplier = Doctrine ? Doctrine->GetBuildingCostMultiplier() : 1.0f;
+    const int64 AlloyCost = FMath::Max<int64>(
+        0,
+        static_cast<int64>(FMath::CeilToDouble(static_cast<double>(Plan.AlloyCost) * CostMultiplier)));
+    const int64 EnergyCost = FMath::Max<int64>(
+        0,
+        static_cast<int64>(FMath::CeilToDouble(static_cast<double>(Plan.EnergyCost) * CostMultiplier)));
+
+    if (!Economy->TrySpendResourceBundle(AlloyCost, EnergyCost, OutFailureReason))
     {
         return nullptr;
     }
@@ -187,8 +264,8 @@ AFrontlineBuilding* UFrontlineBuildSubsystem::TryPlaceBuilding(
     if (!IsValid(Building))
     {
         // Refund if world creation failed after the atomic cost check.
-        Economy->AddResource(EFrontlineResource::Alloy, Plan.AlloyCost);
-        Economy->AddResource(EFrontlineResource::Energy, Plan.EnergyCost);
+        Economy->AddResource(EFrontlineResource::Alloy, AlloyCost);
+        Economy->AddResource(EFrontlineResource::Energy, EnergyCost);
         OutFailureReason = NSLOCTEXT("FRONTLINE", "BuildingSpawnFailed", "The facility could not be deployed.");
         return nullptr;
     }
@@ -197,10 +274,13 @@ AFrontlineBuilding* UFrontlineBuildSubsystem::TryPlaceBuilding(
         Type,
         true,
         Plan.FootprintCells,
-        Plan.AlloyCost,
-        Plan.EnergyCost,
+        AlloyCost,
+        EnergyCost,
         Plan.ConstructionSeconds,
         Plan.ModelHeight);
+    // Player-built facilities require an Engineer at the site; AI facilities
+    // retain their historical autonomous construction path.
+    Building->EnableEngineerConstructionSupport();
     Building->BeginConstruction();
     return Building;
 }
@@ -382,4 +462,39 @@ FVector2D UFrontlineBuildSubsystem::GetFootprintHalfExtents(
     return NormalizedYaw > 45.0f && NormalizedYaw < 135.0f
         ? FVector2D(HalfY, HalfX)
         : FVector2D(HalfX, HalfY);
+}
+
+void UFrontlineBuildSubsystem::GetHangarAirfieldReservationBounds(
+    const FVector& HangarLocation,
+    const float YawDegrees,
+    FVector2D& OutCenter,
+    FVector2D& OutHalfExtents)
+{
+    // Combined local envelope: apron occupies forward 0.2..40 m and side -23..23 m;
+    // runway occupies forward 40..130 m and side -12..12 m; tower extends side 28.5..39.5 m.
+    constexpr float ForwardCenter = 6600.0f;
+    constexpr float ForwardHalfExtent = 6400.0f;
+    constexpr float RightCenter = 825.0f;
+    constexpr float RightHalfExtent = 3125.0f;
+
+    const FRotator Rotation(0.0f, YawDegrees, 0.0f);
+    const FVector Forward = FRotationMatrix(Rotation).GetUnitAxis(EAxis::X);
+    const FVector Right = FRotationMatrix(Rotation).GetUnitAxis(EAxis::Y);
+    const FVector Center = HangarLocation + Forward * ForwardCenter + Right * RightCenter;
+
+    OutCenter = FVector2D(Center.X, Center.Y);
+    OutHalfExtents = FVector2D(
+        FMath::Abs(Forward.X) * ForwardHalfExtent + FMath::Abs(Right.X) * RightHalfExtent,
+        FMath::Abs(Forward.Y) * ForwardHalfExtent + FMath::Abs(Right.Y) * RightHalfExtent);
+}
+
+bool UFrontlineBuildSubsystem::DoBuildBoundsOverlap(
+    const FVector2D& CenterA,
+    const FVector2D& HalfExtentsA,
+    const FVector2D& CenterB,
+    const FVector2D& HalfExtentsB,
+    const float SafetyGap)
+{
+    return FMath::Abs(CenterA.X - CenterB.X) < HalfExtentsA.X + HalfExtentsB.X + SafetyGap &&
+        FMath::Abs(CenterA.Y - CenterB.Y) < HalfExtentsA.Y + HalfExtentsB.Y + SafetyGap;
 }

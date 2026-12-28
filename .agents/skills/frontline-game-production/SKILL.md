@@ -28,7 +28,16 @@ Build a distinctive, playable 3D strategy game with a readable battlefield and a
 - Do not silently change save formats. Add explicit migrations and tests when persistence changes.
 
 ## Production order
-Prioritize the game loop and input clarity, then economy/objective systems, then visual identity and feedback, then content breadth. Polish one complete representative asset or interaction before multiplying variants.
+For this project, first reach a complete classic RTS gameplay feel: battlefield/camera, authored map scale, mixed army selection and commands, minimap, fog/shroud, construction, economy, production, objectives and rival AI. Then finish one representative building, ground vehicle, aircraft and environment patch through geometry, PBR, animation, Unreal import, lighting and Android profile. Only after those pass do we multiply the full art roster and expand FRONTLINE signature systems. Never copy proprietary assets or exact game UI.
+
+Prioritize the game loop and input clarity, then economy/objective systems, then visual identity and feedback, then content breadth. Polish one complete representative asset or interaction before multiplying variants. The detailed gates are in `docs/CLASSIC_RTS_FEEL_AND_VISUAL_ACCEPTANCE.md`.
 
 ## Required handoff
 Every completed slice records: files changed, new player-facing behavior, checks run, build link if published, known limitations and what still needs device testing.
+
+
+## Production order — classic RTS feel before signature polish
+
+For FRONTLINE, first reach a complete classic RTS gameplay feel: battlefield/camera, authored map scale, mixed army selection and commands, minimap, fog/shroud, construction, economy, production, objectives and rival AI. Then finish one representative building, ground vehicle, aircraft and environment patch through geometry, PBR, animation, Unreal import, lighting and Android profile. Only after those pass do we multiply the full art roster and expand FRONTLINE signature systems. Never copy proprietary assets or exact game UI.
+
+Detailed gates: `docs/CLASSIC_RTS_FEEL_AND_VISUAL_ACCEPTANCE.md`.

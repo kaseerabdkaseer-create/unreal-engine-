@@ -4,6 +4,13 @@ on:
   push:
     branches:
       - unreal-cloud-migration
+      - feature/air-domain-wraith-flight
+    paths:
+      - "tools/blender/**"
+      - ".github/workflows/frontline-blender-assets.yml"
+  pull_request:
+    branches:
+      - main
     paths:
       - "tools/blender/**"
       - ".github/workflows/frontline-blender-assets.yml"
@@ -13,7 +20,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: frontline-blender-assets
+  group: frontline-blender-assets-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -33,7 +40,7 @@ jobs:
           blender --version | head -n 2
           blender --background --python-expr "import numpy; print('BLENDER_NUMPY=available', numpy.__version__)"
 
-      - name: Generate buildings and vehicle models
+      - name: Generate buildings, vehicles and modular environment assets
         shell: bash
         run: |
           set -euo pipefail
@@ -48,7 +55,13 @@ jobs:
           import json, pathlib, sys
           root = pathlib.Path(sys.argv[1])
           manifest = json.loads((root / "asset-manifest.json").read_text())
-          assert len(manifest["assets"]) == 19, f"Expected 19 assets, got {len(manifest['assets'])}"
+          assert len(manifest["assets"]) == 27, f"Expected 27 assets, got {len(manifest['assets'])}"
+          expected_environment = {"AlloyDeposit", "RoadStraight", "BridgeSpan", "RockyCover", "IndustrialBarrier", "WaterSurface", "AirfieldRunway", "AirfieldApron", "AirTrafficControlTower"}
+          actual_environment = {entry["name"] for entry in manifest["assets"] if entry["type"] == "environment"}
+          assert actual_environment == expected_environment, f"Environment asset registry mismatch: {actual_environment}"
+          wraith = next((entry for entry in manifest["assets"] if entry["name"] == "Wraith"), None)
+          assert wraith is not None, "Wraith aircraft asset missing"
+          assert wraith.get("movement_domain") == "air", "Wraith must be tagged as an air-domain asset"
           for entry in manifest["assets"]:
               model = root / entry["file"]
               blend_source = root / entry["blend_source"]

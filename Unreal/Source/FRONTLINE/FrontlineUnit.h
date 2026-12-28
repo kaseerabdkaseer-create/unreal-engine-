@@ -6,6 +6,7 @@
 
 class UStaticMeshComponent;
 class UFrontlineDurabilityComponent;
+class AFrontlineBuilding;
 
 UENUM(BlueprintType)
 enum class EFrontlineUnitRole : uint8
@@ -18,6 +19,24 @@ enum class EFrontlineUnitRole : uint8
     Vanguard UMETA(DisplayName = "Vanguard"),
     Skyguard UMETA(DisplayName = "Skyguard"),
     Wraith UMETA(DisplayName = "Wraith")
+};
+
+/** Movement/navigation domain is independent from a unit's tactical role. */
+UENUM(BlueprintType)
+enum class EFrontlineMovementDomain : uint8
+{
+    Ground UMETA(DisplayName = "Ground"),
+    Air UMETA(DisplayName = "Air"),
+    Naval UMETA(DisplayName = "Naval")
+};
+
+UENUM(BlueprintType)
+enum class EFrontlineAirMovementState : uint8
+{
+    Grounded UMETA(DisplayName = "Grounded"),
+    TakingOff UMETA(DisplayName = "Taking Off"),
+    Cruising UMETA(DisplayName = "Cruising"),
+    Landing UMETA(DisplayName = "Landing")
 };
 
 UENUM(BlueprintType)
@@ -47,6 +66,12 @@ public:
 
     UFUNCTION(BlueprintCallable, Category = "FRONTLINE|Unit")
     void IssueMoveOrder(const FVector& Destination);
+
+    UFUNCTION(BlueprintCallable, Category = "FRONTLINE|Unit")
+    bool QueueMoveWaypoint(const FVector& Destination);
+
+    const TArray<FVector>& GetQueuedMoveWaypoints() const { return QueuedMoveWaypoints; }
+    void RestoreQueuedMoveWaypoints(const TArray<FVector>& InWaypoints);
 
     UFUNCTION(BlueprintCallable, Category = "FRONTLINE|Unit")
     void StopMovement();
@@ -84,8 +109,38 @@ public:
     UFUNCTION(BlueprintPure, Category = "FRONTLINE|Unit")
     EFrontlineUnitRole GetUnitRole() const { return UnitRole; }
 
+    UFUNCTION(BlueprintPure, Category = "FRONTLINE|Movement")
+    EFrontlineMovementDomain GetMovementDomain() const { return MovementDomain; }
+
+    UFUNCTION(BlueprintPure, Category = "FRONTLINE|Movement")
+    EFrontlineAirMovementState GetAirMovementState() const { return AirMovementState; }
+
+    UFUNCTION(BlueprintPure, Category = "FRONTLINE|Movement")
+    float GetAirGroundLevel() const { return AirGroundLevel; }
+
+    UFUNCTION(BlueprintPure, Category = "FRONTLINE|Airbase")
+    float GetAirFuel() const { return AirFuel; }
+
+    UFUNCTION(BlueprintPure, Category = "FRONTLINE|Airbase")
+    float GetAirFuelFraction() const { return FMath::Clamp(AirFuel / MaximumAirFuel, 0.0f, 1.0f); }
+
+    UFUNCTION(BlueprintPure, Category = "FRONTLINE|Airbase")
+    bool IsAirServicing() const { return bIsAirServicing; }
+
+    void SetMovementDomain(EFrontlineMovementDomain InDomain);
+    void RestoreMovementState(EFrontlineMovementDomain InDomain, EFrontlineAirMovementState InAirState, float InAirGroundLevel);
+    bool IssueReturnToBaseOrder(AFrontlineBuilding* PreferredBase = nullptr);
+    void AssignHomeAirbase(AFrontlineBuilding* InBase, int32 InParkingSlot);
+    void RestoreHomeAirbaseAssignment(const FVector& InBaseLocation, int32 InParkingSlot);
+    void RestoreAirFuel(float InAirFuel);
+    bool HasHomeAirbaseAssignment() const { return bHasHomeAirbaseAssignment; }
+    FVector GetHomeAirbaseLocation() const { return HomeAirbaseLocation; }
+    int32 GetHomeAirbaseParkingSlot() const { return HomeAirbaseParkingSlot; }
+
     UFUNCTION(BlueprintPure, Category = "FRONTLINE|Unit")
     EFrontlineUnitOrder GetCurrentOrder() const { return CurrentOrder; }
+
+    AActor* GetCurrentOrderTarget() const { return CurrentOrderTarget.Get(); }
 
     UFUNCTION(BlueprintPure, Category = "FRONTLINE|Veterancy")
     float GetExperience() const { return Experience; }
@@ -100,6 +155,8 @@ public:
 
     UFUNCTION(BlueprintPure, Category = "FRONTLINE|Unit")
     FVector GetMoveDestination() const { return MoveDestination; }
+
+    void AppendRoutePreviewPoints(TArray<FVector>& OutPoints) const;
 
     void SetFriendly(bool bInFriendly);
     void SetUnitRole(EFrontlineUnitRole InRole);
@@ -131,6 +188,12 @@ protected:
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "FRONTLINE|Unit")
     EFrontlineUnitOrder CurrentOrder = EFrontlineUnitOrder::Idle;
 
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "FRONTLINE|Movement")
+    EFrontlineMovementDomain MovementDomain = EFrontlineMovementDomain::Ground;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "FRONTLINE|Movement")
+    EFrontlineAirMovementState AirMovementState = EFrontlineAirMovementState::Grounded;
+
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components", meta = (AllowPrivateAccess = "true"))
     TObjectPtr<UFrontlineDurabilityComponent> Durability;
 
@@ -153,7 +216,32 @@ private:
     bool bSelected = false;
     TArray<FVector> MovePathPoints;
     int32 MovePathIndex = 0;
+    TArray<FVector> QueuedMoveWaypoints;
+    static constexpr int32 MaximumQueuedMoveWaypoints = 8;
     float PathRetryAccumulator = 0.0f;
+    float AirGroundLevel = -55.0f;
+    TWeakObjectPtr<AFrontlineBuilding> HomeAirbase;
+    FVector HomeAirbaseLocation = FVector::ZeroVector;
+    int32 HomeAirbaseParkingSlot = INDEX_NONE;
+    bool bHasHomeAirbaseAssignment = false;
+    float AirFuel = 100.0f;
+    bool bIsAirServicing = false;
+    static constexpr float MaximumAirFuel = 100.0f;
+    static constexpr float AirReturnFuelThreshold = 55.0f;
+    static constexpr float AirCruiseFuelBurnPerSecond = 0.35f;
+    static constexpr float AirVerticalFuelBurnPerSecond = 0.55f;
+    static constexpr float AirRefuelRatePerSecond = 10.0f;
+    static constexpr float AirServiceRepairRatePerSecond = 6.0f;
+
+    UPROPERTY(EditDefaultsOnly, Category = "FRONTLINE|Movement", meta = (ClampMin = "100.0"))
+    float AirCruiseAltitude = 950.0f;
+
+    UPROPERTY(EditDefaultsOnly, Category = "FRONTLINE|Movement", meta = (ClampMin = "100.0"))
+    float AirCruiseSpeed = 900.0f;
+
+    UPROPERTY(EditDefaultsOnly, Category = "FRONTLINE|Movement", meta = (ClampMin = "100.0"))
+    float AirVerticalSpeed = 420.0f;
+
     TWeakObjectPtr<AActor> CurrentOrderTarget;
     float ActionIntervalAccumulator = 0.0f;
     bool bRepairOrderActive = false;
@@ -164,5 +252,9 @@ private:
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "FRONTLINE|Veterancy")
     int32 VeterancyRank = 0;
 
+    void TickAirMovement(float DeltaSeconds);
+    void TickAirbaseService(float DeltaSeconds);
+    void BeginMoveToDestination(const FVector& Destination);
+    bool AdvanceQueuedMoveWaypoint();
     static int32 CalculateVeterancyRank(float InExperience);
 };

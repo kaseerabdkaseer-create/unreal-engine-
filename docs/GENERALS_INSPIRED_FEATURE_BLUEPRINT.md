@@ -318,3 +318,47 @@ A source-contract workflow passing does not prove that the Unreal game module co
   GameKult gallery: https://www.gamekult.com/jeux/command-conquer-generals-3010005813/images.html  
   MobyGames screenshots: https://www.mobygames.com/game/windows/command-conquer-generals/screenshots/
 
+
+
+## 15. Classic RTS feel and visual acceptance update
+
+Use `docs/CLASSIC_RTS_FEEL_AND_VISUAL_ACCEPTANCE.md` as the detailed acceptance contract. The key production order is now explicit: first complete the familiar classic RTS command loop and authored map scale; then bring a representative building, ground vehicle, aircraft and terrain patch through final geometry, PBR, animation, Unreal integration, lighting and Android profiling; only then multiply the asset set and extend FRONTLINE-specific signatures.
+
+The existing controller already supported multi-role box selection. The new group-command implementation now builds spacing from the selected group's real footprint and rotates LINE/COLUMN/WEDGE with the actual travel direction. The static proof is `tests/test_rts_group_control_contract.py`; a real in-Editor/device feel test remains mandatory.
+
+Map scale is planned using World Builder tile counts and the C&C Labs community conversion only as a rough reference. The current 560 m test field is not the final scale. The first large authored skirmish target is approximately 0.9 km playable width, with larger theatres considered after performance testing.
+
+
+## 15. Classic RTS feel and visual acceptance update
+
+Use `docs/CLASSIC_RTS_FEEL_AND_VISUAL_ACCEPTANCE.md` as the detailed acceptance contract. The key production order is now explicit: first complete the familiar classic RTS command loop and authored map scale; then bring a representative building, ground vehicle, aircraft and terrain patch through final geometry, PBR, animation, Unreal integration, lighting and Android profiling; only then multiply the asset set and extend FRONTLINE-specific signatures.
+
+The existing controller already supported multi-role box selection. The new group-command implementation now builds spacing from the selected group's real footprint and rotates LINE/COLUMN/WEDGE with the actual travel direction. The static proof is `tests/test_rts_group_control_contract.py`; a real in-Editor/device feel test remains mandatory.
+
+Map scale is planned using World Builder tile counts and the C&C Labs community conversion only as a rough reference. The current 560 m test field is not the final scale. The first large authored skirmish target is approximately 0.9 km playable width, with larger theatres considered after performance testing.
+
+
+**Building art reference:** use `docs/GENERALS_BUILDING_REFERENCE_MATRIX.md` to translate classic RTS building families into distinct original FRONTLINE buildings and service loops. This is a role/design reference only; all shipped models, textures and UI remain original.
+
+
+## 16. Group waypoint routing
+
+- Desktop Shift + successive right-click ground orders appends route points; ordinary right-click Move replaces the queue.
+- Android uses a dedicated ROUTE toggle, followed by successive ground taps.
+- Up to eight pending points are supported per unit. Mixed ground/air groups receive the same point intent; ground units A* each segment, aircraft cruise through intermediate points and land after the final point.
+- Stop/Hold/Attack/Repair clear route points. The selected moving unit's path is shown on the minimap.
+- Pending route points are persisted in local save schema v12. Older saves migrate without pending waypoints.
+
+See `docs/CLASSIC_RTS_FEEL_AND_VISUAL_ACCEPTANCE.md` for the acceptance checklist.
+
+
+## 17. Mutual scouting and non-omniscient rival AI
+
+FRONTLINE now tracks separate current sensor coverage for both teams. The rival's objective director may only build its player-contact list from units/buildings that are inside the rival visibility grid. Nearby combat units can respond to those visible contacts, while specialists retain their intended role and Skyguard is the air counter. If a target leaves rival visibility, the active attack order is abandoned rather than following a hidden live actor.
+
+This is the first fair-information baseline, not a finished stealth system. Circular-radius vision is implemented; line-of-sight blockers, cover-based concealment and last-known-contact memory remain future work. See `tests/test_rts_mutual_fog_contract.py` and `docs/CLASSIC_RTS_FEEL_AND_VISUAL_ACCEPTANCE.md`.
+
+
+## Direct attack and fog fairness
+
+Attack orders are team-symmetric: a unit cannot keep a direct attack on an opposing unit/building after that target leaves the attacker's current visibility grid. Hidden actor collision hits are rejected before their hit point can become a movement destination. Both player and rival paths must be tested.

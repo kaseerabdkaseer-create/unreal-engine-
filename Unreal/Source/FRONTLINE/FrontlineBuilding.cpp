@@ -1,7 +1,9 @@
 #include "FrontlineBuilding.h"
 
 #include "FrontlineDurabilityComponent.h"
+#include "FrontlineUnit.h"
 #include "Components/StaticMeshComponent.h"
+#include "EngineUtils.h"
 #include "UObject/ConstructorHelpers.h"
 
 AFrontlineBuilding::AFrontlineBuilding()
@@ -53,20 +55,121 @@ void AFrontlineBuilding::Tick(const float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
 
-    if (BuildingState != EFrontlineBuildingState::Constructing || DeltaSeconds <= 0.0f)
+    if (BuildingState != EFrontlineBuildingState::Constructing ||
+        DeltaSeconds <= 0.0f || !IsOperational())
     {
         return;
     }
 
+    // Every facility has a baseline fabrication rate. An Engineer at the
+    // assigned worksite accelerates it, and a nearby Surveyor adds logistics support.
+    float ConstructionRate = 1.0f;
+    if (bFriendly && bHasEngineerConstructionSupport)
+    {
+        AFrontlineUnit* Engineer = AssignedConstructionEngineer.Get();
+        if (!IsValid(Engineer) || !Engineer->IsOperational() ||
+            !Engineer->IsFriendly() || Engineer->GetUnitRole() != EFrontlineUnitRole::Engineer)
+        {
+            AssignedConstructionEngineer.Reset();
+            Engineer = nullptr;
+        }
+
+        // Reconnect saved work orders at a limited cadence after loading.
+        ConstructionEngineerRebindTimer = FMath::Max(0.0f, ConstructionEngineerRebindTimer - DeltaSeconds);
+        if (!IsValid(Engineer) && !ConstructionWorkLocation.IsNearlyZero() &&
+            GetWorld() && ConstructionEngineerRebindTimer <= 0.0f)
+        {
+            ConstructionEngineerRebindTimer = 0.5f;
+            for (TActorIterator<AFrontlineUnit> It(GetWorld()); It; ++It)
+            {
+                AFrontlineUnit* Candidate = *It;
+                if (!IsValid(Candidate) || !Candidate->IsOperational() ||
+                    !Candidate->IsFriendly() || Candidate->GetUnitRole() != EFrontlineUnitRole::Engineer)
+                {
+                    continue;
+                }
+
+                const bool bMovingToSavedWorksite =
+                    Candidate->GetCurrentOrder() == EFrontlineUnitOrder::Move &&
+                    FVector::Dist2D(Candidate->GetMoveDestination(), ConstructionWorkLocation) <= 400.0f;
+                const bool bAlreadyAtSavedWorksite =
+                    FVector::Dist2D(Candidate->GetActorLocation(), ConstructionWorkLocation) <= 220.0f;
+                if (bMovingToSavedWorksite || bAlreadyAtSavedWorksite)
+                {
+                    Engineer = Candidate;
+                    AssignedConstructionEngineer = Candidate;
+                    break;
+                }
+            }
+        }
+
+        if (IsValid(Engineer))
+        {
+            const float WorksiteDistance = FVector::Dist2D(
+                Engineer->GetActorLocation(),
+                ConstructionWorkLocation);
+            if (WorksiteDistance <= 220.0f)
+            {
+                if (Engineer->GetCurrentOrder() == EFrontlineUnitOrder::Move)
+                {
+                    Engineer->StopMovement();
+                }
+                ConstructionRate += 0.65f;
+            }
+            else if (Engineer->GetCurrentOrder() != EFrontlineUnitOrder::Move ||
+                FVector::Dist2D(Engineer->GetMoveDestination(), ConstructionWorkLocation) > 400.0f)
+            {
+                // A manual order releases the worksite assignment; base construction continues.
+                AssignedConstructionEngineer.Reset();
+            }
+        }
+
+        bool bSurveyorSupportNearby = false;
+        if (GetWorld())
+        {
+            const float SupportRadius = static_cast<float>(
+                FMath::Max(FootprintCells.X, FootprintCells.Y)) * 150.0f + 600.0f;
+            for (TActorIterator<AFrontlineUnit> It(GetWorld()); It; ++It)
+            {
+                const AFrontlineUnit* Candidate = *It;
+                if (!IsValid(Candidate) || !Candidate->IsOperational() ||
+                    !Candidate->IsFriendly() || Candidate->GetUnitRole() != EFrontlineUnitRole::Surveyor)
+                {
+                    continue;
+                }
+                if (FVector::Dist2D(Candidate->GetActorLocation(), GetActorLocation()) <= SupportRadius)
+                {
+                    bSurveyorSupportNearby = true;
+                    break;
+                }
+            }
+        }
+        if (bSurveyorSupportNearby)
+        {
+            ConstructionRate += 0.20f;
+        }
+    }
+
     ConstructionProgress = FMath::Clamp(
-        ConstructionProgress + (DeltaSeconds / ConstructionDuration),
+        ConstructionProgress + (DeltaSeconds * ConstructionRate / ConstructionDuration),
         0.0f,
         1.0f);
 
     if (ConstructionProgress >= 1.0f)
     {
         BuildingState = EFrontlineBuildingState::Complete;
-        VisualMesh->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+        if (VisualMesh)
+        {
+            VisualMesh->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+        }
+        if (AFrontlineUnit* Engineer = AssignedConstructionEngineer.Get();
+            IsValid(Engineer) && Engineer->GetCurrentOrder() == EFrontlineUnitOrder::Move)
+        {
+            Engineer->StopMovement();
+        }
+        AssignedConstructionEngineer.Reset();
+        ConstructionEngineerRebindTimer = 0.0f;
+        UpdateAirfieldVisuals();
     }
 }
 
@@ -90,6 +193,7 @@ void AFrontlineBuilding::ConfigureBuilding(
     ModelHeight = InModelHeight > 0.0f ? InModelHeight : GetDefaultModelHeight(BuildingType);
 
     UpdateVisualScale();
+    UpdateAirfieldVisuals();
 }
 
 float AFrontlineBuilding::GetDefaultModelHeight(const EFrontlineBuildingType Type)
@@ -119,6 +223,39 @@ void AFrontlineBuilding::BeginConstruction()
     {
         VisualMesh->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
     }
+    UpdateAirfieldVisuals();
+}
+
+void AFrontlineBuilding::EnableEngineerConstructionSupport()
+{
+    bHasEngineerConstructionSupport = bFriendly;
+    ConstructionWorkLocation = FVector::ZeroVector;
+    AssignedConstructionEngineer.Reset();
+}
+
+bool AFrontlineBuilding::AssignConstructionEngineer(AFrontlineUnit* Engineer)
+{
+    if (!bFriendly || !bHasEngineerConstructionSupport ||
+        BuildingState != EFrontlineBuildingState::Constructing || !IsOperational() ||
+        !IsValid(Engineer) || !Engineer->IsOperational() ||
+        !Engineer->IsFriendly() || Engineer->GetUnitRole() != EFrontlineUnitRole::Engineer)
+    {
+        return false;
+    }
+
+    FVector WorkDirection = (Engineer->GetActorLocation() - GetActorLocation()).GetSafeNormal2D();
+    if (WorkDirection.IsNearlyZero())
+    {
+        WorkDirection = GetActorForwardVector().GetSafeNormal2D();
+    }
+
+    const float WorkOffset =
+        static_cast<float>(FMath::Max(FootprintCells.X, FootprintCells.Y)) * 150.0f + 350.0f;
+    ConstructionWorkLocation = GetActorLocation() + WorkDirection * WorkOffset;
+    ConstructionWorkLocation.Z = Engineer->GetActorLocation().Z;
+    AssignedConstructionEngineer = Engineer;
+    Engineer->IssueMoveOrder(ConstructionWorkLocation);
+    return true;
 }
 
 void AFrontlineBuilding::SetConstructionProgress(const float NewProgress)
@@ -135,6 +272,7 @@ void AFrontlineBuilding::SetConstructionProgress(const float NewProgress)
                 ? ECollisionEnabled::QueryAndPhysics
                 : ECollisionEnabled::QueryOnly);
     }
+    UpdateAirfieldVisuals();
 }
 
 void AFrontlineBuilding::SetPlacementPreviewVisual(const bool bEnablePreview, const bool bCanPlace)
@@ -142,6 +280,7 @@ void AFrontlineBuilding::SetPlacementPreviewVisual(const bool bEnablePreview, co
     bIsPlacementPreview = bEnablePreview;
     if (!VisualMesh)
     {
+        UpdateAirfieldVisuals();
         return;
     }
 
@@ -162,6 +301,7 @@ void AFrontlineBuilding::SetPlacementPreviewVisual(const bool bEnablePreview, co
         VisualMesh->SetRenderCustomDepth(bSelected);
         VisualMesh->SetCustomDepthStencilValue(bFriendly ? 1 : 2);
     }
+    UpdateAirfieldVisuals();
 }
 
 bool AFrontlineBuilding::IsOperational() const
@@ -180,6 +320,86 @@ float AFrontlineBuilding::GetCurrentIntegrity() const
 float AFrontlineBuilding::GetMaximumIntegrity() const
 {
     return Durability ? Durability->GetMaximumIntegrity() : 0.0f;
+}
+
+int32 AFrontlineBuilding::GetAssignedAircraftCount() const
+{
+    if (BuildingType != EFrontlineBuildingType::Hangar || !GetWorld())
+    {
+        return 0;
+    }
+
+    int32 Count = 0;
+    for (TActorIterator<AFrontlineUnit> It(GetWorld()); It; ++It)
+    {
+        const AFrontlineUnit* Unit = *It;
+        if (IsValid(Unit) && Unit->GetMovementDomain() == EFrontlineMovementDomain::Air &&
+            Unit->IsFriendly() == bFriendly && Unit->HasHomeAirbaseAssignment() &&
+            Unit->GetHomeAirbaseLocation().Equals(GetActorLocation(), 25.0f))
+        {
+            ++Count;
+        }
+    }
+    return Count;
+}
+
+bool AFrontlineBuilding::IsAircraftParkingSlotAvailable(
+    const int32 SlotIndex,
+    const AFrontlineUnit* IgnoredUnit) const
+{
+    if (BuildingType != EFrontlineBuildingType::Hangar ||
+        !IsOperational() || !IsConstructionComplete() ||
+        SlotIndex < 0 || SlotIndex >= GetAircraftParkingCapacity() || !GetWorld())
+    {
+        return false;
+    }
+
+    for (TActorIterator<AFrontlineUnit> It(GetWorld()); It; ++It)
+    {
+        const AFrontlineUnit* Unit = *It;
+        if (!IsValid(Unit) || Unit == IgnoredUnit ||
+            Unit->GetMovementDomain() != EFrontlineMovementDomain::Air ||
+            Unit->IsFriendly() != bFriendly || !Unit->HasHomeAirbaseAssignment())
+        {
+            continue;
+        }
+
+        if (Unit->GetHomeAirbaseLocation().Equals(GetActorLocation(), 25.0f) &&
+            Unit->GetHomeAirbaseParkingSlot() == SlotIndex)
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+int32 AFrontlineBuilding::FindAvailableAircraftParkingSlot(const AFrontlineUnit* IgnoredUnit) const
+{
+    for (int32 Slot = 0; Slot < GetAircraftParkingCapacity(); ++Slot)
+    {
+        if (IsAircraftParkingSlotAvailable(Slot, IgnoredUnit))
+        {
+            return Slot;
+        }
+    }
+    return INDEX_NONE;
+}
+
+FVector AFrontlineBuilding::GetAircraftParkingLocation(const int32 SlotIndex) const
+{
+    if (BuildingType != EFrontlineBuildingType::Hangar ||
+        SlotIndex < 0 || SlotIndex >= GetAircraftParkingCapacity())
+    {
+        return GetActorLocation();
+    }
+
+    const int32 Row = SlotIndex / 2;
+    const float Side = (SlotIndex % 2 == 0) ? -1.0f : 1.0f;
+    FVector ParkingLocation = GetActorLocation() +
+        GetActorForwardVector() * (ModelHeight * 0.5f + 1100.0f + static_cast<float>(Row) * 1250.0f) +
+        GetActorRightVector() * (Side * 780.0f);
+    ParkingLocation.Z = GetActorLocation().Z - ModelHeight * 0.5f;
+    return ParkingLocation;
 }
 
 void AFrontlineBuilding::SetRallyPoint(const FVector& WorldLocation)
@@ -217,7 +437,10 @@ void AFrontlineBuilding::RestorePersistentState(
     const float InConstructionDuration,
     const float InConstructionProgress,
     const bool bInHasRallyPoint,
-    const FVector& InRallyPoint)
+    const FVector& InRallyPoint,
+    const float InModelHeight,
+    const bool bInHasEngineerConstructionSupport,
+    const FVector InConstructionWorkLocation)
 {
     ConfigureBuilding(
         InType,
@@ -241,6 +464,12 @@ void AFrontlineBuilding::RestorePersistentState(
 
     bHasRallyPoint = bInHasRallyPoint;
     RallyPoint = bHasRallyPoint ? InRallyPoint : FVector::ZeroVector;
+    bHasEngineerConstructionSupport = bFriendly && bInHasEngineerConstructionSupport &&
+        BuildingState == EFrontlineBuildingState::Constructing;
+    ConstructionWorkLocation = bHasEngineerConstructionSupport
+        ? InConstructionWorkLocation
+        : FVector::ZeroVector;
+    AssignedConstructionEngineer.Reset();
 
     if (VisualMesh)
     {
@@ -249,6 +478,7 @@ void AFrontlineBuilding::RestorePersistentState(
                 ? ECollisionEnabled::QueryAndPhysics
                 : ECollisionEnabled::QueryOnly);
     }
+    UpdateAirfieldVisuals();
 }
 
 void AFrontlineBuilding::UpdateVisualScale()
@@ -299,4 +529,95 @@ void AFrontlineBuilding::UpdateVisualScale()
     }
     VisualMesh->SetRelativeLocation(FVector::ZeroVector);
     VisualMesh->SetRelativeScale3D(bSelected ? BaseVisualScale * 1.05f : BaseVisualScale);
+}
+
+
+void AFrontlineBuilding::UpdateAirfieldVisuals()
+{
+    const bool bIsHangar = BuildingType == EFrontlineBuildingType::Hangar;
+    const bool bShowAirfield = bIsHangar &&
+        BuildingState == EFrontlineBuildingState::Complete &&
+        !bIsPlacementPreview;
+
+    if (!bIsHangar || !VisualMesh || !GetWorld())
+    {
+        if (AirfieldApronVisual) AirfieldApronVisual->SetVisibility(false, true);
+        if (AirfieldRunwayVisual) AirfieldRunwayVisual->SetVisibility(false, true);
+        if (AirTrafficControlTowerVisual) AirTrafficControlTowerVisual->SetVisibility(false, true);
+        return;
+    }
+
+    const auto EnsureVisual = [this](
+        TObjectPtr<UStaticMeshComponent>& Component,
+        const FName ComponentName,
+        const TCHAR* AssetPath)
+    {
+        if (Component)
+        {
+            return;
+        }
+
+        UStaticMesh* Asset = LoadObject<UStaticMesh>(nullptr, AssetPath);
+        if (!Asset)
+        {
+            return;
+        }
+
+        UStaticMeshComponent* NewComponent = NewObject<UStaticMeshComponent>(this, ComponentName);
+        if (!NewComponent)
+        {
+            return;
+        }
+
+        NewComponent->SetupAttachment(VisualMesh);
+        NewComponent->SetStaticMesh(Asset);
+        NewComponent->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        NewComponent->SetCanEverAffectNavigation(false);
+        NewComponent->SetGenerateOverlapEvents(false);
+        NewComponent->SetMobility(EComponentMobility::Movable);
+        NewComponent->SetCastShadow(true);
+        NewComponent->SetAbsolute(false, false, true);
+        NewComponent->RegisterComponent();
+        Component = NewComponent;
+    };
+
+    EnsureVisual(
+        AirfieldApronVisual,
+        TEXT("AirfieldApronVisual"),
+        TEXT("/Game/FRONTLINE/Environment/SM_AirfieldApron.SM_AirfieldApron"));
+    EnsureVisual(
+        AirfieldRunwayVisual,
+        TEXT("AirfieldRunwayVisual"),
+        TEXT("/Game/FRONTLINE/Environment/SM_AirfieldRunway.SM_AirfieldRunway"));
+    EnsureVisual(
+        AirTrafficControlTowerVisual,
+        TEXT("AirTrafficControlTowerVisual"),
+        TEXT("/Game/FRONTLINE/Environment/SM_AirTrafficControlTower.SM_AirTrafficControlTower"));
+
+    const float GroundZ = GetActorLocation().Z - ModelHeight * 0.5f;
+    const FRotator AirfieldRotation(0.0f, GetActorRotation().Yaw - 90.0f, 0.0f);
+    const FVector Forward = GetActorForwardVector();
+    const FVector Right = GetActorRightVector();
+
+    if (AirfieldApronVisual)
+    {
+        const FVector Location = GetActorLocation() + Forward * 2100.0f;
+        AirfieldApronVisual->SetWorldTransform(FTransform(
+            AirfieldRotation, FVector(Location.X, Location.Y, GroundZ), FVector::OneVector));
+        AirfieldApronVisual->SetVisibility(bShowAirfield, true);
+    }
+    if (AirfieldRunwayVisual)
+    {
+        const FVector Location = GetActorLocation() + Forward * 8500.0f;
+        AirfieldRunwayVisual->SetWorldTransform(FTransform(
+            AirfieldRotation, FVector(Location.X, Location.Y, GroundZ), FVector::OneVector));
+        AirfieldRunwayVisual->SetVisibility(bShowAirfield, true);
+    }
+    if (AirTrafficControlTowerVisual)
+    {
+        const FVector Location = GetActorLocation() + Forward * 2200.0f + Right * 3400.0f;
+        AirTrafficControlTowerVisual->SetWorldTransform(FTransform(
+            GetActorRotation(), FVector(Location.X, Location.Y, GroundZ), FVector::OneVector));
+        AirTrafficControlTowerVisual->SetVisibility(bShowAirfield, true);
+    }
 }

@@ -9,6 +9,35 @@
 class AFrontlineResourceDeposit;
 struct FFrontlineBuildingPlan;
 
+
+USTRUCT()
+struct FFrontlineRivalProductionQueueSaveData
+{
+    GENERATED_BODY()
+
+    UPROPERTY()
+    FVector WorkshopLocation = FVector::ZeroVector;
+
+    UPROPERTY()
+    uint8 UnitRole = 0;
+
+    UPROPERTY()
+    int64 CreditsCost = 0;
+
+    UPROPERTY()
+    int64 AlloyCost = 0;
+
+    UPROPERTY()
+    int64 EnergyCost = 0;
+
+    UPROPERTY()
+    float DurationSeconds = 1.0f;
+
+    UPROPERTY()
+    float ProgressSeconds = 0.0f;
+};
+
+
 /**
  * Independent offline economy for the rival base.
  * This subsystem manages only resource income and facility construction;
@@ -72,6 +101,9 @@ public:
         float InFractionalAlloyIncome = 0.0f,
         float InFractionalEnergyBalance = 0.0f);
 
+    TArray<FFrontlineRivalProductionQueueSaveData> ExportCombatQueueState() const;
+    void RestoreCombatQueueState(const TArray<FFrontlineRivalProductionQueueSaveData>& SavedItems);
+
 private:
     int64 Credits = 1800;
     int64 Alloy = 720;
@@ -84,6 +116,21 @@ private:
     float BuildCooldownSeconds = 7.0f;
     float BuildTimer = 0.0f;
     float LogisticsProductionTimer = 0.0f;
+    float AirProductionTimer = 0.0f;
+    float GroundProductionTimer = 0.0f;
+    struct FRivalCombatProductionItem
+    {
+        TWeakObjectPtr<AFrontlineBuilding> Workshop;
+        EFrontlineUnitRole UnitRole = EFrontlineUnitRole::Sentinel;
+        int64 CreditsCost = 0;
+        int64 AlloyCost = 0;
+        int64 EnergyCost = 0;
+        float DurationSeconds = 1.0f;
+        float ProgressSeconds = 0.0f;
+    };
+
+    TArray<FRivalCombatProductionItem> RivalCombatQueue;
+    static constexpr int32 MaximumRivalCombatQueueItems = 4;
     float IncomeMultiplier = 1.0f;
     int32 MaximumSurveyorCount = 2;
     int32 BaseMaximumSurveyorCount = 2;
@@ -117,7 +164,20 @@ private:
     EFrontlineBuildingType ChooseNextFacility() const;
     int64 GetCreditsCost(const FFrontlineBuildingPlan& Plan) const;
     AFrontlineBuilding* FindRivalWorkshop() const;
+    AFrontlineBuilding* FindRivalHangar() const;
     AFrontlineResourceDeposit* FindNearestRivalDeposit(const FVector& Origin) const;
     int32 GetRivalSurveyorCount() const;
+    int32 GetRivalWraithCount() const;
+    int32 GetRivalSkyguardCount() const;
+    int32 GetRivalUnitSupplyCost(EFrontlineUnitRole Role) const;
+    int32 GetRivalArmySupplyUsed() const;
+    int32 GetRivalArmySupplyCapacity() const;
+    int32 GetRivalUnitRoleCount(EFrontlineUnitRole Role) const;
+    int32 GetQueuedRivalRoleCount(EFrontlineUnitRole Role) const;
+    void TickRivalCombatQueue(float DeltaTime);
+    bool SpawnRivalCombatUnit(const FRivalCombatProductionItem& Item, AFrontlineBuilding* Workshop) const;
     void TryProduceRivalSurveyor();
+    void TryProduceRivalCombatUnit();
+    void TryProduceRivalWraith();
+    void TryProduceRivalSkyguard();
 };

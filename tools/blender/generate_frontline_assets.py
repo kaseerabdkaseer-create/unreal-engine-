@@ -2,8 +2,8 @@
 """
 FRONTLINE original asset generator.
 Run with: blender --background --python generate_frontline_assets.py -- --output /tmp/frontline-assets
-Generates original low/mid-poly industrial buildings and fictional ground vehicles
-as GLB files with material colours plus orthographic preview PNGs.
+Generates original low/mid-poly industrial buildings, ground vehicles and VTOL aircraft
+as GLB files with packed PBR materials plus orthographic preview PNGs.
 """
 import bpy
 import sys
@@ -49,6 +49,7 @@ PALETTE = {
     "hazard": (0.96, 0.64, 0.19, 1),
     "cyan": (0.13, 0.79, 0.86, 1),
     "blue": (0.13, 0.42, 0.64, 1),
+    "water": (0.025, 0.19, 0.28, 1),
     "glass": (0.17, 0.45, 0.52, 1),
     "warm": (0.86, 0.47, 0.23, 1),
     "white": (0.84, 0.88, 0.86, 1),
@@ -72,9 +73,13 @@ def mat(name, color, metallic=0.15, roughness=0.62, emission=0.0):
             p.inputs["Emission Strength"].default_value = emission
     return m
 
-MATS = {k: mat(k, v, 0.55 if k in ("steel", "alloy", "cyan") else 0.12,
-               0.34 if k in ("glass", "cyan", "light") else 0.68,
-               1.6 if k in ("cyan", "light") else 0.0) for k, v in PALETTE.items()}
+MATS = {k: mat(
+    k,
+    v,
+    0.55 if k in ("steel", "alloy", "cyan") else 0.03 if k == "water" else 0.12,
+    0.22 if k == "water" else 0.34 if k in ("glass", "cyan", "light") else 0.68,
+    1.6 if k in ("cyan", "light") else 0.0
+) for k, v in PALETTE.items()}
 
 def _packed_image(name, size, pixels, non_color=False):
     image = bpy.data.images.new(name, width=size, height=size, alpha=False)
@@ -495,6 +500,199 @@ def make_alloy_deposit():
         box("AlloyDeposit_PerimeterMarker", (0.0, y, 0.3), (2.8, 0.18, 0.45), "steel", 0.025)
 
 
+def make_road_straight():
+    # Modular 20 m road section. Keep both ends clear so sections can be
+    # snapped end-to-end or combined with a junction/bridge module later.
+    box("RoadStraight_asphalt", (0.0, 0.0, 0.24), (8.0, 20.0, 0.48), "dark", 0.10)
+    box("RoadStraight_shoulder_left", (-4.2, 0.0, 0.19), (0.55, 20.0, 0.38), "concrete", 0.06)
+    box("RoadStraight_shoulder_right", (4.2, 0.0, 0.19), (0.55, 20.0, 0.38), "concrete", 0.06)
+    for x in (-3.72, 3.72):
+        box("RoadStraight_edge_line", (x, 0.0, 0.50), (0.10, 19.2, 0.025), "hazard", 0.01)
+    for y in (-7.5, -2.5, 2.5, 7.5):
+        box("RoadStraight_center_dash", (0.0, y, 0.505), (0.12, 1.7, 0.03), "alloy", 0.01)
+    for x in (-4.42, 4.42):
+        for y in (-8.0, -4.0, 0.0, 4.0, 8.0):
+            box("RoadStraight_drain_grate", (x, y, 0.405), (0.18, 1.0, 0.035), "dark", 0.01)
+    for x in (-3.45, 3.45):
+        for y in (-9.0, 9.0):
+            box("RoadStraight_end_marker", (x, y, 0.53), (0.22, 0.35, 0.10), "hazard", 0.015)
+
+
+def make_bridge_span():
+    # A reusable over-water bridge art module. The level must author its
+    # supporting terrain/water and collision/navigation rules separately.
+    for y in (-7.0, 7.0):
+        box("BridgeSpan_pier_footing", (0.0, y, 1.1), (2.4, 2.8, 2.2), "concrete", 0.16)
+        for x in (-3.5, 3.5):
+            box("BridgeSpan_pier_column", (x, y, 2.15), (1.0, 1.0, 4.3), "concrete", 0.10)
+            box("BridgeSpan_pier_cap", (x, y, 4.15), (1.7, 1.5, 0.55), "steel", 0.08)
+    box("BridgeSpan_deck", (0.0, 0.0, 4.55), (10.0, 20.0, 0.75), "concrete", 0.12)
+    box("BridgeSpan_road_surface", (0.0, 0.0, 4.96), (8.2, 19.5, 0.12), "dark", 0.04)
+    for x in (-4.8, 4.8):
+        box("BridgeSpan_edge_beam", (x, 0.0, 5.18), (0.42, 20.0, 0.34), "steel", 0.05)
+        for y in (-9.0, -6.0, -3.0, 0.0, 3.0, 6.0, 9.0):
+            box("BridgeSpan_railing_post", (x, y, 5.95), (0.20, 0.22, 1.5), "alloy", 0.03)
+        beam("BridgeSpan_railing_top", (x, -10.0, 6.65), (x, 10.0, 6.65), 0.10, "alloy", 8)
+    for x in (-2.5, 2.5):
+        beam("BridgeSpan_under_truss", (x, -9.0, 4.0), (x, 9.0, 4.0), 0.16, "steel", 8)
+        for y in (-7.0, -3.5, 0.0, 3.5, 7.0):
+            beam("BridgeSpan_cross_brace", (x, y, 4.1), (x * 1.35, y + 1.7, 3.55), 0.07, "alloy", 8)
+    for y in (-8.0, 8.0):
+        for x in (-3.7, 3.7):
+            box("BridgeSpan_lane_marker", (x, y, 5.04), (0.18, 1.2, 0.035), "hazard", 0.01)
+
+
+def make_rocky_cover():
+    # Static scenery/cover silhouette only. Actual obstruction, cover bonuses
+    # and unit pathing are authored by the level/gameplay layer.
+    rock_specs = (
+        (-4.6, -1.5, 1.9, 3.8, 2.8, 3.1),
+        (-1.6, 1.0, 1.5, 3.2, 3.0, 2.5),
+        (2.2, -1.0, 2.2, 4.0, 3.1, 3.6),
+        (5.0, 1.2, 1.4, 2.8, 2.5, 2.3),
+        (0.2, 3.3, 1.0, 2.6, 2.2, 1.7),
+    )
+    for index, (x, y, z, sx, sy, sz) in enumerate(rock_specs):
+        bpy.ops.mesh.primitive_ico_sphere_add(
+            subdivisions=2,
+            radius=1.0,
+            location=(x, y, z))
+        rock = bpy.context.object
+        rock.name = "RockyCover_boulder_%02d" % index
+        rock.dimensions = (sx, sy, sz)
+        rock.rotation_euler = (
+            math.radians((index * 7) % 18),
+            math.radians((index * 11) % 20),
+            math.radians(index * 29))
+        bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+        finish_obj(rock, "sand" if index % 2 == 0 else "concrete", 0.0, True)
+    for index, (x, y, scale) in enumerate((
+        (-6.2, -2.4, 0.8), (-3.0, 3.1, 0.65), (3.4, 3.5, 0.75),
+        (6.2, -2.6, 0.6), (0.0, -4.8, 0.5),
+    )):
+        bpy.ops.mesh.primitive_ico_sphere_add(
+            subdivisions=1,
+            radius=1.0,
+            location=(x, y, 0.35 * scale))
+        debris = bpy.context.object
+        debris.name = "RockyCover_debris_%02d" % index
+        debris.scale = (1.3 * scale, 0.9 * scale, 0.7 * scale)
+        bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+        finish_obj(debris, "dark", 0.0, True)
+    for x in (-5.8, 5.8):
+        box("RockyCover_warning_stake", (x, 0.0, 0.85), (0.20, 0.20, 1.7), "dark", 0.025)
+        box("RockyCover_warning_band", (x, -0.02, 1.35), (0.23, 0.23, 0.16), "hazard", 0.01)
+
+
+def make_industrial_barrier():
+    # Repeatable 16 m roadside perimeter barrier. Static mesh only in this pass.
+    for y in (-6.0, -2.0, 2.0, 6.0):
+        box("IndustrialBarrier_concrete_block", (0.0, y, 0.82), (1.25, 3.8, 1.64), "concrete", 0.12)
+        box("IndustrialBarrier_steel_cap", (0.0, y, 1.70), (1.4, 3.9, 0.20), "steel", 0.06)
+        box("IndustrialBarrier_hazard_face", (0.66, y, 1.0), (0.05, 2.1, 0.55), "hazard", 0.015)
+    for x in (-0.48, 0.48):
+        beam("IndustrialBarrier_reinforcement", (x, -8.0, 1.45), (x, 8.0, 1.45), 0.055, "alloy", 8)
+    for y in (-7.0, 0.0, 7.0):
+        box("IndustrialBarrier_reflector_post", (0.0, y, 2.25), (0.16, 0.18, 0.85), "dark", 0.02)
+        box("IndustrialBarrier_reflector", (0.0, y - 0.02, 2.47), (0.18, 0.20, 0.18), "light", 0.02)
+
+
+def make_water_surface():
+    # 120 m x 20 m modular water cut. The raised sandy shoulders and foam
+    # edge make the channel readable from the oblique RTS camera.
+    box("WaterSurface_water_body", (0.0, 0.0, 0.0), (120.0, 20.0, 0.14), "water", 0.0)
+    # Low-contrast reflective streaks break the flat colour at RTS zoom without
+    # adding animated water or a costly transparent material.
+    for index, (x, y, length) in enumerate((
+        (-48.0, -5.7, 7.0), (-34.0, 4.8, 5.5), (-20.0, -2.8, 8.0),
+        (-6.0, 6.0, 6.0), (10.0, -5.0, 7.5), (25.0, 2.4, 5.0),
+        (40.0, -3.8, 8.0), (51.0, 5.4, 4.5),
+    )):
+        box(
+            "WaterSurface_wave_ripple_%02d" % index,
+            (x, y, 0.092),
+            (length, 0.055, 0.025),
+            "blue",
+            0.012)
+    for y in (-10.35, 10.35):
+        box("WaterSurface_sandy_bank", (0.0, y, -0.035), (120.0, 0.75, 0.16), "sand", 0.045)
+        box("WaterSurface_foam_edge", (0.0, y * 0.94, 0.095), (120.0, 0.08, 0.035), "light", 0.012)
+    for x in (-59.6, 59.6):
+        box("WaterSurface_end_bank", (x, 0.0, -0.035), (0.8, 20.8, 0.16), "sand", 0.04)
+
+
+def make_airfield_runway():
+    # Modular 90 m runway strip. Local Y is the runway centreline; the mesh is
+    # static art and does not create flight physics or aircraft collision rules.
+    box("AirfieldRunway_asphalt", (0.0, 0.0, 0.28), (24.0, 90.0, 0.56), "dark", 0.10)
+    box("AirfieldRunway_shoulder_left", (-12.45, 0.0, 0.20), (0.9, 90.0, 0.40), "concrete", 0.06)
+    box("AirfieldRunway_shoulder_right", (12.45, 0.0, 0.20), (0.9, 90.0, 0.40), "concrete", 0.06)
+    for x in (-10.9, 10.9):
+        box("AirfieldRunway_edge_line", (x, 0.0, 0.57), (0.22, 88.0, 0.035), "white", 0.01)
+    for y in range(-32, 33, 8):
+        box("AirfieldRunway_center_dash", (0.0, float(y), 0.58), (0.28, 4.2, 0.035), "white", 0.01)
+    for end in (-1.0, 1.0):
+        y = end * 39.0
+        for x in (-7.2, -5.0, -2.8, 2.8, 5.0, 7.2):
+            box("AirfieldRunway_threshold_bar", (x, y, 0.59), (1.0, 5.0, 0.04), "white", 0.01)
+        for x in (-11.2, 11.2):
+            cyl("AirfieldRunway_threshold_beacon", (x, y - end * 6.0, 0.72), 0.20, 0.16, "light", 12)
+    for x in (-11.3, 11.3):
+        for y in range(-32, 33, 8):
+            cyl("AirfieldRunway_edge_light", (x, float(y), 0.66), 0.12, 0.12, "cyan", 10)
+    for x in (-8.8, 8.8):
+        for y in (-24.0, 0.0, 24.0):
+            box("AirfieldRunway_service_marker", (x, y, 0.60), (0.45, 0.9, 0.05), "hazard", 0.01)
+
+
+def make_airfield_apron():
+    # Four clearly marked VTOL stands sized for the Hangar parking-slot layout.
+    box("AirfieldApron_concrete_pad", (0.0, 0.0, 0.25), (46.0, 38.0, 0.50), "concrete", 0.10)
+    box("AirfieldApron_perimeter_trim", (0.0, 0.0, 0.53), (46.5, 38.5, 0.10), "alloy", 0.02)
+    box("AirfieldApron_taxi_lane", (0.0, -14.0, 0.59), (40.0, 5.0, 0.08), "dark", 0.035)
+    for x in (-16.0, 16.0):
+        box("AirfieldApron_taxi_edge", (x, -14.0, 0.65), (0.16, 5.0, 0.04), "hazard", 0.01)
+    for index, (x, y) in enumerate(((-8.0, -5.8), (8.0, -5.8), (-8.0, 7.0), (8.0, 7.0))):
+        # Rectangular stand perimeter and centreline; the numbered corner pad
+        # makes four aircraft spaces legible from the oblique strategy camera.
+        for side in (-1.0, 1.0):
+            box("AirfieldApron_stand_side_%02d" % index, (x + side * 6.2, y, 0.62), (0.10, 10.6, 0.04), "light", 0.01)
+        for end in (-1.0, 1.0):
+            box("AirfieldApron_stand_end_%02d" % index, (x, y + end * 5.3, 0.62), (12.5, 0.10, 0.04), "light", 0.01)
+        box("AirfieldApron_stand_center_%02d" % index, (x, y, 0.63), (0.12, 7.6, 0.035), "hazard", 0.01)
+        for sx in (-5.2, 5.2):
+            for sy in (-4.2, 4.2):
+                cyl("AirfieldApron_stand_light_%02d" % index, (x + sx, y + sy, 0.72), 0.12, 0.14, "cyan", 10)
+    for x in (-21.0, 21.0):
+        for y in (-15.0, 0.0, 15.0):
+            box("AirfieldApron_yard_marker", (x, y, 0.72), (0.22, 1.2, 0.08), "hazard", 0.01)
+
+
+def make_air_traffic_control_tower():
+    decorate_base("AirTrafficControlTower", 11.0, 11.0)
+    box("AirTrafficControlTower_lower_core", (0.0, 0.0, 5.0), (6.2, 6.2, 9.0), "steel", 0.16)
+    box("AirTrafficControlTower_service_level", (0.0, 0.0, 10.0), (7.2, 7.2, 1.0), "dark", 0.08)
+    box("AirTrafficControlTower_glass_control_room", (0.0, 0.0, 13.1), (10.0, 10.0, 5.6), "glass", 0.16)
+    for z in (11.0, 15.2):
+        for x in (-4.7, 4.7):
+            box("AirTrafficControlTower_window_mullion", (x, 0.0, z), (0.16, 9.5, 0.18), "alloy", 0.02)
+        for y in (-4.7, 4.7):
+            box("AirTrafficControlTower_window_mullion", (0.0, y, z), (9.5, 0.16, 0.18), "alloy", 0.02)
+    box("AirTrafficControlTower_roof_canopy", (0.0, 0.0, 16.1), (11.4, 11.4, 0.45), "dark", 0.08)
+    for x in (-4.5, 4.5):
+        for y in (-4.5, 4.5):
+            beam("AirTrafficControlTower_support", (x, y, 9.5), (x, y, 10.7), 0.10, "hazard")
+    cyl("AirTrafficControlTower_radar_base", (0.0, 0.0, 17.0), 1.2, 0.65, "alloy", 20)
+    cyl("AirTrafficControlTower_radar_dish", (0.0, 0.0, 18.1), 1.5, 0.18, "cyan", 24)
+    beam("AirTrafficControlTower_antenna", (0.0, 0.0, 18.0), (0.0, 0.0, 22.0), 0.06, "alloy")
+    for z in (18.8, 20.2, 21.6):
+        torus("AirTrafficControlTower_signal_ring", (0.0, 0.0, z), 0.38, 0.05, "light")
+    for x in (-3.8, 3.8):
+        box("AirTrafficControlTower_signal_panel", (x, -5.2, 14.0), (0.8, 0.14, 1.6), "cyan", 0.03)
+    for x in (-4.4, 4.4):
+        box("AirTrafficControlTower_roof_beacon", (x, -4.4, 16.6), (0.26, 0.26, 0.42), "light", 0.03)
+
+
 def make_trade():
     decorate_base("TradeExchange", 18, 14)
     box("TradeExchange_market_hall", (0, 0, 3.0), (12.5, 8.5, 4.8), "steel", 0.12)
@@ -616,10 +814,45 @@ def make_skyguard():
     box("Skyguard_radar_panel", (0, 1.35, 3.6), (1.7, 0.2, 0.65), "cyan", 0.04)
 
 def make_wraith():
-    make_vehicle("Wraith", "dark", 2.6, 6.2, 1.0, "cyan", False)
-    box("Wraith_low_profile_cover", (0, 0.3, 2.85), (2.0, 3.1, 0.45), "dark", 0.16)
-    for x in (-0.7, 0.7):
-        beam("Wraith_optic", (x, -0.7, 3.0), (x, -1.5, 3.0), 0.06, "cyan")
+    # Original compact VTOL reconnaissance aircraft. The nose points toward -Y;
+    # the model origin remains on the ground so the unit can take off vertically.
+    box("Wraith_central_fuselage", (0.0, 0.15, 1.75), (1.75, 6.8, 1.15), "dark", 0.28)
+    cone("Wraith_nose", (0.0, -3.55, 1.75), 0.86, 0.08, 1.8, "steel", 20, (math.pi / 2.0, 0.0, 0.0))
+    box("Wraith_belly_armour", (0.0, 0.4, 1.22), (1.45, 4.7, 0.32), "alloy", 0.10)
+
+    # Swept wings and a compact tail plane give the aircraft a recognisable air silhouette.
+    box("Wraith_main_wing_left", (-2.35, -0.05, 2.05), (5.0, 2.25, 0.26), "olive", 0.10, -9.0)
+    box("Wraith_main_wing_right", (2.35, -0.05, 2.05), (5.0, 2.25, 0.26), "olive", 0.10, 9.0)
+    box("Wraith_tail_plane", (0.0, 2.85, 2.05), (3.9, 1.05, 0.22), "steel", 0.08)
+    box("Wraith_tail_fin_left", (-0.68, 2.85, 2.55), (0.22, 1.0, 1.05), "dark", 0.07, -7.0)
+    box("Wraith_tail_fin_right", (0.68, 2.85, 2.55), (0.22, 1.0, 1.05), "dark", 0.07, 7.0)
+
+    # Raised cockpit glazing and layered canopy framing.
+    box("Wraith_cockpit_glass", (0.0, -1.65, 2.48), (1.18, 1.72, 0.52), "glass", 0.16)
+    box("Wraith_canopy_frame", (0.0, -1.65, 2.78), (1.32, 1.82, 0.12), "alloy", 0.045)
+    box("Wraith_sensor_nose_strip", (0.0, -4.25, 1.75), (0.66, 0.14, 0.24), "cyan", 0.035)
+
+    # Twin ducted lift fans distinguish it from a ground vehicle. The fans are
+    # static geometry in this first asset pass; rotor animation is a later gate.
+    for side in (-1.0, 1.0):
+        x = side * 4.15
+        box("Wraith_vtol_nacelle", (x, 0.15, 2.0), (1.35, 2.35, 1.0), "steel", 0.18)
+        cyl("Wraith_fan_disc", (x, 0.15, 2.56), 0.58, 0.16, "dark", 24)
+        torus("Wraith_fan_guard", (x, 0.15, 2.66), 0.66, 0.075, "alloy")
+        cyl("Wraith_fan_hub", (x, 0.15, 2.69), 0.19, 0.12, "cyan", 16)
+        box("Wraith_fan_blade_a", (x, 0.15, 2.77), (0.12, 0.92, 0.055), "alloy", 0.015)
+        box("Wraith_fan_blade_b", (x, 0.15, 2.78), (0.92, 0.12, 0.055), "alloy", 0.015)
+        box("Wraith_nacelle_signal", (x, -1.06, 2.12), (0.55, 0.12, 0.16), "cyan", 0.025)
+
+    # Belly skids and service details make the landed state readable.
+    for x in (-0.82, 0.82):
+        beam("Wraith_landing_skid", (x, -2.0, 0.42), (x, 2.15, 0.42), 0.09, "alloy")
+        beam("Wraith_skid_support_front", (x, -1.35, 0.54), (x, -1.35, 1.1), 0.065, "steel")
+        beam("Wraith_skid_support_rear", (x, 1.6, 0.54), (x, 1.6, 1.1), 0.065, "steel")
+    box("Wraith_rear_service_panel", (0.0, 2.55, 1.72), (1.1, 0.18, 0.46), "hazard", 0.04)
+    for x in (-0.55, 0.55):
+        cyl("Wraith_navigation_light", (x, 2.92, 2.2), 0.10, 0.11, "light", 12)
+
 
 VEHICLE_GENERATORS = [
     ("Surveyor", make_surveyor, "Tracked logistics hauler with visible cargo bed and collection crane."),
@@ -629,12 +862,20 @@ VEHICLE_GENERATORS = [
     ("Bulwark", make_bulwark, "Heavy armored support carrier with layered side panels."),
     ("Aegis", make_aegis, "Electronic support vehicle with twin radar loops."),
     ("Skyguard", make_skyguard, "Mobile airspace sensor vehicle with elevated radar array."),
-    ("Wraith", make_wraith, "Low-profile reconnaissance vehicle with optical sensor bars."),
+    ("Wraith", make_wraith, "Original VTOL reconnaissance aircraft with swept wings, twin ducted lift fans and landing skids."),
 ]
 
 
 ENVIRONMENT_GENERATORS = [
     ("AlloyDeposit", make_alloy_deposit, "Finite Alloy resource outcrop with layered stone and bright mineral seams."),
+    ("RoadStraight", make_road_straight, "Modular industrial asphalt road segment with shoulders, drains and lane markings."),
+    ("BridgeSpan", make_bridge_span, "Static modular bridge art span with deck, piers, rails and structural bracing."),
+    ("RockyCover", make_rocky_cover, "Original rocky berm and boulder cluster for authored battlefield scenery."),
+    ("IndustrialBarrier", make_industrial_barrier, "Repeatable concrete and steel industrial perimeter barrier module."),
+    ("WaterSurface", make_water_surface, "120 by 20 metre blue water cut with sandy banks and light shoreline edges."),
+    ("AirfieldRunway", make_airfield_runway, "Modular 90 metre runway strip with painted thresholds, centreline dashes and edge lights."),
+    ("AirfieldApron", make_airfield_apron, "Concrete VTOL apron with four painted aircraft parking stands and taxi lane."),
+    ("AirTrafficControlTower", make_air_traffic_control_tower, "Glass observation cab with radar dish, mast and illuminated approach beacons."),
 ]
 
 
@@ -791,6 +1032,7 @@ def export_asset(name, builder, description, folder):
         "blend_source": os.path.relpath(blend_source_path, OUT).replace(os.sep, "/"),
         "preview": os.path.relpath(preview_path, OUT).replace(os.sep, "/"),
         "description": description,
+        "movement_domain": "air" if folder == VEHICLES and name == "Wraith" else ("ground" if folder == VEHICLES else "static"),
         "mesh_object_count": len(mesh_objects),
         "vertex_count": vertex_count,
         "triangle_count": triangle_count,

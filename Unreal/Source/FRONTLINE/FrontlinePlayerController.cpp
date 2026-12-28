@@ -12,6 +12,7 @@
 #include "FrontlineSaveSubsystem.h"
 #include "FrontlineBuilding.h"
 #include "FrontlineRTSCameraPawn.h"
+#include "FrontlineFogSubsystem.h"
 #include "FrontlineUnit.h"
 
 #include "Engine/World.h"
@@ -74,11 +75,12 @@ void AFrontlinePlayerController::ShowOperationSelection()
 void AFrontlinePlayerController::ConfirmOperationSelection(
     const EFrontlineOperationId Operation,
     const EFrontlineDifficulty Difficulty,
-    const EFrontlineTheatreId Theatre)
+    const EFrontlineTheatreId Theatre,
+    const EFrontlineCommandDoctrine Doctrine)
 {
     AFrontlineGameMode* GameMode =
         Cast<AFrontlineGameMode>(GetWorld() ? GetWorld()->GetAuthGameMode() : nullptr);
-    if (!GameMode || !GameMode->StartSelectedOperation(Operation, Difficulty, Theatre))
+    if (!GameMode || !GameMode->StartSelectedOperation(Operation, Difficulty, Theatre, Doctrine))
     {
         return;
     }
@@ -114,6 +116,7 @@ void AFrontlinePlayerController::SetupInputComponent()
     InputComponent->BindKey(EKeys::B, IE_Pressed, this, &AFrontlinePlayerController::HandleBuildMenuPressed);
     InputComponent->BindKey(EKeys::P, IE_Pressed, this, &AFrontlinePlayerController::HandleProductionPressed);
     InputComponent->BindKey(EKeys::J, IE_Pressed, this, &AFrontlinePlayerController::HandleGeneralPressed);
+    InputComponent->BindKey(EKeys::T, IE_Pressed, this, &AFrontlinePlayerController::HandleReturnToBasePressed);
     InputComponent->BindKey(EKeys::R, IE_Pressed, this, &AFrontlinePlayerController::HandleRotateBuildingPressed);
     InputComponent->BindKey(EKeys::F5, IE_Pressed, this, &AFrontlinePlayerController::HandleQuickSavePressed);
     InputComponent->BindKey(EKeys::F9, IE_Pressed, this, &AFrontlinePlayerController::HandleQuickLoadPressed);
@@ -218,6 +221,14 @@ void AFrontlinePlayerController::HandleSelectReleased()
     {
         return;
     }
+    if (TryToggleWaypointModeAtScreenPosition(ReleasePosition))
+    {
+        return;
+    }
+    if (TryReturnToBaseAtScreenPosition(ReleasePosition))
+    {
+        return;
+    }
 
     if (TryToggleMarketAtScreenPosition(ReleasePosition))
     {
@@ -275,7 +286,9 @@ void AFrontlinePlayerController::HandleContextReleased()
 
     if (!bWasDragged)
     {
-        HandleWorldCommandAtScreenPosition(ReleasePosition);
+        const bool bQueueWaypoint = bWaypointModeActive ||
+            IsInputKeyDown(EKeys::LeftShift) || IsInputKeyDown(EKeys::RightShift);
+        HandleWorldCommandAtScreenPosition(ReleasePosition, bQueueWaypoint);
     }
 }
 
@@ -316,6 +329,14 @@ void AFrontlinePlayerController::HandleCancelPressed()
         MarketWidget->RemoveFromParent();
         SetInputMode(FInputModeGameOnly());
         bShowMouseCursor = false;
+        return;
+    }
+
+    if (bWaypointModeActive)
+    {
+        bWaypointModeActive = false;
+        OperationStatusMessage = TEXT("ROUTE MODE OFF");
+        OperationStatusSeconds = 2.0f;
         return;
     }
 
@@ -500,6 +521,107 @@ bool AFrontlinePlayerController::TryToggleGeneralAtScreenPosition(const FVector2
         return true;
     }
 
+    return false;
+}
+
+bool AFrontlinePlayerController::HasReturnableSelectedAircraft() const
+{
+    for (const AFrontlineUnit* Unit : SelectedUnits)
+    {
+        if (IsValid(Unit) && Unit->IsFriendly() && Unit->IsOperational() &&
+            Unit->GetUnitRole() == EFrontlineUnitRole::Wraith &&
+            Unit->GetMovementDomain() == EFrontlineMovementDomain::Air)
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+void AFrontlinePlayerController::HandleReturnToBasePressed()
+{
+    int32 AcceptedOrders = 0;
+    for (AFrontlineUnit* Unit : SelectedUnits)
+    {
+        if (IsValid(Unit) && Unit->IsFriendly() && Unit->IsOperational() &&
+            Unit->GetUnitRole() == EFrontlineUnitRole::Wraith &&
+            Unit->IssueReturnToBaseOrder())
+        {
+            ++AcceptedOrders;
+        }
+    }
+
+    OperationStatusMessage = AcceptedOrders > 0
+        ? TEXT("RETURNING TO AIRBASE")
+        : TEXT("NO AIRBASE / PARKING SLOT AVAILABLE");
+    OperationStatusSeconds = 2.5f;
+}
+
+bool AFrontlinePlayerController::TryReturnToBaseAtScreenPosition(const FVector2D& ScreenPosition)
+{
+    if (!HasReturnableSelectedAircraft())
+    {
+        return false;
+    }
+
+    int32 ViewportWidth = 0;
+    int32 ViewportHeight = 0;
+    GetViewportSize(ViewportWidth, ViewportHeight);
+    if (ViewportWidth <= 0 || ViewportHeight <= 0)
+    {
+        return false;
+    }
+
+    const float ScreenW = static_cast<float>(ViewportWidth);
+    const float Scale = FMath::Clamp(ScreenW / 1280.0f, 0.62f, 1.12f);
+    const float Margin = 12.0f * Scale;
+    const FVector2D ButtonSize(112.0f * Scale, 32.0f * Scale);
+    const FVector2D ButtonPosition(ScreenW - ButtonSize.X - Margin, 292.0f * Scale);
+    const bool bInside =
+        ScreenPosition.X >= ButtonPosition.X &&
+        ScreenPosition.X <= ButtonPosition.X + ButtonSize.X &&
+        ScreenPosition.Y >= ButtonPosition.Y &&
+        ScreenPosition.Y <= ButtonPosition.Y + ButtonSize.Y;
+
+    if (bInside)
+    {
+        HandleReturnToBasePressed();
+        return true;
+    }
+    return false;
+}
+
+void AFrontlinePlayerController::HandleWaypointModePressed()
+{
+    bWaypointModeActive = !bWaypointModeActive;
+    OperationStatusMessage = bWaypointModeActive ? TEXT("ROUTE MODE ON") : TEXT("ROUTE MODE OFF");
+    OperationStatusSeconds = 2.0f;
+}
+
+bool AFrontlinePlayerController::TryToggleWaypointModeAtScreenPosition(const FVector2D& ScreenPosition)
+{
+    int32 ViewportWidth = 0;
+    int32 ViewportHeight = 0;
+    GetViewportSize(ViewportWidth, ViewportHeight);
+    if (ViewportWidth <= 0 || ViewportHeight <= 0 || bBuildPlacementActive)
+    {
+        return false;
+    }
+
+    const float ScreenW = static_cast<float>(ViewportWidth);
+    const float Scale = FMath::Clamp(ScreenW / 1280.0f, 0.62f, 1.12f);
+    const float Margin = 12.0f * Scale;
+    const FVector2D ButtonSize(112.0f * Scale, 32.0f * Scale);
+    const FVector2D ButtonPosition(ScreenW - ButtonSize.X - Margin, 252.0f * Scale);
+    const bool bInside =
+        ScreenPosition.X >= ButtonPosition.X && ScreenPosition.X <= ButtonPosition.X + ButtonSize.X &&
+        ScreenPosition.Y >= ButtonPosition.Y && ScreenPosition.Y <= ButtonPosition.Y + ButtonSize.Y;
+
+    if (bInside)
+    {
+        HandleWaypointModePressed();
+        return true;
+    }
     return false;
 }
 
@@ -912,7 +1034,21 @@ bool AFrontlinePlayerController::TryPlaceBuildingAtScreenPosition(const FVector2
         return true;
     }
 
-    BuildPlacementFeedback = TEXT("FACILITY DEPLOYED");
+    bool bBuilderAssigned = false;
+    for (AFrontlineUnit* Unit : SelectedUnits)
+    {
+        if (IsValid(Unit) && Unit->IsOperational() &&
+            Unit->GetUnitRole() == EFrontlineUnitRole::Engineer &&
+            Placed->AssignConstructionEngineer(Unit))
+        {
+            bBuilderAssigned = true;
+            break;
+        }
+    }
+
+    BuildPlacementFeedback = bBuilderAssigned
+        ? TEXT("FACILITY DEPLOYED / ENGINEER DISPATCHED")
+        : TEXT("FACILITY DEPLOYED / SELECT ENGINEER AND COMMAND BUILD");
     UpdateBuildPreviewAtScreenPosition(ScreenPosition);
     return true;
 }
@@ -1086,7 +1222,8 @@ bool AFrontlinePlayerController::TryFocusMinimapAtScreenPosition(const FVector2D
     const float NormalizedX = (ScreenPosition.X - InnerPosition.X) / InnerSize.X;
     const float NormalizedY = (ScreenPosition.Y - InnerPosition.Y) / InnerSize.Y;
 
-    constexpr float MapHalfExtent = 28000.0f;
+    const UFrontlineFogSubsystem* Fog = GetWorld() ? GetWorld()->GetSubsystem<UFrontlineFogSubsystem>() : nullptr;
+    const float MapHalfExtent = Fog ? Fog->GetMapHalfExtent() : 45000.0f;
     const FVector FocusLocation(
         (NormalizedX * 2.0f - 1.0f) * MapHalfExtent,
         ((1.0f - NormalizedY) * 2.0f - 1.0f) * MapHalfExtent,
@@ -1181,7 +1318,9 @@ void AFrontlinePlayerController::SelectUnitsInScreenRectangle(
     }
 }
 
-void AFrontlinePlayerController::HandleWorldCommandAtScreenPosition(const FVector2D& ScreenPosition)
+void AFrontlinePlayerController::HandleWorldCommandAtScreenPosition(
+    const FVector2D& ScreenPosition,
+    const bool bQueueWaypoint)
 {
     FHitResult Hit;
     const bool bHitWorld = GetHitResultAtScreenPosition(ScreenPosition, ECC_Visibility, true, Hit);
@@ -1190,6 +1329,17 @@ void AFrontlinePlayerController::HandleWorldCommandAtScreenPosition(const FVecto
     {
         if (AFrontlineUnit* TargetUnit = Cast<AFrontlineUnit>(Hit.GetActor()))
         {
+            if (!TargetUnit->IsFriendly())
+            {
+                const UFrontlineFogSubsystem* Fog = GetWorld()->GetSubsystem<UFrontlineFogSubsystem>();
+                if (!Fog || !Fog->IsWorldLocationVisible(TargetUnit->GetActorLocation()))
+                {
+                    // Hidden actors may still participate in collision queries;
+                    // do not convert their hit point into a command or reveal it.
+                    return;
+                }
+            }
+
             if (!TargetUnit->IsOperational())
             {
                 return;
@@ -1216,6 +1366,37 @@ void AFrontlinePlayerController::HandleWorldCommandAtScreenPosition(const FVecto
 
         if (AFrontlineBuilding* TargetBuilding = Cast<AFrontlineBuilding>(Hit.GetActor()))
         {
+            if (TargetBuilding->IsFriendly() &&
+                !TargetBuilding->IsConstructionComplete() &&
+                TargetBuilding->HasEngineerConstructionSupport())
+            {
+                bool bBuilderAssigned = false;
+                for (AFrontlineUnit* Unit : SelectedUnits)
+                {
+                    if (IsValid(Unit) && Unit->IsOperational() &&
+                        Unit->GetUnitRole() == EFrontlineUnitRole::Engineer &&
+                        TargetBuilding->AssignConstructionEngineer(Unit))
+                    {
+                        bBuilderAssigned = true;
+                        break;
+                    }
+                }
+                OperationStatusMessage = bBuilderAssigned
+                    ? TEXT("ENGINEER DISPATCHED / CONSTRUCTION STARTED")
+                    : TEXT("SELECT AN ENGINEER TO CONSTRUCT THIS FACILITY");
+                OperationStatusSeconds = 3.0f;
+                return;
+            }
+
+            if (!TargetBuilding->IsFriendly())
+            {
+                const UFrontlineFogSubsystem* Fog = GetWorld()->GetSubsystem<UFrontlineFogSubsystem>();
+                if (!Fog || !Fog->IsWorldLocationVisible(TargetBuilding->GetActorLocation()))
+                {
+                    return;
+                }
+            }
+
             if (!TargetBuilding->IsOperational())
             {
                 return;
@@ -1230,7 +1411,15 @@ void AFrontlinePlayerController::HandleWorldCommandAtScreenPosition(const FVecto
 
                 if (TargetBuilding->IsFriendly())
                 {
-                    Unit->IssueRepairOrder(TargetBuilding);
+                    if (TargetBuilding->GetBuildingType() == EFrontlineBuildingType::Hangar &&
+                        Unit->GetMovementDomain() == EFrontlineMovementDomain::Air)
+                    {
+                        Unit->IssueReturnToBaseOrder(TargetBuilding);
+                    }
+                    else
+                    {
+                        Unit->IssueRepairOrder(TargetBuilding);
+                    }
                 }
                 else
                 {
@@ -1264,22 +1453,67 @@ void AFrontlinePlayerController::HandleWorldCommandAtScreenPosition(const FVecto
         }
     }
 
-    const int32 UnitCount = SelectedUnits.Num();
-    for (int32 Index = 0; Index < UnitCount; ++Index)
+    // Keep mixed-role and mixed-domain selections together. A move command
+    // is issued to every selected operational unit; each unit's own movement
+    // domain decides how it reaches its slot (ground pathing or air movement).
+    TArray<AFrontlineUnit*> ActiveGroup;
+    ActiveGroup.Reserve(SelectedUnits.Num());
+
+    FVector GroupCenter = FVector::ZeroVector;
+    float GroupHalfFootprint = 0.0f;
+
+    for (AFrontlineUnit* Unit : SelectedUnits)
     {
-        AFrontlineUnit* Unit = SelectedUnits[Index];
         if (!IsValid(Unit) || !Unit->IsOperational())
         {
             continue;
         }
 
+        ActiveGroup.Add(Unit);
+        GroupCenter += Unit->GetActorLocation();
+
+        const FBox UnitBounds = Unit->GetComponentsBoundingBox(true, true);
+        if (UnitBounds.IsValid)
+        {
+            const FVector Extent = UnitBounds.GetExtent();
+            GroupHalfFootprint = FMath::Max(
+                GroupHalfFootprint,
+                FMath::Max(Extent.X, Extent.Y));
+        }
+    }
+
+    const int32 UnitCount = ActiveGroup.Num();
+    if (UnitCount <= 0)
+    {
+        return;
+    }
+
+    GroupCenter /= static_cast<float>(UnitCount);
+
+    FVector MoveDirection = (Destination - GroupCenter).GetSafeNormal2D();
+    if (MoveDirection.IsNearlyZero())
+    {
+        MoveDirection = GetPawn() ? GetPawn()->GetActorForwardVector().GetSafeNormal2D() : FVector::ForwardVector;
+    }
+
+    // Orient the formation to the actual travel direction instead of fixed
+    // world axes. Use the largest selected footprint so mixed-size groups
+    // do not receive overlapping destination slots.
+    const FVector SideDirection(-MoveDirection.Y, MoveDirection.X, 0.0f);
+    const FVector RearDirection = -MoveDirection;
+    const float FormationSpacing = FMath::Max(420.0f, GroupHalfFootprint * 2.0f + 140.0f);
+
+    int32 AcceptedOrders = 0;
+    for (int32 Index = 0; Index < UnitCount; ++Index)
+    {
+        AFrontlineUnit* Unit = ActiveGroup[Index];
         FVector FormationOffset = FVector::ZeroVector;
         const float CenteredIndex = static_cast<float>(Index) - (static_cast<float>(UnitCount - 1) * 0.5f);
 
         switch (CurrentFormation)
         {
         case EFrontlineFormation::Column:
-            FormationOffset = FVector(-static_cast<float>(Index) * 240.0f, 0.0f, 0.0f);
+            FormationOffset = RearDirection * static_cast<float>(Index) * FormationSpacing;
             break;
 
         case EFrontlineFormation::Wedge:
@@ -1287,17 +1521,32 @@ void AFrontlinePlayerController::HandleWorldCommandAtScreenPosition(const FVecto
             {
                 const int32 Row = (Index + 1) / 2;
                 const float Side = (Index % 2 == 1) ? -1.0f : 1.0f;
-                FormationOffset = FVector(-static_cast<float>(Row) * 210.0f, Side * static_cast<float>(Row) * 210.0f, 0.0f);
+                FormationOffset =
+                    RearDirection * static_cast<float>(Row) * FormationSpacing * 0.78f +
+                    SideDirection * Side * static_cast<float>(Row) * FormationSpacing * 0.78f;
             }
             break;
 
         case EFrontlineFormation::Line:
         default:
-            FormationOffset = FVector(0.0f, CenteredIndex * 240.0f, 0.0f);
+            FormationOffset = SideDirection * CenteredIndex * FormationSpacing;
             break;
         }
 
-        Unit->IssueMoveOrder(Destination + FormationOffset);
+        const FVector UnitDestination = Destination + FormationOffset;
+        const bool bAccepted = bQueueWaypoint
+            ? Unit->QueueMoveWaypoint(UnitDestination)
+            : (Unit->IssueMoveOrder(UnitDestination), true);
+        if (bAccepted)
+        {
+            ++AcceptedOrders;
+        }
+    }
+
+    if (bQueueWaypoint)
+    {
+        OperationStatusMessage = AcceptedOrders > 0 ? TEXT("ROUTE POINT ADDED") : TEXT("ROUTE QUEUE FULL / BLOCKED");
+        OperationStatusSeconds = 2.0f;
     }
 }
 
@@ -1357,6 +1606,22 @@ void AFrontlinePlayerController::AddUnitToSelection(AFrontlineUnit* Unit)
 
     SelectedUnits.Add(Unit);
     Unit->SetSelected(true);
+}
+
+bool AFrontlinePlayerController::GetSelectedRoutePreviewPoints(TArray<FVector>& OutPoints) const
+{
+    OutPoints.Reset();
+    for (const AFrontlineUnit* Unit : SelectedUnits)
+    {
+        if (!IsValid(Unit) || !Unit->IsOperational() || Unit->GetCurrentOrder() != EFrontlineUnitOrder::Move)
+        {
+            continue;
+        }
+
+        Unit->AppendRoutePreviewPoints(OutPoints);
+        return OutPoints.Num() >= 2;
+    }
+    return false;
 }
 
 void AFrontlinePlayerController::SelectSingleUnit(AFrontlineUnit* Unit, const bool bAddToSelection)
@@ -1463,6 +1728,14 @@ void AFrontlinePlayerController::HandleTouchTap(const FVector2D& ScreenPosition)
     {
         return;
     }
+    if (TryToggleWaypointModeAtScreenPosition(ScreenPosition))
+    {
+        return;
+    }
+    if (TryReturnToBaseAtScreenPosition(ScreenPosition))
+    {
+        return;
+    }
 
     if (TryToggleMarketAtScreenPosition(ScreenPosition))
     {
@@ -1503,13 +1776,13 @@ void AFrontlinePlayerController::HandleTouchTap(const FVector2D& ScreenPosition)
 
         if (!SelectedUnits.IsEmpty())
         {
-            HandleWorldCommandAtScreenPosition(ScreenPosition);
+            HandleWorldCommandAtScreenPosition(ScreenPosition, bWaypointModeActive);
             return;
         }
     }
     else if (!SelectedUnits.IsEmpty())
     {
-        HandleWorldCommandAtScreenPosition(ScreenPosition);
+        HandleWorldCommandAtScreenPosition(ScreenPosition, bWaypointModeActive);
         return;
     }
 

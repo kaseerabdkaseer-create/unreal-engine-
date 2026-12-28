@@ -297,3 +297,46 @@
 - `Unreal/BuildScripts/import_frontline_glb_assets.py`
 
 **حالة التدقيق في 28 كانون الأول 2026:** حزمة Blender الحالية لا تحتوي طائرة حقيقية أو حاملة أو سفينة أو مطاراً بمدرج؛ Wraith في المولد الحالي مركبة أرضية. لم يتم تأكيد ترجمة Unreal الكاملة أو تشغيل المباراة أو تصدير APK. هذه هي نقطة الانطلاق الصادقة لتوسعة المشروع.
+
+
+## 14. Classic RTS feel and world-scale commitment — 28 December 2026
+
+The project now has a dedicated acceptance contract at `docs/CLASSIC_RTS_FEEL_AND_VISUAL_ACCEPTANCE.md` and a production skill registry at `docs/GAME_PRODUCTION_SKILLS_REGISTRY.md`.
+
+The first target is a true large-map classic RTS feel on Android: an implemented first-pass oblique tactical camera, broad authored terrain and base areas, mixed-role/mixed-domain squad selection, direction-relative formations, waypoint routes, minimap focus, three-state fog/shroud, readable production queues and responsive touch controls.
+
+The Unreal development blockout now spans approximately 900 × 900 m, with the player and rival bases positioned about 410 m apart and three Relay objectives along the central corridor. The floor, camera, minimap, fog and ground navigation share those bounds. The World Builder manual gives map sizes in tiles, and a community C&C Labs guide provides a rough 300×300-to-3,000-foot conversion; that conversion was used only as a planning reference, not as an EA metre specification. The 900 m blockout still needs authored terrain, routes, height variation, vegetation, water and visual dressing.
+
+The art roadmap is now ordered by quality gates: blockout, final silhouette/geometry, PBR, rig/animation, Unreal import and LODs, gameplay lighting/camera capture, then Android profiling. One building, one ground vehicle, one aircraft and one terrain patch must pass before the complete art set is expanded.
+
+
+## 14. Classic RTS feel and world-scale commitment — 28 كانون الأول 2026
+
+المشروع لديه الآن وثيقة قبول مستقلة: `docs/CLASSIC_RTS_FEEL_AND_VISUAL_ACCEPTANCE.md` وسجل مهارات الإنتاج: `docs/GAME_PRODUCTION_SKILLS_REGISTRY.md`.
+
+الهدف الأول هو إحساس RTS كلاسيكي كامل على Android: كاميرا تكتيكية مائلة أكثر من الكاميرا العلوية الحالية، تضاريس وقواعد كبيرة ومؤلفة، تحديد مجموعات مختلطة من البر والجو، تشكيلات تتبع اتجاه الحركة، Waypoints، minimap، ضباب ثلاثي الحالات، طوابير إنتاج قابلة للقراءة وتحكم لمس مستجيب.
+
+أرض blockout في Unreal أصبحت الآن 900×900 متر تقريباً، والقاعدتان متباعدتان نحو 410 أمتار مع ثلاث محطات Relay على الممر المركزي. حدود الأرض والكاميرا والخريطة المصغرة والضباب والملاحة موحدة. استُخدم تقدير C&C Labs لخريطة 300×300 كمرجع تخطيطي فقط، وليس كمواصفة رسمية بالمتر من EA. وما زالت التضاريس والطرق والارتفاعات والنباتات والمياه والتفاصيل البيئية بحاجة إلى بناء فني كامل.
+
+ترتيب الرسوم: blockout، ثم silhouette/geometry، ثم PBR، ثم rig/animation، ثم Unreal import وLODs، ثم التقاط كاميرا اللعب والإضاءة، ثم Android profiling. يجب أن يجتاز مبنى ومركبة وطائرة وقطعة أرضية هذا المسار قبل تعميم جودة الأصول.
+
+
+**Building art reference:** use `docs/GENERALS_BUILDING_REFERENCE_MATRIX.md` to translate classic RTS building families into distinct original FRONTLINE buildings and service loops. This is a role/design reference only; all shipped models, textures and UI remain original.
+
+
+## 15. Modular environment art added to the asset kit — 28 كانون الأول 2026
+
+أضفنا خمسة أصول بيئية أصلية إلى مولّد Blender، فأصبح العدد المخطط للحزمة 24:
+- RoadStraight: طريق صناعي مستقيم معياري بطول 20 متراً.
+- BridgeSpan: مقطع جسر مرتفع بطول 20 متراً مع ركائز ودرابزين.
+- RockyCover: مجموعة صخور/حاجز صخري لكسر انفتاح الساحة.
+- IndustrialBarrier: حاجز محيطي صناعي من الخرسانة والفولاذ.
+- WaterSurface: قناة مائية زرقاء بطول 120 متراً وعرض 20 متراً مع ضفاف رملية.
+- AlloyDeposit يبقى أصل البيئة السادس.
+
+التفاصيل والأبعاد ومحاور التركيب وحدود السلوك موجودة في `docs/FRONTLINE_MODULAR_ENVIRONMENT_ASSET_KIT.md`. الأصول ثابتة حالياً؛ لا تعتبر الجسر قابلاً للعبور أو الصخور غطاءً يمنح حماية قبل إعداد التصادم والملاحة وقواعد اللعب داخل Unreal.
+
+
+## 16. أصل مائي PBR وتحديث مكتبة البيئة — 28 كانون الأول 2026
+
+أُضيف WaterSurface إلى مولّد Blender كأصل بيئي سادس، مع خامة زرقاء PBR وضفاف رملية وحافة فاتحة قابلة للقراءة من كاميرا RTS. عند استيراده يستخدمه Cinder Basin بدلاً من سطح Unreal الرمادي الاحتياطي. يظل بلا تصادم؛ العائق المنفصل يغلق خلايا الماء في A*، بينما يفتح BridgeSpan بصمته فقط عند استيراده. هذا ليس نظام ماء فيزيائي أو تضاريس منخفضة الارتفاع، وما زالت حركة الوحدات ثابتة الارتفاع.

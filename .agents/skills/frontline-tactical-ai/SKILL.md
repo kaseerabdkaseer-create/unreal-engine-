@@ -78,6 +78,17 @@ The upstream Godot navigation skill used for command/targeting principles is 2D-
 - AI should not gain omniscient information from hidden contacts unless the scenario explicitly grants it.
 - Check visibility state on new spawn, movement, ownership change and after a radar pulse expires.
 
+## Mutual fog and fair target knowledge
+
+- Player and rival have separate current-visibility grids.
+- The rival may collect a player unit/building as a contact only after its current position is visible to rival sensors.
+- Do not scan all player actors and pass their locations to target selection without the rival-visibility check.
+- When either team's attack target leaves that team's current visibility, clear the target and stop the chase. Do not follow a hidden live actor transform.
+- `IssueAttackOrder` must reject an opposing target unless that target's current location is visible to the attacker's team. Player click handling must reject hidden actor collision hits without reusing the hidden impact point as a move destination.
+- Optional short-lived last-known memory may send one unit to search the stored coordinate; it must never update from the hidden actor's current transform and must expire.
+- Rival contact response uses only the contact list built from current rival visibility. Surveyors/Engineers retain specialist roles; Wraith is non-attacking reconnaissance; Skyguard is the air counter.
+- Vision radius bounds candidate cells; a Visibility-channel line trace through static world/building geometry can occlude a candidate cell. Units and Relay actors are ignored so a moving group does not hide itself. This first pass still needs Editor/device validation; heightmap-specific LOS, foliage/material concealment and cover bonuses are not implemented.
+
 ## AI decision loop
 
 Run AI decisions at a deliberate interval:

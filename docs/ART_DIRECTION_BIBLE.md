@@ -112,3 +112,31 @@ The launcher and splash use raster artwork: `frontline_icon.png` for the emblem 
 ## Raster artwork preference — 26 December 2026
 
 The active game icon and splash must use actual image assets (PNG/JPG), not SVG vectors or configuration files. The icon is a raster 3D illustration of the FRONTLINE command complex; the cinematic splash uses a wide raster illustration behind the title. Keep this rule for future application and menu branding.
+
+
+## Classic RTS scale and visual-fidelity acceptance — 28 December 2026
+
+The next art pass must support the gameplay promise rather than lead it. The exact stages and gates are recorded in `docs/CLASSIC_RTS_FEEL_AND_VISUAL_ACCEPTANCE.md`: blockout → refined geometry → coherent PBR surfaces → rig/pivots and animation → Unreal import/collision/LODs → gameplay-camera lighting review → Android capture/profile.
+
+The camera's default play angle, not a close-up asset render, is the source of truth. The current first-pass camera is oblique at 55 degrees with orthographic projection and screen-relative ground pan. It now provides more readable building fronts and vehicle profiles, but the angle, zoom range and gesture feel still require an Unreal Editor capture and physical-device review.
+
+First, make one production building, one ground vehicle, one aircraft and one terrain patch pass the complete art pipeline. Then propagate their scale, material and silhouette rules across the asset library. Keep the existing industrial identity and use original FRONTLINE designs; Generals imagery remains study reference only.
+
+
+## Classic RTS scale and visual-fidelity acceptance — 28 December 2026
+
+The next art pass must support the gameplay promise rather than lead it. The exact stages and gates are recorded in `docs/CLASSIC_RTS_FEEL_AND_VISUAL_ACCEPTANCE.md`: blockout → refined geometry → coherent PBR surfaces → rig/pivots and animation → Unreal import/collision/LODs → gameplay-camera lighting review → Android capture/profile.
+
+The camera's default play angle, not a close-up asset render, is the source of truth. The current first-pass camera is oblique at 55 degrees with orthographic projection and screen-relative ground pan. It now provides more readable building fronts and vehicle profiles, but the angle, zoom range and gesture feel still require an Unreal Editor capture and physical-device review.
+
+First, make one production building, one ground vehicle, one aircraft and one terrain patch pass the complete art pipeline. Then propagate their scale, material and silhouette rules across the asset library. Keep the existing industrial identity and use original FRONTLINE designs; Generals imagery remains study reference only.
+
+
+**Building art reference:** use `docs/GENERALS_BUILDING_REFERENCE_MATRIX.md` to translate classic RTS building families into distinct original FRONTLINE buildings and service loops. This is a role/design reference only; all shipped models, textures and UI remain original.
+
+
+## Modular environment assets — 28 December 2026
+
+Five static modules were added to the Environment generator: RoadStraight, BridgeSpan, RockyCover, IndustrialBarrier and WaterSurface. Together with AlloyDeposit, the environment category contains six models. The 24-model package now consists of 10 building/facility meshes, 8 unit/vehicle role meshes and 6 Environment meshes. WaterSurface is a blue 120 × 20 m channel with sandy banks; it is static art, not water physics. See `docs/FRONTLINE_MODULAR_ENVIRONMENT_ASSET_KIT.md` for scale, silhouette and assembly guidance.
+
+These models are static art in the current pipeline. Review and add collision/nav/cover behaviour in Unreal deliberately; do not infer it from the mesh.

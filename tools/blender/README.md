@@ -5,8 +5,9 @@ The generator is designed for headless execution on GitHub Actions. No local Ble
 ## Generated package
 
 - 10 original building/facility meshes
-- 8 original support/vehicle role meshes
-- 1 resource-field landmark (AlloyDeposit)
+- 7 original ground-support/vehicle role meshes
+- 1 original VTOL reconnaissance aircraft (Wraith)
+- 9 original environment/static modules: AlloyDeposit, RoadStraight, BridgeSpan, RockyCover, IndustrialBarrier, WaterSurface, AirfieldRunway, AirfieldApron and AirTrafficControlTower
 - One GLB runtime exchange file per model
 - One editable `.blend` source project per model
 - One PNG preview per model
@@ -17,6 +18,10 @@ The generator is designed for headless execution on GitHub Actions. No local Ble
 The current asset pass gives each used industrial material three packed 256×256 maps: base colour, roughness and tangent-space normal. Their deterministic surface patterns distinguish brushed metal, painted panels, hazard stripes, concrete/sand grain, glass and signal materials. The normal map is built from a repeatable height field, and the roughness map varies by material family.
 
 Component meshes are smart-unwrapped before they are joined. Bevel modifiers use three segments and are baked onto each component before joining, so the final combined GLB does not lose edge geometry from non-active Blender objects. The manifest records vertex and triangle counts to help enforce Android mesh budgets.
+
+Wraith is exported with `movement_domain: air` in the manifest and remains under the compatible `Vehicles/SM_Wraith` Unreal asset path. The current model is an original stylized VTOL blockout with static fan geometry; rotor animation, landing-gear animation and final aircraft detailing are still pending.
+
+The environment modules are static art pieces. WaterSurface is a visual water cut with subtle non-animated ripple strips and sandy banks, without physical collision; the theatre A* layer separately blocks its footprint. BridgeSpan opens a matching A* footprint only after import, not a height-aware deck traversal. AirfieldRunway and AirfieldApron are visual static meshes for dressing a constructed Hangar, with four painted stands sized to the first parking layout; they do not provide take-off physics, landing collision, or aircraft path validation. AirTrafficControlTower is a static landmark, not an interactive air-traffic controller. Road/bridge passability, collision blocking, cover bonuses, aircraft flight paths and destruction states remain explicit level/gameplay responsibilities.
 
 This is an improved stylized mid-poly pass, not final AAA art. Ambient-occlusion maps, true distance-based LOD chains, collision simplification, decals, animation and high-detail hero assets remain later production gates. The 256px maps are deliberately a mobile-friendly first PBR tier; they are not a 4K texture library.
 

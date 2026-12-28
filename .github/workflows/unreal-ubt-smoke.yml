@@ -4,8 +4,11 @@ on:
   push:
     branches:
       - unreal-cloud-migration
+      - feature/air-domain-wraith-flight
     paths:
       - .github/workflows/unreal-ubt-smoke.yml
+      - .github/workflows/frontline-android-build.yml
+      - Unreal/**
   workflow_dispatch:
 
 permissions:
@@ -110,7 +113,9 @@ jobs:
             -p:RestoreIgnoreFailedSources=true
           test -s Engine/Binaries/DotNET/UnrealBuildTool/UnrealBuildTool.dll
           echo "UNREAL_UBT_COMPILE=success" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "Scope: this job compiles UnrealBuildTool itself. It does not compile the FRONTLINE game module or build an APK." >> "$GITHUB_STEP_SUMMARY"
           echo "The UnrealBuildTool assembly was compiled and verified on disk. Runtime command-line smoke is intentionally separate." >> "$GITHUB_STEP_SUMMARY"
           ls -lh Engine/Binaries/DotNET/UnrealBuildTool/UnrealBuildTool.dll | tee -a "$GITHUB_STEP_SUMMARY"
           free -h | tee -a "$GITHUB_STEP_SUMMARY"
           df -h / | tee -a "$GITHUB_STEP_SUMMARY"
+

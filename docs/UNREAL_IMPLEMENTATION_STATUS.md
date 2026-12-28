@@ -1,50 +1,84 @@
 # FRONTLINE — Unreal implementation status
 
-Updated: 27 December 2026
+Updated: 28 December 2026
 
-## Project direction
+## Authoritative project direction
 
-FRONTLINE is being rebuilt as a new, independent Unreal Engine 5.9 RTS project. The Godot project on `main` is preserved as an archive/reference only. No GDScript implementation is being carried into Unreal; gameplay systems are being rewritten in C++ under `Unreal/`, with a new original identity and temporary engine-native blockout visuals.
+- Engine: Unreal Engine 5.9 / C++.
+- Target: Android ARM64, landscape only; offline single-player, local save and AI rival.
+- Active development branch: `feature/air-domain-wraith-flight`.
+- Pull request: [#3](https://github.com/kaseerabdkaseer-create/unreal-engine-/pull/3), open and not merged.
+- Godot `main` in `FRONTLINE-NEW.-` is the source reference/archive; Unreal gameplay is independently implemented in C++.
+- Current match-save schema: v18.
+- Five original theatre coordinate sets, each with three Relays and five finite deposits, are represented; Cinder Basin is an additional Unreal blockout choice.
+- Three selectable command doctrines, local career totals/recent matches and a persistent preferences subset have been added to the source.
+- The 27-model Blender source package passed generation/asset checks; Unreal Editor import and in-game visual acceptance remain unverified.
+
+## Current stage state — phases 1–7
+
+See [PHASES_1_TO_6_EXECUTION_MATRIX.md](PHASES_1_TO_6_EXECUTION_MATRIX.md) and [PHASE_7_EXECUTION_MATRIX.md](PHASE_7_EXECUTION_MATRIX.md) for the feature-by-feature implementation and acceptance gates.
+
+| Stage | Current source state | Final acceptance |
+|---|---|---|
+| 1. Godot → Unreal parity | Partial; RTS, economy, construction, army, operations, career subset, preferences subset, doctrines and original map coordinate sets are represented | Tutorial/onboarding, full player journey, complete localization/audio/preferences and every remaining Godot feature still require explicit parity decisions |
+| 2. RTS gameplay foundation | Camera, touch/mouse input, selection, orders, groups, formations, waypoints, minimap, 110×110 fog/navigation grid and six theatre choices implemented in source | UE compile, live Editor match, physical Android touch/pathing/viewport tests |
+| 3. Economy | Player/rival economy, market, upkeep, storage, Surveyor logistics, three Relay income and five 1,400-Alloy deposits per theatre implemented in source | Runtime balance, storage edge cases, full save/load and AI stress test |
+| 4. Construction | Ten building types, placement validation, construction timer, Engineer worksite assignment, Engineer/Surveyor progress boosts and v16 worksite persistence; v17 frozen outcome snapshot implemented in source | Runtime collision, navigation, interrupted-builder and Android placement tests |
+| 5. Army and production | Eight unit roles, Workshop/Hangar queues, capacity reservation, air domain, rival production and three command doctrines implemented in source | Runtime production/air/AI balance and save/load |
+| 6. Objectives and results | Five operation profiles, three difficulty choices, Relay/Command Hub objectives, timeout score, one-time result transition and local career history implemented in source | Complete playthrough of each operation/result path and device persistence |
+| 7. General and research | General ranks/XP, skill points, CP/Convoy, three one-time abilities, three doctrines, player Armor/Optics/Logistics research, three veterancy ranks, recent career history and schema v18 persistence implemented in source | Full Unreal 5.9 compile; verify lab/power gates, purchases, effects, old/new save migration and progression over complete Android matches |
 
 ## Implemented source foundations
 
-- Unreal project descriptor, C++ runtime module, game/editor targets, game mode, player controller, camera pawn and HUD.
-- Mouse and touch input: single selection, drag marquee, shift-add, one-finger camera pan, two-finger pan/zoom, mouse-wheel zoom, camera focus on the Command Hub.
-- Four control groups, stop/hold commands, Line/Column/Wedge movement formations, context commands for abstract attack/repair, and per-building rally points.
-- Unit roles: Surveyor, Engineer, Sentinel, Bulwark, Aegis, Vanguard, Skyguard and Wraith. Three veterancy ranks with experience earned through abstract engagement/repair and saved locally.
-- Authoritative Credits/Alloy/Energy economy, capacity limits, market inventory, atomic buy/sell transactions and a bounded recent transaction ledger.
-- Finite Alloy deposits, a Surveyor cargo/delivery loop, Generator energy production, Extractor output, building upkeep, Warehouse capacity, Relay income and optional automatic surplus Alloy sale at a Trade Exchange.
-- Grid placement validation, footprints, building costs/construction, move/rotate, dismantling and partial salvage.
-- Per-facility production queues, queue cancellation/refund, progress, rally points and General-rank production bonuses. A first-pass touch/mouse production panel now shows Workshop-only or Hangar-only unit recipes, a scrollable unit catalogue and the live queue.
-- General ranks, Command Points, one-time first-capture Relay rewards and a capacity-checked Supply Convoy. A touch/mouse General panel exposes promotion costs, rank/speed, convoy rewards and disables unavailable actions.
-- Relay ownership/contested state, two-of-three hold objective, Command Hub disabled victory condition and a first rival objective director.
-- Abstract integrity for buildings/units, Engineer repair and abstract target-engagement commands. These are game-only integrity mechanics, not real-world weapon detail.
-- Grid-based Fog of War with current vision and persistent discovered cells, minimap filtering and clickable minimap camera focus.
-- Versioned local SaveGame schema (v1): economy and market ledger, General progression/rewards, buildings and construction/rally state, unit orders and integrity, Surveyor cargo, finite deposits, Relay ownership, production queues and discovered fog cells.
+- Unreal descriptor, Runtime module, targets, GameMode, PlayerController, oblique RTS camera and HUD.
+- Android-focused touch flow plus mouse/keyboard editor controls: individual/marquee/additive selection, one/two-finger camera movement/zoom, minimap focus, four control groups, Stop/Hold, Line/Column/Wedge, queued waypoints and contextual attack/repair.
+- 110×110 Fog of War and A* navigation grids; 1,000 cm cells and 55,000 cm map half-extent. Camera and build bounds are aligned to the expanded theatre layout.
+- Five original Godot theatre coordinate sets (Relay Plateau, Frostline, Redstone, Greenbelt and Harbor District), plus Cinder Basin as a sixth Unreal blockout choice. Each theatre spawns three Relay points and five finite Alloy deposits at 1,400 Alloy each.
+- Eight unit roles with role-specific movement/impact/engagement values, integrity and three veterancy ranks.
+- Player economy: Credits/Alloy/Energy, atomic resource bundles, stock-sensitive market, ledger, income/upkeep, finite Alloy deposits, Surveyor cargo/delivery, Relay income, storage and automatic surplus sale. Player and rival inventories are preserved if storage capacity falls; incoming production is capped to free space.
+- Ten building types, grid footprints, site validation, cost/capacity checks, placement preview, rotate/move/dismantle/salvage and construction progress. Friendly facilities can receive an Engineer worksite assignment; baseline progress continues, an Engineer adds 0.65 and a nearby Surveyor adds 0.20. Worksite requirement and location are saved.
+- Workshop/Hangar production queues, resource and army-supply reservation, cancellation/refund, progress, rally, aircraft parking, Wraith fuel and Hangar service.
+- Rival AI economy, expansion/production queues, role-aware combat, visible-contact responses, Skyguard air-defence posts and adaptive economic research.
+- Five operation profiles, three difficulties, six theatre choices, Relay contest/capture/hold, Command Hub defeat, timeout scoring, victory/defeat/draw and HUD result state.
+- Three selectable command doctrines: Atlas (+12% resource income), Northwatch (+610 cm friendly vision) and Bastion (-10% player building cost); doctrine selection is persisted with the match.
+- Local career save stores match/W/L/D totals and the latest ten completed results. Result records are written once on the final transition; local preference save stores quality, camera speed and edge-pan choice.
+- Versioned local world/economy/units/buildings/Relays/fog/operations/queues/rival state and player research, now schema v18 including frozen final scores and result reason.
+
+## Latest verified source-contract changes
+
+- Disabled friendly units no longer drain Energy upkeep or occupy active army supply; disabled rival units also release active army supply.
+- Reduced storage capacity does not delete existing player/rival resources; new income is capped while inventory is above the new limit.
+- Disabled units no longer receive base timeout-score points.
+- Player construction supports an Engineer worksite; baseline progress continues, Engineer/Surveyor presence accelerates progress, and worksite state is saved.
+- Original theatre coordinates and five finite deposits per theatre are represented; fog/navigation/camera/build bounds were expanded to cover remote outposts.
+- Career result recording is guarded against repeat transitions; doctrines and the preference subset have dedicated source-contract tests.
+- GitHub Actions Source Contract [run 52228072627](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52228072627) passed on current branch commit 4153fcd015694118142da05d53f37d90736e7711 after the current doctrine/map/career/preferences and schema-v17 source-contract slice.
 
 ## Verification that has actually succeeded
 
-- GitHub Actions runner inspection: Linux hosted runner, approximately 4 CPU cores, 15 GiB RAM and 86 GiB free disk at the time checked.
-- The runner exposed Android SDK/NDK/CMake packages.
-- Unreal 5.9 source metadata and the narrow set of .NET BuildTool prerequisites were accessed successfully.
-- UnrealBuildTool C# assembly compilation succeeded once on the hosted runner. A later CLI help invocation hit a runtime formatting error; the check was changed to report assembly compilation separately from CLI startup.
-- An automated source-contract workflow checks the project descriptor, expected source files, local includes, generated-header order and contracts for input, economy, logistics, construction, production, General progression, Relays, integrity, Fog of War, HUD and local saving.
+- The Source Contract workflow validates project descriptor, Android-only target, file/include structure and Python assertions over selected gameplay contracts.
+- The 27-model Blender generation/GLB/PBR/mobile-geometry checks previously passed on [run 52215143590](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52215143590).
+- These checks do **not** prove the FRONTLINE C++ game module compiles or that the game is playable.
 
 ## Not yet verified or delivered
 
-- The Unreal C++ game module has **not yet been compiled against a complete Unreal Engine installation**.
-- The Unreal Editor/game has **not yet been launched** in a runtime environment.
-- There is **no playable build and no Android APK yet**.
-- The blockout actors still use basic engine meshes; final original 3D assets, lighting, animation, sound and polished menus are not finished.
-- The current UMG market, build, production and General panels are first-pass functional interfaces; their visual polish, responsive layout and complete interaction tests remain future work. Tutorial, career/results screens, Arabic/English localization, advanced obstacle navigation, multiplayer, extended campaign content and save migration beyond v1 also remain future work.
-- Save/load code has not been runtime-tested. Attack/repair target actor references intentionally restore as idle; production queue progress and other persistent fields are represented in the v1 schema but still need in-engine verification.
+- The FRONTLINE C++ game module has **not** been compiled using a complete Unreal Engine 5.9 installation / UnrealHeaderTool / UnrealBuildTool.
+- Unreal Editor has **not** been launched with this project; no live match has been demonstrated.
+- Save/load and legacy migrations have not been runtime-tested.
+- There is **no playable packaged build and no Android APK yet**.
+- Android touch, sustained frame pacing, memory, thermal performance, install/start/resume and physical-device acceptance remain outstanding.
+- The 27 original meshes are not a claim of final production art; Unreal Editor import is unverified, and final materials, polish, animation, lighting, sound and complete localization remain incomplete.
+- The five original theatre coordinate sets are represented, but finished per-theatre terrain, obstacles and art fidelity are not yet runtime-accepted.
+- Full original tutorial/onboarding and complete language/audio/profile settings remain Stage 1 parity gaps.
+- Source tests are not Unreal C++ compilation or gameplay simulation tests.
 
-## Safety and scope of the cloud workflow
+## Verification boundary
 
-- All work is isolated on `unreal-cloud-migration` and draft PR #18. Do not merge it into `main` until the Unreal project compiles and a playable build is verified.
-- No paid cloud service is enabled. GitHub-hosted CI is being used for limited diagnostics.
-- The workflow still needs a complete, licensed Unreal build environment before it can create a real game build and Android package.
+A green Source Contract run proves only that the checked source structure and Python assertions pass. It does not prove that UnrealHeaderTool, UnrealBuildTool, the FRONTLINE C++ module, Editor, packaged Android build or device runtime succeeds.
 
+## Historical implementation log
+
+The dated entries below preserve the sequence of earlier implementation slices. Some early entries intentionally describe the schema, asset count, branch and verification state at their historical date; the authoritative current values are those in the header above.
 
 ## Systems added after the initial status entry
 
@@ -76,7 +110,7 @@ The market/build/production/General panels, touch placement flow and logistics d
 - The operation subsystem now defines all five mission profiles, including Relay Belt, Blackout Protocol central Relay, Supply Line, Frontier Hold and Frontier Survey opening delay. It supports Command Hub victory/defeat, objective hold victory, match time limit, timeout scoring and draw. The GameMode exposes an operation profile setting and applies the correct starting resources and mission-specific starting bonus units.
 - The Android HUD shows a mission countdown and displays timeout scores with victory/defeat/draw. Save schema v7 persists the selected difficulty alongside operation id, elapsed mission time, and original building model heights, while older save records receive safe defaults.
 
-- The rival now has a live independent Credits/Alloy/Energy economy, facility-derived income/power demand, grid-checked facility expansion and team-aware Surveyor logistics. The timeout scoreboard still uses configured mission reserve values rather than a full live valuation of every rival asset. Full rival army-supply reservations, broad unit-production queues, research decisions and strategic adaptation remain pending.
+- The rival now has a live independent Credits/Alloy/Energy economy, facility-derived income/power demand, grid-checked facility expansion, team-aware Surveyor logistics, economic research, and a 40-point team army-supply ceiling. It now selects Sentinel/Bulwark/Aegis/Vanguard from currently visible contacts, queues ground combat production with resource/supply reservation and timed progress, pauses when power or supply is insufficient, and saves/restores queue progress in local Save schema v15. Its director assigns Bulwark toward visible buildings, restricts Skyguard to visible Air-domain targets, and keeps Aegis near a damaged frontline ally. Remaining AI work includes broader strategic adaptation, additional rival production/building decisions, and live valuation of every rival asset in timeout scoring.
 - Added a touch-first Android deployment screen with five image-first operation cards and three difficulty choices (Casual, Standard, Veteran). The world and mission systems start only after the player confirms the selection; difficulty affects objective timing/resources and rival economy growth.
 
 - **Still pending:** choosing between multiple distinct maps (the deployment screen currently labels the single playable theatre, Frontier Test Range); full five-map geometry/art; advanced rival unit queues and research strategy; the full doctrine/research menu and all Godot career/report screens; final production-grade vehicle/building art, animations, sound and localization.
@@ -167,3 +201,286 @@ The market/build/production/General panels, touch placement flow and logistics d
 - Latest Godot regression check: PASS; the original Godot branch remains unchanged.
 - Latest 19-model Blender generation, embedded PBR validation, mobile triangle-budget validation and brighter preview archive: PASS (58-file archive, 54.3 MB).
 - Not yet done: full Unreal Engine 5.9 module compilation, Editor Interchange import, runtime playtest, real Android device test, or APK packaging.
+
+
+## Air-domain vertical slice — 28 December 2026
+
+- Added `EFrontlineMovementDomain` (Ground / Air / Naval) as a movement classification separate from the tactical unit role.
+- Added explicit first-pass air states: Grounded, TakingOff, Cruising and Landing.
+- Wraith now resolves to the Air movement domain. Its move orders bypass the ground A* grid and use a separate altitude-aware movement path with vertical takeoff and landing, horizontal cruise, and a safe landing on Stop/Hold.
+- Ground units cannot issue an attack order against an air-domain unit unless they use the existing Skyguard anti-air role. Wraith is currently a reconnaissance VTOL and is not an attack unit.
+- Naval is represented in the movement-domain contract, but water navigation, ships and carrier gameplay are not implemented. Naval move orders are explicitly held until a water-navigation system exists.
+- Save schema advanced to v10. New saves preserve movement domain, air movement state and the aircraft's ground reference height. Legacy v1–v9 saves infer Wraith's Air domain from its role and use the saved unit location as its ground reference.
+- Replaced the old tracked Wraith Blender generator with an original stylized VTOL aircraft silhouette: swept wings, twin ducted lift-fan housings, cockpit glazing and landing skids. The GLB compatibility path remains `/Game/FRONTLINE/Vehicles/SM_Wraith`; its asset manifest now marks `movement_domain: air`.
+- Added focused static contract tests and extended Unreal source-contract / Blender CI triggers for the new feature branch.
+
+**Verification boundary:** the first Wraith flight state machine was source-only at this point in the history. Subsequent 28 December 2026 commits added Hangar capacity and return-to-base, rival Wraith reconnaissance, conditional rival Skyguard response, and runway/apron/control-tower art generators. These newer slices are documented below. They still require the full Unreal Engine 5.9 editor/device runtime gate; source-contract checks are not gameplay acceptance.
+
+
+## Classic RTS parity and production standards — 28 December 2026
+
+- Added `docs/CLASSIC_RTS_FEEL_AND_VISUAL_ACCEPTANCE.md` to define camera, map scale, mixed group command, formations, fog/shroud, building presentation, asset stages, animation, lighting and Android proof.
+- Added `docs/GAME_PRODUCTION_SKILLS_REGISTRY.md` to coordinate the repository's existing game-production, systems, AI, controls, art, animation, lighting, balance, performance and quality skills.
+- Corrected mixed-group formation placement in `FrontlinePlayerController.cpp`: active selected units remain one group regardless of role/domain; formation slots are now oriented to travel direction and use the largest selected footprint for spacing.
+- Added `tests/test_rts_group_control_contract.py` to check mixed selection, whole-selection control groups and direction-relative formations.
+- The first target map is planned near 0.9 km of authored playable width, based on a community scale estimate only; the current 560 m Unreal test field remains a prototype.
+
+**Verification boundary:** the focused tests and source-contract workflow are static checks. The oblique camera change, map expansion, real path/avoidance performance, visual assets, animation, light review and all touch feel still require full Unreal compile/editor review and target-device tests.
+
+
+## Classic RTS parity and production standards — 28 December 2026
+
+- Added `docs/CLASSIC_RTS_FEEL_AND_VISUAL_ACCEPTANCE.md` to define camera, map scale, mixed group command, formations, fog/shroud, building presentation, asset stages, animation, lighting and Android proof.
+- Added `docs/GAME_PRODUCTION_SKILLS_REGISTRY.md` to coordinate the repository's existing game-production, systems, AI, controls, art, animation, lighting, balance, performance and quality skills.
+- Corrected mixed-group formation placement in `FrontlinePlayerController.cpp`: active selected units remain one group regardless of role/domain; formation slots are now oriented to travel direction and use the largest selected footprint for spacing.
+- Added `tests/test_rts_group_control_contract.py` to check mixed selection, whole-selection control groups and direction-relative formations.
+- The first target map is planned near 0.9 km of authored playable width, based on a community scale estimate only; the current 560 m Unreal test field remains a prototype.
+
+**Verification boundary:** the focused tests and source-contract workflow are static checks. The oblique camera change, map expansion, real path/avoidance performance, visual assets, animation, light review and all touch feel still require full Unreal compile/editor review and target-device tests.
+
+
+## Oblique RTS camera and 900 m development theatre — 28 December 2026
+
+- Implemented an oblique 55-degree orthographic RTS camera; its ground-view footprint is calculated from camera axes for minimap framing and fog overlay bounds.
+- Camera pan follows screen-right/screen-up ground directions, and map clamping accounts for the visible camera footprint.
+- Expanded the development floor and shared world bounds to 900 × 900 m (±450 m). Ground navigation and fog-of-war both use 90×90 grids with 10 m cells.
+- Updated the blockout deployment layout: friendly and rival Command Hubs are approximately 410 m apart, with three Relay objectives distributed along the central route and separate local resource deposits.
+- Save schema advanced to v11. It stores the fog grid width; older v1–v10 saves are interpreted as 56×56 and nearest-cell resampled into the new 90×90 discovery grid.
+- Minimap focus and camera framing use the same authoritative map extent. The HUD fog overlay uses the oblique camera's ground footprint.
+
+**Verification:** latest source-contract workflow passed, including the three focused suites. No full Unreal Engine 5.9 compile, in-Editor screenshot, physical touch test or Android profiling has been performed. The 900 m plane remains a blockout with sparse development geometry, not a completed RTS map.
+
+
+## Multi-waypoint group routes — 28 December 2026
+
+- Added a per-unit queued waypoint list with a maximum of eight pending points.
+- A standard Move order replaces the current route; a Shift-right-click (desktop) or ROUTE toggle + successive taps (Android) appends points.
+- Ground units independently pathfind each leg. Air units take off once and cruise through intermediate waypoints; they land only after the final point. A waypoint added during final descent resumes flight.
+- Attack, repair, hold and stop clear the queued route rather than allowing stale movement to continue under a conflicting order.
+- The minimap shows a route preview and waypoint markers for the first selected unit currently moving.
+- SaveGame schema advanced to v12 and persists queued waypoints for moving units. Older versions load with no queued points.
+- Added `tests/test_rts_waypoint_contract.py`; CI now runs it with the air-domain, mixed-group and large-map suites.
+
+**Verification:** latest Unreal source-contract workflow passed on the feature branch. This does not constitute a complete Unreal C++ compilation, pathfinding runtime validation, Editor review or physical Android input test.
+
+
+- Save/load handling for Surveyors is role-aware: when the cargo hold is empty, the current move and v12 queued route restore; when cargo is present, delivery takes priority over the saved manual route.
+
+
+## Mutual fog and fair rival contact response — 28 December 2026
+
+- Added `RivalVisibleCells` and `IsWorldLocationVisibleToRival` alongside the existing player visibility/discovery arrays.
+- Recalculation reveals the player grid from friendly units/buildings/friendly Relays and the rival grid from rival units/buildings/rival Relays.
+- RivalDirector collects player unit/building contacts only when the contact's current location is visible to the rival sensors.
+- Rival combat-role units can respond to nearby visible contacts. Surveyors and Engineers are excluded from combat response; Wraith remains non-attacking; only Skyguard may select an air-domain target.
+- A rival's active attack is cancelled when its player target moves outside current rival visibility. The unit no longer tracks the hidden actor location.
+- Added `tests/test_rts_mutual_fog_contract.py` and CI invocation.
+
+**Limitations:** the first LOS pass uses a radius to bound candidate cells and a static-geometry visibility-channel line trace per not-yet-visible cell. Moving units and Relay actors are ignored; static geometry/buildings may block sight. Heightmap-specific LOS, material-based concealment, foliage occlusion tuning and a cover/concealment bonus system are not implemented. The rival visibility grid is recalculated from live sensor actors and is not persisted; the player's explored terrain remains persisted. Full runtime and playtest verification is pending.
+
+
+## Last-known-contact search memory — 28 December 2026
+
+- RivalDirector records the location and category of player contacts only when they are currently visible to the rival sensor grid.
+- When a contact is no longer visible, one nearby rival unit may search the stored location for up to 8 seconds.
+- Search uses the saved `LastKnownLocation`, never the hidden actor's current transform. The search unit moves to the last-seen point and holds there; it does not attack an unseen actor.
+- Memory expires after the configured window or when the weak actor reference is invalidated. It is not persisted in SaveGame; after loading, the rival must observe contacts again.
+- Extended `tests/test_rts_mutual_fog_contract.py` to enforce bounded memory and stored-location-only search. Latest source-contract run 52206012475 passed with all five test suites.
+
+**Remaining realism work:** validate the new static-geometry LOS in Unreal and on Android; add heightmap/terrain-specific occlusion, foliage/material concealment, optional player-visible last-known contact markers with age-out, and a dedicated cover/concealment gameplay stat if it improves meaningful scouting choices.
+
+
+- Added command-boundary fog validation: `IssueAttackOrder` accepts an opposing target only if its current location is visible to the attacker's team. Player world-click handling rejects a hidden actor hit before using its impact point as a command destination, preventing collision queries against hidden actors from revealing their location.
+- Added tests in `tests/test_rts_mutual_fog_contract.py` for direct attack visibility gating and hidden collision-hit rejection.
+
+
+- Updated RTS camera bounds to query the real viewport aspect ratio through the active PlayerController, keeping camera edge clamping consistent with the minimap/fog viewport footprint. Added a source-contract test for the non-16:9 path.
+
+
+- Attack-order runtime guard is symmetric: both the player and rival cancel direct attacks when an opposing target leaves the attacker's current visibility grid. Hidden collision hits are rejected before their impact point can become a movement destination.
+
+
+- Improved the minimap route preview: ground units now expose their remaining A* path points for the active leg, then the queued waypoint destinations. Air units expose their direct current leg and queued destinations. The preview represents the first selected moving unit, not every squad member's individual formation path.
+
+
+## Modular environment asset expansion — 28 December 2026
+
+- Expanded the Blender source registry from 19 to 23 assets by adding four original Environment modules: RoadStraight, BridgeSpan, RockyCover and IndustrialBarrier. AlloyDeposit remains the fifth Environment item.
+- The Blender package then expected 10 buildings + 8 unit/vehicle models + 5 environment/static models = 23 GLB + 23 editable BLEND + 23 PNG previews + manifest.
+- Updated the Unreal Editor importer for the 23-model stage; that stage generated and validated successfully in GitHub Actions.
+- Added `tests/test_frontline_environment_asset_contract.py` and wired it into the Unreal source-contract workflow.
+- Added the detailed assembly and scope guide at `docs/FRONTLINE_MODULAR_ENVIRONMENT_ASSET_KIT.md`.
+
+## WaterSurface and 24-model asset pack — 28 December 2026
+
+- Added `WaterSurface` to the Blender Environment registry: a 120 × 20 m blue PBR channel with sandy shoulders, pale edge strips and end banks.
+- Environment count is now six: AlloyDeposit, RoadStraight, BridgeSpan, RockyCover, IndustrialBarrier and WaterSurface.
+- The target package is now 10 buildings + 8 unit/vehicle models + 6 Environment models = 24 GLB + 24 editable BLEND + 24 PNG previews + manifest.
+- Updated the Unreal Editor importer, Blender manifest checks and source contracts to require 24 meshes/previews and the six Environment entries. The Cinder Basin map loads `SM_WaterSurface` when imported and keeps the engine plane as a visual fallback.
+- The water surface is static and uses NoCollision; the separately tagged water cut is blocked in A*, and the imported BridgeSpan opens only its own A* footprint.
+- Full 24-asset Blender generation, GLB/PBR validation, artifact upload and source CI are being rerun on the latest revision. No Unreal Editor import or in-game bridge/water test has been performed.
+
+**Verification boundary:** the latest 23-asset Blender generation, GLB/PBR validation, archive upload and Unreal Editor import have not yet been confirmed on this latest revision. These new meshes are static art modules; collision, nav links, cover bonuses and destructibility remain separate Unreal tasks.
+
+
+## Theatre obstacle layout and bridge crossing — 28 December 2026
+
+- Added three static ridge segments to each theatre. They are tagged `FRONTLINE_NavBlocker` and `FRONTLINE_LineOfSightBlocker`.
+- Ground A* now includes tagged static-mesh blockers, evaluating the mesh's local bounds through its component transform so rotated obstacles close the correct cells.
+- Cinder Basin gets a 120 × 20 m water-cut blockout tagged `FRONTLINE_NavBlocker`. It has no physical collision and acts as a blocked region in the custom A* grid.
+- If the BridgeSpan asset is imported, the map spawns it as `FRONTLINE_NavPassable`; the navigation subsystem removes only its footprint from the blocked cells. If it is not imported, A* routes around the water cut.
+- RoadStraight modules are optional visual-only approach pieces. Imported RockyCover and IndustrialBarrier modules get collision and nav/LOS blocker tags.
+
+**Verification:** added `tests/test_frontline_theatre_layout_contract.py`. Latest source-contract run 52209677938 passed 39 focused tests over seven suites and the broader Unreal source checks.
+
+**Limitations:** the ground plane is still flat and ground units retain fixed-height movement. The bridge is a 2D A* passability opening, not a physically tested elevated walkway. Terrain height sampling, slope movement, bridge collision/deck alignment, water material and environmental damage/cover systems remain future work.
+
+
+- Tightened Cinder Basin bridge traversal: only static blockers tagged `FRONTLINE_WaterBlocker` contribute cells to a dedicated water-cut set. A `FRONTLINE_NavPassable` bridge can clear only those water cells, never unrelated ridge, building or resource blockers. Added source-contract assertions for that boundary.
+
+
+## Wraith home-airbase, Hangar parking and return order — 28 December 2026
+
+- Hangar now exposes four deterministic apron parking slots in front of the building. A slot is reserved by a Wraith home-airbase assignment and cannot be allocated twice by the same team.
+- Wraith production checks assigned aircraft plus queued aircraft against the selected Hangar's four-slot capacity before spending resources. Completed aircraft spawn on their reserved apron slot rather than the generic workshop exit point.
+- The Hangar production panel now reports occupied/reserved air parking and the queued-aircraft count.
+- Wraith units can retain a home Hangar and parking-slot assignment, issue a real `ReturnToBase` order, take off when grounded elsewhere, cruise to their assigned apron point, and land there. If their Hangar becomes unavailable, they search for another operational friendly Hangar with a free slot; without one, they stop and land locally.
+- Added a contextual `RETURN TO BASE` command for selected Wraith aircraft to the touch HUD, a keyboard shortcut, and a friendly-Hangar context command.
+- Save schema v13 persists home-Hangar location and parking slot; schema v14 adds Wraith fuel. Older saves default to a full tank, while v13+ saves restore the assigned Hangar and parking slot. Older saves without a home-base assignment can select a valid Hangar when restoring a ReturnToBase order.
+- Added source-contract coverage for parking capacity, slot assignment, the mobile command and save v13.
+
+**Verification boundary:** this is a source implementation and contract-test pass only. It has not yet been compiled against a full Unreal Engine 5.9 installation or exercised in Unreal Editor / Android. The four apron slots are first-pass flat-map parking points, not a fully modeled runway, animated VTOL recovery sequence, rearm cycle (the base fuel/refuel/repair loop is now implemented in source) or air traffic controller. Do not mark the air-domain issue complete until a full skirmish proves production, takeoff, routing, RTB, landing and save/load in the actual game.
+
+
+## Rival Wraith reconnaissance pass — 28 December 2026
+
+- Rival economy now attempts air production on a separate timer after a functioning Hangar and Research Lab exist, and only while its energy balance is not in shortage.
+- It can field at most two Wraith recon aircraft in this first balance pass. Each unit is spawned on a free Hangar apron point, assigned to that Hangar, and debits the rival ledger (220 Credits / 420 Alloy / 260 Energy).
+- Wraith vision radius is 4,200 world units, compared with 2,400 for Surveyors and 1,750 for ordinary units. The rival director already assigns uncommitted units to relay objectives, so its Wraiths act as forward sensor aircraft; they are not allowed to attack.
+- An airborne unit given Hold now rises/maintains cruise altitude over its current position. Stop still initiates a local landing, and ReturnToBase still routes to a Hangar.
+
+**Not yet complete:** the rival can now conditionally produce up to two Skyguards when a player aircraft is visible in rival sensor coverage, and the existing director can target visible Air-domain contacts with Skyguard. A dedicated intercept mission loop, fuel/rearm/repair cycle, animated VTOL visuals and full in-Editor/device acceptance are still missing. The player and rival use the same Wraith model; rival air production remains source-only until the full project is run.
+
+- If a player aircraft enters rival sensor coverage, the rival can now produce up to two Skyguards from an operational Workshop (with a working Research Lab and available resources). Production is threat-triggered rather than unconditional; the existing rival director assigns Skyguards to visible air contacts, and the unit combat contract permits only Skyguard to attack Air-domain units.
+
+
+## Airfield visual kit expansion — 28 December 2026
+
+- The original asset pack expands from 24 to **27 models**: 10 building/facility meshes, 8 vehicle/aircraft meshes and 9 static environment meshes.
+- Added `AirfieldRunway` (24 × 90 m), `AirfieldApron` (46 × 38 m with four painted aircraft stands) and `AirTrafficControlTower` (glass observation cab, radar dish and beacons) to the procedural Blender generator.
+- Updated manifest validation, the Unreal Interchange importer, Android mesh-budget checks, asset contract tests and the kit documentation to expect 27 GLBs, 27 editable `.blend` sources and 27 preview textures.
+- The three modules now auto-attach to a Hangar actor as optional child StaticMeshComponents when construction completes: the apron is placed to align its four painted stands with the calculated Wraith parking points, the runway extends beyond the taxi apron, and the control tower is placed beside the Hangar. They follow Hangar relocation and rotation and are hidden during construction and placement preview.
+- The child props remain static visuals with NoCollision. The build subsystem now separately reserves an oriented axis-aligned envelope for the apron, runway and tower when placing or moving a Hangar: it rejects overlaps with existing buildings/Hangars, resource deposits and map edges, and rejects new buildings inside an existing Hangar reservation. This reservation is based on the current 21 m apron, 85 m runway and 34 m offset tower layout.
+- **Important boundary:** this reservation affects building placement only. It does not add collision to the meshes, block ground-unit navigation, create runway physics/landing collision, add radar gameplay or make the tower interactive. Wraith movement still uses its four calculated parking points. A full Unreal Editor overlap/scale test and device acceptance remain required.
+
+- Follow-up geometry check corrected the runway visual centre from 62 m to 85 m in front of Hangar. With the 21 m-centred apron and 19 m half-depth, the runway's 45 m half-length now starts at the apron far edge rather than overlapping the four aircraft stands. A source contract locks this spacing.
+
+
+## Verified Blender delivery and apron/runway spacing — 28 December 2026
+
+- GitHub Actions Blender run `52215143590` completed successfully on source revision `4897b2603edbcf2d773d5b734ad15f58f0afe655`: generation, GLB validation, PBR-map validation, mobile geometry metadata validation and artifact upload all passed.
+- Uploaded artifact: `frontline-original-blender-assets` (artifact ID `18018251667`), 78,607,323 bytes. It contains exactly 27 GLBs, 27 editable `.blend` sources, 27 PNG previews and one manifest (82 files total). SHA-256: `b1dc524962c40cec7b5930516e6ba77e767ffced8039d92a942fbdbf9fe40610`.
+- Manifest totals 180,528 triangles across the 27 source meshes; the most complex individual asset is AirfieldRunway at 15,336 triangles / 7,776 vertices. Wraith is 9,152 triangles / 4,640 vertices. These counts are asset metadata, not a measured runtime frame-rate result.
+- Corrected Hangar composition: the apron centre sits 21 m forward and is 38 m deep; its far edge is 40 m from the Hangar reference centre. The 90 m runway centre now sits 85 m forward, so its near edge is also 40 m. Four apron markings align with the four code parking slots to within the first-pass placement tolerance.
+- The follow-up source-contract workflow passed on commit `d55adb8c228b5940e2305ad23107a0cbc45680de`, including the Hangar child-visual contract and runway/apron separation check. This still does not replace a full Unreal Editor build or Android runtime test.
+
+
+## Wraith fuel reserve and Hangar service loop — 28 December 2026
+
+- Wraith fuel begins at 100 and burns while airborne: 0.35 units/s during cruise and 0.55 units/s during vertical take-off/landing.
+- At 55 fuel (55%), the aircraft automatically issues ReturnToBase. At 0.35 fuel/s this preserves about 1.41 km of cruise range (before vertical take-off/landing burn), enough for the current 900 × 900 m theatre diagonal. The return preserves its currently assigned parking slot at its home Hangar; if unavailable, the aircraft searches another friendly operational Hangar with a free slot.
+- When grounded in its assigned Hangar parking point, fuel refills at 10 units/s and integrity repairs at 6 integrity/s. The service state is shown in the selected-Wraith HUD panel as FUEL, RETURNING TO HANGAR or REFUELING / REPAIRING.
+- A tank reaching zero before the aircraft can get home triggers a local landing via StopMovement; it does not teleport or create free fuel. Disabled wrecks are not revived by Hangar service.
+- Save schema v14 persists the fuel level. v13 and earlier saves load aircraft with a full tank; home-Hangar/slot data remains guarded by the v13 field gate.
+- Source-contract and central workflow checks passed on commit `06390050fffbb892079bc6facb16fe3c682f3e89`; run: https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52217368271. This remains source validation, not a UE5.9 compile or device test.
+
+
+## Rival ground-force production and team supply — 28 December 2026
+
+- Added rival army-supply accounting with the same role weights used by the friendly capacity model: Surveyor/Engineer 1, Sentinel/Aegis/Skyguard 2, Bulwark/Vanguard 3 and Wraith 4.
+- Rival capacity comes only from completed operational facilities: Command Hub +12, Workshop +8, Hangar +6 and Warehouse +4, capped at 40. Every rival production path (Surveyor, ground combat, Wraith and Skyguard) checks capacity before spawning or spending its own ledger.
+- Added a periodic Workshop combat-production pass. It builds a balanced first-pass force from Sentinel, Bulwark, Aegis and Vanguard. The choice can respond to visible enemy ground-combat presence and visible enemy buildings, and it queries the rival visibility grid rather than hidden player actor positions.
+- Production cadence is difficulty-scaled: Casual 40 seconds, Standard 28 seconds and Veteran 20 seconds. This is intentionally a first auto-production pass; it is not yet a multi-item, player-visible production queue with persisted progress.
+- Added `tests/test_rival_ai_production_contract.py` and wired it into the source-contract workflow.
+- Fixed the missing semicolon after the AirProductionTimer member declaration found during the same source review.
+- **Verification boundary:** the new Python source-contract tests still need the latest GitHub Actions result. No Unreal Engine 5.9 C++ compile or in-editor/device skirmish is claimed.
+
+
+## Distinct unit-role combat behaviours and Aegis support — 28 December 2026
+
+- `SetUnitRole` now applies per-role movement speed, abstract impact power, engagement radius and action interval. Sentinel is the balanced baseline; Bulwark is slower and deals 1.65× impact against buildings; Vanguard has the fastest ground movement and shorter action interval; Skyguard deals 1.60× impact against Air-domain units.
+- Aegis now provides a non-stacking support field: friendly ground units within 1,200 Unreal units (12 m) take 80% of incoming abstract impact. The field does not protect aircraft, does not stack with another Aegis, and does not change building damage.
+- Wraith remains reconnaissance-only and cannot accept attack orders; only Skyguard may accept direct attack orders against Air-domain targets.
+- Added `tests/test_unit_role_combat_contract.py` for role stat differences, Aegis mitigation, non-stacking behaviour and recon/anti-air command boundaries.
+- **Verification boundary:** these are source-level rules; their balance, readability and frame cost still need in-Editor/device testing. They are not yet a full UE5.9 compile or playtest result.
+
+
+## Rival combat queue, save migration and role-aware command — 28 December 2026
+
+- Ground combat production is now a four-item rival Workshop queue. Enqueue reserves Credits/Alloy/Energy immediately and reserves the unit's Army Supply; selected role counts include units already in the queue, preventing repeated identical orders while the first unit is under construction.
+- Each queued unit stores Workshop location, role, cost receipt, duration and progress. One item manufactures at a time; progress pauses during a power shortage or when the rival army is above its available supply. A destroyed/unavailable Workshop can be replaced by another completed rival Workshop.
+- Initial queue cadence: Casual 24 seconds, Standard 18 seconds and Veteran 13 seconds. Unit manufacture durations follow the initial role recipe (Sentinel 9s, Aegis 11s, Bulwark 13s, Vanguard 16s). This is an initial balance pass, not device-tested.
+- Save schema advances to v15. Rival production queue entries and partial progress are saved and restored after buildings; the already-debited rival resource ledger is restored separately, so a saved queue is not charged twice. Saves v1–v14 restore an empty rival ground queue and retain previous wallet / AirFuel migration rules.
+- Rival director now prioritises visible buildings for Bulwark, visible unit contacts for other frontline combat roles, keeps Aegis close to a damaged/engaged ally, and only assigns Skyguard to airborne contacts. Wraith remains reconnaissance-only.
+- Added queue persistence, strategy and legacy-save contract tests to the Unreal source-contract workflow.
+- Verification: Source Contract passed on the updated branch head in run 52219362689: https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52219362689. This covers the focused Python contracts and central source-structure checks, but does not claim Unreal Engine 5.9 C++ compilation, runtime skirmish or Android device validation.
+
+
+## Relay comeback priority and Command Hub reserve — 28 December 2026
+
+- The rival director counts current Relay ownership. When the player controls at least two Relays and the rival controls fewer than two, player-owned/contested Relay sites receive urgent negative score penalties so available combat units prioritize recapture over neutral expansion.
+- During this comeback state, if the rival fields at least five units and no currently visible player contact is near the rival Command Hub, the director keeps one available Sentinel/Bulwark/Vanguard as a defensive reserve near the Hub. This prevents every available frontline unit from being sent to distant objectives.
+- The base reserve is released when a visible player contact is near the Hub or when the army is too small to spare a unit.
+- Added a strategy contract test for comeback scoring and the defensive reserve. These remain source-level decisions; a full skirmish must tune how often the reserve stays home versus recaptures Relays.
+
+
+## Skyguard local air-defence post — 28 December 2026
+
+- Skyguard is no longer assigned to secured Relay garrisons when no air threat is present. Visible aircraft still take priority, and last-known-contact search now accepts only remembered Air-domain contacts for Skyguard.
+- Once no visible or recent remembered aircraft needs interception, each unassigned Skyguard is posted around the nearest completed, operational rival Hangar. If no Hangar is available, the nearest operational Command Hub is used. Up to four guard slots are spaced around the anchor to avoid stacking; if neither anchor exists, the unit holds position.
+- Skyguard guard assignment runs before Relay expansion assignment. The empty-Relay early return was moved after independent defense/support logic so the air-defense role is not disabled just because no Relay actors are present.
+- Added a strategy contract test covering Relay exclusion, Air-only memory filtering, Hangar/Command Hub fallback and guard slots.
+- Source Contract passed on commit `db90db02d75fde92c5c679b8d9040c2be22629d1` in run 52220013340: https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52220013340.
+
+This is source-contract validation only. It is not a full Unreal Engine 5.9 C++ compile, live skirmish test, or Android device validation.
+
+
+## Adaptive rival economic research — 28 December 2026
+
+- Replaced the fixed research order with deterministic, state-aware priorities across Alloy Refinement, Power Management, Logistics Coordination and Industrial Automation.
+- Power Management receives higher priority when stored Energy is low; Alloy Refinement rises when extractors exist and the Alloy ledger is low; Logistics rises when the Surveyor limit is filled and a usable deposit remains; Industrial Automation rises as the rival base grows.
+- The rival evaluates only the next available level of each technology. It selects the highest-priority upgrade it can fully afford, so one unaffordable upgrade no longer blocks every other branch.
+- Research points continue to accumulate only with an operational completed Research Lab and available power. A true power shortage pauses research spending/progression. Existing research caps and save fields remain unchanged; no save-version bump was required.
+- Added five dedicated source-contract tests and wired them into the required Unreal source workflow.
+- Source Contract passed on corrected revision `50134476fc23e2f4b94bdd93132196897f4ff78c` in push run 52220464602: https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52220464602. The pull-request validation also passed in run 52220471379: https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52220471379.
+
+This is deterministic source-level economic decision logic. It is not evidence of full Unreal Engine 5.9 C++ compilation, live match balancing or Android performance validation.
+
+
+## Phase 6 — objective and match-result hardening — 28 Dec 2026
+
+- Timeout scoring excludes contested Relay points, placement previews and disabled/non-operational buildings or units.
+- Completed construction contributes at full value; active construction contributes proportionally to its construction progress and current integrity.
+- Timeout valuation now reads the live Credits, Alloy and Energy balances for both the player and rival instead of a fixed rival resource estimate.
+- Frontier Survey's seven-minute opening window now credits only the portion of a simulation tick that occurs after the opening window.
+- Match outcome, reason and final team scores are frozen at the result transition. Save schema v17 persists this final snapshot; older saves load with a calculated fallback and do not duplicate career records.
+- The in-match result overlay now shows operation, result reason, elapsed time, final score, Relay control, remaining buildings/units and both resource ledgers.
+- The focused objective contract suite now covers all five operation profiles, difficulty modifiers, Hub victory/loss/draw, contested objectives, timeout valuation, opening-time precision, result freezing and legacy save handling.
+
+These are source and contract-test changes. Full Unreal Engine 5.9 compilation, Editor runtime verification and physical Android testing remain required; source-contract success alone does not close those runtime gates.
+
+## Phase 7 — General, research and career progression — 28 Dec 2026
+
+- Existing General ranks, XP, skill points, CP, first-capture Relay rewards, Supply Convoy, three support abilities, three command doctrines and three veterancy ranks were retained and hardened rather than reimplemented.
+- Added player Armor, Optics and Logistics research tracks with two levels each. A completed operational friendly Research Lab generates 0.65 Research Points per second per lab, up to 500 points; research pauses during a power shortage.
+- Upgrades require a working Research Lab, available power, enough Research Points and the required Alloy/Energy bundle. The three tracks grant friendly-unit impact mitigation, friendly sensor range and friendly Surveyor gathering improvements; rival systems do not receive player bonuses.
+- Added a scrollable touch-friendly research section to the General panel, with current levels, effect descriptions, next costs and disabled purchase states when prerequisites are unavailable.
+- The deployment screen now shows the five latest completed career records with result, operation, reason, duration and score.
+- Save schema v18 stores player research points and levels. Saves before v18 restore the new research tracks to safe level-zero defaults without changing the existing v17 final-result snapshot migration.
+- Added tests/test_rts_research_contract.py to the required GitHub Actions source-contract workflow; updated schema assertions to v18.
+
+These are source implementation and contract checks. They do not prove a full Unreal Engine 5.9 C++ compile or in-game balance. Runtime UI, research timing, save/load, full-match progression and Android acceptance remain required.
+
+Latest Phase 7 Source Contract validation: run 52229855637 passed on source commit 95a1aee9a73a6cf0b63776c3a9ac2f919af6dd17. The new research contract suite ran 11 tests successfully. CI explicitly reports that this is not a C++ or Unreal Engine compile.
+
+Unreal 5.9 BuildTool smoke: run 52230422371 passed. It compiled UnrealBuildTool.dll (3.2 MB) from the official 5.9.0 release source. This verifies the C# build-tool toolchain only; the FRONTLINE C++ module and Android target have not yet been compiled. The runner reported 85 GB free disk and 15 GiB RAM during this run.

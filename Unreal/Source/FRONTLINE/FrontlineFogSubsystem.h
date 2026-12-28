@@ -19,6 +19,9 @@ public:
     bool IsWorldLocationVisible(const FVector& WorldLocation) const;
 
     UFUNCTION(BlueprintPure, Category = "FRONTLINE|Fog")
+    bool IsWorldLocationVisibleToRival(const FVector& WorldLocation) const;
+
+    UFUNCTION(BlueprintPure, Category = "FRONTLINE|Fog")
     bool IsWorldLocationDiscovered(const FVector& WorldLocation) const;
 
     UFUNCTION(BlueprintPure, Category = "FRONTLINE|Fog")
@@ -37,22 +40,28 @@ public:
     TArray<uint8> ExportDiscoveredCells() const { return DiscoveredCells; }
 
     UFUNCTION(BlueprintCallable, Category = "FRONTLINE|Fog")
-    void RestoreDiscoveredCells(const TArray<uint8>& SavedCells);
+    void RestoreDiscoveredCells(const TArray<uint8>& SavedCells, int32 SavedGridWidth);
 
     uint8 GetCellState(int32 X, int32 Y) const;
 
 private:
-    static constexpr int32 GridWidth = 56;
+    static constexpr int32 GridWidth = 110;
     static constexpr float GridCellSize = 1000.0f;
-    static constexpr float MapHalfExtent = 28000.0f;
+    static constexpr float MapHalfExtent = 55000.0f;
 
     TArray<uint8> VisibleCells;
     TArray<uint8> DiscoveredCells;
+    TArray<uint8> RivalVisibleCells;
     float AccumulatedTime = 0.0f;
     float UpdateIntervalSeconds = 0.25f;
 
     bool WorldToCell(const FVector& Location, FIntPoint& OutCell) const;
     int32 GetFlatIndex(int32 X, int32 Y) const;
-    void RevealCircle(const FVector& WorldLocation, float Radius);
+    void RevealCircle(
+        const FVector& WorldLocation,
+        float Radius,
+        bool bForRivalTeam,
+        const AActor* Observer,
+        const TArray<AActor*>& IgnoredActors);
     void RecalculateVisibility();
 };

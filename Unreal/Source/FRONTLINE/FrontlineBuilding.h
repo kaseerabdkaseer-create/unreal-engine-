@@ -7,6 +7,7 @@
 class UStaticMesh;
 class UStaticMeshComponent;
 class UFrontlineDurabilityComponent;
+class AFrontlineUnit;
 
 UENUM(BlueprintType)
 enum class EFrontlineBuildingType : uint8
@@ -55,6 +56,12 @@ public:
     UFUNCTION(BlueprintCallable, Category = "FRONTLINE|Building")
     void BeginConstruction();
 
+    void EnableEngineerConstructionSupport();
+    bool AssignConstructionEngineer(AFrontlineUnit* Engineer);
+    bool HasEngineerConstructionSupport() const { return bHasEngineerConstructionSupport; }
+    bool HasAssignedConstructionEngineer() const { return AssignedConstructionEngineer.IsValid(); }
+    FVector GetConstructionWorkLocation() const { return ConstructionWorkLocation; }
+
     UFUNCTION(BlueprintCallable, Category = "FRONTLINE|Building")
     void SetConstructionProgress(float NewProgress);
 
@@ -69,6 +76,16 @@ public:
 
     UFUNCTION(BlueprintPure, Category = "FRONTLINE|Building")
     float GetModelHeight() const { return ModelHeight; }
+
+    UFUNCTION(BlueprintPure, Category = "FRONTLINE|Airbase")
+    int32 GetAircraftParkingCapacity() const { return BuildingType == EFrontlineBuildingType::Hangar ? 4 : 0; }
+
+    UFUNCTION(BlueprintPure, Category = "FRONTLINE|Airbase")
+    int32 GetAssignedAircraftCount() const;
+
+    int32 FindAvailableAircraftParkingSlot(const AFrontlineUnit* IgnoredUnit = nullptr) const;
+    bool IsAircraftParkingSlotAvailable(int32 SlotIndex, const AFrontlineUnit* IgnoredUnit = nullptr) const;
+    FVector GetAircraftParkingLocation(int32 SlotIndex) const;
 
     static float GetDefaultModelHeight(EFrontlineBuildingType Type);
 
@@ -137,7 +154,9 @@ public:
         float InConstructionProgress,
         bool bInHasRallyPoint,
         const FVector& InRallyPoint,
-        float InModelHeight = 0.0f);
+        float InModelHeight = 0.0f,
+        bool bInHasEngineerConstructionSupport = false,
+        FVector InConstructionWorkLocation = FVector::ZeroVector);
 
 protected:
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
@@ -179,6 +198,15 @@ protected:
     UPROPERTY()
     TMap<EFrontlineBuildingType, TObjectPtr<UStaticMesh>> BuildingVisuals;
 
+    UPROPERTY(Transient)
+    TObjectPtr<UStaticMeshComponent> AirfieldApronVisual;
+
+    UPROPERTY(Transient)
+    TObjectPtr<UStaticMeshComponent> AirfieldRunwayVisual;
+
+    UPROPERTY(Transient)
+    TObjectPtr<UStaticMeshComponent> AirTrafficControlTowerVisual;
+
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "FRONTLINE|Production", meta = (AllowPrivateAccess = "true"))
     FVector RallyPoint = FVector::ZeroVector;
 
@@ -188,7 +216,12 @@ protected:
 private:
     bool bSelected = false;
     bool bIsPlacementPreview = false;
+    bool bHasEngineerConstructionSupport = false;
+    FVector ConstructionWorkLocation = FVector::ZeroVector;
+    TWeakObjectPtr<AFrontlineUnit> AssignedConstructionEngineer;
+    float ConstructionEngineerRebindTimer = 0.0f;
     FVector BaseVisualScale = FVector(4.0f, 4.0f, 1.5f);
 
     void UpdateVisualScale();
+    void UpdateAirfieldVisuals();
 };

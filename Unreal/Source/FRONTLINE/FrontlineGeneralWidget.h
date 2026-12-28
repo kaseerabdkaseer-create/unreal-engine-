@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Blueprint/UserWidget.h"
+#include "FrontlineResearchSubsystem.h"
 #include "FrontlineGeneralWidget.generated.h"
 
 class UButton;
@@ -40,6 +41,24 @@ private:
     TObjectPtr<UButton> IndustrialAbilityButton;
 
     UPROPERTY()
+    TObjectPtr<UButton> ArmorResearchButton;
+
+    UPROPERTY()
+    TObjectPtr<UButton> OpticsResearchButton;
+
+    UPROPERTY()
+    TObjectPtr<UButton> LogisticsResearchButton;
+
+    UPROPERTY()
+    TObjectPtr<UTextBlock> ArmorResearchLabel;
+
+    UPROPERTY()
+    TObjectPtr<UTextBlock> OpticsResearchLabel;
+
+    UPROPERTY()
+    TObjectPtr<UTextBlock> LogisticsResearchLabel;
+
+    UPROPERTY()
     TObjectPtr<UTextBlock> LogisticsAbilityLabel;
 
     UPROPERTY()
@@ -64,7 +83,18 @@ private:
     void HandleUnlockIndustrialPlanning();
 
     UFUNCTION()
+    void HandleArmorResearch();
+
+    UFUNCTION()
+    void HandleOpticsResearch();
+
+    UFUNCTION()
+    void HandleLogisticsResearch();
+
+    UFUNCTION()
     void HandleClose();
 
     void UpdateSummary();
+
+    float SummaryRefreshTimer = 0.0f;
 };

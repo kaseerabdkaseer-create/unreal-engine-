@@ -3,6 +3,9 @@
 #include "FrontlineBuilding.h"
 #include "FrontlineResourceDeposit.h"
 
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/StaticMeshActor.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 
@@ -50,6 +53,7 @@ void UFrontlineNavigationSubsystem::BuildBlockedCells(
     TSet<int32>& OutBlocked) const
 {
     OutBlocked.Reset();
+    TSet<int32> WaterCutCells;
 
     if (!GetWorld())
     {
@@ -123,6 +127,130 @@ void UFrontlineNavigationSubsystem::BuildBlockedCells(
             for (int32 X = FMath::Max(0, CenterCell.X - 1); X <= FMath::Min(GridWidth - 1, CenterCell.X + 1); ++X)
             {
                 OutBlocked.Add(ToIndex(X, Y));
+            }
+        }
+    }
+
+    // Authored static theatre obstacles can opt into A* blocking with the
+    // FRONTLINE_NavBlocker actor tag. Evaluate transformed mesh bounds so
+    // rotated ridges/barriers close the right cells rather than their full
+    // world-aligned bounding rectangle.
+    for (TActorIterator<AStaticMeshActor> It(GetWorld()); It; ++It)
+    {
+        const AStaticMeshActor* Blocker = *It;
+        if (!IsValid(Blocker) || Blocker == IgnoredActor ||
+            !Blocker->ActorHasTag(FName(TEXT("FRONTLINE_NavBlocker"))))
+        {
+            continue;
+        }
+        const bool bWaterCutBlocker = Blocker->ActorHasTag(FName(TEXT("FRONTLINE_WaterBlocker")));
+
+        const UStaticMeshComponent* MeshComponent = Blocker->GetStaticMeshComponent();
+        const UStaticMesh* StaticMesh = MeshComponent ? MeshComponent->GetStaticMesh() : nullptr;
+        if (!IsValid(StaticMesh))
+        {
+            continue;
+        }
+
+        const FBox LocalBounds = StaticMesh->GetBoundingBox();
+        const FBox WorldBounds = Blocker->GetComponentsBoundingBox(true, true);
+        if (!WorldBounds.IsValid || !LocalBounds.IsValid)
+        {
+            continue;
+        }
+
+        const int32 MinX = FMath::Clamp(
+            FMath::FloorToInt((WorldBounds.Min.X + MapHalfExtent) / CellSize), 0, GridWidth - 1);
+        const int32 MaxX = FMath::Clamp(
+            FMath::FloorToInt((WorldBounds.Max.X + MapHalfExtent) / CellSize), 0, GridWidth - 1);
+        const int32 MinY = FMath::Clamp(
+            FMath::FloorToInt((WorldBounds.Min.Y + MapHalfExtent) / CellSize), 0, GridWidth - 1);
+        const int32 MaxY = FMath::Clamp(
+            FMath::FloorToInt((WorldBounds.Max.Y + MapHalfExtent) / CellSize), 0, GridWidth - 1);
+
+        const FTransform MeshTransform = MeshComponent->GetComponentTransform();
+        const float ProbeZ = MeshComponent->GetComponentLocation().Z;
+        for (int32 Y = MinY; Y <= MaxY; ++Y)
+        {
+            for (int32 X = MinX; X <= MaxX; ++X)
+            {
+                const FVector CellCenter = CellToWorld(FIntPoint(X, Y), ProbeZ);
+                const FVector LocalCell = MeshTransform.InverseTransformPosition(
+                    FVector(CellCenter.X, CellCenter.Y, ProbeZ));
+                const bool bInsideLocalFootprint =
+                    LocalCell.X >= LocalBounds.Min.X && LocalCell.X <= LocalBounds.Max.X &&
+                    LocalCell.Y >= LocalBounds.Min.Y && LocalCell.Y <= LocalBounds.Max.Y;
+                if (bInsideLocalFootprint)
+                {
+                    const int32 BlockedIndex = ToIndex(X, Y);
+                    OutBlocked.Add(BlockedIndex);
+                    if (bWaterCutBlocker)
+                    {
+                        WaterCutCells.Add(BlockedIndex);
+                    }
+                }
+            }
+        }
+    }
+
+    // A bridge or authored traversal span can open only its own transformed
+    // footprint through a tagged blocker (for example a river bed). It does
+    // not unblock surrounding terrain or unrelated building/resource cells.
+    for (TActorIterator<AStaticMeshActor> It(GetWorld()); It; ++It)
+    {
+        const AStaticMeshActor* PassableSpan = *It;
+        if (!IsValid(PassableSpan) || PassableSpan == IgnoredActor ||
+            !PassableSpan->ActorHasTag(FName(TEXT("FRONTLINE_NavPassable"))))
+        {
+            continue;
+        }
+
+        const UStaticMeshComponent* MeshComponent = PassableSpan->GetStaticMeshComponent();
+        const UStaticMesh* StaticMesh = MeshComponent ? MeshComponent->GetStaticMesh() : nullptr;
+        if (!IsValid(StaticMesh))
+        {
+            continue;
+        }
+
+        const FBox LocalBounds = StaticMesh->GetBoundingBox();
+        const FBox WorldBounds = PassableSpan->GetComponentsBoundingBox(true, true);
+        if (!WorldBounds.IsValid || !LocalBounds.IsValid)
+        {
+            continue;
+        }
+
+        const int32 MinX = FMath::Clamp(
+            FMath::FloorToInt((WorldBounds.Min.X + MapHalfExtent) / CellSize), 0, GridWidth - 1);
+        const int32 MaxX = FMath::Clamp(
+            FMath::FloorToInt((WorldBounds.Max.X + MapHalfExtent) / CellSize), 0, GridWidth - 1);
+        const int32 MinY = FMath::Clamp(
+            FMath::FloorToInt((WorldBounds.Min.Y + MapHalfExtent) / CellSize), 0, GridWidth - 1);
+        const int32 MaxY = FMath::Clamp(
+            FMath::FloorToInt((WorldBounds.Max.Y + MapHalfExtent) / CellSize), 0, GridWidth - 1);
+
+        const FTransform MeshTransform = MeshComponent->GetComponentTransform();
+        const float ProbeZ = MeshComponent->GetComponentLocation().Z;
+        for (int32 Y = MinY; Y <= MaxY; ++Y)
+        {
+            for (int32 X = MinX; X <= MaxX; ++X)
+            {
+                const FVector CellCenter = CellToWorld(FIntPoint(X, Y), ProbeZ);
+                const FVector LocalCell = MeshTransform.InverseTransformPosition(
+                    FVector(CellCenter.X, CellCenter.Y, ProbeZ));
+                const bool bInsideLocalFootprint =
+                    LocalCell.X >= LocalBounds.Min.X && LocalCell.X <= LocalBounds.Max.X &&
+                    LocalCell.Y >= LocalBounds.Min.Y && LocalCell.Y <= LocalBounds.Max.Y;
+                if (bInsideLocalFootprint)
+                {
+                    const int32 PassableIndex = ToIndex(X, Y);
+                    // A passable bridge may only clear a water-cut cell. It
+                    // must not erase a ridge, rock, building or resource block
+                    // that happens to overlap the bridge footprint.
+                    if (WaterCutCells.Remove(PassableIndex) > 0)
+                    {
+                        OutBlocked.Remove(PassableIndex);
+                    }
+                }
             }
         }
     }

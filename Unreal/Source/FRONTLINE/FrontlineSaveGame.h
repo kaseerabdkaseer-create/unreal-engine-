@@ -4,6 +4,7 @@
 #include "GameFramework/SaveGame.h"
 #include "FrontlineEconomySubsystem.h"
 #include "FrontlineProductionSubsystem.h"
+#include "FrontlineRivalEconomySubsystem.h"
 #include "FrontlineSaveGame.generated.h"
 
 USTRUCT()
@@ -55,6 +56,12 @@ struct FFrontlineSavedBuilding
 
     UPROPERTY()
     FVector RallyPoint = FVector::ZeroVector;
+
+    UPROPERTY()
+    bool bHasEngineerConstructionSupport = false;
+
+    UPROPERTY()
+    FVector ConstructionWorkLocation = FVector::ZeroVector;
 };
 
 USTRUCT()
@@ -75,10 +82,34 @@ struct FFrontlineSavedUnit
     uint8 UnitRole = 0;
 
     UPROPERTY()
+    uint8 MovementDomain = 255;
+
+    UPROPERTY()
+    uint8 AirMovementState = 0;
+
+    UPROPERTY()
+    float AirGroundLevel = -55.0f;
+
+    UPROPERTY()
+    bool bHasHomeAirbaseAssignment = false;
+
+    UPROPERTY()
+    FVector HomeAirbaseLocation = FVector::ZeroVector;
+
+    UPROPERTY()
+    int32 HomeAirbaseParkingSlot = INDEX_NONE;
+
+    UPROPERTY()
+    float AirFuel = 100.0f;
+
+    UPROPERTY()
     uint8 CurrentOrder = 0;
 
     UPROPERTY()
     FVector MoveDestination = FVector::ZeroVector;
+
+    UPROPERTY()
+    TArray<FVector> QueuedMoveWaypoints;
 
     UPROPERTY()
     float CurrentIntegrity = 100.0f;
@@ -145,7 +176,7 @@ class FRONTLINE_API UFrontlineSaveGame : public USaveGame
     GENERATED_BODY()
 
 public:
-    static constexpr int32 CurrentSaveVersion = 9;
+    static constexpr int32 CurrentSaveVersion = 18;
 
     UPROPERTY()
     int32 SaveVersion = CurrentSaveVersion;
@@ -232,6 +263,18 @@ public:
     TArray<FName> RewardedRelayIds;
 
     UPROPERTY()
+    float PlayerResearchPoints = 0.0f;
+
+    UPROPERTY()
+    int32 PlayerArmorResearchLevel = 0;
+
+    UPROPERTY()
+    int32 PlayerOpticsResearchLevel = 0;
+
+    UPROPERTY()
+    int32 PlayerLogisticsResearchLevel = 0;
+
+    UPROPERTY()
     uint8 OperationId = 0;
 
     UPROPERTY()
@@ -239,6 +282,10 @@ public:
 
     UPROPERTY()
     uint8 TheatreId = 0;
+
+    // Defaults to Atlas for saves created before command doctrine selection existed.
+    UPROPERTY()
+    uint8 DoctrineId = 0;
 
     UPROPERTY()
     float MissionElapsedSeconds = 0.0f;
@@ -251,6 +298,15 @@ public:
 
     UPROPERTY()
     uint8 OperationResult = 0;
+
+    UPROPERTY()
+    FString OperationResultReason;
+
+    UPROPERTY()
+    float FinalFriendlyTimeoutScore = -1.0f;
+
+    UPROPERTY()
+    float FinalRivalTimeoutScore = -1.0f;
 
     UPROPERTY()
     TArray<FFrontlineSavedBuilding> Buildings;
@@ -266,6 +322,12 @@ public:
 
     UPROPERTY()
     TArray<FFrontlineProductionQueueSaveData> ProductionQueue;
+
+    UPROPERTY()
+    TArray<FFrontlineRivalProductionQueueSaveData> RivalProductionQueue;
+
+    UPROPERTY()
+    int32 FogGridWidth = 56;
 
     UPROPERTY()
     TArray<uint8> FogDiscoveredCells;

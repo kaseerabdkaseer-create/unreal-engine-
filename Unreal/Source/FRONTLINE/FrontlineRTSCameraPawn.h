@@ -8,8 +8,8 @@ class UCameraComponent;
 class USceneComponent;
 
 /**
- * Orthographic tactical camera used by desktop and touch command input.
- * The pawn is deliberately independent from the selected units and UI.
+ * Oblique orthographic RTS camera used by desktop and touch command input.
+ * The pawn location is the ground point at the centre of the tactical view.
  */
 UCLASS()
 class FRONTLINE_API AFrontlineRTSCameraPawn : public APawn
@@ -36,6 +36,8 @@ public:
     UFUNCTION(BlueprintPure, Category = "FRONTLINE|Camera")
     float GetCurrentZoomWidth() const;
 
+    FVector2D GetGroundViewHalfExtents(float ViewportAspectRatio) const;
+
 protected:
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
     TObjectPtr<USceneComponent> SceneRoot;
@@ -44,22 +46,22 @@ protected:
     TObjectPtr<UCameraComponent> TacticalCamera;
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "FRONTLINE|Camera", meta = (ClampMin = "100.0"))
-    float PanSpeed = 1900.0f;
+    float PanSpeed = 5200.0f;
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "FRONTLINE|Camera", meta = (ClampMin = "0.1"))
-    float DragPanUnitsPerPixel = 5.2f;
+    float DragPanUnitsPerPixel = 10.0f;
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "FRONTLINE|Camera", meta = (ClampMin = "100.0"))
-    float ZoomSpeed = 520.0f;
+    float ZoomSpeed = 1050.0f;
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "FRONTLINE|Camera", meta = (ClampMin = "300.0"))
-    float MinimumZoomWidth = 2400.0f;
+    float MinimumZoomWidth = 5200.0f;
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "FRONTLINE|Camera", meta = (ClampMin = "1000.0"))
-    float MaximumZoomWidth = 9800.0f;
+    float MaximumZoomWidth = 42000.0f;
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "FRONTLINE|Camera", meta = (ClampMin = "1000.0"))
-    float MapHalfExtent = 28000.0f;
+    float MapHalfExtent = 55000.0f;
 
 private:
     void ClampCameraToMap();

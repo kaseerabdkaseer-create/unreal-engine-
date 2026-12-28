@@ -4,21 +4,26 @@ on:
   push:
     branches:
       - unreal-cloud-migration
+      - feature/air-domain-wraith-flight
     paths:
       - "Unreal/**"
+      - "tools/blender/**"
+      - "tests/**"
       - ".github/workflows/unreal-scaffold-check.yml"
   pull_request:
     branches:
       - main
     paths:
       - "Unreal/**"
+      - "tools/blender/**"
+      - "tests/**"
       - ".github/workflows/unreal-scaffold-check.yml"
 
 permissions:
   contents: read
 
 concurrency:
-  group: unreal-scaffold-check
+  group: unreal-scaffold-check-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -27,6 +32,32 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+      - name: Run focused air-domain contract tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tests/test_air_domain_contract.py
+          python3 tests/test_rival_ai_production_contract.py
+          python3 tests/test_rival_ai_queue_contract.py
+          python3 tests/test_rival_ai_strategy_contract.py
+          python3 tests/test_rival_economic_research_contract.py
+          python3 tests/test_rts_economy_contract.py
+          python3 tests/test_rts_objective_contract.py
+          python3 tests/test_rts_capacity_contract.py
+          python3 tests/test_rts_builder_construction_contract.py
+          python3 tests/test_rts_career_contract.py
+          python3 tests/test_rts_preferences_contract.py
+          python3 tests/test_rts_map_resources_contract.py
+          python3 tests/test_rts_doctrine_contract.py
+          python3 tests/test_rts_research_contract.py
+          python3 tests/test_unit_role_combat_contract.py
+          python3 tests/test_rts_group_control_contract.py
+          python3 tests/test_rts_world_scale_contract.py
+          python3 tests/test_rts_waypoint_contract.py
+          python3 tests/test_rts_mutual_fog_contract.py
+          python3 tests/test_frontline_environment_asset_contract.py
+          python3 tests/test_frontline_theatre_layout_contract.py
+
       - name: Validate Unreal descriptor, modules, local includes and feature contracts
         shell: bash
         run: |
@@ -54,6 +85,14 @@ jobs:
               "FRONTLINE/FrontlineGameMode.cpp",
               "FRONTLINE/FrontlineOperationWidget.h",
               "FRONTLINE/FrontlineOperationWidget.cpp",
+              "FRONTLINE/FrontlineCareerSubsystem.h",
+              "FRONTLINE/FrontlineCareerSubsystem.cpp",
+              "FRONTLINE/FrontlinePreferencesSubsystem.h",
+              "FRONTLINE/FrontlinePreferencesSubsystem.cpp",
+              "FRONTLINE/FrontlineCommandDoctrineSubsystem.h",
+              "FRONTLINE/FrontlineCommandDoctrineSubsystem.cpp",
+              "FRONTLINE/FrontlineResourceDeposit.h",
+              "FRONTLINE/FrontlineResourceDeposit.cpp",
               "FRONTLINE/FrontlinePlayerController.h",
               "FRONTLINE/FrontlinePlayerController.cpp",
               "FRONTLINE/FrontlineRTSCameraPawn.h",
@@ -216,8 +255,29 @@ jobs:
               assert token in navigation, f"A* navigation contract missing: {token}"
 
           unit = (source / "FrontlineUnit.cpp").read_text(encoding="utf-8")
+          unit_header = (source / "FrontlineUnit.h").read_text(encoding="utf-8")
           for token in ("FindPath", "MovePathPoints", "PathRetryAccumulator", "IssueAttackOrder", "IssueRepairOrder", "AttackTarget", "RepairTarget", "IsOperational", "CalculateVeterancyRank", "AddExperience", "RestoreVeterancy"):
               assert token in unit, f"Unit engagement/veterancy contract missing: {token}"
+          for token in ("EFrontlineMovementDomain", "Ground", "Air", "Naval", "EFrontlineAirMovementState", "TakingOff", "Cruising", "Landing", "RestoreMovementState", "TickAirMovement"):
+              assert token in unit_header or token in unit, f"Movement-domain contract missing: {token}"
+          camera_h = (source / "FrontlineRTSCameraPawn.h").read_text(encoding="utf-8")
+          camera_cpp = (source / "FrontlineRTSCameraPawn.cpp").read_text(encoding="utf-8")
+          for token in ("GetGroundViewHalfExtents", "MapHalfExtent = 55000.0f", "MaximumZoomWidth = 42000.0f"):
+              assert token in camera_h, f"Expanded RTS camera contract missing: {token}"
+          for token in ("FRotator(-55.0f", "FVector(-5600.0f, 0.0f, 8000.0f)", "GetGroundViewHalfExtents", "ScreenRight", "ScreenUp"):
+              assert token in camera_cpp, f"Oblique camera implementation missing: {token}"
+          fog_header = (source / "FrontlineFogSubsystem.h").read_text(encoding="utf-8")
+          navigation_header = (source / "FrontlineNavigationSubsystem.h").read_text(encoding="utf-8")
+          for header in (fog_header, navigation_header):
+              assert "GridWidth = 110" in header and "MapHalfExtent = 55000.0f" in header
+          game_mode = (source / "FrontlineGameMode.cpp").read_text(encoding="utf-8")
+          assert "FVector(1100.0f, 1100.0f, 1.0f)" in game_mode
+          for token in ("AirCruiseAltitude", "AirCruiseSpeed", "AirVerticalSpeed", "AirGroundLevel", "VInterpConstantTo", "SetActorLocation(NextLocation, false)"):
+              assert token in unit, f"Air movement implementation missing: {token}"
+          assert "MovementDomain == EFrontlineMovementDomain::Naval" in unit
+          assert "const bool bTargetIsAir = TargetUnit->GetMovementDomain() == EFrontlineMovementDomain::Air" in unit
+          assert "bRoleMatchesTarget" in unit
+          assert "SetMovementDomain(InRole == EFrontlineUnitRole::Wraith" in unit
           assert "InExperience >= 600.0f" in unit and "InExperience >= 300.0f" in unit and "InExperience >= 100.0f" in unit
 
           general = (source / "FrontlineGeneralSubsystem.cpp").read_text(encoding="utf-8")
@@ -238,8 +298,11 @@ jobs:
           objective = (source / "FrontlineObjectiveSubsystem.cpp").read_text(encoding="utf-8")
           objective_header = (source / "FrontlineObjectiveSubsystem.h").read_text(encoding="utf-8")
           operation_mode = (source / "FrontlineGameMode.cpp").read_text(encoding="utf-8")
-          assert operation_mode.count("SpawnActor<AFrontlineResourceDeposit>") >= 2, "Player and rival need separate local resource deposits"
-          assert "FVector(6100.0f, 1750.0f, -55.0f)" in operation_mode, "Rival-side resource deposit missing"
+          assert "TArray<FVector> DepositCoordinates" in operation_mode, "Theatre-specific resource deposit catalogue missing"
+          assert "for (const FVector& DepositCoordinate : DepositCoordinates)" in operation_mode, "All map deposits must be spawned from the selected theatre catalogue"
+          assert operation_mode.count("SpawnActor<AFrontlineResourceDeposit>") == 1, "Resource deposits must use one data-driven spawn path"
+          assert "FVector(-73.0f, -8.0f, -55.0f)" in operation_mode and "FVector(73.0f, 8.0f, -55.0f)" in operation_mode, "Player and rival need separate local resource deposits"
+          assert operation_mode.count("FVector(") > 40 and "ConfigureInitialAlloy(1400)" in operation_mode, "Theatre deposits need authored positions and finite stock"
           assert "if (Role == EFrontlineUnitRole::Surveyor)" in operation_mode, "Both teams need the team-aware Surveyor logistics class"
           resource_deposit = (source / "FrontlineResourceDeposit.cpp").read_text(encoding="utf-8")
           assert "/Game/FRONTLINE/Environment/SM_AlloyDeposit.SM_AlloyDeposit" in resource_deposit
@@ -267,7 +330,7 @@ jobs:
           assert "CargoCapacity = 120" in (source / "FrontlineSurveyorUnit.h").read_text(encoding="utf-8")
           assert "GatherRatePerSecond = 18.0f" in (source / "FrontlineSurveyorUnit.h").read_text(encoding="utf-8")
           assert "TakeAlloy" in surveyor and "Warehouse" in surveyor and "CommandHub" in surveyor
-          for token in ("GetAvailableAlloyStorage", "AddRivalAlloy", "IsFriendly() != IsFriendly()", "RivalEconomy->AddRivalAlloy", "IsFriendly() && General", "The player's General progression must never affect rival-side logistics"):
+          for token in ("GetAvailableAlloyStorage", "AddRivalAlloy", "IsFriendly() != IsFriendly()", "RivalEconomy->AddRivalAlloy", "IsFriendly() && General", "Player-only General and Logistics research never affects rival supply runs"):
               assert token in surveyor, f"Team-aware surveyor logistics missing: {token}"
           assert "CargoCapacity = 120" in (source / "FrontlineSurveyorUnit.h").read_text(encoding="utf-8")
           assert "StopMovement()" in surveyor
@@ -296,7 +359,16 @@ jobs:
           save_data = (source / "FrontlineSaveGame.h").read_text(encoding="utf-8")
           for token in ("SaveCurrentGame", "LoadGame", "SaveGameToSlot", "LoadGameFromSlot", "RestoreEconomyState", "RestoreProgression", "RestoreQueueState"):
               assert token in save, f"Save subsystem contract missing: {token}"
-          assert "CurrentSaveVersion = 7" in save_data
+          assert "CurrentSaveVersion = 18" in save_data
+          assert "AirFuel" in save_data
+          build_subsystem = (source / "FrontlineBuildSubsystem.cpp").read_text(encoding="utf-8")
+          for token in ("GetHangarAirfieldReservationBounds", "DoBuildBoundsOverlap", "HangarAirfieldBlocked", "HangarAirfieldReserved", "HangarAirfieldOutsideBuildArea", "ForwardCenter = 6600.0f", "ForwardHalfExtent = 6400.0f", "RightHalfExtent = 3125.0f"):
+              assert token in build_subsystem, f"Hangar airfield build reservation missing: {token}"
+          building = (source / "FrontlineBuilding.cpp").read_text(encoding="utf-8")
+          for token in ("UpdateAirfieldVisuals()", "SM_AirfieldApron", "SM_AirfieldRunway", "SM_AirTrafficControlTower", "SetCollisionEnabled(ECollisionEnabled::NoCollision)", "SetCanEverAffectNavigation(false)", "Forward * 2100.0f", "Forward * 8500.0f"):
+              assert token in building, f"Hangar airfield visual contract missing: {token}"
+          assert "SaveData->SaveVersion >= 12" in save
+          assert "SaveData->SaveVersion >= 14" in save and "Record.AirFuel" in save
           assert "OperationId" in save_data and "MissionElapsedSeconds" in save_data
           for token in ("RivalCredits", "RivalAlloy", "RivalEnergy", "RivalFractionalCreditsIncome", "RivalFractionalAlloyIncome", "RivalFractionalEnergyBalance"):
               assert token in save_data, f"Rival economy save field missing: {token}"
@@ -311,13 +383,27 @@ jobs:
           assert "CurrentIntegrity" in save_data and "MaximumIntegrity" in save_data
           assert "IsPlacementPreview()" in save
           assert "Experience" in save_data and "VeterancyRank" in save_data
+          for token in ("MovementDomain", "AirMovementState", "AirGroundLevel", "FogGridWidth", "QueuedMoveWaypoints"):
+              assert token in save_data, f"Movement/map save field missing: {token}"
+          assert "Record.MovementDomain" in save and "Record.AirMovementState" in save
+          assert "Record.AirGroundLevel" in save and "RestoreMovementState" in save
+          assert "SavedFogGridWidth" in save and "RestoreDiscoveredCells(SaveData->FogDiscoveredCells, SavedFogGridWidth)" in save
+          assert "SaveVersion >= 11" in save
+          assert "Record.QueuedMoveWaypoints" in save and "RestoreQueuedMoveWaypoints" in save
+          assert "SaveVersion >= 12" in save
+          unit_routes = (source / "FrontlineUnit.cpp").read_text(encoding="utf-8")
+          for token in ("QueueMoveWaypoint", "AdvanceQueuedMoveWaypoint", "MaximumQueuedMoveWaypoints", "EAllowShrinking::No"):
+              assert token in unit_routes, f"Queued movement contract missing: {token}"
+          controller_routes = (source / "FrontlinePlayerController.cpp").read_text(encoding="utf-8")
+          for token in ("TryToggleWaypointModeAtScreenPosition", "bWaypointModeActive", "IsInputKeyDown(EKeys::LeftShift)", "QueueMoveWaypoint", "GetSelectedRoutePreviewPoints"):
+              assert token in controller_routes, f"RTS waypoint input contract missing: {token}"
           for record in ("FFrontlineSavedBuilding", "FFrontlineSavedUnit", "FFrontlineSavedDeposit", "FFrontlineSavedRelay", "FFrontlineProductionQueueSaveData"):
               assert record in save_data, f"Save record missing: {record}"
 
           hud = (source / "FrontlineHUD.cpp").read_text(encoding="utf-8")
           for desktop_hint in ("MARKET  M", "BUILD  B", "PRODUCE  P", "GENERAL  J", "SAVE  F5", "LOAD  F9", "RMB GROUND"):
               assert desktop_hint not in hud, f"Desktop-only instruction still visible in Android HUD: {desktop_hint}"
-          for token in ("GetBalance", "GetFriendlyRelayCount", "GetRivalRelayCount", "GetOperationResult", "GetMissionTimeRemainingSeconds", "GetFriendlyTimeoutScore", "GetRivalTimeoutScore", "OPERATION DRAW", "UFrontlineCapacitySubsystem", "ArmySupplyUsed", "BuildingCount", "OPERATION SECURED", "OPERATION LOST", "FrontlineRelayBeacon", "FrontlineResourceDeposit", "IsSelectionBoxActive", "MiniMapPosition", "UFrontlineFogSubsystem", "IsWorldLocationDiscovered", "IsWorldLocationVisible", "MARKET", "BUILD", "PRODUCE", "GENERAL", "SAVE", "LOAD", "ROTATE", "CANCEL", "IsProductionAvailableForSelection", "GetVeterancyRank", "IsPowerShortageActive"):
+          for token in ("GetBalance", "GetFriendlyRelayCount", "GetRivalRelayCount", "GetOperationResult", "GetMissionTimeRemainingSeconds", "GetFriendlyTimeoutScore", "GetRivalTimeoutScore", "OPERATION DRAW", "UFrontlineCapacitySubsystem", "ArmySupplyUsed", "BuildingCount", "OPERATION SECURED", "OPERATION LOST", "FrontlineRelayBeacon", "FrontlineResourceDeposit", "IsSelectionBoxActive", "MiniMapPosition", "UFrontlineFogSubsystem", "IsWorldLocationDiscovered", "IsWorldLocationVisible", "MARKET", "BUILD", "PRODUCE", "GENERAL", "SAVE", "LOAD", "ROTATE", "CANCEL", "IsProductionAvailableForSelection", "GetVeterancyRank", "IsPowerShortageActive", "ROUTE", "GetSelectedRoutePreviewPoints", "FCanvasLineItem"):
               assert token in hud, f"HUD presentation contract missing: {token}"
 
           build_system = (source / "FrontlineBuildSubsystem.cpp").read_text(encoding="utf-8")
@@ -364,8 +450,24 @@ jobs:
           for dependency in ('"UMG"', '"Slate"', '"SlateCore"'):
               assert dependency in build_rules, f"Missing UI module dependency: {dependency}"
 
-          assert "import_preview" in (root / "BuildScripts" / "import_frontline_glb_assets.py").read_text(encoding="utf-8")
           asset_importer = (root / "BuildScripts" / "import_frontline_glb_assets.py").read_text(encoding="utf-8")
+          assert "import_preview" in asset_importer
+          blender_generator = Path("tools/blender/generate_frontline_assets.py").read_text(encoding="utf-8")
+          assert "def make_wraith():" in blender_generator
+          assert "Wraith_vtol_nacelle" in blender_generator and "Wraith_fan_guard" in blender_generator
+          assert '"movement_domain": "air" if folder == VEHICLES and name == "Wraith"' in blender_generator
+          for token in (
+              "def make_road_straight():", "def make_bridge_span():",
+              "def make_rocky_cover():", "def make_industrial_barrier():",
+              '("RoadStraight", make_road_straight', '("BridgeSpan", make_bridge_span',
+              '("RockyCover", make_rocky_cover', '("IndustrialBarrier", make_industrial_barrier',
+              "def make_water_surface():", '("WaterSurface", make_water_surface',
+              "def make_airfield_runway():", '("AirfieldRunway", make_airfield_runway',
+              "def make_airfield_apron():", '("AirfieldApron", make_airfield_apron',
+              "def make_air_traffic_control_tower():", '("AirTrafficControlTower", make_air_traffic_control_tower'
+          ):
+              assert token in blender_generator, f"Environment asset contract missing: {token}"
+          assert 'len(imported_paths) != 27 or len(preview_paths) != 27' in asset_importer
           for token in ("AssetImportTask", "/Game/FRONTLINE/Previews", '"environment": "Environment"', 'f"/Game/FRONTLINE/{category}"', "expected_path", "EditorAssetLibrary.rename_asset", "FRONTLINE_PREVIEW_COUNT"):
               assert token in asset_importer, f"Unreal image/mesh import bridge contract missing: {token}"
           operation_widget = (source / "FrontlineOperationWidget.cpp").read_text(encoding="utf-8")
@@ -374,16 +476,22 @@ jobs:
           player_controller = (source / "FrontlinePlayerController.cpp").read_text(encoding="utf-8")
           for token in ("EFrontlineDifficulty", "Casual", "Standard", "Veteran", "ApplyDifficultyRules"):
               assert token in (source / "FrontlineObjectiveSubsystem.h").read_text(encoding="utf-8")
-          for token in ("SelectDifficulty", "HandleCasualDifficulty", "HandleStandardDifficulty", "HandleVeteranDifficulty", "Rival income 0.78x", "Rival income 1.22x", "Up to 2 Surveyors", "Mission time +15%", "hold time +12%"):
+          for token in ("SelectDifficulty", "HandleCasualDifficulty", "HandleStandardDifficulty", "HandleVeteranDifficulty"):
               assert token in operation_widget_header, f"Operation widget header missing: {token}"
               assert token in operation_widget, f"Operation widget implementation missing: {token}"
+          for token in (
+              "Rival income 1.0x. Base expansion every 20s. Up to 2 Surveyors. Mission rules unchanged.",
+              "Rival income 0.78x. Expansion every 28s. Up to 1 Surveyor. Mission time +15%, hold time -10%.",
+              "Rival income 1.22x. Expansion every 14s. Up to 3 Surveyors. Mission time -10%, hold time +12%."
+          ):
+              assert token in operation_widget, f"Operation difficulty description missing: {token}"
           for token in ("RIVAL ECONOMY", "THEATRE"):
               assert token in operation_widget, f"Operation theatre/difficulty label missing: {token}"
           assert "DifficultyButtons" in operation_widget_header
-          assert "ConfirmOperationSelection(SelectedOperation, SelectedDifficulty)" in operation_widget
+          assert "ConfirmOperationSelection(SelectedOperation, SelectedDifficulty, SelectedTheatre, SelectedDoctrine)" in operation_widget
           relay_handler = operation_widget[operation_widget.index("void UFrontlineOperationWidget::HandleRelayBelt"):operation_widget.index("void UFrontlineOperationWidget::HandleBlackoutProtocol")]
           assert "SelectOperation(EFrontlineOperationId::RelayBelt)" in relay_handler and "SelectDifficulty(" not in relay_handler
-          assert "StartSelectedOperation(Operation, Difficulty)" in player_controller
+          assert "StartSelectedOperation(Operation, Difficulty, Theatre, Doctrine)" in player_controller
           assert "RequiresOperationSelection()" in player_controller and "ShowOperationSelection()" in player_controller
           assert "StartSelectedOperation" in game_mode and "ConfigureDifficulty" in game_mode
           assert "DifficultyId" in save_data and "SaveData->DifficultyId" in save

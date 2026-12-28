@@ -79,6 +79,9 @@ public:
     UFUNCTION(BlueprintPure, Category = "FRONTLINE|Production")
     int32 GetQueueCount(AFrontlineBuilding* Facility) const;
 
+    UFUNCTION(BlueprintPure, Category = "FRONTLINE|Airbase")
+    int32 GetQueuedAircraftCount(const AFrontlineBuilding* Facility) const;
+
     UFUNCTION(BlueprintPure, Category = "FRONTLINE|Production")
     int32 GetReservedUnitCount() const;
 

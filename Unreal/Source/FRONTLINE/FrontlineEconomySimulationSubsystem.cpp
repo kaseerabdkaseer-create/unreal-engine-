@@ -1,6 +1,8 @@
 #include "FrontlineEconomySimulationSubsystem.h"
 
 #include "FrontlineBuilding.h"
+#include "FrontlineCommandDoctrineSubsystem.h"
+#include "FrontlineResearchSubsystem.h"
 #include "FrontlineEconomySubsystem.h"
 #include "FrontlineRelayBeacon.h"
 #include "FrontlineResourceDeposit.h"
@@ -42,10 +44,16 @@ void UFrontlineEconomySimulationSubsystem::SimulateOneSecond()
         return;
     }
 
+    const UFrontlineCommandDoctrineSubsystem* Doctrine =
+        GameInstance ? GameInstance->GetSubsystem<UFrontlineCommandDoctrineSubsystem>() : nullptr;
+    const float ResourceIncomeMultiplier =
+        Doctrine ? Doctrine->GetResourceIncomeMultiplier() : 1.0f;
+
     int32 GeneratorCount = 0;
     int32 WarehouseCount = 0;
     int32 ExtractorCount = 0;
     int32 TradeExchangeCount = 0;
+    int32 ResearchLabCount = 0;
     float BuildingEnergyUpkeep = 0.0f;
     float UnitEnergyUpkeep = 0.0f;
 
@@ -80,6 +88,7 @@ void UFrontlineEconomySimulationSubsystem::SimulateOneSecond()
             BuildingEnergyUpkeep += 0.65f;
             break;
         case EFrontlineBuildingType::ResearchLab:
+            ++ResearchLabCount;
             BuildingEnergyUpkeep += 0.72f;
             break;
         case EFrontlineBuildingType::Hangar:
@@ -101,7 +110,7 @@ void UFrontlineEconomySimulationSubsystem::SimulateOneSecond()
     for (TActorIterator<AFrontlineUnit> It(GetWorld()); It; ++It)
     {
         const AFrontlineUnit* Unit = *It;
-        if (!IsValid(Unit) || !Unit->IsFriendly())
+        if (!IsValid(Unit) || !Unit->IsFriendly() || !Unit->IsOperational())
         {
             continue;
         }
@@ -140,9 +149,10 @@ void UFrontlineEconomySimulationSubsystem::SimulateOneSecond()
     Economy->SetStorageCapacity(EFrontlineResource::Alloy, NewAlloyCapacity);
     Economy->SetStorageCapacity(EFrontlineResource::Energy, NewEnergyCapacity);
 
-    LastPowerOutputPerSecond = BaseEnergyIncomePerSecond +
+    LastPowerOutputPerSecond = (BaseEnergyIncomePerSecond +
         GeneratorEnergyPerSecond * static_cast<float>(GeneratorCount) +
-        FriendlyRelayEnergyPerSecond * static_cast<float>(FriendlyOwnedRelays);
+        FriendlyRelayEnergyPerSecond * static_cast<float>(FriendlyOwnedRelays)) *
+        ResourceIncomeMultiplier;
     LastPowerDemandPerSecond = BuildingEnergyUpkeep + UnitEnergyUpkeep;
     bPowerShortage = LastPowerOutputPerSecond + KINDA_SMALL_NUMBER < LastPowerDemandPerSecond;
 
@@ -171,12 +181,13 @@ void UFrontlineEconomySimulationSubsystem::SimulateOneSecond()
 
     LastAlloyExtracted = 0;
 
-    FractionalPassiveAlloyIncome += BaseAlloyIncomePerSecond;
+    FractionalPassiveAlloyIncome += BaseAlloyIncomePerSecond * ResourceIncomeMultiplier;
     const int64 PassiveAlloy = static_cast<int64>(FMath::FloorToInt(FractionalPassiveAlloyIncome));
     FractionalPassiveAlloyIncome -= static_cast<float>(PassiveAlloy);
     Economy->AddResource(EFrontlineResource::Alloy, PassiveAlloy);
 
-    FractionalRelayAlloyIncome += FriendlyRelayAlloyPerSecond * static_cast<float>(FriendlyOwnedRelays);
+    FractionalRelayAlloyIncome += FriendlyRelayAlloyPerSecond *
+        static_cast<float>(FriendlyOwnedRelays) * ResourceIncomeMultiplier;
     LastRelayAlloyIncome = static_cast<int64>(FMath::FloorToInt(FractionalRelayAlloyIncome));
     FractionalRelayAlloyIncome -= static_cast<float>(LastRelayAlloyIncome);
     if (LastRelayAlloyIncome > 0)
@@ -185,7 +196,7 @@ void UFrontlineEconomySimulationSubsystem::SimulateOneSecond()
     }
 
     LastRelayEnergyIncome = static_cast<int64>(FMath::FloorToInt(
-        FriendlyRelayEnergyPerSecond * static_cast<float>(FriendlyOwnedRelays)));
+        FriendlyRelayEnergyPerSecond * static_cast<float>(FriendlyOwnedRelays) * ResourceIncomeMultiplier));
 
     // Assign each completed Extractor to its nearest finite deposit. This
     // prevents one Extractor from producing from multiple overlapping fields.
@@ -229,7 +240,8 @@ void UFrontlineEconomySimulationSubsystem::SimulateOneSecond()
 
     if (Economy->GetAvailableStorage(EFrontlineResource::Alloy) > 0)
     {
-        FractionalAlloyIncome += ExtractorAlloyPerSecond * static_cast<float>(ExtractorCount);
+        FractionalAlloyIncome += ExtractorAlloyPerSecond *
+            static_cast<float>(ExtractorCount) * ResourceIncomeMultiplier;
         const int64 PotentialAlloy = static_cast<int64>(FractionalAlloyIncome);
         int64 StorageRemaining = Economy->GetAvailableStorage(EFrontlineResource::Alloy);
 
@@ -244,7 +256,8 @@ void UFrontlineEconomySimulationSubsystem::SimulateOneSecond()
 
             const int64 PerFieldRate = FMath::Max<int64>(
                 1,
-                static_cast<int64>(ExtractorAlloyPerSecond * static_cast<float>(NearbyExtractorCount)));
+                static_cast<int64>(ExtractorAlloyPerSecond *
+                    static_cast<float>(NearbyExtractorCount) * ResourceIncomeMultiplier));
             const int64 DepositRequest = FMath::Min<int64>(PotentialAlloy - LastAlloyExtracted, PerFieldRate);
             if (DepositRequest <= 0)
             {
@@ -295,5 +308,10 @@ void UFrontlineEconomySimulationSubsystem::SimulateOneSecond()
                 }
             }
         }
+    }
+
+    if (UFrontlineResearchSubsystem* Research = GameInstance->GetSubsystem<UFrontlineResearchSubsystem>())
+    {
+        Research->AdvanceResearch(SimulationIntervalSeconds, ResearchLabCount, bPowerShortage);
     }
 }

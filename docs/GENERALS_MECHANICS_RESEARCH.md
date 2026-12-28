@@ -67,3 +67,33 @@ This is a strategy-system prototype, not a finished Generals-scale RTS:
 - Save during a match and restore HP, units, resources, deposits and objectives.
 - Compare AI openings under fixed conditions.
 - Keep balance values centralized and revise them against observed behavior, not intuition alone.
+
+
+## Reference refresh — 28 December 2026
+
+The public EA Pacific Generals PC manual and World Builder manual have been reviewed alongside community map-design guidance and public structure/screenshot reference portals. The implementation-oriented contract now lives in `docs/CLASSIC_RTS_FEEL_AND_VISUAL_ACCEPTANCE.md`.
+
+Important boundary: World Builder tile dimensions are not metre units. The often-cited 300×300 ≈ 3,000 ft estimate is a community conversion, not an EA engine specification. FRONTLINE uses it only to set an approximate first large-map target near 0.9 km of authored play space, then verifies travel time, base room, routes, AI pathing and Android cost in its own project.
+
+The next gameplay baseline is mixed army selection and movement, direction-relative formations, a more oblique classic RTS camera, large authored theatres and three-state fog/shroud. All maps and production assets remain original.
+
+
+## Reference refresh — 28 December 2026
+
+The public EA Pacific Generals PC manual and World Builder manual have been reviewed alongside community map-design guidance and public structure/screenshot reference portals. The implementation-oriented contract now lives in `docs/CLASSIC_RTS_FEEL_AND_VISUAL_ACCEPTANCE.md`.
+
+Important boundary: World Builder tile dimensions are not metre units. The often-cited 300×300 ≈ 3,000 ft estimate is a community conversion, not an EA engine specification. FRONTLINE uses it only to set an approximate first large-map target near 0.9 km of authored play space, then verifies travel time, base room, routes, AI pathing and Android cost in its own project.
+
+The next gameplay baseline is mixed army selection and movement, direction-relative formations, a more oblique classic RTS camera, large authored theatres and three-state fog/shroud. All maps and production assets remain original.
+
+
+## Mutual information and scouting — 28 December 2026
+
+The original fog system now calculates separate current sensor coverage for both sides. A team sees player contacts only when its own operational units, buildings or owned Relay locations reveal their grid. The rival planner filters player contacts through its own visibility grid, responds only to visible nearby targets and abandons attacks when a player contact leaves that grid.
+
+This makes scouting meaningful and prevents the rival from receiving free knowledge of hidden player actor transforms. Vision currently uses circular radii; terrain occlusion, explicit concealment/cover and last-known-contact memory are not implemented yet.
+
+
+## Last-known contact search
+
+The rival AI now keeps a short-lived record of the last location at which a player unit/building was seen. When the contact disappears, one nearby rival unit can search the stored point for up to eight seconds. The AI moves to that stored coordinate and holds; it does not use or attack the hidden actor's current position. This temporary memory is not persisted through SaveGame in the current slice.

@@ -1,11 +1,13 @@
 #include "FrontlineSaveSubsystem.h"
 
 #include "FrontlineBuilding.h"
+#include "FrontlineCommandDoctrineSubsystem.h"
 #include "FrontlineDurabilityComponent.h"
 #include "FrontlineEconomySubsystem.h"
 #include "FrontlineFogSubsystem.h"
 #include "FrontlineGameMode.h"
 #include "FrontlineGeneralSubsystem.h"
+#include "FrontlineResearchSubsystem.h"
 #include "FrontlineObjectiveSubsystem.h"
 #include "FrontlineProductionSubsystem.h"
 #include "FrontlineRelayBeacon.h"
@@ -63,6 +65,7 @@ bool UFrontlineSaveSubsystem::SaveCurrentGame(
     if (const AFrontlineGameMode* GameMode = Cast<AFrontlineGameMode>(World->GetAuthGameMode()))
     {
         SaveData->TheatreId = static_cast<uint8>(GameMode->GetSelectedTheatre());
+        SaveData->DoctrineId = static_cast<uint8>(GameMode->GetSelectedDoctrine());
     }
 
     if (const UFrontlineEconomySubsystem* Economy =
@@ -91,6 +94,7 @@ bool UFrontlineSaveSubsystem::SaveCurrentGame(
         SaveData->RivalPowerManagementResearchLevel = RivalEconomy->GetPowerManagementLevel();
         SaveData->RivalLogisticsResearchLevel = RivalEconomy->GetLogisticsCoordinationLevel();
         SaveData->RivalIndustrialAutomationResearchLevel = RivalEconomy->GetIndustrialAutomationLevel();
+        SaveData->RivalProductionQueue = RivalEconomy->ExportCombatQueueState();
     }
 
     if (const UFrontlineGeneralSubsystem* General =
@@ -104,6 +108,15 @@ bool UFrontlineSaveSubsystem::SaveCurrentGame(
         SaveData->RewardedRelayIds = General->GetRewardedRelayIds();
     }
 
+    if (const UFrontlineResearchSubsystem* Research =
+        GetGameInstance()->GetSubsystem<UFrontlineResearchSubsystem>())
+    {
+        SaveData->PlayerResearchPoints = Research->GetResearchPoints();
+        SaveData->PlayerArmorResearchLevel = Research->GetArmorResearchLevel();
+        SaveData->PlayerOpticsResearchLevel = Research->GetOpticsResearchLevel();
+        SaveData->PlayerLogisticsResearchLevel = Research->GetLogisticsResearchLevel();
+    }
+
     if (const UFrontlineProductionSubsystem* Production = World->GetSubsystem<UFrontlineProductionSubsystem>())
     {
         SaveData->ProductionQueue = Production->ExportQueueState();
@@ -111,6 +124,7 @@ bool UFrontlineSaveSubsystem::SaveCurrentGame(
 
     if (const UFrontlineFogSubsystem* Fog = World->GetSubsystem<UFrontlineFogSubsystem>())
     {
+        SaveData->FogGridWidth = Fog->GetGridWidth();
         SaveData->FogDiscoveredCells = Fog->ExportDiscoveredCells();
     }
 
@@ -122,6 +136,9 @@ bool UFrontlineSaveSubsystem::SaveCurrentGame(
         SaveData->FriendlyHoldSeconds = Objectives->GetFriendlyHoldSeconds();
         SaveData->RivalHoldSeconds = Objectives->GetRivalHoldSeconds();
         SaveData->OperationResult = static_cast<uint8>(Objectives->GetOperationResult());
+        SaveData->OperationResultReason = Objectives->GetOperationResultReason();
+        SaveData->FinalFriendlyTimeoutScore = Objectives->GetFriendlyTimeoutScore();
+        SaveData->FinalRivalTimeoutScore = Objectives->GetRivalTimeoutScore();
     }
 
     for (TActorIterator<AFrontlineBuilding> It(World); It; ++It)
@@ -148,6 +165,8 @@ bool UFrontlineSaveSubsystem::SaveCurrentGame(
         Record.ConstructionProgress = Building->GetConstructionProgress();
         Record.bHasRallyPoint = Building->HasRallyPoint();
         Record.RallyPoint = Building->GetRallyPoint();
+        Record.bHasEngineerConstructionSupport = Building->HasEngineerConstructionSupport();
+        Record.ConstructionWorkLocation = Building->GetConstructionWorkLocation();
     }
 
     for (TActorIterator<AFrontlineUnit> It(World); It; ++It)
@@ -163,8 +182,19 @@ bool UFrontlineSaveSubsystem::SaveCurrentGame(
         Record.Rotation = Unit->GetActorRotation();
         Record.bFriendly = Unit->IsFriendly();
         Record.UnitRole = FrontlineSave::EnumToByte(Unit->GetUnitRole());
+        Record.MovementDomain = FrontlineSave::EnumToByte(Unit->GetMovementDomain());
+        Record.AirMovementState = FrontlineSave::EnumToByte(Unit->GetAirMovementState());
+        Record.AirGroundLevel = Unit->GetAirGroundLevel();
+        Record.bHasHomeAirbaseAssignment = Unit->HasHomeAirbaseAssignment();
+        Record.HomeAirbaseLocation = Unit->GetHomeAirbaseLocation();
+        Record.HomeAirbaseParkingSlot = Unit->GetHomeAirbaseParkingSlot();
+        Record.AirFuel = Unit->GetAirFuel();
         Record.CurrentOrder = FrontlineSave::EnumToByte(Unit->GetCurrentOrder());
         Record.MoveDestination = Unit->GetMoveDestination();
+        if (Unit->GetCurrentOrder() == EFrontlineUnitOrder::Move)
+        {
+            Record.QueuedMoveWaypoints = Unit->GetQueuedMoveWaypoints();
+        }
         Record.CurrentIntegrity = Unit->GetCurrentIntegrity();
         Record.MaximumIntegrity = Unit->GetMaximumIntegrity();
         Record.Experience = Unit->GetExperience();
@@ -267,19 +297,30 @@ bool UFrontlineSaveSubsystem::LoadGame(
     const EFrontlineTheatreId SavedTheatre =
         static_cast<EFrontlineTheatreId>(FMath::Min<uint8>(
             SaveData->TheatreId,
-            static_cast<uint8>(EFrontlineTheatreId::CinderBasin)));
+            static_cast<uint8>(EFrontlineTheatreId::HarborDistrict)));
+    const EFrontlineCommandDoctrine SavedDoctrine =
+        static_cast<EFrontlineCommandDoctrine>(FMath::Min<uint8>(
+            SaveData->DoctrineId,
+            static_cast<uint8>(EFrontlineCommandDoctrine::BastionEngineering)));
+
+    if (UFrontlineCommandDoctrineSubsystem* Doctrine =
+        GetGameInstance()->GetSubsystem<UFrontlineCommandDoctrineSubsystem>())
+    {
+        Doctrine->SetDoctrine(SavedDoctrine);
+    }
 
     if (AFrontlineGameMode* GameMode = Cast<AFrontlineGameMode>(World->GetAuthGameMode()))
     {
         if (!GameMode->HasStartedOperation())
         {
-            if (!GameMode->StartSelectedOperation(SavedOperation, SavedDifficulty, SavedTheatre))
+            if (!GameMode->StartSelectedOperation(SavedOperation, SavedDifficulty, SavedTheatre, SavedDoctrine))
             {
                 OutFailureReason = NSLOCTEXT("FRONTLINE", "LoadStartTheatreFailed", "The saved theatre could not be prepared.");
                 return false;
             }
         }
-        else if (GameMode->GetSelectedTheatre() != SavedTheatre)
+        else if (GameMode->GetSelectedTheatre() != SavedTheatre ||
+            GameMode->GetSelectedDoctrine() != SavedDoctrine)
         {
             OutFailureReason = NSLOCTEXT("FRONTLINE", "LoadTheatreMismatch", "Start the matching theatre before loading this saved operation.");
             return false;
@@ -353,6 +394,16 @@ bool UFrontlineSaveSubsystem::LoadGame(
             SaveData->UnlockedGeneralAbilities);
     }
 
+    if (UFrontlineResearchSubsystem* Research =
+        GetGameInstance()->GetSubsystem<UFrontlineResearchSubsystem>())
+    {
+        Research->RestoreResearchState(
+            SaveData->SaveVersion >= 18 ? SaveData->PlayerResearchPoints : 0.0f,
+            SaveData->SaveVersion >= 18 ? SaveData->PlayerArmorResearchLevel : 0,
+            SaveData->SaveVersion >= 18 ? SaveData->PlayerOpticsResearchLevel : 0,
+            SaveData->SaveVersion >= 18 ? SaveData->PlayerLogisticsResearchLevel : 0);
+    }
+
     FActorSpawnParameters SpawnParameters;
     SpawnParameters.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 
@@ -388,11 +439,25 @@ bool UFrontlineSaveSubsystem::LoadGame(
                 Record.ConstructionProgress,
                 Record.bHasRallyPoint,
                 Record.RallyPoint,
-                RestoredModelHeight);
+                RestoredModelHeight,
+                Record.bHasEngineerConstructionSupport,
+                Record.ConstructionWorkLocation);
             if (UFrontlineDurabilityComponent* Durability = Building->GetDurability())
             {
                 Durability->RestoreSavedIntegrity(Record.CurrentIntegrity, Record.MaximumIntegrity);
             }
+        }
+    }
+
+    if (UFrontlineRivalEconomySubsystem* RivalEconomy = World->GetSubsystem<UFrontlineRivalEconomySubsystem>())
+    {
+        if (SaveData->SaveVersion >= 15)
+        {
+            RivalEconomy->RestoreCombatQueueState(SaveData->RivalProductionQueue);
+        }
+        else
+        {
+            RivalEconomy->RestoreCombatQueueState({});
         }
     }
 
@@ -403,36 +468,11 @@ bool UFrontlineSaveSubsystem::LoadGame(
 
     if (UFrontlineFogSubsystem* Fog = World->GetSubsystem<UFrontlineFogSubsystem>())
     {
-        Fog->RestoreDiscoveredCells(SaveData->FogDiscoveredCells);
+        const int32 SavedFogGridWidth = SaveData->SaveVersion >= 11 ? SaveData->FogGridWidth : 56;
+        Fog->RestoreDiscoveredCells(SaveData->FogDiscoveredCells, SavedFogGridWidth);
     }
 
-    if (UFrontlineObjectiveSubsystem* Objectives = World->GetSubsystem<UFrontlineObjectiveSubsystem>())
-    {
-        const EFrontlineOperationId Operation = static_cast<EFrontlineOperationId>(
-            FMath::Min<uint8>(SaveData->OperationId, static_cast<uint8>(EFrontlineOperationId::FrontierSurvey)));
-        const EFrontlineOperationResult Result = static_cast<EFrontlineOperationResult>(
-            FMath::Min<uint8>(SaveData->OperationResult, static_cast<uint8>(EFrontlineOperationResult::Draw)));
-        const EFrontlineDifficulty Difficulty = static_cast<EFrontlineDifficulty>(
-            FMath::Min<uint8>(SaveData->DifficultyId, static_cast<uint8>(EFrontlineDifficulty::Veteran)));
-        Objectives->RestoreMissionState(
-            Operation,
-            SaveData->MissionElapsedSeconds,
-            SaveData->FriendlyHoldSeconds,
-            SaveData->RivalHoldSeconds,
-            Result,
-            Difficulty);
 
-        if (UFrontlineRivalEconomySubsystem* RivalEconomy = World->GetSubsystem<UFrontlineRivalEconomySubsystem>())
-        {
-            RivalEconomy->ConfigureDifficulty(Difficulty, false);
-            RivalEconomy->RestoreResearchState(
-                SaveData->RivalResearchPoints,
-                SaveData->RivalAlloyRefinementResearchLevel,
-                SaveData->RivalPowerManagementResearchLevel,
-                SaveData->RivalLogisticsResearchLevel,
-                SaveData->RivalIndustrialAutomationResearchLevel);
-        }
-    }
 
     for (const FFrontlineSavedDeposit& Record : SaveData->Deposits)
     {
@@ -495,21 +535,81 @@ bool UFrontlineSaveSubsystem::LoadGame(
 
         Unit->SetFriendly(Record.bFriendly);
         Unit->SetUnitRole(Role);
+        if (SaveData->SaveVersion >= 10)
+        {
+            const EFrontlineMovementDomain SavedDomain = static_cast<EFrontlineMovementDomain>(
+                FMath::Min<uint8>(Record.MovementDomain, static_cast<uint8>(EFrontlineMovementDomain::Naval)));
+            const EFrontlineAirMovementState SavedAirState = static_cast<EFrontlineAirMovementState>(
+                FMath::Min<uint8>(Record.AirMovementState, static_cast<uint8>(EFrontlineAirMovementState::Landing)));
+            Unit->RestoreMovementState(SavedDomain, SavedAirState, Record.AirGroundLevel);
+        }
+        else
+        {
+            // Legacy saves predate explicit movement domains. Infer Wraith's air domain from its role.
+            Unit->RestoreMovementState(Unit->GetMovementDomain(), EFrontlineAirMovementState::Grounded, Record.Location.Z);
+        }
+        if (SaveData->SaveVersion >= 13 && Record.bHasHomeAirbaseAssignment)
+        {
+            Unit->RestoreHomeAirbaseAssignment(Record.HomeAirbaseLocation, Record.HomeAirbaseParkingSlot);
+        }
+        Unit->RestoreAirFuel(SaveData->SaveVersion >= 14 ? Record.AirFuel : 100.0f);
         if (UFrontlineDurabilityComponent* Durability = Unit->GetDurability())
         {
             Durability->RestoreSavedIntegrity(Record.CurrentIntegrity, Record.MaximumIntegrity);
         }
         Unit->RestoreVeterancy(Record.Experience, Record.VeterancyRank);
 
+        const EFrontlineUnitOrder Order = static_cast<EFrontlineUnitOrder>(
+            FMath::Min<uint8>(Record.CurrentOrder, static_cast<uint8>(EFrontlineUnitOrder::ReturnToBase)));
         if (AFrontlineSurveyorUnit* Surveyor = Cast<AFrontlineSurveyorUnit>(Unit))
         {
             Surveyor->RestoreCargoAlloy(Record.SurveyorCargoAlloy);
+            // A Surveyor carrying Alloy resumes its logistics delivery first.
+            // With an empty hold, restore a manually assigned move route as well.
+            if (SaveData->SaveVersion >= 12 && Record.SurveyorCargoAlloy <= 0 && Order == EFrontlineUnitOrder::Move)
+            {
+                Unit->RestorePersistentOrder(Order, Record.MoveDestination);
+                Unit->RestoreQueuedMoveWaypoints(Record.QueuedMoveWaypoints);
+            }
         }
         else
         {
-            const EFrontlineUnitOrder Order = static_cast<EFrontlineUnitOrder>(
-                FMath::Min<uint8>(Record.CurrentOrder, static_cast<uint8>(EFrontlineUnitOrder::ReturnToBase)));
             Unit->RestorePersistentOrder(Order, Record.MoveDestination);
+            if (SaveData->SaveVersion >= 12)
+            {
+                Unit->RestoreQueuedMoveWaypoints(Record.QueuedMoveWaypoints);
+            }
+        }
+    }
+
+    if (UFrontlineObjectiveSubsystem* Objectives = World->GetSubsystem<UFrontlineObjectiveSubsystem>())
+    {
+        const EFrontlineOperationId Operation = static_cast<EFrontlineOperationId>(
+            FMath::Min<uint8>(SaveData->OperationId, static_cast<uint8>(EFrontlineOperationId::FrontierSurvey)));
+        const EFrontlineOperationResult Result = static_cast<EFrontlineOperationResult>(
+            FMath::Min<uint8>(SaveData->OperationResult, static_cast<uint8>(EFrontlineOperationResult::Draw)));
+        const EFrontlineDifficulty Difficulty = static_cast<EFrontlineDifficulty>(
+            FMath::Min<uint8>(SaveData->DifficultyId, static_cast<uint8>(EFrontlineDifficulty::Veteran)));
+        Objectives->RestoreMissionState(
+            Operation,
+            SaveData->MissionElapsedSeconds,
+            SaveData->FriendlyHoldSeconds,
+            SaveData->RivalHoldSeconds,
+            Result,
+            Difficulty,
+            SaveData->SaveVersion >= 17 ? SaveData->FinalFriendlyTimeoutScore : -1.0f,
+            SaveData->SaveVersion >= 17 ? SaveData->FinalRivalTimeoutScore : -1.0f,
+            SaveData->SaveVersion >= 17 ? SaveData->OperationResultReason : FString());
+
+        if (UFrontlineRivalEconomySubsystem* RivalEconomy = World->GetSubsystem<UFrontlineRivalEconomySubsystem>())
+        {
+            RivalEconomy->ConfigureDifficulty(Difficulty, false);
+            RivalEconomy->RestoreResearchState(
+                SaveData->RivalResearchPoints,
+                SaveData->RivalAlloyRefinementResearchLevel,
+                SaveData->RivalPowerManagementResearchLevel,
+                SaveData->RivalLogisticsResearchLevel,
+                SaveData->RivalIndustrialAutomationResearchLevel);
         }
     }
 

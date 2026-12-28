@@ -16,6 +16,7 @@
 #include "FrontlinePlayerController.h"
 #include "FrontlineRTSCameraPawn.h"
 #include "FrontlineRelayBeacon.h"
+#include "FrontlineRivalEconomySubsystem.h"
 #include "FrontlineResourceDeposit.h"
 #include "FrontlineUnit.h"
 
@@ -95,6 +96,7 @@ void AFrontlineHUD::DrawHUD()
     UFrontlineEconomySubsystem* Economy =
         GameInstance ? GameInstance->GetSubsystem<UFrontlineEconomySubsystem>() : nullptr;
     UFrontlineObjectiveSubsystem* Objectives = GetWorld()->GetSubsystem<UFrontlineObjectiveSubsystem>();
+    const UFrontlineFogSubsystem* Fog = GetWorld()->GetSubsystem<UFrontlineFogSubsystem>();
     const AFrontlinePlayerController* FrontlineController =
         Cast<AFrontlinePlayerController>(PlayerOwner);
 
@@ -104,15 +106,15 @@ void AFrontlineHUD::DrawHUD()
         if (const AFrontlineRTSCameraPawn* FogCamera = Cast<AFrontlineRTSCameraPawn>(PlayerOwner->GetPawn()))
         {
             const FVector CameraLocation = FogCamera->GetActorLocation();
-            const float FogHalfWidth = FogCamera->GetCurrentZoomWidth() * 0.5f;
-            const float FogHalfHeight = FogHalfWidth * (ScreenHeight / FMath::Max(1.0f, ScreenWidth));
+            const FVector2D ViewHalfExtents = FogCamera->GetGroundViewHalfExtents(
+                ScreenWidth / FMath::Max(1.0f, ScreenHeight));
             const float CellSize = Fog->GetGridCellSize();
             const float FogMapHalfExtent = Fog->GetMapHalfExtent();
 
-            const int32 MinCellX = FMath::Max(0, FMath::FloorToInt((CameraLocation.X - FogHalfWidth + FogMapHalfExtent) / CellSize) - 1);
-            const int32 MaxCellX = FMath::Min(Fog->GetGridWidth() - 1, FMath::FloorToInt((CameraLocation.X + FogHalfWidth + FogMapHalfExtent) / CellSize) + 1);
-            const int32 MinCellY = FMath::Max(0, FMath::FloorToInt((CameraLocation.Y - FogHalfHeight + FogMapHalfExtent) / CellSize) - 1);
-            const int32 MaxCellY = FMath::Min(Fog->GetGridWidth() - 1, FMath::FloorToInt((CameraLocation.Y + FogHalfHeight + FogMapHalfExtent) / CellSize) + 1);
+            const int32 MinCellX = FMath::Max(0, FMath::FloorToInt((CameraLocation.X - ViewHalfExtents.X + FogMapHalfExtent) / CellSize) - 1);
+            const int32 MaxCellX = FMath::Min(Fog->GetGridWidth() - 1, FMath::FloorToInt((CameraLocation.X + ViewHalfExtents.X + FogMapHalfExtent) / CellSize) + 1);
+            const int32 MinCellY = FMath::Max(0, FMath::FloorToInt((CameraLocation.Y - ViewHalfExtents.Y + FogMapHalfExtent) / CellSize) - 1);
+            const int32 MaxCellY = FMath::Min(Fog->GetGridWidth() - 1, FMath::FloorToInt((CameraLocation.Y + ViewHalfExtents.Y + FogMapHalfExtent) / CellSize) + 1);
 
             for (int32 CellY = MinCellY; CellY <= MaxCellY; ++CellY)
             {
@@ -240,6 +242,31 @@ void AFrontlineHUD::DrawHUD()
         0.74f * Scale,
         FrontlineHUD::GoldColor);
 
+    const FVector2D RouteButtonSize(112.0f * Scale, 32.0f * Scale);
+    const FVector2D RouteButtonPosition(ScreenWidth - RouteButtonSize.X - Margin, 252.0f * Scale);
+    FrontlineHUD::DrawPanel(Canvas, RouteButtonPosition, RouteButtonSize, 1.0f * Scale);
+    FrontlineHUD::DrawLabel(
+        Canvas,
+        RouteButtonPosition + FVector2D(24.0f * Scale, 8.0f * Scale),
+        TEXT("ROUTE"),
+        0.74f * Scale,
+        FrontlineController && FrontlineController->IsWaypointModeActive()
+            ? FrontlineHUD::GoldColor
+            : FrontlineHUD::FriendlyColor);
+
+    if (FrontlineController && FrontlineController->HasReturnableSelectedAircraft())
+    {
+        const FVector2D ReturnButtonSize(112.0f * Scale, 32.0f * Scale);
+        const FVector2D ReturnButtonPosition(ScreenWidth - ReturnButtonSize.X - Margin, 292.0f * Scale);
+        FrontlineHUD::DrawPanel(Canvas, ReturnButtonPosition, ReturnButtonSize, 1.0f * Scale);
+        FrontlineHUD::DrawLabel(
+            Canvas,
+            ReturnButtonPosition + FVector2D(18.0f * Scale, 8.0f * Scale),
+            TEXT("RETURN TO BASE"),
+            0.66f * Scale,
+            FrontlineHUD::GoldColor);
+    }
+
     const FVector2D SaveButtonSize(72.0f * Scale, 26.0f * Scale);
     const FVector2D SaveButtonPosition(12.0f * Scale, 62.0f * Scale);
     FrontlineHUD::DrawPanel(Canvas, SaveButtonPosition, SaveButtonSize, 1.0f * Scale);
@@ -287,25 +314,117 @@ void AFrontlineHUD::DrawHUD()
         {
             const bool bFriendlyWon = Result == EFrontlineOperationResult::FriendlyVictory;
             const bool bDraw = Result == EFrontlineOperationResult::Draw;
-            const FVector2D ResultSize(330.0f * Scale, 62.0f * Scale);
-            const FVector2D ResultPosition((ScreenWidth - ResultSize.X) * 0.5f, 58.0f * Scale);
-            FrontlineHUD::DrawPanel(Canvas, ResultPosition, ResultSize, 1.4f * Scale);
-            const FString ResultTitle = bDraw
-                ? TEXT("OPERATION DRAW")
-                : (bFriendlyWon ? TEXT("OPERATION SECURED  /  VICTORY") : TEXT("OPERATION LOST  /  DEFEAT"));
+
+            const TCHAR* OperationName = TEXT("RELAY BELT");
+            switch (Objectives->GetOperationId())
+            {
+            case EFrontlineOperationId::BlackoutProtocol:
+                OperationName = TEXT("BLACKOUT PROTOCOL");
+                break;
+            case EFrontlineOperationId::SupplyLine:
+                OperationName = TEXT("SUPPLY LINE");
+                break;
+            case EFrontlineOperationId::FrontierHold:
+                OperationName = TEXT("FRONTIER HOLD");
+                break;
+            case EFrontlineOperationId::FrontierSurvey:
+                OperationName = TEXT("FRONTIER SURVEY");
+                break;
+            case EFrontlineOperationId::RelayBelt:
+            default:
+                break;
+            }
+
+            int32 FriendlyBuildings = 0;
+            int32 RivalBuildings = 0;
+            int32 FriendlyUnits = 0;
+            int32 RivalUnits = 0;
+            for (TActorIterator<AFrontlineBuilding> It(GetWorld()); It; ++It)
+            {
+                const AFrontlineBuilding* Building = *It;
+                if (!IsValid(Building) || !Building->IsOperational() || !Building->IsConstructionComplete())
+                {
+                    continue;
+                }
+                Building->IsFriendly() ? ++FriendlyBuildings : ++RivalBuildings;
+            }
+            for (TActorIterator<AFrontlineUnit> It(GetWorld()); It; ++It)
+            {
+                const AFrontlineUnit* Unit = *It;
+                if (!IsValid(Unit) || !Unit->IsOperational())
+                {
+                    continue;
+                }
+                Unit->IsFriendly() ? ++FriendlyUnits : ++RivalUnits;
+            }
+
+            const UFrontlineRivalEconomySubsystem* RivalEconomy =
+                GetWorld()->GetSubsystem<UFrontlineRivalEconomySubsystem>();
+            const int64 FriendlyCredits = Economy ? Economy->GetBalance(EFrontlineResource::Credits) : 0;
+            const int64 FriendlyAlloy = Economy ? Economy->GetBalance(EFrontlineResource::Alloy) : 0;
+            const int64 FriendlyEnergy = Economy ? Economy->GetBalance(EFrontlineResource::Energy) : 0;
+            const int64 RivalCredits = RivalEconomy ? RivalEconomy->GetRivalCredits() : 0;
+            const int64 RivalAlloy = RivalEconomy ? RivalEconomy->GetRivalAlloy() : 0;
+            const int64 RivalEnergy = RivalEconomy ? RivalEconomy->GetRivalEnergy() : 0;
+
+            const int32 ElapsedSeconds = FMath::Max(0, FMath::RoundToInt(Objectives->GetMissionElapsedSeconds()));
+            const int32 ElapsedMinutes = ElapsedSeconds / 60;
+            const int32 ElapsedRemainder = ElapsedSeconds % 60;
+            const FString ResultReason = Objectives->GetOperationResultReason().IsEmpty()
+                ? TEXT("OPERATION COMPLETE")
+                : Objectives->GetOperationResultReason();
+
+            const FVector2D ResultSize(
+                FMath::Min(510.0f * Scale, ScreenWidth - 2.0f * Margin),
+                178.0f * Scale);
+            const FVector2D ResultPosition(
+                (ScreenWidth - ResultSize.X) * 0.5f,
+                (ScreenHeight - ResultSize.Y) * 0.5f);
+            FrontlineHUD::DrawPanel(Canvas, ResultPosition, ResultSize, 1.5f * Scale);
+
             FrontlineHUD::DrawLabel(
                 Canvas,
-                ResultPosition + FVector2D(14.0f * Scale, 8.0f * Scale),
-                ResultTitle,
-                0.82f * Scale,
+                ResultPosition + FVector2D(12.0f * Scale, 7.0f * Scale),
+                bDraw ? TEXT("OPERATION DRAW")
+                    : (bFriendlyWon ? TEXT("OPERATION SECURED  /  VICTORY") : TEXT("OPERATION LOST  /  DEFEAT")),
+                0.78f * Scale,
                 bDraw ? FrontlineHUD::GoldColor : (bFriendlyWon ? FrontlineHUD::FriendlyColor : FrontlineHUD::RivalColor));
             FrontlineHUD::DrawLabel(
                 Canvas,
-                ResultPosition + FVector2D(14.0f * Scale, 35.0f * Scale),
-                FString::Printf(TEXT("SCORE  F %.0f  /  R %.0f"),
-                    Objectives->GetFriendlyTimeoutScore(),
-                    Objectives->GetRivalTimeoutScore()),
-                0.70f * Scale);
+                ResultPosition + FVector2D(12.0f * Scale, 29.0f * Scale),
+                FString::Printf(TEXT("%s  /  %s"), OperationName, *ResultReason),
+                0.58f * Scale);
+            FrontlineHUD::DrawLabel(
+                Canvas,
+                ResultPosition + FVector2D(12.0f * Scale, 51.0f * Scale),
+                FString::Printf(TEXT("TIME  %02d:%02d     SCORE  F %.0f  /  R %.0f"),
+                    ElapsedMinutes, ElapsedRemainder,
+                    Objectives->GetFriendlyTimeoutScore(), Objectives->GetRivalTimeoutScore()),
+                0.62f * Scale);
+            FrontlineHUD::DrawLabel(
+                Canvas,
+                ResultPosition + FVector2D(12.0f * Scale, 73.0f * Scale),
+                FString::Printf(TEXT("RELAYS  F %d / R %d     BASES  F %d / R %d"),
+                    Objectives->GetFriendlyRelayCount(), Objectives->GetRivalRelayCount(),
+                    FriendlyBuildings, RivalBuildings),
+                0.62f * Scale);
+            FrontlineHUD::DrawLabel(
+                Canvas,
+                ResultPosition + FVector2D(12.0f * Scale, 95.0f * Scale),
+                FString::Printf(TEXT("FIELD UNITS  F %d / R %d"), FriendlyUnits, RivalUnits),
+                0.62f * Scale);
+            FrontlineHUD::DrawLabel(
+                Canvas,
+                ResultPosition + FVector2D(12.0f * Scale, 117.0f * Scale),
+                FString::Printf(TEXT("YOUR RESOURCES  CR %lld  AL %lld  EN %lld"),
+                    FriendlyCredits, FriendlyAlloy, FriendlyEnergy),
+                0.57f * Scale);
+            FrontlineHUD::DrawLabel(
+                Canvas,
+                ResultPosition + FVector2D(12.0f * Scale, 139.0f * Scale),
+                FString::Printf(TEXT("RIVAL RESOURCES  CR %lld  AL %lld  EN %lld"),
+                    RivalCredits, RivalAlloy, RivalEnergy),
+                0.57f * Scale);
         }
     }
 
@@ -342,7 +461,9 @@ void AFrontlineHUD::DrawHUD()
 
         if (UnitCount > 0 || BuildingCount > 0)
         {
-            const FVector2D SelectionSize(242.0f * Scale, 58.0f * Scale);
+            const bool bSingleWraith = UnitCount == 1 && IsValid(SelectedUnits[0]) &&
+                SelectedUnits[0]->GetUnitRole() == EFrontlineUnitRole::Wraith;
+            const FVector2D SelectionSize(242.0f * Scale, (bSingleWraith ? 80.0f : 58.0f) * Scale);
             const FVector2D SelectionPosition(Margin, ScreenHeight - SelectionSize.Y - Margin);
             FrontlineHUD::DrawPanel(Canvas, SelectionPosition, SelectionSize, 1.0f * Scale);
 
@@ -367,11 +488,35 @@ void AFrontlineHUD::DrawHUD()
                     ? FMath::RoundToInt(100.0f * Unit->GetCurrentIntegrity() / Unit->GetMaximumIntegrity())
                     : 0;
                 FrontlineHUD::DrawLabel(Canvas, SelectionPosition + FVector2D(10.0f * Scale, 7.0f * Scale), RoleLabel, 0.82f * Scale, FrontlineHUD::FriendlyColor);
-                FrontlineHUD::DrawLabel(
-                    Canvas,
-                    SelectionPosition + FVector2D(10.0f * Scale, 30.0f * Scale),
-                    FString::Printf(TEXT("VET %d   XP %.0f   INT %d%%"), Unit->GetVeterancyRank(), Unit->GetExperience(), IntegrityPercent),
-                    0.68f * Scale);
+                if (Unit->GetUnitRole() == EFrontlineUnitRole::Wraith)
+                {
+                    const int32 FuelPercent = FMath::RoundToInt(100.0f * Unit->GetAirFuelFraction());
+                    FrontlineHUD::DrawLabel(
+                        Canvas,
+                        SelectionPosition + FVector2D(10.0f * Scale, 30.0f * Scale),
+                        FString::Printf(TEXT("FUEL %d%%   INT %d%%"), FuelPercent, IntegrityPercent),
+                        0.72f * Scale,
+                        FuelPercent <= 25 ? FrontlineHUD::GoldColor : FrontlineHUD::FriendlyColor);
+                    const TCHAR* AirStatus = Unit->IsAirServicing()
+                        ? TEXT("REFUELING / REPAIRING")
+                        : Unit->GetCurrentOrder() == EFrontlineUnitOrder::ReturnToBase
+                            ? TEXT("RETURNING TO HANGAR")
+                            : FuelPercent <= 25 ? TEXT("LOW FUEL") : TEXT("AIR RECON READY");
+                    FrontlineHUD::DrawLabel(
+                        Canvas,
+                        SelectionPosition + FVector2D(10.0f * Scale, 53.0f * Scale),
+                        AirStatus,
+                        0.64f * Scale,
+                        Unit->IsAirServicing() ? FrontlineHUD::GoldColor : FrontlineHUD::FriendlyColor);
+                }
+                else
+                {
+                    FrontlineHUD::DrawLabel(
+                        Canvas,
+                        SelectionPosition + FVector2D(10.0f * Scale, 30.0f * Scale),
+                        FString::Printf(TEXT("VET %d   XP %.0f   INT %d%%"), Unit->GetVeterancyRank(), Unit->GetExperience(), IntegrityPercent),
+                        0.68f * Scale);
+                }
             }
             else if (UnitCount > 1)
             {
@@ -399,8 +544,15 @@ void AFrontlineHUD::DrawHUD()
                 const int32 IntegrityPercent = Building->GetMaximumIntegrity() > 0.0f
                     ? FMath::RoundToInt(100.0f * Building->GetCurrentIntegrity() / Building->GetMaximumIntegrity())
                     : 0;
+                const FString FacilityState = Building->IsConstructionComplete()
+                    ? TEXT("FACILITY")
+                    : Building->HasEngineerConstructionSupport()
+                        ? (Building->HasAssignedConstructionEngineer()
+                            ? TEXT("CONSTRUCTION / ENGINEER ACTIVE")
+                            : TEXT("CONSTRUCTION / ENGINEER BOOST READY"))
+                        : TEXT("CONSTRUCTION");
                 FrontlineHUD::DrawLabel(Canvas, SelectionPosition + FVector2D(10.0f * Scale, 7.0f * Scale),
-                    TEXT("FACILITY"), 0.82f * Scale, FrontlineHUD::FriendlyColor);
+                    FacilityState, 0.72f * Scale, FrontlineHUD::FriendlyColor);
                 FrontlineHUD::DrawLabel(Canvas, SelectionPosition + FVector2D(10.0f * Scale, 30.0f * Scale),
                     FString::Printf(TEXT("BUILD %d%%   INT %d%%"),
                         FMath::RoundToInt(Building->GetConstructionProgress() * 100.0f), IntegrityPercent),
@@ -447,13 +599,10 @@ void AFrontlineHUD::DrawHUD()
 
     // Minimap blockout. Map coordinates will remain stable as original theatre
     // art and terrain replace the temporary primitives.
-    const float MapHalfExtent = 28000.0f;
+    const float MapHalfExtent = Fog ? Fog->GetMapHalfExtent() : 45000.0f;
     const FVector2D MiniMapSize(154.0f * Scale, 154.0f * Scale);
     const FVector2D MiniMapPosition(ScreenWidth - MiniMapSize.X - Margin, ScreenHeight - MiniMapSize.Y - Margin);
     FrontlineHUD::DrawPanel(Canvas, MiniMapPosition, MiniMapSize, 1.0f * Scale);
-
-    const UFrontlineFogSubsystem* Fog = GetWorld()->GetSubsystem<UFrontlineFogSubsystem>();
-
 
     const FVector2D InnerPosition = MiniMapPosition + FVector2D(5.0f * Scale, 5.0f * Scale);
     const FVector2D InnerSize = MiniMapSize - FVector2D(10.0f * Scale, 10.0f * Scale);
@@ -537,19 +686,38 @@ void AFrontlineHUD::DrawHUD()
             Unit->IsFriendly() ? FrontlineHUD::FriendlyColor : FrontlineHUD::RivalColor);
     }
 
+    if (FrontlineController)
+    {
+        TArray<FVector> RoutePreview;
+        if (FrontlineController->GetSelectedRoutePreviewPoints(RoutePreview))
+        {
+            for (int32 Index = 1; Index < RoutePreview.Num(); ++Index)
+            {
+                const FVector2D SegmentStart = FrontlineHUD::ToMiniMap(
+                    RoutePreview[Index - 1], InnerPosition, InnerSize, MapHalfExtent);
+                const FVector2D SegmentEnd = FrontlineHUD::ToMiniMap(
+                    RoutePreview[Index], InnerPosition, InnerSize, MapHalfExtent);
+                FCanvasLineItem RouteLine(SegmentStart, SegmentEnd);
+                RouteLine.SetColor(FrontlineHUD::GoldColor);
+                RouteLine.LineThickness = 1.8f * Scale;
+                Canvas->DrawItem(RouteLine);
+                FrontlineHUD::DrawDot(Canvas, SegmentEnd, 4.0f * Scale, FrontlineHUD::GoldColor);
+            }
+        }
+    }
+
     if (const AFrontlineRTSCameraPawn* CameraPawn = Cast<AFrontlineRTSCameraPawn>(PlayerOwner->GetPawn()))
     {
         const FVector CameraLocation = CameraPawn->GetActorLocation();
-        const float AspectRatio = ScreenWidth > 0.0f ? ScreenHeight / ScreenWidth : 1.0f;
-        const float HalfWidth = CameraPawn->GetCurrentZoomWidth() * 0.5f;
-        const float HalfHeight = HalfWidth * AspectRatio;
+        const float AspectRatio = ScreenWidth > 0.0f ? ScreenWidth / FMath::Max(1.0f, ScreenHeight) : 16.0f / 9.0f;
+        const FVector2D ViewHalfExtents = CameraPawn->GetGroundViewHalfExtents(AspectRatio);
         const FVector2D TopLeft = FrontlineHUD::ToMiniMap(
-            FVector(CameraLocation.X - HalfWidth, CameraLocation.Y + HalfHeight, 0.0f),
+            FVector(CameraLocation.X - ViewHalfExtents.X, CameraLocation.Y + ViewHalfExtents.Y, 0.0f),
             InnerPosition,
             InnerSize,
             MapHalfExtent);
         const FVector2D BottomRight = FrontlineHUD::ToMiniMap(
-            FVector(CameraLocation.X + HalfWidth, CameraLocation.Y - HalfHeight, 0.0f),
+            FVector(CameraLocation.X + ViewHalfExtents.X, CameraLocation.Y - ViewHalfExtents.Y, 0.0f),
             InnerPosition,
             InnerSize,
             MapHalfExtent);

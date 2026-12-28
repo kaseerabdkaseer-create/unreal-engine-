@@ -33,6 +33,17 @@ bool UFrontlineGeneralSubsystem::TryUnlockAbility(
 {
     OutFailureReason = FText::GetEmpty();
 
+    switch (Ability)
+    {
+    case EFrontlineGeneralAbility::LogisticsEfficiency:
+    case EFrontlineGeneralAbility::FieldService:
+    case EFrontlineGeneralAbility::IndustrialPlanning:
+        break;
+    default:
+        OutFailureReason = NSLOCTEXT("FRONTLINE", "GeneralAbilityInvalid", "This General ability is not available.");
+        return false;
+    }
+
     if (HasUnlockedAbility(Ability))
     {
         OutFailureReason = NSLOCTEXT("FRONTLINE", "GeneralAbilityAlreadyUnlocked", "This General ability is already unlocked.");

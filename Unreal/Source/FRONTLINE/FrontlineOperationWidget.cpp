@@ -1,8 +1,12 @@
 #include "FrontlineOperationWidget.h"
 
 #include "FrontlinePlayerController.h"
+#include "FrontlineCareerSubsystem.h"
+#include "FrontlinePreferencesSubsystem.h"
 
 #include "Blueprint/WidgetTree.h"
+#include "Engine/GameInstance.h"
+#include "Engine/World.h"
 #include "Components/Border.h"
 #include "Components/Button.h"
 #include "Components/HorizontalBox.h"
@@ -158,12 +162,16 @@ void UFrontlineOperationWidget::NativeConstruct()
         TheatreHeadingSlot->SetPadding(FMargin(4.0f, 7.0f));
     }
 
-    UHorizontalBox* TheatreRow = WidgetTree->ConstructWidget<UHorizontalBox>();
-    if (UVerticalBoxSlot* TheatreRowSlot = Cards->AddChildToVerticalBox(TheatreRow))
+    UScrollBox* TheatreScroll = WidgetTree->ConstructWidget<UScrollBox>();
+    TheatreScroll->SetOrientation(EOrientation::Orient_Horizontal);
+    if (UVerticalBoxSlot* TheatreScrollSlot = Cards->AddChildToVerticalBox(TheatreScroll))
     {
-        TheatreRowSlot->SetPadding(FMargin(0.0f, 3.0f));
-        TheatreRowSlot->SetSize(FSlateChildSize(ESlateSizeRule::Automatic));
+        TheatreScrollSlot->SetPadding(FMargin(0.0f, 3.0f));
+        TheatreScrollSlot->SetSize(FSlateChildSize(ESlateSizeRule::Automatic));
     }
+
+    UHorizontalBox* TheatreRow = WidgetTree->ConstructWidget<UHorizontalBox>();
+    TheatreScroll->AddChild(TheatreRow);
 
     const auto AddTheatreChoice = [this, TheatreRow](
         const FString& AssetName,
@@ -214,30 +222,125 @@ void UFrontlineOperationWidget::NativeConstruct()
         Button->AddChild(Column);
         if (UHorizontalBoxSlot* Slot = TheatreRow->AddChildToHorizontalBox(Button))
         {
-            Slot->SetSize(FSlateChildSize(1.0f));
+            Slot->SetSize(FSlateChildSize(ESlateSizeRule::Automatic));
             Slot->SetPadding(FMargin(3.0f, 0.0f));
         }
 
         TheatreButtons.Add(Button);
-        if (Theatre == EFrontlineTheatreId::FrontierTestRange)
+        switch (Theatre)
         {
-            Button->OnClicked.AddDynamic(this, &UFrontlineOperationWidget::HandleFrontierTestRange);
-        }
-        else
-        {
+        case EFrontlineTheatreId::CinderBasin:
             Button->OnClicked.AddDynamic(this, &UFrontlineOperationWidget::HandleCinderBasin);
+            break;
+        case EFrontlineTheatreId::Frostline:
+            Button->OnClicked.AddDynamic(this, &UFrontlineOperationWidget::HandleFrostline);
+            break;
+        case EFrontlineTheatreId::Redstone:
+            Button->OnClicked.AddDynamic(this, &UFrontlineOperationWidget::HandleRedstone);
+            break;
+        case EFrontlineTheatreId::Greenbelt:
+            Button->OnClicked.AddDynamic(this, &UFrontlineOperationWidget::HandleGreenbelt);
+            break;
+        case EFrontlineTheatreId::HarborDistrict:
+            Button->OnClicked.AddDynamic(this, &UFrontlineOperationWidget::HandleHarborDistrict);
+            break;
+        case EFrontlineTheatreId::FrontierTestRange:
+        default:
+            Button->OnClicked.AddDynamic(this, &UFrontlineOperationWidget::HandleFrontierTestRange);
+            break;
         }
         return Button;
     };
 
     AddTheatreChoice(
         TEXT("RelayBeacon"),
-        TEXT("FRONTIER TEST RANGE"),
+        TEXT("RELAY PLATEAU"),
         EFrontlineTheatreId::FrontierTestRange);
     AddTheatreChoice(
         TEXT("AlloyDeposit"),
         TEXT("CINDER BASIN"),
         EFrontlineTheatreId::CinderBasin);
+    AddTheatreChoice(
+        TEXT("Frostline"),
+        TEXT("FROSTLINE"),
+        EFrontlineTheatreId::Frostline);
+    AddTheatreChoice(
+        TEXT("Redstone"),
+        TEXT("REDSTONE"),
+        EFrontlineTheatreId::Redstone);
+    AddTheatreChoice(
+        TEXT("Greenbelt"),
+        TEXT("GREENBELT"),
+        EFrontlineTheatreId::Greenbelt);
+    AddTheatreChoice(
+        TEXT("HarborDistrict"),
+        TEXT("HARBOR DISTRICT"),
+        EFrontlineTheatreId::HarborDistrict);
+
+    UTextBlock* DoctrineHeading = WidgetTree->ConstructWidget<UTextBlock>();
+    DoctrineHeading->SetText(FText::FromString(TEXT("COMMAND DOCTRINE  /  PASSIVE SPECIALISATION")));
+    DoctrineHeading->SetColorAndOpacity(FSlateColor(FLinearColor(0.34f, 0.82f, 0.91f, 1.0f)));
+    DoctrineHeading->SetJustification(ETextJustify::Center);
+    if (UVerticalBoxSlot* DoctrineHeadingSlot = Cards->AddChildToVerticalBox(DoctrineHeading))
+    {
+        DoctrineHeadingSlot->SetPadding(FMargin(4.0f, 6.0f));
+    }
+
+    UHorizontalBox* DoctrineRow = WidgetTree->ConstructWidget<UHorizontalBox>();
+    if (UVerticalBoxSlot* DoctrineRowSlot = Cards->AddChildToVerticalBox(DoctrineRow))
+    {
+        DoctrineRowSlot->SetPadding(FMargin(0.0f, 2.0f));
+        DoctrineRowSlot->SetSize(FSlateChildSize(ESlateSizeRule::Automatic));
+    }
+
+    const auto AddDoctrineChoice = [this, DoctrineRow](
+        const TCHAR* Label,
+        const EFrontlineCommandDoctrine Doctrine) -> UButton*
+    {
+        UButton* Button = WidgetTree->ConstructWidget<UButton>();
+        Button->SetIsFocusable(true);
+        Button->SetContentPadding(FMargin(5.0f, 7.0f));
+        Button->SetBackgroundColor(FLinearColor(0.035f, 0.075f, 0.095f, 1.0f));
+        UTextBlock* Name = WidgetTree->ConstructWidget<UTextBlock>();
+        Name->SetText(FText::FromString(Label));
+        Name->SetAutoWrapText(true);
+        Name->SetJustification(ETextJustify::Center);
+        Name->SetColorAndOpacity(FSlateColor(FLinearColor(0.94f, 0.97f, 0.98f, 1.0f)));
+        Button->AddChild(Name);
+        if (UHorizontalBoxSlot* Slot = DoctrineRow->AddChildToHorizontalBox(Button))
+        {
+            Slot->SetSize(FSlateChildSize(1.0f));
+            Slot->SetPadding(FMargin(3.0f, 0.0f));
+        }
+        DoctrineButtons.Add(Button);
+        switch (Doctrine)
+        {
+        case EFrontlineCommandDoctrine::NorthwatchRecon:
+            Button->OnClicked.AddDynamic(this, &UFrontlineOperationWidget::HandleNorthwatchRecon);
+            break;
+        case EFrontlineCommandDoctrine::BastionEngineering:
+            Button->OnClicked.AddDynamic(this, &UFrontlineOperationWidget::HandleBastionEngineering);
+            break;
+        case EFrontlineCommandDoctrine::AtlasLogistics:
+        default:
+            Button->OnClicked.AddDynamic(this, &UFrontlineOperationWidget::HandleAtlasLogistics);
+            break;
+        }
+        return Button;
+    };
+
+    AddDoctrineChoice(TEXT("ATLAS / +12% RESOURCE INCOME"), EFrontlineCommandDoctrine::AtlasLogistics);
+    AddDoctrineChoice(TEXT("NORTHWATCH / +2.5 VISION"), EFrontlineCommandDoctrine::NorthwatchRecon);
+    AddDoctrineChoice(TEXT("BASTION / -10% BUILD COST"), EFrontlineCommandDoctrine::BastionEngineering);
+
+    DoctrineSummary = WidgetTree->ConstructWidget<UTextBlock>();
+    DoctrineSummary->SetColorAndOpacity(FSlateColor(FLinearColor(0.64f, 0.82f, 0.90f, 1.0f)));
+    DoctrineSummary->SetJustification(ETextJustify::Center);
+    if (UVerticalBoxSlot* DoctrineSummarySlot = Cards->AddChildToVerticalBox(DoctrineSummary))
+    {
+        DoctrineSummarySlot->SetPadding(FMargin(2.0f, 1.0f));
+    }
+    SelectDoctrine(SelectedDoctrine);
 
     UButton* StartButton = WidgetTree->ConstructWidget<UButton>();
     StartButton->SetIsFocusable(true);
@@ -255,6 +358,112 @@ void UFrontlineOperationWidget::NativeConstruct()
     {
         StartSlot->SetPadding(FMargin(0.0f, 5.0f));
         StartSlot->SetSize(FSlateChildSize(ESlateSizeRule::Automatic));
+    }
+
+    CareerSummary = WidgetTree->ConstructWidget<UTextBlock>();
+    CareerSummary->SetColorAndOpacity(FSlateColor(FLinearColor(0.54f, 0.82f, 0.72f, 1.0f)));
+    CareerSummary->SetJustification(ETextJustify::Center);
+    if (UWorld* World = GetWorld())
+    {
+        if (UGameInstance* GameInstance = World->GetGameInstance())
+        {
+            if (const UFrontlineCareerSubsystem* Career = GameInstance->GetSubsystem<UFrontlineCareerSubsystem>())
+            {
+                CareerSummary->SetText(FText::FromString(Career->GetSummaryText()));
+            }
+        }
+    }
+    if (UVerticalBoxSlot* CareerSlot = Layout->AddChildToVerticalBox(CareerSummary))
+    {
+        CareerSlot->SetPadding(FMargin(3.0f, 2.0f));
+    }
+
+    CareerHistory = WidgetTree->ConstructWidget<UTextBlock>();
+    CareerHistory->SetColorAndOpacity(FSlateColor(FLinearColor(0.72f, 0.79f, 0.84f, 1.0f)));
+    CareerHistory->SetJustification(ETextJustify::Left);
+    CareerHistory->SetAutoWrapText(true);
+    FString CareerHistoryText = TEXT("RECENT OPERATIONS\n");
+    if (UWorld* World = GetWorld())
+    {
+        if (UGameInstance* GameInstance = World->GetGameInstance())
+        {
+            if (const UFrontlineCareerSubsystem* Career = GameInstance->GetSubsystem<UFrontlineCareerSubsystem>())
+            {
+                const TArray<FFrontlineCareerMatchRecord>& RecentMatches = Career->GetRecentMatches();
+                const int32 VisibleMatches = FMath::Min(5, RecentMatches.Num());
+                if (VisibleMatches <= 0)
+                {
+                    CareerHistoryText += TEXT("No completed operations yet.");
+                }
+                for (int32 Index = 0; Index < VisibleMatches; ++Index)
+                {
+                    const FFrontlineCareerMatchRecord& Record = RecentMatches[Index];
+                    CareerHistoryText += FString::Printf(
+                        TEXT("%s  /  %s  /  %s  /  %d:%02d  /  %d-%d\n"),
+                        *Record.Result.ToUpper(),
+                        *Record.Operation,
+                        *Record.Reason,
+                        Record.DurationSeconds / 60,
+                        Record.DurationSeconds % 60,
+                        Record.FriendlyScore,
+                        Record.RivalScore);
+                }
+            }
+        }
+    }
+    CareerHistory->SetText(FText::FromString(CareerHistoryText));
+    if (UVerticalBoxSlot* HistorySlot = Layout->AddChildToVerticalBox(CareerHistory))
+    {
+        HistorySlot->SetPadding(FMargin(3.0f, 2.0f));
+    }
+
+    UHorizontalBox* PreferencesRow = WidgetTree->ConstructWidget<UHorizontalBox>();
+    if (UVerticalBoxSlot* PreferencesSlot = Layout->AddChildToVerticalBox(PreferencesRow))
+    {
+        PreferencesSlot->SetPadding(FMargin(0.0f, 3.0f));
+        PreferencesSlot->SetSize(FSlateChildSize(ESlateSizeRule::Automatic));
+    }
+
+    const auto AddPreferenceButton = [this, PreferencesRow](
+        const TCHAR* Label,
+        TObjectPtr<UTextBlock>& OutLabel,
+        FName Name) -> UButton*
+    {
+        UButton* Button = WidgetTree->ConstructWidget<UButton>(UButton::StaticClass(), Name);
+        Button->SetIsFocusable(true);
+        Button->SetContentPadding(FMargin(5.0f, 6.0f));
+        Button->SetBackgroundColor(FLinearColor(0.035f, 0.12f, 0.16f, 0.96f));
+        OutLabel = WidgetTree->ConstructWidget<UTextBlock>();
+        OutLabel->SetText(FText::FromString(Label));
+        OutLabel->SetColorAndOpacity(FSlateColor(FLinearColor(0.82f, 0.90f, 0.90f, 1.0f)));
+        OutLabel->SetJustification(ETextJustify::Center);
+        Button->AddChild(OutLabel);
+        if (UHorizontalBoxSlot* Slot = PreferencesRow->AddChildToHorizontalBox(Button))
+        {
+            Slot->SetSize(FSlateChildSize(1.0f));
+            Slot->SetPadding(FMargin(2.0f, 0.0f));
+        }
+        return Button;
+    };
+
+    UButton* GraphicsButton = AddPreferenceButton(TEXT("QUALITY"), GraphicsQualityLabel, TEXT("GraphicsQuality"));
+    UButton* CameraButton = AddPreferenceButton(TEXT("CAMERA"), CameraSpeedLabel, TEXT("CameraSpeed"));
+    UButton* EdgeButton = AddPreferenceButton(TEXT("EDGE PAN"), EdgeScrollLabel, TEXT("EdgeScroll"));
+    GraphicsButton->OnClicked.AddDynamic(this, &UFrontlineOperationWidget::HandleGraphicsQualityPressed);
+    CameraButton->OnClicked.AddDynamic(this, &UFrontlineOperationWidget::HandleCameraSpeedPressed);
+    EdgeButton->OnClicked.AddDynamic(this, &UFrontlineOperationWidget::HandleEdgeScrollPressed);
+    RefreshPreferenceLabels();
+
+    PreferencesSummary = WidgetTree->ConstructWidget<UTextBlock>();
+    PreferencesSummary->SetColorAndOpacity(FSlateColor(FLinearColor(0.54f, 0.66f, 0.70f, 1.0f)));
+    PreferencesSummary->SetJustification(ETextJustify::Center);
+    if (UFrontlinePreferencesSubsystem* Preferences = GetPreferences())
+    {
+        PreferencesSummary->SetText(FText::FromString(Preferences->GetSummaryText()));
+    }
+    if (UVerticalBoxSlot* PreferencesSummarySlot = Layout->AddChildToVerticalBox(PreferencesSummary))
+    {
+        PreferencesSummarySlot->SetPadding(FMargin(2.0f, 1.0f));
     }
 
     UTextBlock* Footer = WidgetTree->ConstructWidget<UTextBlock>();
@@ -290,6 +499,71 @@ void UFrontlineOperationWidget::NativeConstruct()
     SelectOperation(EFrontlineOperationId::RelayBelt);
     SelectDifficulty(EFrontlineDifficulty::Standard);
     SelectTheatre(EFrontlineTheatreId::FrontierTestRange);
+}
+
+UFrontlinePreferencesSubsystem* UFrontlineOperationWidget::GetPreferences() const
+{
+    if (UWorld* World = GetWorld())
+    {
+        if (UGameInstance* GameInstance = World->GetGameInstance())
+        {
+            return GameInstance->GetSubsystem<UFrontlinePreferencesSubsystem>();
+        }
+    }
+    return nullptr;
+}
+
+void UFrontlineOperationWidget::RefreshPreferenceLabels()
+{
+    if (UFrontlinePreferencesSubsystem* Preferences = GetPreferences())
+    {
+        if (GraphicsQualityLabel)
+        {
+            GraphicsQualityLabel->SetText(FText::FromString(
+                FString::Printf(TEXT("QUALITY / %s"), *Preferences->GetGraphicsQuality().ToUpper())));
+        }
+        if (CameraSpeedLabel)
+        {
+            CameraSpeedLabel->SetText(FText::FromString(
+                FString::Printf(TEXT("CAMERA / %.1fx"), Preferences->GetCameraSpeedMultiplier())));
+        }
+        if (EdgeScrollLabel)
+        {
+            EdgeScrollLabel->SetText(FText::FromString(
+                Preferences->IsEdgeScrollEnabled() ? TEXT("EDGE PAN / ON") : TEXT("EDGE PAN / OFF")));
+        }
+        if (PreferencesSummary)
+        {
+            PreferencesSummary->SetText(FText::FromString(Preferences->GetSummaryText()));
+        }
+    }
+}
+
+void UFrontlineOperationWidget::HandleGraphicsQualityPressed()
+{
+    if (UFrontlinePreferencesSubsystem* Preferences = GetPreferences())
+    {
+        Preferences->CycleGraphicsQuality();
+        RefreshPreferenceLabels();
+    }
+}
+
+void UFrontlineOperationWidget::HandleCameraSpeedPressed()
+{
+    if (UFrontlinePreferencesSubsystem* Preferences = GetPreferences())
+    {
+        Preferences->CycleCameraSpeed();
+        RefreshPreferenceLabels();
+    }
+}
+
+void UFrontlineOperationWidget::HandleEdgeScrollPressed()
+{
+    if (UFrontlinePreferencesSubsystem* Preferences = GetPreferences())
+    {
+        Preferences->ToggleEdgeScroll();
+        RefreshPreferenceLabels();
+    }
 }
 
 void UFrontlineOperationWidget::AddOperationCard(
@@ -439,12 +713,33 @@ void UFrontlineOperationWidget::SelectOperation(const EFrontlineOperationId Oper
         break;
     }
 
-    const TCHAR* TheatreName = TEXT("FRONTIER TEST RANGE");
-    const TCHAR* TheatreBrief = TEXT("Open training ground with a broad approach corridor.");
-    if (SelectedTheatre == EFrontlineTheatreId::CinderBasin)
+    const TCHAR* TheatreName = TEXT("RELAY PLATEAU");
+    const TCHAR* TheatreBrief = TEXT("Classic three-Relay deployment layout with balanced resource lanes.");
+    switch (SelectedTheatre)
     {
+    case EFrontlineTheatreId::CinderBasin:
         TheatreName = TEXT("CINDER BASIN");
-        TheatreBrief = TEXT("Narrow ridge passes, relocated resource fields and three separated Relay approaches.");
+        TheatreBrief = TEXT("Rotated supply corridor with a diagonal water cut and bridge crossing.");
+        break;
+    case EFrontlineTheatreId::Frostline:
+        TheatreName = TEXT("FROSTLINE");
+        TheatreBrief = TEXT("Opposed diagonal deployment with remote resource routes.");
+        break;
+    case EFrontlineTheatreId::Redstone:
+        TheatreName = TEXT("REDSTONE");
+        TheatreBrief = TEXT("North-south deployment with a compressed central Relay lane.");
+        break;
+    case EFrontlineTheatreId::Greenbelt:
+        TheatreName = TEXT("GREENBELT");
+        TheatreBrief = TEXT("Angled deployment with separated resource approaches.");
+        break;
+    case EFrontlineTheatreId::HarborDistrict:
+        TheatreName = TEXT("HARBOR DISTRICT");
+        TheatreBrief = TEXT("Oblique deployment with a long outer resource approach.");
+        break;
+    case EFrontlineTheatreId::FrontierTestRange:
+    default:
+        break;
     }
 
     if (SelectedSummary)
@@ -504,6 +799,39 @@ void UFrontlineOperationWidget::HandleVeteranDifficulty()
     SelectDifficulty(EFrontlineDifficulty::Veteran);
 }
 
+void UFrontlineOperationWidget::SelectDoctrine(const EFrontlineCommandDoctrine Doctrine)
+{
+    SelectedDoctrine = Doctrine;
+    FString Name = TEXT("ATLAS LOGISTICS");
+    FString Effect = TEXT("+12% ALLOY AND ENERGY INCOME");
+    if (Doctrine == EFrontlineCommandDoctrine::NorthwatchRecon)
+    {
+        Name = TEXT("NORTHWATCH RECON");
+        Effect = TEXT("+610 CM FRIENDLY VISION");
+    }
+    else if (Doctrine == EFrontlineCommandDoctrine::BastionEngineering)
+    {
+        Name = TEXT("BASTION ENGINEERING");
+        Effect = TEXT("-10% FRIENDLY BUILDING COST");
+    }
+
+    if (DoctrineSummary)
+    {
+        DoctrineSummary->SetText(FText::FromString(Name + TEXT("  /  ") + Effect));
+    }
+    for (int32 Index = 0; Index < DoctrineButtons.Num(); ++Index)
+    {
+        if (UButton* Button = DoctrineButtons[Index])
+        {
+            const bool bSelected = Index == static_cast<int32>(Doctrine);
+            Button->SetBackgroundColor(
+                bSelected
+                    ? FLinearColor(0.08f, 0.34f, 0.43f, 1.0f)
+                    : FLinearColor(0.035f, 0.075f, 0.095f, 1.0f));
+        }
+    }
+}
+
 void UFrontlineOperationWidget::SelectTheatre(const EFrontlineTheatreId Theatre)
 {
     SelectedTheatre = Theatre;
@@ -557,11 +885,46 @@ void UFrontlineOperationWidget::HandleCinderBasin()
     SelectTheatre(EFrontlineTheatreId::CinderBasin);
 }
 
+void UFrontlineOperationWidget::HandleFrostline()
+{
+    SelectTheatre(EFrontlineTheatreId::Frostline);
+}
+
+void UFrontlineOperationWidget::HandleRedstone()
+{
+    SelectTheatre(EFrontlineTheatreId::Redstone);
+}
+
+void UFrontlineOperationWidget::HandleGreenbelt()
+{
+    SelectTheatre(EFrontlineTheatreId::Greenbelt);
+}
+
+void UFrontlineOperationWidget::HandleHarborDistrict()
+{
+    SelectTheatre(EFrontlineTheatreId::HarborDistrict);
+}
+
+void UFrontlineOperationWidget::HandleAtlasLogistics()
+{
+    SelectDoctrine(EFrontlineCommandDoctrine::AtlasLogistics);
+}
+
+void UFrontlineOperationWidget::HandleNorthwatchRecon()
+{
+    SelectDoctrine(EFrontlineCommandDoctrine::NorthwatchRecon);
+}
+
+void UFrontlineOperationWidget::HandleBastionEngineering()
+{
+    SelectDoctrine(EFrontlineCommandDoctrine::BastionEngineering);
+}
+
 void UFrontlineOperationWidget::HandleStartOperation()
 {
     if (AFrontlinePlayerController* Controller =
         Cast<AFrontlinePlayerController>(GetOwningPlayer()))
     {
-        Controller->ConfirmOperationSelection(SelectedOperation, SelectedDifficulty, SelectedTheatre);
+        Controller->ConfirmOperationSelection(SelectedOperation, SelectedDifficulty, SelectedTheatre, SelectedDoctrine);
     }
 }
