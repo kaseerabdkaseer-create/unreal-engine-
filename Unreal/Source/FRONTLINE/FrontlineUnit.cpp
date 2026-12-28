@@ -592,13 +592,17 @@ void AFrontlineUnit::IssueAttackOrder(AActor* Target)
     bool bOpposingTeam = false;
     if (const AFrontlineUnit* TargetUnit = Cast<AFrontlineUnit>(Target))
     {
-        bOpposingTeam = TargetUnit->IsFriendly() != bFriendly &&
-            (TargetUnit->GetMovementDomain() != EFrontlineMovementDomain::Air ||
-             UnitRole == EFrontlineUnitRole::Skyguard);
+        const bool bTargetIsAir = TargetUnit->GetMovementDomain() == EFrontlineMovementDomain::Air;
+        const bool bRoleMatchesTarget =
+            bTargetIsAir
+                ? UnitRole == EFrontlineUnitRole::Skyguard
+                : UnitRole != EFrontlineUnitRole::Skyguard;
+        bOpposingTeam = TargetUnit->IsFriendly() != bFriendly && bRoleMatchesTarget;
     }
     else if (const AFrontlineBuilding* TargetBuilding = Cast<AFrontlineBuilding>(Target))
     {
-        bOpposingTeam = TargetBuilding->IsFriendly() != bFriendly;
+        bOpposingTeam = TargetBuilding->IsFriendly() != bFriendly &&
+            UnitRole != EFrontlineUnitRole::Skyguard;
     }
 
     if (!bOpposingTeam)
