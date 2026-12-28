@@ -80,7 +80,8 @@ class RTSDoctrineContractTests(unittest.TestCase):
         body = function_body(self.fog, "void UFrontlineFogSubsystem::RecalculateVisibility")
         self.assertIn("!bRivalTeam && Doctrine", body)
         self.assertIn("GetFriendlyVisionBonus()", body)
-        self.assertIn("VisionRadius + DoctrineVisionBonus", body)
+        self.assertIn("1750.0f) + DoctrineVisionBonus", body)
+        self.assertIn("RevealCircle(Unit->GetActorLocation(), VisionRadius, bRivalTeam", body)
 
     def test_selected_doctrine_is_saved_and_restored_with_match(self):
         self.assertIn("uint8 DoctrineId = 0", self.save_h)
