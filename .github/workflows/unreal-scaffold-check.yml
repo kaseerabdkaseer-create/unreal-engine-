@@ -37,6 +37,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 tests/test_air_domain_contract.py
+          python3 tests/test_rts_group_control_contract.py
 
       - name: Validate Unreal descriptor, modules, local includes and feature contracts
         shell: bash
