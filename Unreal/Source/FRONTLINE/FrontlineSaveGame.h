@@ -176,7 +176,7 @@ class FRONTLINE_API UFrontlineSaveGame : public USaveGame
     GENERATED_BODY()
 
 public:
-    static constexpr int32 CurrentSaveVersion = 16;
+    static constexpr int32 CurrentSaveVersion = 17;
 
     UPROPERTY()
     int32 SaveVersion = CurrentSaveVersion;
@@ -286,6 +286,15 @@ public:
 
     UPROPERTY()
     uint8 OperationResult = 0;
+
+    UPROPERTY()
+    FString OperationResultReason;
+
+    UPROPERTY()
+    float FinalFriendlyTimeoutScore = -1.0f;
+
+    UPROPERTY()
+    float FinalRivalTimeoutScore = -1.0f;
 
     UPROPERTY()
     TArray<FFrontlineSavedBuilding> Buildings;
