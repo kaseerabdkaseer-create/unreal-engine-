@@ -4,6 +4,7 @@
 #include "FrontlineDurabilityComponent.h"
 #include "FrontlineEconomySubsystem.h"
 #include "FrontlineFogSubsystem.h"
+#include "FrontlineGameMode.h"
 #include "FrontlineGeneralSubsystem.h"
 #include "FrontlineObjectiveSubsystem.h"
 #include "FrontlineProductionSubsystem.h"
@@ -59,6 +60,10 @@ bool UFrontlineSaveSubsystem::SaveCurrentGame(
     SaveData->SaveVersion = UFrontlineSaveGame::CurrentSaveVersion;
     SaveData->SavedAtUtc = FDateTime::UtcNow();
     SaveData->MapName = World->GetMapName();
+    if (const AFrontlineGameMode* GameMode = Cast<AFrontlineGameMode>(World->GetAuthGameMode()))
+    {
+        SaveData->TheatreId = static_cast<uint8>(GameMode->GetSelectedTheatre());
+    }
 
     if (const UFrontlineEconomySubsystem* Economy =
         GetGameInstance()->GetSubsystem<UFrontlineEconomySubsystem>())
@@ -81,6 +86,11 @@ bool UFrontlineSaveSubsystem::SaveCurrentGame(
         SaveData->RivalFractionalCreditsIncome = RivalEconomy->GetFractionalCreditsIncome();
         SaveData->RivalFractionalAlloyIncome = RivalEconomy->GetFractionalAlloyIncome();
         SaveData->RivalFractionalEnergyBalance = RivalEconomy->GetFractionalEnergyBalance();
+        SaveData->RivalResearchPoints = RivalEconomy->GetRivalResearchPoints();
+        SaveData->RivalAlloyRefinementResearchLevel = RivalEconomy->GetAlloyRefinementLevel();
+        SaveData->RivalPowerManagementResearchLevel = RivalEconomy->GetPowerManagementLevel();
+        SaveData->RivalLogisticsResearchLevel = RivalEconomy->GetLogisticsCoordinationLevel();
+        SaveData->RivalIndustrialAutomationResearchLevel = RivalEconomy->GetIndustrialAutomationLevel();
     }
 
     if (const UFrontlineGeneralSubsystem* General =
@@ -246,6 +256,36 @@ bool UFrontlineSaveSubsystem::LoadGame(
         return false;
     }
 
+    const EFrontlineOperationId SavedOperation =
+        static_cast<EFrontlineOperationId>(FMath::Min<uint8>(
+            SaveData->OperationId,
+            static_cast<uint8>(EFrontlineOperationId::FrontierSurvey)));
+    const EFrontlineDifficulty SavedDifficulty =
+        static_cast<EFrontlineDifficulty>(FMath::Min<uint8>(
+            SaveData->DifficultyId,
+            static_cast<uint8>(EFrontlineDifficulty::Veteran)));
+    const EFrontlineTheatreId SavedTheatre =
+        static_cast<EFrontlineTheatreId>(FMath::Min<uint8>(
+            SaveData->TheatreId,
+            static_cast<uint8>(EFrontlineTheatreId::CinderBasin)));
+
+    if (AFrontlineGameMode* GameMode = Cast<AFrontlineGameMode>(World->GetAuthGameMode()))
+    {
+        if (!GameMode->HasStartedOperation())
+        {
+            if (!GameMode->StartSelectedOperation(SavedOperation, SavedDifficulty, SavedTheatre))
+            {
+                OutFailureReason = NSLOCTEXT("FRONTLINE", "LoadStartTheatreFailed", "The saved theatre could not be prepared.");
+                return false;
+            }
+        }
+        else if (GameMode->GetSelectedTheatre() != SavedTheatre)
+        {
+            OutFailureReason = NSLOCTEXT("FRONTLINE", "LoadTheatreMismatch", "Start the matching theatre before loading this saved operation.");
+            return false;
+        }
+    }
+
     // Clear the current blockout/runtime actors before restoring the saved state.
     for (TActorIterator<AFrontlineBuilding> It(World); It; ++It)
     {
@@ -385,6 +425,12 @@ bool UFrontlineSaveSubsystem::LoadGame(
         if (UFrontlineRivalEconomySubsystem* RivalEconomy = World->GetSubsystem<UFrontlineRivalEconomySubsystem>())
         {
             RivalEconomy->ConfigureDifficulty(Difficulty, false);
+            RivalEconomy->RestoreResearchState(
+                SaveData->RivalResearchPoints,
+                SaveData->RivalAlloyRefinementResearchLevel,
+                SaveData->RivalPowerManagementResearchLevel,
+                SaveData->RivalLogisticsResearchLevel,
+                SaveData->RivalIndustrialAutomationResearchLevel);
         }
     }
 
