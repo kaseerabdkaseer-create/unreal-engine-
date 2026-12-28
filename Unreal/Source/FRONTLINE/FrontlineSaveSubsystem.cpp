@@ -282,7 +282,7 @@ bool UFrontlineSaveSubsystem::LoadGame(
     const EFrontlineTheatreId SavedTheatre =
         static_cast<EFrontlineTheatreId>(FMath::Min<uint8>(
             SaveData->TheatreId,
-            static_cast<uint8>(EFrontlineTheatreId::CinderBasin)));
+            static_cast<uint8>(EFrontlineTheatreId::HarborDistrict)));
 
     if (AFrontlineGameMode* GameMode = Cast<AFrontlineGameMode>(World->GetAuthGameMode()))
     {
