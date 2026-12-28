@@ -228,3 +228,6 @@ The market/build/production/General panels, touch placement flow and logistics d
 - Added `tests/test_rts_waypoint_contract.py`; CI now runs it with the air-domain, mixed-group and large-map suites.
 
 **Verification:** latest Unreal source-contract workflow passed on the feature branch. This does not constitute a complete Unreal C++ compilation, pathfinding runtime validation, Editor review or physical Android input test.
+
+
+- Save/load handling for Surveyors is role-aware: when the cargo hold is empty, the current move and v12 queued route restore; when cargo is present, delivery takes priority over the saved manual route.
