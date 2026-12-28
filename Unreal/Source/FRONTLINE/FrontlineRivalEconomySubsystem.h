@@ -118,7 +118,6 @@ private:
     float LogisticsProductionTimer = 0.0f;
     float AirProductionTimer = 0.0f;
     float GroundProductionTimer = 0.0f;
-    float CombatQueueRetryTimer = 0.0f;
     struct FRivalCombatProductionItem
     {
         TWeakObjectPtr<AFrontlineBuilding> Workshop;
