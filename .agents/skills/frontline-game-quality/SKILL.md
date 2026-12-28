@@ -16,6 +16,8 @@ description: "Quality gates for FRONTLINE: Godot import and parse checks, gamepl
 ## Gameplay checks
 - Starting resources, units, structures and Relay count are deterministic.
 - Objective ownership and progress match the displayed UI.
+- Player and rival sensor grids are calculated independently; rival target selection never receives hidden player actor positions.
+- Rival attack orders stop when their player target leaves current rival vision.
 - Production and economy reflect the authoritative game state.
 - Pausing prevents simulation changes; resuming restores updates.
 - Save/load restores the documented schema.
