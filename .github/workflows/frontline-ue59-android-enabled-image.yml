@@ -19,7 +19,6 @@ concurrency:
 
 jobs:
   build-android-enabled-engine-image:
-    if: false # temporary gate to cancel the stalled predecessor before the audited rebuild
     name: Build private UE 5.9 image with Android platform enabled
     runs-on: ubuntu-latest
     timeout-minutes: 360
@@ -259,6 +258,26 @@ jobs:
           print("ANDROID_ARCHITECTURE_SCOPE=arm64-only")
           print("UNREAL_VERSION_SELECTOR_SINGLE_WORKER=PASS")
           print("DISK_USAGE_TELEMETRY=ENABLED")
+          PY
+          TOOLCHAIN_SETUP="$DEST/Engine/Build/BatchFiles/Linux/SetupToolchain.sh"
+          python3 - "$TOOLCHAIN_SETUP" <<'PY'
+          from pathlib import Path
+          import subprocess
+          import sys
+
+          script = Path(sys.argv[1])
+          source = script.read_text(encoding="utf-8")
+          old = "tar -xvf $TOOLCHAIN_ARCHIVE -C $TOOLCHAIN_ROOT || exit 1"
+          new = 'tar --checkpoint=5000 --checkpoint-action=echo -xzf "$TOOLCHAIN_ARCHIVE" -C "$TOOLCHAIN_ROOT" || exit 1'
+          if source.count(old) != 1:
+              raise SystemExit("Expected exactly one official bundled-toolchain extraction command.")
+          patched = source.replace(old, new, 1)
+          script.write_text(patched, encoding="utf-8")
+          subprocess.run(["bash", "-n", str(script)], check=True)
+          subprocess.run(["tar", "--help"], check=True, stdout=subprocess.DEVNULL)
+          print("CLANG_TOOLCHAIN_EXTRACTION=NON_VERBOSE")
+          print("CLANG_TOOLCHAIN_PROGRESS=CHECKPOINT_EVERY_5000_ARCHIVE_BLOCKS")
+          print("CLANG_TOOLCHAIN_PATCH_SMOKE=PASS")
           PY
           echo "UE_SOURCE_VERSION=$VERSION"
           echo "UE_SOURCE_BRANCH=5.9"
