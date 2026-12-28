@@ -409,3 +409,15 @@ The market/build/production/General panels, touch placement flow and logistics d
 - Source Contract passed on commit `db90db02d75fde92c5c679b8d9040c2be22629d1` in run 52220013340: https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52220013340.
 
 This is source-contract validation only. It is not a full Unreal Engine 5.9 C++ compile, live skirmish test, or Android device validation.
+
+
+## Adaptive rival economic research — 28 December 2026
+
+- Replaced the fixed research order with deterministic, state-aware priorities across Alloy Refinement, Power Management, Logistics Coordination and Industrial Automation.
+- Power Management receives higher priority when stored Energy is low; Alloy Refinement rises when extractors exist and the Alloy ledger is low; Logistics rises when the Surveyor limit is filled and a usable deposit remains; Industrial Automation rises as the rival base grows.
+- The rival evaluates only the next available level of each technology. It selects the highest-priority upgrade it can fully afford, so one unaffordable upgrade no longer blocks every other branch.
+- Research points continue to accumulate only with an operational completed Research Lab and available power. A true power shortage pauses research spending/progression. Existing research caps and save fields remain unchanged; no save-version bump was required.
+- Added five dedicated source-contract tests and wired them into the required Unreal source workflow.
+- Source Contract retry is running on the corrected latest test revision; final result is recorded in the PR and CI run when complete.
+
+This is deterministic source-level economic decision logic. It is not evidence of full Unreal Engine 5.9 C++ compilation, live match balancing or Android performance validation.
