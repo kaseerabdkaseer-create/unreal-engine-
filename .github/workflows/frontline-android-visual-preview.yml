@@ -31,7 +31,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 360
     env:
-      UE_IMAGE: ghcr.io/epicgames/unreal-engine:dev-slim-5.9.0
+      UE_IMAGE: ghcr.io/${{ github.repository_owner }}/frontline-ue59-android:5.9.0
 
     steps:
       - name: Checkout the isolated visual-preview project
@@ -89,6 +89,7 @@ jobs:
           test -n "$SDK_ROOT"
           sdkmanager --install \
             "platform-tools" \
+            "platforms;android-35" \
             "platforms;android-36" \
             "build-tools;36.0.0" \
             "cmake;3.22.1" \
@@ -109,7 +110,7 @@ jobs:
           "$SDK_ROOT/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++" --version
           echo "FRONTLINE_ANDROID_TOOLCHAIN_PREFLIGHT=PASS"
 
-      - name: Log in to the official Unreal container registry
+      - name: Log in to the private FRONTLINE Unreal container registry
         shell: bash
         env:
           EPIC_GHCR_TOKEN: ${{ secrets.EPIC_GHCR_TOKEN }}
@@ -260,10 +261,11 @@ jobs:
           print("FRONTLINE_IMPORT_PLUGIN_PREFLIGHT=PASS")
           PY
 
+          test -s "$ANDROID_HOME/platforms/android-35/android.jar"
           test -s "$ANDROID_HOME/platforms/android-36/android.jar"
           test -s "$NDKROOT/source.properties"
           test -x "$ANDROID_HOME/cmake/3.22.1/bin/cmake"
-          echo "FRONTLINE_ANDROID_SDK_CONTENT_PREFLIGHT=PASS"
+          echo "FRONTLINE_ANDROID_SDK_CONTENT_PREFLIGHT=PASS (API 35 target + API 36 toolchain)"
 
           echo "=== Early UnrealBuildTool Android target capability probe (before asset import) ==="
           "$BUILD_SH" FRONTLINEPreview Android Development \
