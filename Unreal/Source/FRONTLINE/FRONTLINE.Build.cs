@@ -2,7 +2,7 @@ using UnrealBuildTool;
 
 public class FRONTLINE : ModuleRules
 {
-    public FRONTLINEModule(ReadOnlyTargetRules Target) : base(Target)
+    public FRONTLINE(ReadOnlyTargetRules Target) : base(Target)
     {
         PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 
