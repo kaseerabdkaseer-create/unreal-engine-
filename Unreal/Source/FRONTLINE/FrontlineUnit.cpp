@@ -70,6 +70,8 @@ void AFrontlineUnit::Tick(const float DeltaSeconds)
         }
     }
 
+    TickAirbaseService(DeltaSeconds);
+
     if (CurrentOrderTarget.IsValid() && (CurrentOrder == EFrontlineUnitOrder::AttackTarget || CurrentOrder == EFrontlineUnitOrder::RepairTarget))
     {
         AActor* Target = CurrentOrderTarget.Get();
@@ -265,6 +267,29 @@ void AFrontlineUnit::TickAirMovement(const float DeltaSeconds)
     if (MovementDomain != EFrontlineMovementDomain::Air || DeltaSeconds <= 0.0f)
     {
         return;
+    }
+
+    if (UnitRole == EFrontlineUnitRole::Wraith && AirMovementState != EFrontlineAirMovementState::Grounded)
+    {
+        const float FuelBurnRate = AirMovementState == EFrontlineAirMovementState::Cruising
+            ? AirCruiseFuelBurnPerSecond
+            : AirVerticalFuelBurnPerSecond;
+        AirFuel = FMath::Max(0.0f, AirFuel - DeltaSeconds * FuelBurnRate);
+
+        if (AirFuel <= 0.0f)
+        {
+            StopMovement();
+            return;
+        }
+
+        if (AirFuel <= AirReturnFuelThreshold && CurrentOrder != EFrontlineUnitOrder::ReturnToBase)
+        {
+            if (!IssueReturnToBaseOrder())
+            {
+                StopMovement();
+                return;
+            }
+        }
     }
 
     FVector CurrentLocation = GetActorLocation();
@@ -684,6 +709,49 @@ void AFrontlineUnit::AssignHomeAirbase(AFrontlineBuilding* InBase, const int32 I
     HomeAirbaseLocation = InBase->GetActorLocation();
     HomeAirbaseParkingSlot = InParkingSlot;
     bHasHomeAirbaseAssignment = true;
+}
+
+void AFrontlineUnit::RestoreAirFuel(const float InAirFuel)
+{
+    AirFuel = FMath::Clamp(FMath::IsFinite(InAirFuel) ? InAirFuel : MaximumAirFuel, 0.0f, MaximumAirFuel);
+    bIsAirServicing = false;
+}
+
+void AFrontlineUnit::TickAirbaseService(const float DeltaSeconds)
+{
+    bIsAirServicing = false;
+    if (MovementDomain != EFrontlineMovementDomain::Air || UnitRole != EFrontlineUnitRole::Wraith ||
+        CurrentOrder != EFrontlineUnitOrder::ReturnToBase ||
+        AirMovementState != EFrontlineAirMovementState::Grounded ||
+        !HomeAirbase.IsValid() || !HomeAirbase->IsOperational() || !HomeAirbase->IsConstructionComplete() ||
+        HomeAirbaseParkingSlot == INDEX_NONE || DeltaSeconds <= 0.0f)
+    {
+        return;
+    }
+
+    const FVector ParkingLocation = HomeAirbase->GetAircraftParkingLocation(HomeAirbaseParkingSlot);
+    if (FVector::DistSquared2D(GetActorLocation(), ParkingLocation) > FMath::Square(90.0f) ||
+        FMath::Abs(GetActorLocation().Z - ParkingLocation.Z) > 60.0f)
+    {
+        return;
+    }
+
+    AirFuel = FMath::Min(MaximumAirFuel, AirFuel + DeltaSeconds * AirRefuelRatePerSecond);
+    if (Durability && !Durability->IsDisabled())
+    {
+        Durability->RestoreIntegrity(DeltaSeconds * AirServiceRepairRatePerSecond);
+    }
+
+    const bool bFuelNeedsService = AirFuel < MaximumAirFuel - KINDA_SMALL_NUMBER;
+    const bool bIntegrityNeedsService = Durability &&
+        Durability->GetCurrentIntegrity() < Durability->GetMaximumIntegrity() - KINDA_SMALL_NUMBER;
+    bIsAirServicing = bFuelNeedsService || bIntegrityNeedsService;
+
+    if (!bIsAirServicing)
+    {
+        CurrentOrder = EFrontlineUnitOrder::Idle;
+        bMoveOrderActive = false;
+    }
 }
 
 void AFrontlineUnit::RestoreHomeAirbaseAssignment(
