@@ -37,6 +37,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 tests/test_air_domain_contract.py
+          python3 tests/test_rival_ai_production_contract.py
           python3 tests/test_rts_group_control_contract.py
           python3 tests/test_rts_world_scale_contract.py
           python3 tests/test_rts_waypoint_contract.py
