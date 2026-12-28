@@ -1,0 +1,61 @@
+from pathlib import Path
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+SOURCE = ROOT / "Unreal" / "Source" / "FRONTLINE"
+
+
+class FrontlineTheatreLayoutContractTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.game_mode = (SOURCE / "FrontlineGameMode.cpp").read_text(encoding="utf-8")
+        cls.navigation = (SOURCE / "FrontlineNavigationSubsystem.cpp").read_text(encoding="utf-8")
+        cls.environment_kit = (ROOT / "docs" / "FRONTLINE_MODULAR_ENVIRONMENT_ASSET_KIT.md").read_text(encoding="utf-8")
+
+    def test_nav_blockers_use_transformed_static_mesh_footprints(self):
+        self.assertIn('#include "Engine/StaticMeshActor.h"', self.navigation)
+        self.assertIn('#include "Components/StaticMeshComponent.h"', self.navigation)
+        self.assertIn('ActorHasTag(FName(TEXT("FRONTLINE_NavBlocker")))', self.navigation)
+        self.assertIn("GetComponentsBoundingBox(true, true)", self.navigation)
+        self.assertIn("MeshComponent->GetComponentTransform()", self.navigation)
+        self.assertIn("InverseTransformPosition", self.navigation)
+        self.assertIn("LocalBounds.Min.X", self.navigation)
+        self.assertIn("LocalBounds.Max.Y", self.navigation)
+        self.assertIn("OutBlocked.Add(ToIndex(X, Y))", self.navigation)
+
+    def test_both_theatres_have_distinct_ridge_layouts(self):
+        self.assertIn("if (bCinderBasin)", self.game_mode)
+        self.assertEqual(self.game_mode.count("SpawnRidgeSegment(FVector("), 6)
+        self.assertIn("FVector(-10500.0f, 10500.0f, 260.0f)", self.game_mode)
+        self.assertIn("FVector(10500.0f, -9000.0f, 300.0f)", self.game_mode)
+        self.assertIn("FVector(-11500.0f, 12500.0f, 220.0f)", self.game_mode)
+        self.assertIn("FVector(9500.0f, -11500.0f, 260.0f)", self.game_mode)
+        self.assertIn('FName(TEXT("FRONTLINE_NavBlocker"))', self.game_mode)
+        self.assertIn('FName(TEXT("FRONTLINE_LineOfSightBlocker"))', self.game_mode)
+
+    def test_rotated_cinder_layout_rotates_obstacle_and_art_yaw(self):
+        self.assertIn("LocalYaw + (bCinderBasin ? -90.0f : 0.0f)", self.game_mode)
+        self.assertIn("MapPoint(LocalLocation)", self.game_mode)
+        self.assertIn("MapYaw(LocalYaw)", self.game_mode)
+
+    def test_optional_environment_assets_match_importer_names_and_collision_roles(self):
+        for token in (
+            "SM_RoadStraight.SM_RoadStraight",
+            "SM_RockyCover.SM_RockyCover",
+            "SM_IndustrialBarrier.SM_IndustrialBarrier",
+        ):
+            self.assertIn(token, self.game_mode)
+        self.assertEqual(self.game_mode.count("SpawnEnvironmentAsset(RoadAssetPath"), 5)
+        self.assertEqual(self.game_mode.count("SpawnEnvironmentAsset(RockAssetPath"), 2)
+        self.assertEqual(self.game_mode.count("SpawnEnvironmentAsset(BarrierAssetPath"), 2)
+        self.assertIn('bBlocksNavigation ? TEXT("BlockAll") : TEXT("NoCollision")', self.game_mode)
+
+    def test_environment_kit_does_not_claim_unimplemented_bridge_navigation(self):
+        self.assertIn("BridgeSpan", self.environment_kit)
+        self.assertIn("separately authored nav connection", self.environment_kit)
+        self.assertIn("collision", self.environment_kit.lower())
+        self.assertIn("cover bonuses", self.environment_kit.lower())
+
+
+if __name__ == "__main__":
+    unittest.main()
