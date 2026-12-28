@@ -1367,7 +1367,7 @@ void AFrontlinePlayerController::HandleWorldCommandAtScreenPosition(
         {
             if (TargetBuilding->IsFriendly() &&
                 !TargetBuilding->IsConstructionComplete() &&
-                TargetBuilding->RequiresConstructionEngineer())
+                TargetBuilding->HasEngineerConstructionSupport())
             {
                 bool bBuilderAssigned = false;
                 for (AFrontlineUnit* Unit : SelectedUnits)
