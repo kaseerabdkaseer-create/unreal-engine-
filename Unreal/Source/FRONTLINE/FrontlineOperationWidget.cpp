@@ -382,7 +382,7 @@ void UFrontlineOperationWidget::NativeConstruct()
     CareerHistory->SetColorAndOpacity(FSlateColor(FLinearColor(0.72f, 0.79f, 0.84f, 1.0f)));
     CareerHistory->SetJustification(ETextJustify::Left);
     CareerHistory->SetAutoWrapText(true);
-    FString CareerHistoryText = TEXT("RECENT OPERATIONS\\n");
+    FString CareerHistoryText = TEXT("RECENT OPERATIONS\n");
     if (UWorld* World = GetWorld())
     {
         if (UGameInstance* GameInstance = World->GetGameInstance())
@@ -399,7 +399,7 @@ void UFrontlineOperationWidget::NativeConstruct()
                 {
                     const FFrontlineCareerMatchRecord& Record = RecentMatches[Index];
                     CareerHistoryText += FString::Printf(
-                        TEXT("%s  /  %s  /  %s  /  %d:%02d  /  %d-%d\\n"),
+                        TEXT("%s  /  %s  /  %s  /  %d:%02d  /  %d-%d\n"),
                         *Record.Result.ToUpper(),
                         *Record.Operation,
                         *Record.Reason,
