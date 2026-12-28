@@ -43,7 +43,9 @@ class RTSGroupControlContractTests(unittest.TestCase):
             "case EFrontlineFormation::Line",
             "case EFrontlineFormation::Column",
             "case EFrontlineFormation::Wedge",
-            "Unit->IssueMoveOrder(Destination + FormationOffset)",
+            "const FVector UnitDestination = Destination + FormationOffset",
+            "Unit->QueueMoveWaypoint(UnitDestination)",
+            "Unit->IssueMoveOrder(UnitDestination)",
         ):
             self.assertIn(token, movement)
         self.assertNotIn("FVector(0.0f, CenteredIndex * 240.0f, 0.0f)", movement)
@@ -54,7 +56,9 @@ class RTSGroupControlContractTests(unittest.TestCase):
         movement = self.controller[start:end]
         self.assertIn("for (AFrontlineUnit* Unit : SelectedUnits)", movement)
         self.assertIn("ActiveGroup.Add(Unit)", movement)
-        self.assertIn("Unit->IssueMoveOrder(Destination + FormationOffset)", movement)
+        self.assertIn("const FVector UnitDestination = Destination + FormationOffset", movement)
+        self.assertIn("Unit->QueueMoveWaypoint(UnitDestination)", movement)
+        self.assertIn("(Unit->IssueMoveOrder(UnitDestination), true)", movement)
         self.assertIn("mixed-role and mixed-domain", movement)
 
 
