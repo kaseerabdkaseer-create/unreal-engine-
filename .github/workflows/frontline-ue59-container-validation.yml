@@ -133,10 +133,17 @@ jobs:
             done
 
             echo "--- Installed platform declarations ---"
-            find "$UE_ROOT/Engine" -maxdepth 5 -type f \\( -iname "*InstalledPlatform*" -o -iname "*Android*TargetPlatform*.so" -o -iname "*Android*TargetPlatform*.dll" -o -iname "AndroidPlatformSDK.cs" \\) -print 2>/dev/null | head -160 || true
+            find "$UE_ROOT/Engine" -maxdepth 7 -type f -iname "*InstalledPlatform*" -print 2>/dev/null | head -100 || true
+            find "$UE_ROOT/Engine" -maxdepth 7 -type f -iname "*Android*TargetPlatform*.so" -print 2>/dev/null | head -100 || true
+            find "$UE_ROOT/Engine" -maxdepth 7 -type f -iname "*Android*TargetPlatform*.dll" -print 2>/dev/null | head -100 || true
+            find "$UE_ROOT/Engine" -maxdepth 7 -type f -name "AndroidPlatformSDK.cs" -print 2>/dev/null | head -100 || true
 
             echo "--- Android platform source and binaries ---"
-            find "$UE_ROOT/Engine/Platforms/Android" -maxdepth 6 -type f \\( -name "*.Build.cs" -o -name "*.Target.cs" -o -name "*.so" -o -name "*.modules" -o -name "*.ini" \\) -print 2>/dev/null | head -240 || true
+            find "$UE_ROOT/Engine/Platforms/Android" -maxdepth 7 -type f -name "*.Build.cs" -print 2>/dev/null | head -100 || true
+            find "$UE_ROOT/Engine/Platforms/Android" -maxdepth 7 -type f -name "*.Target.cs" -print 2>/dev/null | head -100 || true
+            find "$UE_ROOT/Engine/Platforms/Android" -maxdepth 7 -type f -name "*.so" -print 2>/dev/null | head -100 || true
+            find "$UE_ROOT/Engine/Platforms/Android" -maxdepth 7 -type f -name "*.modules" -print 2>/dev/null | head -100 || true
+            find "$UE_ROOT/Engine/Platforms/Android" -maxdepth 7 -type f -name "*.ini" -print 2>/dev/null | head -100 || true
 
             for config in "$UE_ROOT/Engine/Config/InstalledPlatforms.ini" "$UE_ROOT/Engine/Platforms/Android/Config/AndroidEngine.ini"; do
               if [[ -s "$config" ]]; then
