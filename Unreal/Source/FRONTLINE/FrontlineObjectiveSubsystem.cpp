@@ -131,6 +131,57 @@ void UFrontlineObjectiveSubsystem::ConfigureOperation(
     OperationResult = EFrontlineOperationResult::Ongoing;
 }
 
+void UFrontlineObjectiveSubsystem::RefreshRelayOwnershipCounts(
+    const bool bAwardFirstTimeRewards,
+    bool& OutCentralFriendly,
+    bool& OutCentralRival)
+{
+    FriendlyRelayCount = 0;
+    RivalRelayCount = 0;
+    OutCentralFriendly = false;
+    OutCentralRival = false;
+
+    UGameInstance* GameInstance = GetWorld() ? GetWorld()->GetGameInstance() : nullptr;
+    UFrontlineGeneralSubsystem* General =
+        GameInstance ? GameInstance->GetSubsystem<UFrontlineGeneralSubsystem>() : nullptr;
+
+    if (!GetWorld())
+    {
+        return;
+    }
+
+    for (TActorIterator<AFrontlineRelayBeacon> It(GetWorld()); It; ++It)
+    {
+        const AFrontlineRelayBeacon* Relay = *It;
+        if (!IsValid(Relay) || Relay->IsContested())
+        {
+            continue;
+        }
+
+        if (Relay->GetRelayId() == CentralRelayId)
+        {
+            OutCentralFriendly = Relay->GetOwnerTeam() == EFrontlineRelayOwner::Friendly;
+            OutCentralRival = Relay->GetOwnerTeam() == EFrontlineRelayOwner::Rival;
+        }
+
+        switch (Relay->GetOwnerTeam())
+        {
+        case EFrontlineRelayOwner::Friendly:
+            ++FriendlyRelayCount;
+            if (bAwardFirstTimeRewards && General)
+            {
+                General->AwardFirstTimeRelayReward(Relay->GetRelayId());
+            }
+            break;
+        case EFrontlineRelayOwner::Rival:
+            ++RivalRelayCount;
+            break;
+        default:
+            break;
+        }
+    }
+}
+
 void UFrontlineObjectiveSubsystem::Tick(const float DeltaTime)
 {
     if (DeltaTime <= 0.0f || OperationResult != EFrontlineOperationResult::Ongoing || !GetWorld())
@@ -140,6 +191,10 @@ void UFrontlineObjectiveSubsystem::Tick(const float DeltaTime)
 
     const float PreviousMissionElapsedSeconds = MissionElapsedSeconds;
     MissionElapsedSeconds += DeltaTime;
+
+    bool bCentralFriendly = false;
+    bool bCentralRival = false;
+    RefreshRelayOwnershipCounts(true, bCentralFriendly, bCentralRival);
 
     bool bFriendlyHubOperational = false;
     bool bRivalHubOperational = false;
@@ -176,50 +231,6 @@ void UFrontlineObjectiveSubsystem::Tick(const float DeltaTime)
     {
         SetOperationResult(EFrontlineOperationResult::FriendlyVictory, TEXT("RIVAL COMMAND HUB LOST"));
         return;
-    }
-
-    FriendlyRelayCount = 0;
-    RivalRelayCount = 0;
-    bool bCentralFriendly = false;
-    bool bCentralRival = false;
-
-    UGameInstance* GameInstance = GetWorld()->GetGameInstance();
-    UFrontlineGeneralSubsystem* General =
-        GameInstance ? GameInstance->GetSubsystem<UFrontlineGeneralSubsystem>() : nullptr;
-
-    for (TActorIterator<AFrontlineRelayBeacon> It(GetWorld()); It; ++It)
-    {
-        const AFrontlineRelayBeacon* Relay = *It;
-        if (!IsValid(Relay))
-        {
-            continue;
-        }
-
-        const bool bCountsForVictory = !Relay->IsContested();
-        if (Relay->GetRelayId() == CentralRelayId && bCountsForVictory)
-        {
-            bCentralFriendly = Relay->GetOwnerTeam() == EFrontlineRelayOwner::Friendly;
-            bCentralRival = Relay->GetOwnerTeam() == EFrontlineRelayOwner::Rival;
-        }
-
-        if (bCountsForVictory)
-        {
-            switch (Relay->GetOwnerTeam())
-            {
-            case EFrontlineRelayOwner::Friendly:
-                ++FriendlyRelayCount;
-                if (General)
-                {
-                    General->AwardFirstTimeRelayReward(Relay->GetRelayId());
-                }
-                break;
-            case EFrontlineRelayOwner::Rival:
-                ++RivalRelayCount;
-                break;
-            default:
-                break;
-            }
-        }
     }
 
     const float ObjectiveEligibleDelta = FMath::Max(
@@ -406,6 +417,10 @@ void UFrontlineObjectiveSubsystem::RestoreMissionState(
     RivalHoldSeconds = FMath::Clamp(InRivalHoldSeconds, 0.0f, RequiredHoldSeconds);
     OperationResult = InResult;
     OperationResultReason = InOperationResultReason;
+
+    bool bCentralFriendly = false;
+    bool bCentralRival = false;
+    RefreshRelayOwnershipCounts(false, bCentralFriendly, bCentralRival);
 
     if (OperationResult == EFrontlineOperationResult::Ongoing)
     {
