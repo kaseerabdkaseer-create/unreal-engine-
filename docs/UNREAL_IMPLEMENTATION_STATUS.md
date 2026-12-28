@@ -272,10 +272,19 @@ The market/build/production/General panels, touch placement flow and logistics d
 ## Modular environment asset expansion — 28 December 2026
 
 - Expanded the Blender source registry from 19 to 23 assets by adding four original Environment modules: RoadStraight, BridgeSpan, RockyCover and IndustrialBarrier. AlloyDeposit remains the fifth Environment item.
-- The Blender package now expects 10 buildings + 8 unit/vehicle models + 5 environment/static models = 23 GLB + 23 editable BLEND + 23 PNG previews + manifest.
-- Updated the Unreal Editor importer to require 23 manifest records, 23 Static Meshes and 23 preview textures, importing Environment items to `/Game/FRONTLINE/Environment`.
+- The Blender package then expected 10 buildings + 8 unit/vehicle models + 5 environment/static models = 23 GLB + 23 editable BLEND + 23 PNG previews + manifest.
+- Updated the Unreal Editor importer for the 23-model stage; that stage generated and validated successfully in GitHub Actions.
 - Added `tests/test_frontline_environment_asset_contract.py` and wired it into the Unreal source-contract workflow.
 - Added the detailed assembly and scope guide at `docs/FRONTLINE_MODULAR_ENVIRONMENT_ASSET_KIT.md`.
+
+## WaterSurface and 24-model asset pack — 28 December 2026
+
+- Added `WaterSurface` to the Blender Environment registry: a 120 × 20 m blue PBR channel with sandy shoulders, pale edge strips and end banks.
+- Environment count is now six: AlloyDeposit, RoadStraight, BridgeSpan, RockyCover, IndustrialBarrier and WaterSurface.
+- The target package is now 10 buildings + 8 unit/vehicle models + 6 Environment models = 24 GLB + 24 editable BLEND + 24 PNG previews + manifest.
+- Updated the Unreal Editor importer, Blender manifest checks and source contracts to require 24 meshes/previews and the six Environment entries. The Cinder Basin map loads `SM_WaterSurface` when imported and keeps the engine plane as a visual fallback.
+- The water surface is static and uses NoCollision; the separately tagged water cut is blocked in A*, and the imported BridgeSpan opens only its own A* footprint.
+- Full 24-asset Blender generation, GLB/PBR validation, artifact upload and source CI are being rerun on the latest revision. No Unreal Editor import or in-game bridge/water test has been performed.
 
 **Verification boundary:** the latest 23-asset Blender generation, GLB/PBR validation, archive upload and Unreal Editor import have not yet been confirmed on this latest revision. These new meshes are static art modules; collision, nav links, cover bonuses and destructibility remain separate Unreal tasks.
 
