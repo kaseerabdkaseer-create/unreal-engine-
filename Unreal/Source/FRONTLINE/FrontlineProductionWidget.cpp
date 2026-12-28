@@ -260,8 +260,12 @@ void UFrontlineProductionWidget::NativeConstruct()
             Button->OnClicked.AddDynamic(this, &UFrontlineProductionWidget::HandleVanguard);
             if (!bHasResearchLab) Button->SetToolTipText(NSLOCTEXT("FRONTLINE", "ResearchLabRequired", "A completed Research Lab is required."));
         }
-        if (UButton* Button = FrontlineProductionUI::AddButton(WidgetTree, UnitList, TEXT("SKYGUARD  |  285 AL / 175 EN")))
+        if (UButton* Button = FrontlineProductionUI::AddImageButton(WidgetTree, UnitList, TEXT("Skyguard"), TEXT("SKYGUARD  |  285 AL / 175 EN")))
+        {
+            Button->SetIsEnabled(bHasResearchLab);
             Button->OnClicked.AddDynamic(this, &UFrontlineProductionWidget::HandleSkyguard);
+            if (!bHasResearchLab) Button->SetToolTipText(NSLOCTEXT("FRONTLINE", "ResearchLabRequired", "A completed Research Lab is required."));
+        }
     }
 
     if (UVerticalBoxSlot* ScrollSlot = Layout->AddChildToVerticalBox(UnitScroll))
