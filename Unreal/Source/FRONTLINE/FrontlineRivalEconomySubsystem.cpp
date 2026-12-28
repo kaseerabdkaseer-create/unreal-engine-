@@ -213,8 +213,9 @@ void UFrontlineRivalEconomySubsystem::RestoreEconomyState(
     const float InFractionalEnergyBalance)
 {
     Credits = FMath::Clamp<int64>(InCredits, 0, MaximumCredits);
-    Alloy = FMath::Clamp<int64>(InAlloy, 0, MaximumResourceStorage);
-    Energy = FMath::Clamp<int64>(InEnergy, 0, MaximumResourceStorage);
+    // Preserve existing stock when capacity falls; new income is capped below.
+    Alloy = FMath::Max<int64>(0, InAlloy);
+    Energy = FMath::Max<int64>(0, InEnergy);
     FractionalCreditsIncome = FMath::Clamp(InFractionalCreditsIncome, 0.0f, 0.999f);
     FractionalAlloyIncome = FMath::Clamp(InFractionalAlloyIncome, 0.0f, 0.999f);
     FractionalEnergyBalance = FMath::Clamp(InFractionalEnergyBalance, -0.999f, 0.999f);
@@ -498,7 +499,7 @@ int32 UFrontlineRivalEconomySubsystem::GetRivalArmySupplyUsed() const
     for (TActorIterator<AFrontlineUnit> It(GetWorld()); It; ++It)
     {
         const AFrontlineUnit* Unit = *It;
-        if (IsValid(Unit) && !Unit->IsFriendly())
+        if (IsValid(Unit) && !Unit->IsFriendly() && Unit->IsOperational())
         {
             Used += GetRivalUnitSupplyCost(Unit->GetUnitRole());
         }
@@ -1301,7 +1302,8 @@ void UFrontlineRivalEconomySubsystem::SimulateOneSecond()
         FMath::Min<int64>(5000 + static_cast<int64>(WarehouseCount) * 1600, 12000);
     const int64 EnergyCapacity =
         FMath::Min<int64>(5000 + static_cast<int64>(WarehouseCount) * 1600, 12000);
-    Energy = FMath::Min(Energy, EnergyCapacity);
+    // Capacity loss never destroys stored resources. Over-cap stock remains spendable,
+    // while no additional income is accepted until storage falls below the new cap.
 
     // Keep fractional credits and Alloy until a whole unit has accumulated.
     FractionalCreditsIncome += CreditOutput;
@@ -1312,7 +1314,7 @@ void UFrontlineRivalEconomySubsystem::SimulateOneSecond()
     FractionalAlloyIncome += ExtractorOutput * PowerRatio;
     const int32 WholeAlloy = FMath::Max(0, FMath::TruncToInt(FractionalAlloyIncome));
     FractionalAlloyIncome -= static_cast<float>(WholeAlloy);
-    Alloy = FMath::Min<int64>(AlloyCapacity, Alloy + WholeAlloy);
+    Alloy += FMath::Min<int64>(WholeAlloy, FMath::Max<int64>(0, AlloyCapacity - Alloy));
 
     TryAdvanceEconomicResearch(ResearchLabCount);
     CachedBuildingCount = CountRivalBuildings();
