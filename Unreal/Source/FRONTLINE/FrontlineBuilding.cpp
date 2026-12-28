@@ -64,7 +64,7 @@ void AFrontlineBuilding::Tick(const float DeltaSeconds)
     // Every facility has a baseline fabrication rate. An Engineer at the
     // assigned worksite accelerates it, and a nearby Surveyor adds logistics support.
     float ConstructionRate = 1.0f;
-    if (bFriendly && bEngineerConstructionSupportEnabled)
+    if (bFriendly && bHasEngineerConstructionSupport)
     {
         AFrontlineUnit* Engineer = AssignedConstructionEngineer.Get();
         if (!IsValid(Engineer) || !Engineer->IsOperational() ||
