@@ -1,0 +1,272 @@
+#include "FrontlineGameMode.h"
+
+#include "FrontlineBuilding.h"
+#include "FrontlineHUD.h"
+#include "FrontlineObjectiveSubsystem.h"
+#include "FrontlineRivalEconomySubsystem.h"
+#include "FrontlineRivalEconomySubsystem.h"
+#include "FrontlinePlayerController.h"
+#include "FrontlineResourceDeposit.h"
+#include "FrontlineRelayBeacon.h"
+#include "FrontlineRTSCameraPawn.h"
+#include "FrontlineSurveyorUnit.h"
+#include "FrontlineUnit.h"
+
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/StaticMeshActor.h"
+#include "Engine/World.h"
+
+AFrontlineGameMode::AFrontlineGameMode()
+{
+    PlayerControllerClass = AFrontlinePlayerController::StaticClass();
+    DefaultPawnClass = AFrontlineRTSCameraPawn::StaticClass();
+    HUDClass = AFrontlineHUD::StaticClass();
+}
+
+void AFrontlineGameMode::BeginPlay()
+{
+    Super::BeginPlay();
+
+    // The operation-selection widget starts the world only after a player
+    // chooses one of the five operation profiles.
+    if (!bShowOperationSelection)
+    {
+        StartSelectedOperation(StartingOperation, StartingDifficulty);
+    }
+}
+
+bool AFrontlineGameMode::StartOperation(const EFrontlineOperationId InOperation)
+{
+    return StartSelectedOperation(InOperation, StartingDifficulty);
+}
+
+bool AFrontlineGameMode::StartSelectedOperation(
+    const EFrontlineOperationId InOperation,
+    const EFrontlineDifficulty InDifficulty)
+{
+    if (bOperationStarted || !GetWorld())
+    {
+        return false;
+    }
+
+    UFrontlineObjectiveSubsystem* Objectives =
+        GetWorld()->GetSubsystem<UFrontlineObjectiveSubsystem>();
+    if (!Objectives)
+    {
+        return false;
+    }
+
+    StartingOperation = InOperation;
+    StartingDifficulty = InDifficulty;
+    Objectives->ConfigureOperation(StartingOperation, StartingDifficulty);
+
+    if (UFrontlineRivalEconomySubsystem* RivalEconomy = GetWorld()->GetSubsystem<UFrontlineRivalEconomySubsystem>())
+    {
+        RivalEconomy->ConfigureDifficulty(StartingDifficulty, true);
+    }
+
+    bOperationStarted = true;
+    if (bSpawnDevelopmentBlockout)
+    {
+        SpawnDevelopmentBlockout();
+    }
+
+    return true;
+}
+
+void AFrontlineGameMode::SpawnDevelopmentBlockout()
+{
+    UWorld* World = GetWorld();
+    if (!World)
+    {
+        return;
+    }
+
+    // Temporary, engine-native test floor; it is replaced by original theatre
+    // terrain after the environment and map-content systems are ready.
+    if (UStaticMesh* PlaneMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Plane.Plane")))
+    {
+        const FTransform GroundTransform(
+            FRotator::ZeroRotator,
+            FVector(0.0f, 0.0f, -55.0f),
+            FVector(300.0f, 300.0f, 1.0f));
+
+        if (AStaticMeshActor* Ground = World->SpawnActor<AStaticMeshActor>(
+            AStaticMeshActor::StaticClass(), GroundTransform))
+        {
+            UStaticMeshComponent* GroundMesh = Ground->GetStaticMeshComponent();
+            GroundMesh->SetStaticMesh(PlaneMesh);
+            GroundMesh->SetCollisionProfileName(TEXT("BlockAll"));
+            GroundMesh->SetMobility(EComponentMobility::Static);
+            GroundMesh->SetCastShadow(false);
+        }
+    }
+
+    const auto SpawnBuilding = [World](
+        const FVector& Location,
+        const EFrontlineBuildingType Type,
+        const bool bFriendly,
+        const FIntPoint Footprint,
+        const int64 AlloyCost,
+        const int64 EnergyCost) -> AFrontlineBuilding*
+    {
+        FVector GroundedLocation = Location;
+        GroundedLocation.Z = -55.0f + AFrontlineBuilding::GetDefaultModelHeight(Type) * 0.5f;
+
+        AFrontlineBuilding* Building = World->SpawnActor<AFrontlineBuilding>(
+            AFrontlineBuilding::StaticClass(),
+            GroundedLocation,
+            FRotator::ZeroRotator);
+
+        if (IsValid(Building))
+        {
+            Building->ConfigureBuilding(Type, bFriendly, Footprint, AlloyCost, EnergyCost, 8.0f);
+        }
+        return Building;
+    };
+
+    AFrontlineBuilding* FriendlyHub = SpawnBuilding(
+        FVector(-2700.0f, -300.0f, 120.0f),
+        EFrontlineBuildingType::CommandHub,
+        true,
+        FIntPoint(6, 6),
+        0,
+        0);
+
+    SpawnBuilding(
+        FVector(-3650.0f, 500.0f, 85.0f),
+        EFrontlineBuildingType::Workshop,
+        true,
+        FIntPoint(5, 4),
+        360,
+        140);
+
+    SpawnBuilding(
+        FVector(-2050.0f, -1450.0f, 70.0f),
+        EFrontlineBuildingType::Generator,
+        true,
+        FIntPoint(3, 3),
+        140,
+        60);
+
+    SpawnBuilding(
+        FVector(-3550.0f, -1450.0f, 85.0f),
+        EFrontlineBuildingType::Warehouse,
+        true,
+        FIntPoint(4, 4),
+        240,
+        110);
+
+    // Rival facilities are inert blockout landmarks in this first test slice.
+    SpawnBuilding(
+        FVector(4400.0f, 250.0f, 120.0f),
+        EFrontlineBuildingType::CommandHub,
+        false,
+        FIntPoint(6, 6),
+        0,
+        0);
+
+    AFrontlineResourceDeposit* AlloyDeposit = World->SpawnActor<AFrontlineResourceDeposit>(
+        AFrontlineResourceDeposit::StaticClass(),
+        FVector(-500.0f, -1350.0f, -55.0f),
+        FRotator::ZeroRotator);
+
+    // The rival runs its own logistics loop and needs a nearby local field.
+    World->SpawnActor<AFrontlineResourceDeposit>(
+        AFrontlineResourceDeposit::StaticClass(),
+        FVector(6100.0f, 1750.0f, -55.0f),
+        FRotator::ZeroRotator);
+
+    const auto SpawnRelay = [World](const FName RelayId, const FVector& Location)
+    {
+        if (AFrontlineRelayBeacon* Relay = World->SpawnActor<AFrontlineRelayBeacon>(
+            AFrontlineRelayBeacon::StaticClass(),
+            Location,
+            FRotator::ZeroRotator))
+        {
+            Relay->SetRelayId(RelayId);
+        }
+    };
+
+    SpawnRelay(TEXT("Relay_01"), FVector(-1100.0f, 350.0f, 105.0f));
+    SpawnRelay(TEXT("Relay_02"), FVector(800.0f, -1200.0f, 105.0f));
+    SpawnRelay(TEXT("Relay_03"), FVector(1800.0f, 700.0f, 105.0f));
+
+    const auto SpawnUnit = [World](
+        const FVector& Location,
+        const bool bFriendly,
+        const EFrontlineUnitRole Role) -> AFrontlineUnit*
+    {
+        FVector GroundedLocation = Location;
+        GroundedLocation.Z = -55.0f;
+
+        AFrontlineUnit* Unit = nullptr;
+        if (Role == EFrontlineUnitRole::Surveyor)
+        {
+            Unit = World->SpawnActor<AFrontlineSurveyorUnit>(
+                AFrontlineSurveyorUnit::StaticClass(),
+                GroundedLocation,
+                FRotator::ZeroRotator);
+        }
+        else
+        {
+            Unit = World->SpawnActor<AFrontlineUnit>(
+                AFrontlineUnit::StaticClass(),
+                GroundedLocation,
+                FRotator::ZeroRotator);
+        }
+
+        if (IsValid(Unit))
+        {
+            Unit->SetFriendly(bFriendly);
+            Unit->SetUnitRole(Role);
+        }
+        return Unit;
+    };
+
+    AFrontlineUnit* SurveyorBase = SpawnUnit(
+        FVector(-1550.0f, -650.0f, -25.0f),
+        true,
+        EFrontlineUnitRole::Surveyor);
+
+    SpawnUnit(FVector(-1050.0f, -250.0f, -25.0f), true, EFrontlineUnitRole::Engineer);
+    SpawnUnit(FVector(-1850.0f, 350.0f, -25.0f), true, EFrontlineUnitRole::Sentinel);
+
+    SpawnUnit(FVector(1450.0f, 700.0f, -25.0f), false, EFrontlineUnitRole::Surveyor);
+    SpawnUnit(FVector(1050.0f, 250.0f, -25.0f), false, EFrontlineUnitRole::Engineer);
+    SpawnUnit(FVector(1750.0f, -250.0f, -25.0f), false, EFrontlineUnitRole::Sentinel);
+
+    // Operation-specific starting reinforcements are carried over from the
+    // Godot mission catalogue while all unit roles remain FRONTLINE originals.
+    switch (StartingOperation)
+    {
+    case EFrontlineOperationId::BlackoutProtocol:
+        SpawnUnit(FVector(-900.0f, 850.0f, -25.0f), true, EFrontlineUnitRole::Engineer);
+        SpawnUnit(FVector(2100.0f, 950.0f, -25.0f), false, EFrontlineUnitRole::Sentinel);
+        break;
+
+    case EFrontlineOperationId::SupplyLine:
+        SpawnUnit(FVector(-2150.0f, -750.0f, -25.0f), true, EFrontlineUnitRole::Surveyor);
+        SpawnUnit(FVector(2300.0f, 350.0f, -25.0f), false, EFrontlineUnitRole::Sentinel);
+        SpawnUnit(FVector(1550.0f, -850.0f, -25.0f), false, EFrontlineUnitRole::Aegis);
+        break;
+
+    case EFrontlineOperationId::FrontierHold:
+        SpawnUnit(FVector(-650.0f, 1250.0f, -25.0f), true, EFrontlineUnitRole::Engineer);
+        SpawnUnit(FVector(-2200.0f, 1150.0f, -25.0f), true, EFrontlineUnitRole::Sentinel);
+        SpawnUnit(FVector(2300.0f, 1150.0f, -25.0f), false, EFrontlineUnitRole::Engineer);
+        SpawnUnit(FVector(2300.0f, -1150.0f, -25.0f), false, EFrontlineUnitRole::Sentinel);
+        break;
+
+    default:
+        break;
+    }
+
+    if (AFrontlineSurveyorUnit* Surveyor = Cast<AFrontlineSurveyorUnit>(SurveyorBase);
+        IsValid(Surveyor) && IsValid(AlloyDeposit) && IsValid(FriendlyHub))
+    {
+        // The surveyor starts one bounded supply route in the development map.
+        Surveyor->BeginSupplyRun(AlloyDeposit);
+    }
+}
