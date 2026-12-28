@@ -123,6 +123,8 @@ public:
     UFUNCTION(BlueprintPure, Category = "FRONTLINE|Unit")
     EFrontlineUnitOrder GetCurrentOrder() const { return CurrentOrder; }
 
+    AActor* GetCurrentOrderTarget() const { return CurrentOrderTarget.Get(); }
+
     UFUNCTION(BlueprintPure, Category = "FRONTLINE|Veterancy")
     float GetExperience() const { return Experience; }
 
