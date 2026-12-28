@@ -267,3 +267,14 @@ The market/build/production/General panels, touch placement flow and logistics d
 
 
 - Improved the minimap route preview: ground units now expose their remaining A* path points for the active leg, then the queued waypoint destinations. Air units expose their direct current leg and queued destinations. The preview represents the first selected moving unit, not every squad member's individual formation path.
+
+
+## Modular environment asset expansion — 28 December 2026
+
+- Expanded the Blender source registry from 19 to 23 assets by adding four original Environment modules: RoadStraight, BridgeSpan, RockyCover and IndustrialBarrier. AlloyDeposit remains the fifth Environment item.
+- The Blender package now expects 10 buildings + 8 unit/vehicle models + 5 environment/static models = 23 GLB + 23 editable BLEND + 23 PNG previews + manifest.
+- Updated the Unreal Editor importer to require 23 manifest records, 23 Static Meshes and 23 preview textures, importing Environment items to `/Game/FRONTLINE/Environment`.
+- Added `tests/test_frontline_environment_asset_contract.py` and wired it into the Unreal source-contract workflow.
+- Added the detailed assembly and scope guide at `docs/FRONTLINE_MODULAR_ENVIRONMENT_ASSET_KIT.md`.
+
+**Verification boundary:** the latest 23-asset Blender generation, GLB/PBR validation, archive upload and Unreal Editor import have not yet been confirmed on this latest revision. These new meshes are static art modules; collision, nav links, cover bonuses and destructibility remain separate Unreal tasks.
