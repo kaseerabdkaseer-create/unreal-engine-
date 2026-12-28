@@ -38,7 +38,7 @@ void AFrontlineRTSCameraPawn::Tick(float DeltaSeconds)
         return;
     }
 
-    const UGameInstance* GameInstance = GetGameInstance();
+    const UGameInstance* GameInstance = GetWorld() ? GetWorld()->GetGameInstance() : nullptr;
     const UFrontlinePreferencesSubsystem* Preferences =
         GameInstance ? GameInstance->GetSubsystem<UFrontlinePreferencesSubsystem>() : nullptr;
     if (!Preferences || !Preferences->IsEdgeScrollEnabled())
@@ -82,7 +82,7 @@ void AFrontlineRTSCameraPawn::MoveByInput(const FVector2D& Input, const float De
     ScreenUp = ScreenUp.GetSafeNormal();
 
     float SpeedMultiplier = 1.0f;
-    if (const UGameInstance* GameInstance = GetGameInstance())
+    if (const UGameInstance* GameInstance = GetWorld() ? GetWorld()->GetGameInstance() : nullptr)
     {
         if (const UFrontlinePreferencesSubsystem* Preferences =
             GameInstance->GetSubsystem<UFrontlinePreferencesSubsystem>())
@@ -114,7 +114,7 @@ void AFrontlineRTSCameraPawn::PanByScreenDelta(const FVector2D& ScreenDelta)
 
     // Dragging the map moves the camera in the opposite screen direction.
     float SpeedMultiplier = 1.0f;
-    if (const UGameInstance* GameInstance = GetGameInstance())
+    if (const UGameInstance* GameInstance = GetWorld() ? GetWorld()->GetGameInstance() : nullptr)
     {
         if (const UFrontlinePreferencesSubsystem* Preferences =
             GameInstance->GetSubsystem<UFrontlinePreferencesSubsystem>())
@@ -139,7 +139,7 @@ void AFrontlineRTSCameraPawn::ZoomBy(const float AxisValue)
     }
 
     float SpeedMultiplier = 1.0f;
-    if (const UGameInstance* GameInstance = GetGameInstance())
+    if (const UGameInstance* GameInstance = GetWorld() ? GetWorld()->GetGameInstance() : nullptr)
     {
         if (const UFrontlinePreferencesSubsystem* Preferences =
             GameInstance->GetSubsystem<UFrontlinePreferencesSubsystem>())
