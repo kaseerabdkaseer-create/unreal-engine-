@@ -67,6 +67,26 @@ void UFrontlineRivalDirectorSubsystem::ReplanRivalObjectives()
         }
     }
 
+    int32 PlayerOwnedRelayCount = 0;
+    int32 RivalOwnedRelayCount = 0;
+    for (const AFrontlineRelayBeacon* Relay : Relays)
+    {
+        if (!IsValid(Relay))
+        {
+            continue;
+        }
+        if (Relay->GetOwnerTeam() == EFrontlineRelayOwner::Friendly)
+        {
+            ++PlayerOwnedRelayCount;
+        }
+        else if (Relay->GetOwnerTeam() == EFrontlineRelayOwner::Rival)
+        {
+            ++RivalOwnedRelayCount;
+        }
+    }
+    const bool bEmergencyRelayRecapture =
+        PlayerOwnedRelayCount >= 2 && RivalOwnedRelayCount < 2;
+
     // Only collect player contacts currently revealed to rival sensors.
     // Hidden player units/buildings are deliberately not exposed to this planner.
     if (Fog)
@@ -421,6 +441,93 @@ void UFrontlineRivalDirectorSubsystem::ReplanRivalObjectives()
         UnitsAlreadyAssigned.Add(Unit);
     }
 
+    // If the player is close to winning on Relay control, keep a reserve
+    // unit near the rival Command Hub instead of sending every defender away.
+    if (bEmergencyRelayRecapture && RivalUnits.Num() >= 5)
+    {
+        AFrontlineBuilding* RivalCommandHub = nullptr;
+        for (TActorIterator<AFrontlineBuilding> It(World); It; ++It)
+        {
+            AFrontlineBuilding* Building = *It;
+            if (IsValid(Building) && !Building->IsFriendly() &&
+                Building->GetBuildingType() == EFrontlineBuildingType::CommandHub &&
+                Building->IsOperational() && Building->IsConstructionComplete())
+            {
+                RivalCommandHub = Building;
+                break;
+            }
+        }
+
+        bool bVisibleThreatNearHub = false;
+        if (IsValid(RivalCommandHub))
+        {
+            for (AActor* Contact : VisiblePlayerContacts)
+            {
+                if (IsValid(Contact) &&
+                    FVector::Dist2D(Contact->GetActorLocation(), RivalCommandHub->GetActorLocation()) <= 5200.0f)
+                {
+                    bVisibleThreatNearHub = true;
+                    break;
+                }
+            }
+        }
+
+        if (IsValid(RivalCommandHub) && !bVisibleThreatNearHub)
+        {
+            AFrontlineUnit* DefensiveReserve = nullptr;
+            float BestReserveScore = TNumericLimits<float>::Max();
+            for (AFrontlineUnit* Unit : RivalUnits)
+            {
+                if (!IsValid(Unit) || UnitsAlreadyAssigned.Contains(Unit) ||
+                    Unit->GetMovementDomain() != EFrontlineMovementDomain::Ground ||
+                    (Unit->GetUnitRole() != EFrontlineUnitRole::Sentinel &&
+                     Unit->GetUnitRole() != EFrontlineUnitRole::Bulwark &&
+                     Unit->GetUnitRole() != EFrontlineUnitRole::Vanguard))
+                {
+                    continue;
+                }
+
+                const float Distance = FVector::Dist2D(
+                    Unit->GetActorLocation(), RivalCommandHub->GetActorLocation());
+                const float RolePenalty =
+                    Unit->GetUnitRole() == EFrontlineUnitRole::Vanguard ? 350.0f : 0.0f;
+                const float Score = Distance + RolePenalty;
+                if (Score < BestReserveScore)
+                {
+                    BestReserveScore = Score;
+                    DefensiveReserve = Unit;
+                }
+            }
+
+            if (IsValid(DefensiveReserve))
+            {
+                const FVector GuardLocation =
+                    RivalCommandHub->GetActorLocation() -
+                    RivalCommandHub->GetActorForwardVector() * 1500.0f;
+                if (FVector::Dist2D(
+                    DefensiveReserve->GetActorLocation(),
+                    RivalCommandHub->GetActorLocation()) <= 1700.0f)
+                {
+                    if (DefensiveReserve->GetCurrentOrder() != EFrontlineUnitOrder::Hold)
+                    {
+                        DefensiveReserve->HoldPosition();
+                    }
+                }
+                else
+                {
+                    const bool bAlreadyGuarding =
+                        DefensiveReserve->GetCurrentOrder() == EFrontlineUnitOrder::Move &&
+                        FVector::Dist2D(DefensiveReserve->GetMoveDestination(), GuardLocation) <= UnitArrivalBuffer;
+                    if (!bAlreadyGuarding)
+                    {
+                        DefensiveReserve->IssueMoveOrder(GuardLocation);
+                    }
+                }
+                UnitsAlreadyAssigned.Add(DefensiveReserve);
+            }
+        }
+    }
+
     // Remaining units choose the nearest neutral or friendly Relay. Neutral
     // locations receive a small priority bonus; friendly-controlled sites are
     // still valid objectives. Contested objectives are preferred over safe
@@ -454,11 +561,11 @@ void UFrontlineRivalDirectorSubsystem::ReplanRivalObjectives()
             float OwnershipPenalty = 0.0f;
             if (Owner == EFrontlineRelayOwner::Friendly)
             {
-                OwnershipPenalty = 900.0f;
+                OwnershipPenalty = bEmergencyRelayRecapture ? -1200.0f : 900.0f;
             }
             else if (Relay->IsContested())
             {
-                OwnershipPenalty = 400.0f;
+                OwnershipPenalty = bEmergencyRelayRecapture ? -1450.0f : 400.0f;
             }
 
             const float AssignmentPenalty = static_cast<float>(CurrentAssignments) * AssignmentSpacing;
