@@ -17,9 +17,22 @@ import unreal
 
 def parse_asset_root():
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-    if "--asset-root" not in args:
-        raise RuntimeError("Missing --asset-root <generated Blender artifact folder>.")
-    return os.path.abspath(args[args.index("--asset-root") + 1])
+    if "--asset-root" in args:
+        index = args.index("--asset-root")
+        if index + 1 >= len(args):
+            raise RuntimeError("--asset-root requires a folder path.")
+        return os.path.abspath(args[index + 1])
+
+    # The cloud Editor commandlet passes the asset directory through the
+    # environment so Unreal's own command-line parser does not consume it.
+    environment_root = os.environ.get("FRONTLINE_ASSET_ROOT", "").strip()
+    if environment_root:
+        return os.path.abspath(environment_root)
+
+    raise RuntimeError(
+        "Missing --asset-root <generated Blender artifact folder> "
+        "or FRONTLINE_ASSET_ROOT environment variable."
+    )
 
 
 def import_preview(asset_root, record):
