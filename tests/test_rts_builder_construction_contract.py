@@ -33,17 +33,17 @@ class RTSBuilderConstructionContractTests(unittest.TestCase):
         cls.save_game = (SOURCE / "FrontlineSaveGame.h").read_text(encoding="utf-8")
         cls.save_subsystem = (SOURCE / "FrontlineSaveSubsystem.cpp").read_text(encoding="utf-8")
 
-    def test_player_construction_waits_for_a_valid_engineer_at_the_worksite(self):
+    def test_construction_uses_baseline_rate_and_engineer_or_surveyor_boosts(self):
         tick = function_body(self.building_cpp, "void AFrontlineBuilding::Tick")
         self.assertIn("bHasEngineerConstructionSupport", tick)
         self.assertIn("Engineer->IsOperational()", tick)
         self.assertIn("Engineer->GetUnitRole() != EFrontlineUnitRole::Engineer", tick)
-        self.assertIn("WorksiteDistance > 220.0f", tick)
+        self.assertIn("WorksiteDistance <= 220.0f", tick)
         self.assertIn("|| !IsOperational()", tick)
         self.assertIn("float ConstructionRate = 1.0f", tick)
         self.assertIn("ConstructionRate += 0.65f", tick)
         self.assertIn("ConstructionRate += 0.20f", tick)
-        self.assertLess(tick.index("float ConstructionRate = 1.0f"), tick.index("ConstructionProgress = FMath::Clamp"))
+        self.assertNotIn("return;", tick[tick.index("float ConstructionRate = 1.0f"):tick.index("ConstructionProgress = FMath::Clamp")])
 
     def test_assignment_only_accepts_a_friendly_operational_engineer(self):
         assignment = function_body(self.building_cpp, "bool AFrontlineBuilding::AssignConstructionEngineer")
