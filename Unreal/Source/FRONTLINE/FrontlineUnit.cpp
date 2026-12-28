@@ -825,7 +825,10 @@ bool AFrontlineUnit::IssueReturnToBaseOrder(AFrontlineBuilding* PreferredBase)
             return false;
         }
 
-        const int32 Slot = Candidate->FindAvailableAircraftParkingSlot(this);
+        const int32 Slot = bAlreadyAssignedHere && Candidate == HomeAirbase.Get() &&
+            Candidate->IsAircraftParkingSlotAvailable(HomeAirbaseParkingSlot, this)
+            ? HomeAirbaseParkingSlot
+            : Candidate->FindAvailableAircraftParkingSlot(this);
         if (Slot == INDEX_NONE)
         {
             return false;
