@@ -150,7 +150,8 @@ void UFrontlineRivalDirectorSubsystem::ReplanRivalObjectives()
 
         for (AFrontlineUnit* Unit : RivalUnits)
         {
-            if (!IsValid(Unit) || UnitsAlreadyAssigned.Contains(Unit))
+            if (!IsValid(Unit) || UnitsAlreadyAssigned.Contains(Unit) ||
+                Unit->GetUnitRole() == EFrontlineUnitRole::Aegis)
             {
                 continue;
             }
@@ -190,7 +191,8 @@ void UFrontlineRivalDirectorSubsystem::ReplanRivalObjectives()
         if (!IsValid(Unit) || UnitsAlreadyAssigned.Contains(Unit) ||
             Unit->GetMovementDomain() == EFrontlineMovementDomain::Air ||
             Unit->GetUnitRole() == EFrontlineUnitRole::Surveyor ||
-            Unit->GetUnitRole() == EFrontlineUnitRole::Engineer)
+            Unit->GetUnitRole() == EFrontlineUnitRole::Engineer ||
+            Unit->GetUnitRole() == EFrontlineUnitRole::Aegis)
         {
             continue;
         }
@@ -204,17 +206,31 @@ void UFrontlineRivalDirectorSubsystem::ReplanRivalObjectives()
                 continue;
             }
 
-            if (const AFrontlineUnit* ContactUnit = Cast<AFrontlineUnit>(Contact);
-                ContactUnit && ContactUnit->GetMovementDomain() == EFrontlineMovementDomain::Air &&
-                Unit->GetUnitRole() != EFrontlineUnitRole::Skyguard)
+            const AFrontlineUnit* ContactUnit = Cast<AFrontlineUnit>(Contact);
+            const bool bContactIsAirUnit = ContactUnit &&
+                ContactUnit->GetMovementDomain() == EFrontlineMovementDomain::Air;
+            if (bContactIsAirUnit && Unit->GetUnitRole() != EFrontlineUnitRole::Skyguard)
+            {
+                continue;
+            }
+            if (Unit->GetUnitRole() == EFrontlineUnitRole::Skyguard && !bContactIsAirUnit)
             {
                 continue;
             }
 
+            const bool bContactIsBuilding = Cast<AFrontlineBuilding>(Contact) != nullptr;
             const float Distance = FVector::Dist2D(
                 Unit->GetActorLocation(),
                 Contact->GetActorLocation());
-            const float ContactTypePenalty = Cast<AFrontlineBuilding>(Contact) ? 650.0f : 0.0f;
+            float ContactTypePenalty = 0.0f;
+            if (Unit->GetUnitRole() == EFrontlineUnitRole::Bulwark)
+            {
+                ContactTypePenalty = bContactIsBuilding ? 0.0f : 900.0f;
+            }
+            else
+            {
+                ContactTypePenalty = bContactIsBuilding ? 900.0f : 0.0f;
+            }
             const float Score = Distance + ContactTypePenalty;
             if (Score < BestContactScore)
             {
@@ -244,6 +260,85 @@ void UFrontlineRivalDirectorSubsystem::ReplanRivalObjectives()
         return;
     }
 
+    // Aegis stays with a nearby frontline ally so its local support field
+    // protects the units contesting or defending the current objective.
+    for (AFrontlineUnit* SupportUnit : RivalUnits)
+    {
+        if (!IsValid(SupportUnit) || UnitsAlreadyAssigned.Contains(SupportUnit) ||
+            SupportUnit->GetUnitRole() != EFrontlineUnitRole::Aegis)
+        {
+            continue;
+        }
+
+        AFrontlineUnit* BestEscortTarget = nullptr;
+        float BestEscortScore = TNumericLimits<float>::Max();
+        for (AFrontlineUnit* Ally : RivalUnits)
+        {
+            if (!IsValid(Ally) || Ally == SupportUnit ||
+                Ally->GetMovementDomain() != EFrontlineMovementDomain::Ground ||
+                Ally->GetUnitRole() == EFrontlineUnitRole::Surveyor ||
+                Ally->GetUnitRole() == EFrontlineUnitRole::Engineer ||
+                Ally->GetUnitRole() == EFrontlineUnitRole::Aegis)
+            {
+                continue;
+            }
+
+            const float Distance = FVector::Dist2D(
+                SupportUnit->GetActorLocation(), Ally->GetActorLocation());
+            if (Distance > 7000.0f)
+            {
+                continue;
+            }
+
+            const float IntegrityFraction = Ally->GetMaximumIntegrity() > 0.0f
+                ? FMath::Clamp(Ally->GetCurrentIntegrity() / Ally->GetMaximumIntegrity(), 0.0f, 1.0f)
+                : 1.0f;
+            const float CombatOrderBonus =
+                Ally->GetCurrentOrder() == EFrontlineUnitOrder::AttackTarget ? 700.0f : 0.0f;
+            const float Score = Distance + IntegrityFraction * 1100.0f - CombatOrderBonus;
+            if (Score < BestEscortScore)
+            {
+                BestEscortScore = Score;
+                BestEscortTarget = Ally;
+            }
+        }
+
+        if (!IsValid(BestEscortTarget))
+        {
+            continue;
+        }
+
+        FVector EscortOffset =
+            (SupportUnit->GetActorLocation() - BestEscortTarget->GetActorLocation()).GetSafeNormal2D();
+        if (EscortOffset.IsNearlyZero())
+        {
+            EscortOffset = FVector(0.0f, 1.0f, 0.0f);
+        }
+        const FVector DesiredEscortLocation =
+            BestEscortTarget->GetActorLocation() + EscortOffset * 520.0f;
+        const float EscortDistance = FVector::Dist2D(
+            SupportUnit->GetActorLocation(), DesiredEscortLocation);
+
+        if (EscortDistance <= 650.0f)
+        {
+            if (SupportUnit->GetCurrentOrder() != EFrontlineUnitOrder::Hold)
+            {
+                SupportUnit->HoldPosition();
+            }
+        }
+        else
+        {
+            const bool bAlreadyEscorting =
+                SupportUnit->GetCurrentOrder() == EFrontlineUnitOrder::Move &&
+                FVector::Dist2D(SupportUnit->GetMoveDestination(), DesiredEscortLocation) <= UnitArrivalBuffer;
+            if (!bAlreadyEscorting)
+            {
+                SupportUnit->IssueMoveOrder(DesiredEscortLocation);
+            }
+        }
+        UnitsAlreadyAssigned.Add(SupportUnit);
+    }
+
     // A unit may briefly search the last location where a contact was seen.
     // This is a move to a stored point, never a chase using the hidden actor's
     // current transform. One rival unit is assigned to each memory per pass.
@@ -253,7 +348,8 @@ void UFrontlineRivalDirectorSubsystem::ReplanRivalObjectives()
         if (!IsValid(Unit) || UnitsAlreadyAssigned.Contains(Unit) ||
             Unit->GetMovementDomain() == EFrontlineMovementDomain::Air ||
             Unit->GetUnitRole() == EFrontlineUnitRole::Surveyor ||
-            Unit->GetUnitRole() == EFrontlineUnitRole::Engineer)
+            Unit->GetUnitRole() == EFrontlineUnitRole::Engineer ||
+            Unit->GetUnitRole() == EFrontlineUnitRole::Aegis)
         {
             continue;
         }
