@@ -54,8 +54,8 @@ class RTSWorldScaleContractTests(unittest.TestCase):
         self.assertNotIn("constexpr float MapHalfExtent = 28000.0f", self.controller)
         self.assertNotIn("const float MapHalfExtent = 28000.0f", self.hud)
 
-    def test_save_v11_preserves_and_resamples_discovery_grid(self):
-        self.assertIn("CurrentSaveVersion = 11", self.save_h)
+    def test_save_v12_preserves_routes_and_resamples_discovery_grid(self):
+        self.assertIn("CurrentSaveVersion = 12", self.save_h)
         self.assertIn("int32 FogGridWidth = 56", self.save_h)
         self.assertIn("Fog->GetGridWidth()", self.save_cpp)
         self.assertIn("SaveVersion >= 11 ? SaveData->FogGridWidth : 56", self.save_cpp)
@@ -63,6 +63,10 @@ class RTSWorldScaleContractTests(unittest.TestCase):
         self.assertIn("SavedGridWidth == GridWidth", self.fog_cpp)
         self.assertIn("SourceX", self.fog_cpp)
         self.assertIn("SourceY", self.fog_cpp)
+        self.assertIn("QueuedMoveWaypoints", self.save_h)
+        self.assertIn("Record.QueuedMoveWaypoints", self.save_cpp)
+        self.assertIn("RestoreQueuedMoveWaypoints", self.save_cpp)
+        self.assertIn("SaveData->SaveVersion >= 12", self.save_cpp)
 
 
 if __name__ == "__main__":
