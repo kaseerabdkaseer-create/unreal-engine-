@@ -171,7 +171,8 @@ void UFrontlineRivalDirectorSubsystem::ReplanRivalObjectives()
         for (AFrontlineUnit* Unit : RivalUnits)
         {
             if (!IsValid(Unit) || UnitsAlreadyAssigned.Contains(Unit) ||
-                Unit->GetUnitRole() == EFrontlineUnitRole::Aegis)
+                Unit->GetUnitRole() == EFrontlineUnitRole::Aegis ||
+                Unit->GetUnitRole() == EFrontlineUnitRole::Skyguard)
             {
                 continue;
             }
@@ -273,11 +274,6 @@ void UFrontlineRivalDirectorSubsystem::ReplanRivalObjectives()
                 UnitsAlreadyAssigned.Add(Unit);
             }
         }
-    }
-
-    if (Relays.IsEmpty())
-    {
-        return;
     }
 
     // Aegis stays with a nearby frontline ally so its local support field
@@ -384,7 +380,8 @@ void UFrontlineRivalDirectorSubsystem::ReplanRivalObjectives()
             const FFrontlineRivalContactMemory& Memory = Entry.Value;
             if (!ContactKey.IsValid() || CurrentlyVisibleContacts.Contains(ContactKey) ||
                 MemoriesBeingSearched.Contains(ContactKey) ||
-                (Memory.bWasAirUnit && Unit->GetUnitRole() != EFrontlineUnitRole::Skyguard))
+                (Memory.bWasAirUnit && Unit->GetUnitRole() != EFrontlineUnitRole::Skyguard) ||
+                (Unit->GetUnitRole() == EFrontlineUnitRole::Skyguard && !Memory.bWasAirUnit))
             {
                 continue;
             }
@@ -438,6 +435,95 @@ void UFrontlineRivalDirectorSubsystem::ReplanRivalObjectives()
         }
 
         MemoriesBeingSearched.Add(BestMemoryKey);
+        UnitsAlreadyAssigned.Add(Unit);
+    }
+
+    // Skyguard is reserved for local air defence when no visible or remembered
+    // aircraft needs interception. Prefer a nearby completed Hangar; fall back
+    // to the Command Hub if the rival has no operational Hangar.
+    TMap<AFrontlineBuilding*, int32> SkyguardGuardAssignments;
+    for (AFrontlineUnit* Unit : RivalUnits)
+    {
+        if (!IsValid(Unit) || UnitsAlreadyAssigned.Contains(Unit) ||
+            Unit->GetUnitRole() != EFrontlineUnitRole::Skyguard)
+        {
+            continue;
+        }
+
+        AFrontlineBuilding* ClosestRivalHangar = nullptr;
+        AFrontlineBuilding* ClosestRivalCommandHub = nullptr;
+        float BestHangarDistanceSquared = TNumericLimits<float>::Max();
+        float BestCommandHubDistanceSquared = TNumericLimits<float>::Max();
+
+        for (TActorIterator<AFrontlineBuilding> It(World); It; ++It)
+        {
+            AFrontlineBuilding* Building = *It;
+            if (!IsValid(Building) || Building->IsFriendly() ||
+                !Building->IsOperational() || !Building->IsConstructionComplete())
+            {
+                continue;
+            }
+
+            const float DistanceSquared = FVector::DistSquared2D(
+                Unit->GetActorLocation(), Building->GetActorLocation());
+            if (Building->GetBuildingType() == EFrontlineBuildingType::Hangar &&
+                DistanceSquared < BestHangarDistanceSquared)
+            {
+                BestHangarDistanceSquared = DistanceSquared;
+                ClosestRivalHangar = Building;
+            }
+            else if (Building->GetBuildingType() == EFrontlineBuildingType::CommandHub &&
+                DistanceSquared < BestCommandHubDistanceSquared)
+            {
+                BestCommandHubDistanceSquared = DistanceSquared;
+                ClosestRivalCommandHub = Building;
+            }
+        }
+
+        AFrontlineBuilding* GuardAnchor = IsValid(ClosestRivalHangar)
+            ? ClosestRivalHangar
+            : ClosestRivalCommandHub;
+        if (!IsValid(GuardAnchor))
+        {
+            if (Unit->GetCurrentOrder() != EFrontlineUnitOrder::Hold)
+            {
+                Unit->HoldPosition();
+            }
+            UnitsAlreadyAssigned.Add(Unit);
+            continue;
+        }
+
+        const int32 GuardSlot = SkyguardGuardAssignments.FindOrAdd(GuardAnchor)++;
+        const float AngleRadians = FMath::DegreesToRadians(
+            static_cast<float>(GuardSlot % 4) * 90.0f);
+        const FVector GuardDirection(
+            FMath::Cos(AngleRadians),
+            FMath::Sin(AngleRadians),
+            0.0f);
+        constexpr float SkyguardGuardRadius = 1650.0f;
+        const FVector GuardLocation =
+            GuardAnchor->GetActorLocation() + GuardDirection * SkyguardGuardRadius;
+
+        const float ArrivalBuffer = FMath::Max(0.0f, UnitArrivalBuffer);
+        if (FVector::DistSquared2D(Unit->GetActorLocation(), GuardLocation) <=
+            FMath::Square(ArrivalBuffer))
+        {
+            if (Unit->GetCurrentOrder() != EFrontlineUnitOrder::Hold)
+            {
+                Unit->HoldPosition();
+            }
+        }
+        else
+        {
+            const bool bAlreadyGuarding =
+                Unit->GetCurrentOrder() == EFrontlineUnitOrder::Move &&
+                FVector::Dist2D(Unit->GetMoveDestination(), GuardLocation) <= ArrivalBuffer;
+            if (!bAlreadyGuarding)
+            {
+                Unit->IssueMoveOrder(GuardLocation);
+            }
+        }
+
         UnitsAlreadyAssigned.Add(Unit);
     }
 
@@ -526,6 +612,11 @@ void UFrontlineRivalDirectorSubsystem::ReplanRivalObjectives()
                 UnitsAlreadyAssigned.Add(DefensiveReserve);
             }
         }
+    }
+
+    if (Relays.IsEmpty())
+    {
+        return;
     }
 
     // Remaining units choose the nearest neutral or friendly Relay. Neutral
