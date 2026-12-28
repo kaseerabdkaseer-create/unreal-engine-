@@ -223,12 +223,6 @@ void UFrontlineProductionWidget::NativeConstruct()
 
     if (bIsHangar)
     {
-        if (UButton* Button = FrontlineProductionUI::AddImageButton(WidgetTree, UnitList, TEXT("Skyguard"), TEXT("SKYGUARD  |  285 AL / 175 EN")))
-        {
-            Button->SetIsEnabled(bHasResearchLab);
-            Button->OnClicked.AddDynamic(this, &UFrontlineProductionWidget::HandleSkyguard);
-            if (!bHasResearchLab) Button->SetToolTipText(NSLOCTEXT("FRONTLINE", "ResearchLabRequired", "A completed Research Lab is required."));
-        }
         if (UButton* Button = FrontlineProductionUI::AddImageButton(WidgetTree, UnitList, TEXT("Wraith"), TEXT("WRAITH  |  420 AL / 260 EN")))
         {
             Button->SetIsEnabled(bHasResearchLab);
