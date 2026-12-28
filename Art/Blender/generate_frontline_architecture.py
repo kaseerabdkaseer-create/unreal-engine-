@@ -6,7 +6,14 @@ os.makedirs(OUT, exist_ok=True)
 bpy.ops.object.select_all(action="SELECT"); bpy.ops.object.delete(use_global=False)
 scene=bpy.context.scene
 scene.unit_settings.system="METRIC"
-scene.render.engine="BLENDER_EEVEE_NEXT"
+# Select an engine enum supported by the installed Blender build.
+engine_items = {item.identifier for item in scene.render.bl_rna.properties["engine"].enum_items}
+if "BLENDER_EEVEE_NEXT" in engine_items:
+ scene.render.engine = "BLENDER_EEVEE_NEXT"
+elif "BLENDER_EEVEE" in engine_items:
+ scene.render.engine = "BLENDER_EEVEE"
+else:
+ raise RuntimeError("No supported Eevee render engine is available: " + ", ".join(sorted(engine_items)))
 scene.render.resolution_x=1600; scene.render.resolution_y=900; scene.render.resolution_percentage=100
 scene.render.image_settings.file_format="PNG"; scene.world.color=(0.025,0.035,0.05)
 def mat(n,c,metal=0,rough=.5,emit=None):
