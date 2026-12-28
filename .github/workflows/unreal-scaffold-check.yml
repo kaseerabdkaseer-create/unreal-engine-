@@ -39,6 +39,7 @@ jobs:
           python3 tests/test_air_domain_contract.py
           python3 tests/test_rts_group_control_contract.py
           python3 tests/test_rts_world_scale_contract.py
+          python3 tests/test_rts_waypoint_contract.py
 
       - name: Validate Unreal descriptor, modules, local includes and feature contracts
         shell: bash
@@ -329,7 +330,7 @@ jobs:
           save_data = (source / "FrontlineSaveGame.h").read_text(encoding="utf-8")
           for token in ("SaveCurrentGame", "LoadGame", "SaveGameToSlot", "LoadGameFromSlot", "RestoreEconomyState", "RestoreProgression", "RestoreQueueState"):
               assert token in save, f"Save subsystem contract missing: {token}"
-          assert "CurrentSaveVersion = 11" in save_data
+          assert "CurrentSaveVersion = 12" in save_data
           assert "OperationId" in save_data and "MissionElapsedSeconds" in save_data
           for token in ("RivalCredits", "RivalAlloy", "RivalEnergy", "RivalFractionalCreditsIncome", "RivalFractionalAlloyIncome", "RivalFractionalEnergyBalance"):
               assert token in save_data, f"Rival economy save field missing: {token}"
@@ -344,19 +345,27 @@ jobs:
           assert "CurrentIntegrity" in save_data and "MaximumIntegrity" in save_data
           assert "IsPlacementPreview()" in save
           assert "Experience" in save_data and "VeterancyRank" in save_data
-          for token in ("MovementDomain", "AirMovementState", "AirGroundLevel", "FogGridWidth"):
+          for token in ("MovementDomain", "AirMovementState", "AirGroundLevel", "FogGridWidth", "QueuedMoveWaypoints"):
               assert token in save_data, f"Movement/map save field missing: {token}"
           assert "Record.MovementDomain" in save and "Record.AirMovementState" in save
           assert "Record.AirGroundLevel" in save and "RestoreMovementState" in save
           assert "SavedFogGridWidth" in save and "RestoreDiscoveredCells(SaveData->FogDiscoveredCells, SavedFogGridWidth)" in save
           assert "SaveVersion >= 11" in save
+          assert "Record.QueuedMoveWaypoints" in save and "RestoreQueuedMoveWaypoints" in save
+          assert "SaveVersion >= 12" in save
+          unit_routes = (source / "FrontlineUnit.cpp").read_text(encoding="utf-8")
+          for token in ("QueueMoveWaypoint", "AdvanceQueuedMoveWaypoint", "MaximumQueuedMoveWaypoints", "EAllowShrinking::No"):
+              assert token in unit_routes, f"Queued movement contract missing: {token}"
+          controller_routes = (source / "FrontlinePlayerController.cpp").read_text(encoding="utf-8")
+          for token in ("TryToggleWaypointModeAtScreenPosition", "bWaypointModeActive", "IsInputKeyDown(EKeys::LeftShift)", "QueueMoveWaypoint", "GetSelectedRoutePreviewPoints"):
+              assert token in controller_routes, f"RTS waypoint input contract missing: {token}"
           for record in ("FFrontlineSavedBuilding", "FFrontlineSavedUnit", "FFrontlineSavedDeposit", "FFrontlineSavedRelay", "FFrontlineProductionQueueSaveData"):
               assert record in save_data, f"Save record missing: {record}"
 
           hud = (source / "FrontlineHUD.cpp").read_text(encoding="utf-8")
           for desktop_hint in ("MARKET  M", "BUILD  B", "PRODUCE  P", "GENERAL  J", "SAVE  F5", "LOAD  F9", "RMB GROUND"):
               assert desktop_hint not in hud, f"Desktop-only instruction still visible in Android HUD: {desktop_hint}"
-          for token in ("GetBalance", "GetFriendlyRelayCount", "GetRivalRelayCount", "GetOperationResult", "GetMissionTimeRemainingSeconds", "GetFriendlyTimeoutScore", "GetRivalTimeoutScore", "OPERATION DRAW", "UFrontlineCapacitySubsystem", "ArmySupplyUsed", "BuildingCount", "OPERATION SECURED", "OPERATION LOST", "FrontlineRelayBeacon", "FrontlineResourceDeposit", "IsSelectionBoxActive", "MiniMapPosition", "UFrontlineFogSubsystem", "IsWorldLocationDiscovered", "IsWorldLocationVisible", "MARKET", "BUILD", "PRODUCE", "GENERAL", "SAVE", "LOAD", "ROTATE", "CANCEL", "IsProductionAvailableForSelection", "GetVeterancyRank", "IsPowerShortageActive"):
+          for token in ("GetBalance", "GetFriendlyRelayCount", "GetRivalRelayCount", "GetOperationResult", "GetMissionTimeRemainingSeconds", "GetFriendlyTimeoutScore", "GetRivalTimeoutScore", "OPERATION DRAW", "UFrontlineCapacitySubsystem", "ArmySupplyUsed", "BuildingCount", "OPERATION SECURED", "OPERATION LOST", "FrontlineRelayBeacon", "FrontlineResourceDeposit", "IsSelectionBoxActive", "MiniMapPosition", "UFrontlineFogSubsystem", "IsWorldLocationDiscovered", "IsWorldLocationVisible", "MARKET", "BUILD", "PRODUCE", "GENERAL", "SAVE", "LOAD", "ROTATE", "CANCEL", "IsProductionAvailableForSelection", "GetVeterancyRank", "IsPowerShortageActive", "ROUTE", "GetSelectedRoutePreviewPoints", "FCanvasLineItem"):
               assert token in hud, f"HUD presentation contract missing: {token}"
 
           build_system = (source / "FrontlineBuildSubsystem.cpp").read_text(encoding="utf-8")
