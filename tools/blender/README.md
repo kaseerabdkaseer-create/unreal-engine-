@@ -5,7 +5,8 @@ The generator is designed for headless execution on GitHub Actions. No local Ble
 ## Generated package
 
 - 10 original building/facility meshes
-- 8 original support/vehicle role meshes
+- 7 original ground-support/vehicle role meshes
+- 1 original VTOL reconnaissance aircraft (Wraith)
 - 1 resource-field landmark (AlloyDeposit)
 - One GLB runtime exchange file per model
 - One editable `.blend` source project per model
@@ -17,6 +18,8 @@ The generator is designed for headless execution on GitHub Actions. No local Ble
 The current asset pass gives each used industrial material three packed 256×256 maps: base colour, roughness and tangent-space normal. Their deterministic surface patterns distinguish brushed metal, painted panels, hazard stripes, concrete/sand grain, glass and signal materials. The normal map is built from a repeatable height field, and the roughness map varies by material family.
 
 Component meshes are smart-unwrapped before they are joined. Bevel modifiers use three segments and are baked onto each component before joining, so the final combined GLB does not lose edge geometry from non-active Blender objects. The manifest records vertex and triangle counts to help enforce Android mesh budgets.
+
+Wraith is exported with `movement_domain: air` in the manifest and remains under the compatible `Vehicles/SM_Wraith` Unreal asset path. The current model is an original stylized VTOL blockout with static fan geometry; rotor animation, landing-gear animation and final aircraft detailing are still pending.
 
 This is an improved stylized mid-poly pass, not final AAA art. Ambient-occlusion maps, true distance-based LOD chains, collision simplification, decals, animation and high-detail hero assets remain later production gates. The 256px maps are deliberately a mobile-friendly first PBR tier; they are not a 4K texture library.
 
