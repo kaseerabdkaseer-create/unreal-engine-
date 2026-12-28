@@ -264,3 +264,6 @@ The market/build/production/General panels, touch placement flow and logistics d
 
 
 - Attack-order runtime guard is symmetric: both the player and rival cancel direct attacks when an opposing target leaves the attacker's current visibility grid. Hidden collision hits are rejected before their impact point can become a movement destination.
+
+
+- Improved the minimap route preview: ground units now expose their remaining A* path points for the active leg, then the queued waypoint destinations. Air units expose their direct current leg and queued destinations. The preview represents the first selected moving unit, not every squad member's individual formation path.
