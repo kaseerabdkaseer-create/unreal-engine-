@@ -101,6 +101,22 @@ class AirDomainContractTests(unittest.TestCase):
         self.assertIn("AirGroundLevel + AirCruiseAltitude", air_tick)
         self.assertIn("AirMovementState = EFrontlineAirMovementState::Cruising", hold)
 
+    def test_hangar_airfield_reserves_apron_runway_and_tower_build_space(self):
+        build = (ROOT / "Unreal" / "Source" / "FRONTLINE" / "FrontlineBuildSubsystem.cpp").read_text(encoding="utf-8")
+        header = (ROOT / "Unreal" / "Source" / "FRONTLINE" / "FrontlineBuildSubsystem.h").read_text(encoding="utf-8")
+        self.assertIn("GetHangarAirfieldReservationBounds", header)
+        self.assertIn("DoBuildBoundsOverlap", header)
+        self.assertIn("bNewHangar", build)
+        self.assertIn("HangarAirfieldBlocked", build)
+        self.assertIn("HangarAirfieldReserved", build)
+        self.assertIn("HangarAirfieldOverlap", build)
+        self.assertIn("HangarAirfieldDepositBlocked", build)
+        self.assertIn("HangarAirfieldOutsideBuildArea", build)
+        self.assertIn("ForwardCenter = 6600.0f", build)
+        self.assertIn("ForwardHalfExtent = 6400.0f", build)
+        self.assertIn("RightCenter = 825.0f", build)
+        self.assertIn("RightHalfExtent = 3125.0f", build)
+
     def test_wraith_return_to_base_is_a_real_saved_air_movement_order(self):
         unit_h = (SOURCE / "FrontlineUnit.h").read_text(encoding="utf-8")
         unit_cpp = (SOURCE / "FrontlineUnit.cpp").read_text(encoding="utf-8")
