@@ -20,7 +20,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: frontline-blender-assets
+  group: frontline-blender-assets-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
