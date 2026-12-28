@@ -621,6 +621,78 @@ def make_water_surface():
         box("WaterSurface_end_bank", (x, 0.0, -0.035), (0.8, 20.8, 0.16), "sand", 0.04)
 
 
+def make_airfield_runway():
+    # Modular 90 m runway strip. Local Y is the runway centreline; the mesh is
+    # static art and does not create flight physics or aircraft collision rules.
+    box("AirfieldRunway_asphalt", (0.0, 0.0, 0.28), (24.0, 90.0, 0.56), "dark", 0.10)
+    box("AirfieldRunway_shoulder_left", (-12.45, 0.0, 0.20), (0.9, 90.0, 0.40), "concrete", 0.06)
+    box("AirfieldRunway_shoulder_right", (12.45, 0.0, 0.20), (0.9, 90.0, 0.40), "concrete", 0.06)
+    for x in (-10.9, 10.9):
+        box("AirfieldRunway_edge_line", (x, 0.0, 0.57), (0.22, 88.0, 0.035), "white", 0.01)
+    for y in range(-32, 33, 8):
+        box("AirfieldRunway_center_dash", (0.0, float(y), 0.58), (0.28, 4.2, 0.035), "white", 0.01)
+    for end in (-1.0, 1.0):
+        y = end * 39.0
+        for x in (-7.2, -5.0, -2.8, 2.8, 5.0, 7.2):
+            box("AirfieldRunway_threshold_bar", (x, y, 0.59), (1.0, 5.0, 0.04), "white", 0.01)
+        for x in (-11.2, 11.2):
+            cyl("AirfieldRunway_threshold_beacon", (x, y - end * 6.0, 0.72), 0.20, 0.16, "light", 12)
+    for x in (-11.3, 11.3):
+        for y in range(-32, 33, 8):
+            cyl("AirfieldRunway_edge_light", (x, float(y), 0.66), 0.12, 0.12, "cyan", 10)
+    for x in (-8.8, 8.8):
+        for y in (-24.0, 0.0, 24.0):
+            box("AirfieldRunway_service_marker", (x, y, 0.60), (0.45, 0.9, 0.05), "hazard", 0.01)
+
+
+def make_airfield_apron():
+    # Four clearly marked VTOL stands sized for the Hangar parking-slot layout.
+    box("AirfieldApron_concrete_pad", (0.0, 0.0, 0.25), (46.0, 38.0, 0.50), "concrete", 0.10)
+    box("AirfieldApron_perimeter_trim", (0.0, 0.0, 0.53), (46.5, 38.5, 0.10), "alloy", 0.02)
+    box("AirfieldApron_taxi_lane", (0.0, -14.0, 0.59), (40.0, 5.0, 0.08), "dark", 0.035)
+    for x in (-16.0, 16.0):
+        box("AirfieldApron_taxi_edge", (x, -14.0, 0.65), (0.16, 5.0, 0.04), "hazard", 0.01)
+    for index, (x, y) in enumerate(((-8.0, -5.8), (8.0, -5.8), (-8.0, 7.0), (8.0, 7.0))):
+        # Rectangular stand perimeter and centreline; the numbered corner pad
+        # makes four aircraft spaces legible from the oblique strategy camera.
+        for side in (-1.0, 1.0):
+            box("AirfieldApron_stand_side_%02d" % index, (x + side * 6.2, y, 0.62), (0.10, 10.6, 0.04), "light", 0.01)
+        for end in (-1.0, 1.0):
+            box("AirfieldApron_stand_end_%02d" % index, (x, y + end * 5.3, 0.62), (12.5, 0.10, 0.04), "light", 0.01)
+        box("AirfieldApron_stand_center_%02d" % index, (x, y, 0.63), (0.12, 7.6, 0.035), "hazard", 0.01)
+        for sx in (-5.2, 5.2):
+            for sy in (-4.2, 4.2):
+                cyl("AirfieldApron_stand_light_%02d" % index, (x + sx, y + sy, 0.72), 0.12, 0.14, "cyan", 10)
+    for x in (-21.0, 21.0):
+        for y in (-15.0, 0.0, 15.0):
+            box("AirfieldApron_yard_marker", (x, y, 0.72), (0.22, 1.2, 0.08), "hazard", 0.01)
+
+
+def make_air_traffic_control_tower():
+    decorate_base("AirTrafficControlTower", 11.0, 11.0)
+    box("AirTrafficControlTower_lower_core", (0.0, 0.0, 5.0), (6.2, 6.2, 9.0), "steel", 0.16)
+    box("AirTrafficControlTower_service_level", (0.0, 0.0, 10.0), (7.2, 7.2, 1.0), "dark", 0.08)
+    box("AirTrafficControlTower_glass_control_room", (0.0, 0.0, 13.1), (10.0, 10.0, 5.6), "glass", 0.16)
+    for z in (11.0, 15.2):
+        for x in (-4.7, 4.7):
+            box("AirTrafficControlTower_window_mullion", (x, 0.0, z), (0.16, 9.5, 0.18), "alloy", 0.02)
+        for y in (-4.7, 4.7):
+            box("AirTrafficControlTower_window_mullion", (0.0, y, z), (9.5, 0.16, 0.18), "alloy", 0.02)
+    box("AirTrafficControlTower_roof_canopy", (0.0, 0.0, 16.1), (11.4, 11.4, 0.45), "dark", 0.08)
+    for x in (-4.5, 4.5):
+        for y in (-4.5, 4.5):
+            beam("AirTrafficControlTower_support", (x, y, 9.5), (x, y, 10.7), 0.10, "hazard")
+    cyl("AirTrafficControlTower_radar_base", (0.0, 0.0, 17.0), 1.2, 0.65, "alloy", 20)
+    cyl("AirTrafficControlTower_radar_dish", (0.0, 0.0, 18.1), 1.5, 0.18, "cyan", 24)
+    beam("AirTrafficControlTower_antenna", (0.0, 0.0, 18.0), (0.0, 0.0, 22.0), 0.06, "alloy")
+    for z in (18.8, 20.2, 21.6):
+        torus("AirTrafficControlTower_signal_ring", (0.0, 0.0, z), 0.38, 0.05, "light")
+    for x in (-3.8, 3.8):
+        box("AirTrafficControlTower_signal_panel", (x, -5.2, 14.0), (0.8, 0.14, 1.6), "cyan", 0.03)
+    for x in (-4.4, 4.4):
+        box("AirTrafficControlTower_roof_beacon", (x, -4.4, 16.6), (0.26, 0.26, 0.42), "light", 0.03)
+
+
 def make_trade():
     decorate_base("TradeExchange", 18, 14)
     box("TradeExchange_market_hall", (0, 0, 3.0), (12.5, 8.5, 4.8), "steel", 0.12)
@@ -801,6 +873,9 @@ ENVIRONMENT_GENERATORS = [
     ("RockyCover", make_rocky_cover, "Original rocky berm and boulder cluster for authored battlefield scenery."),
     ("IndustrialBarrier", make_industrial_barrier, "Repeatable concrete and steel industrial perimeter barrier module."),
     ("WaterSurface", make_water_surface, "120 by 20 metre blue water cut with sandy banks and light shoreline edges."),
+    ("AirfieldRunway", make_airfield_runway, "Modular 90 metre runway strip with painted thresholds, centreline dashes and edge lights."),
+    ("AirfieldApron", make_airfield_apron, "Concrete VTOL apron with four painted aircraft parking stands and taxi lane."),
+    ("AirTrafficControlTower", make_air_traffic_control_tower, "Glass observation cab with radar dish, mast and illuminated approach beacons."),
 ]
 
 
