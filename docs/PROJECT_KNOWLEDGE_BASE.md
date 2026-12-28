@@ -440,3 +440,25 @@
 - **التشغيل الحالي:** Run 52343834560، commit cd050d884dc9f7f5cade76c135f12a5e4d0fb52e، حالته In Progress. بدأ فحص موارد runner؛ لا يوجد حتى الآن إثبات نجاح تنزيل الاعتماديات أو BuildGraph أو نشر image digest.
 - **بوابات القبول المتبقية:** (1) Setup ينتهي دون استنفاد القرص، (2) سجل GitDependencies يعرض الاستبعادات الصحيحة، (3) Dockerfile المعدل يحتوي ENV مستقل FORCE_ANDROID_SDK_ENABLED=1، (4) AutomationTool/UAT ينجح، (5) BuildGraph يصنع Installed Build وينشر digest، (6) Android UBT target probe ينجح على الصورة المنشورة، (7) workflow APK يسحب الصورة الخاصة ويتحقق من SDK/NDK/JDK، (8) Cook/Stage/Package ينتج APK صالحاً. لا يُعلن أي مستوى ناجح قبل اجتياز بوابته.
 - **مخاطر غير محسومة:** runner الحالي القياسي يملك عادة 4 CPUs وذاكرة تقارب 15 GiB، وهي أقل من توصية Epic البالغة 32 GiB لتطوير Linux. خفض التوازي يقلل الضغط لكنه لا يضمن النجاح. مساحة القرص بعد Setup الكامل مع الاستبعادات الحالية يجب قياسها من السجل؛ لا يُفترض مسبقاً أنها تكفي لملفات BuildGraph الوسيطة. كما يجب اختبار صلاحية EPIC_GHCR_TOKEN في سحب الحزمة الخاصة بعد نشرها. قبول Android SDK/NDK licenses يبقى بوابة تأكيد يدوية قبل dispatch لتغليف APK.
+
+
+
+### KB-022 — فصل دعم Android Target Platform عن ترجمة Android Runtime داخل صورة المحرك
+- **التاريخ:** 2026-12-28.
+- **الحالة:** Code-level correction committed; preflight and full image validation pending.
+- **الدليل من مصدر Epic UE 5.9:** `AndroidPlatformSDK.cs` يسمح بتمكين Android Target Platform في Installed Build عبر `FORCE_ANDROID_SDK_ENABLED` لأن SDK لا يلزم لتجميع TargetPlatform نفسه. لكن `AndroidToolChain.cs` يحتاج `NDKROOT` عند ترجمة كود Android، و`InstalledEngineBuild.xml` يربط `WithAndroid=true` أيضاً بمتطلبات `UnrealGame Android` في Linux Installed Build.
+- **المشكلة:** كانت خطة الصورة تفعّل `WithAndroid=true` و`FORCE_ANDROID_SDK_ENABLED=1` من دون تثبيت JDK/NDK داخل Docker builder؛ لذلك كان من الممكن أن يتجاوز UBT فحص توفر المنصة ثم يفشل لاحقاً عند محاولة ترجمة Android Runtime لغياب NDK.
+- **التصحيح البرمجي في commit `e1fd9d7e2b28fc1635b92ca5fdbe7b223f5c8697`:** إضافة patch محكوم على نسخة UE 5.9 من `InstalledEngineBuild.xml`: تضييق `AndroidArchitectures` إلى `arm64)، وإزالة طلب precompile لملفات `UnrealGame Android` وعلامات runtime التابعة لها من Linux Installed Build، مع إبقاء `Platforms=Android` و`CopyAndroidFilter` و`CopyAndroidExceptions` كي تشمل الصورة ملفات دعم المنصة. تتم ترجمة مشروع FRONTLINE Android لاحقاً في APK workflow حيث SDK/NDK/JDK موجودة فعلياً.
+- **التحقق المضاف:** نسخة اختبار مؤقتة من XML تُعدّل قبل Docker build، ثم تُفحص سلامة XML، وتُثبت بقاء `WithAndroid` و`CopyAndroidFilter` وعدم بقاء مراجع runtime المؤجلة. يشترط أيضاً نجاح Android UBT target probe داخل حاوية الصورة قبل استيراد الأصول أو تغليف APK.
+- **الوقاية:** فصل ثلاث طبقات في السجل والاختبار: وجود ملفات المنصة، تفعيل Android Target Platform في Installed Build، وترجمة مشروع Android الفعلية باستخدام NDK. نجاح واحدة لا يثبت نجاح الطبقتين الأخريين.
+- **ملاحظة:** هذا تعديل مقصود على BuildGraph الرسمي، ولم يُعلن نجاحه حتى يكتمل preflight وبناء الصورة ويمر Android UBT probe.
+
+### KB-023 — خطأ مسافة بادئة في preflight Python الخاص بصورة Android
+- **التاريخ:** 2026-12-28.
+- **Run/Job:** `52344668708` / `161896725765`.
+- **الرابط:** https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52344668708
+- **العَرَض:** فشل خطوة التحقق من إعداد Docker قبل إعداد Buildx أو تنزيل اعتماديات المحرك برسالة `IndentationError: unexpected indent` عند السطر `selector_command`.
+- **السبب الجذري المؤكد:** سطر واحد في Python heredoc داخل Workflow احتفظ بمسافة بادئة إضافية، فأوقف تفسير السكربت قبل أي Docker build. لا علاقة لهذا الفشل بكود C++ أو Android SDK/NDK.
+- **الإصلاح:** تصحيح موضع السطر في إعداد Workflow ضمن commit `e1fd9d7e2b28fc1635b92ca5fdbe7b223f5c8697`، وتثبيت `cancel-in-progress=true` حتى لا تستمر عمليات صورة قديمة بالتوازي مع آخر إعداد تم تدقيقه، في commit `9f1d9aa2b9b9fa76be1d8cdfcfaa3369006333d4`.
+- **الحالة:** إصلاح committed؛ فحص ما قبل البناء للتكوين الجديد لا يزال قيد التحقق. لم يبدأ بناء صورة ناجح بعد، ولم يُنتج APK.
+- **الوقاية:** إبقاء خطوات فحص الموارد وPython/XML patch في مرحلة منفصلة قبل Buildx، والتحقق من المخرجات قبل تنزيل اعتماديات Unreal أو بدء BuildGraph. لا تُعلن هذه المشكلة Resolved حتى يظهر نجاح step 4 ثم استمرار الصورة إلى نشر digest.
