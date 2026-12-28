@@ -84,6 +84,7 @@ The upstream Godot navigation skill used for command/targeting principles is 2D-
 - The rival may collect a player unit/building as a contact only after its current position is visible to rival sensors.
 - Do not scan all player actors and pass their locations to target selection without the rival-visibility check.
 - When a rival attack target leaves current rival vision, clear the target and stop the chase. Do not follow a hidden live actor transform.
+- Optional short-lived last-known memory may send one unit to search the stored coordinate; it must never update from the hidden actor's current transform and must expire.
 - Rival contact response uses only the contact list built from current rival visibility. Surveyors/Engineers retain specialist roles; Wraith is non-attacking reconnaissance; Skyguard is the air counter.
 - Current circular-radius vision does not imply line-of-sight blocking, concealment, cover or last-known-contact memory. Those need explicit systems and tests before being claimed.
 
