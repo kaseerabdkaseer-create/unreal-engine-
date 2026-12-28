@@ -95,6 +95,7 @@ void AFrontlineHUD::DrawHUD()
     UFrontlineEconomySubsystem* Economy =
         GameInstance ? GameInstance->GetSubsystem<UFrontlineEconomySubsystem>() : nullptr;
     UFrontlineObjectiveSubsystem* Objectives = GetWorld()->GetSubsystem<UFrontlineObjectiveSubsystem>();
+    const UFrontlineFogSubsystem* Fog = GetWorld()->GetSubsystem<UFrontlineFogSubsystem>();
     const AFrontlinePlayerController* FrontlineController =
         Cast<AFrontlinePlayerController>(PlayerOwner);
 
@@ -451,9 +452,6 @@ void AFrontlineHUD::DrawHUD()
     const FVector2D MiniMapSize(154.0f * Scale, 154.0f * Scale);
     const FVector2D MiniMapPosition(ScreenWidth - MiniMapSize.X - Margin, ScreenHeight - MiniMapSize.Y - Margin);
     FrontlineHUD::DrawPanel(Canvas, MiniMapPosition, MiniMapSize, 1.0f * Scale);
-
-    const UFrontlineFogSubsystem* Fog = GetWorld()->GetSubsystem<UFrontlineFogSubsystem>();
-
 
     const FVector2D InnerPosition = MiniMapPosition + FVector2D(5.0f * Scale, 5.0f * Scale);
     const FVector2D InnerSize = MiniMapSize - FVector2D(10.0f * Scale, 10.0f * Scale);
