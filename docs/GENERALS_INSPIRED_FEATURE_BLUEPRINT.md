@@ -336,3 +336,6 @@ Use `docs/CLASSIC_RTS_FEEL_AND_VISUAL_ACCEPTANCE.md` as the detailed acceptance 
 The existing controller already supported multi-role box selection. The new group-command implementation now builds spacing from the selected group's real footprint and rotates LINE/COLUMN/WEDGE with the actual travel direction. The static proof is `tests/test_rts_group_control_contract.py`; a real in-Editor/device feel test remains mandatory.
 
 Map scale is planned using World Builder tile counts and the C&C Labs community conversion only as a rough reference. The current 560 m test field is not the final scale. The first large authored skirmish target is approximately 0.9 km playable width, with larger theatres considered after performance testing.
+
+
+**Building art reference:** use `docs/GENERALS_BUILDING_REFERENCE_MATRIX.md` to translate classic RTS building families into distinct original FRONTLINE buildings and service loops. This is a role/design reference only; all shipped models, textures and UI remain original.
