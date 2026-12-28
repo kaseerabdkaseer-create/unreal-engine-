@@ -358,4 +358,4 @@ The market/build/production/General panels, touch placement flow and logistics d
 - When grounded in its assigned Hangar parking point, fuel refills at 10 units/s and integrity repairs at 6 integrity/s. The service state is shown in the selected-Wraith HUD panel as FUEL, RETURNING TO HANGAR or REFUELING / REPAIRING.
 - A tank reaching zero before the aircraft can get home triggers a local landing via StopMovement; it does not teleport or create free fuel. Disabled wrecks are not revived by Hangar service.
 - Save schema v14 persists the fuel level. v13 and earlier saves load aircraft with a full tank; home-Hangar/slot data remains guarded by the v13 field gate.
-- Source-contract and central workflow checks passed on commit `3c2e931fbda3ce0af61cf6cea228407280b557b9`; this remains source validation, not a UE5.9 compile or device test.
+- Source-contract and central workflow checks passed on commit `06390050fffbb892079bc6facb16fe3c682f3e89`; run: https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52217368271. This remains source validation, not a UE5.9 compile or device test.
