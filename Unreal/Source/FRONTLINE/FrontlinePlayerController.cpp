@@ -75,11 +75,12 @@ void AFrontlinePlayerController::ShowOperationSelection()
 void AFrontlinePlayerController::ConfirmOperationSelection(
     const EFrontlineOperationId Operation,
     const EFrontlineDifficulty Difficulty,
-    const EFrontlineTheatreId Theatre)
+    const EFrontlineTheatreId Theatre,
+    const EFrontlineCommandDoctrine Doctrine)
 {
     AFrontlineGameMode* GameMode =
         Cast<AFrontlineGameMode>(GetWorld() ? GetWorld()->GetAuthGameMode() : nullptr);
-    if (!GameMode || !GameMode->StartSelectedOperation(Operation, Difficulty, Theatre))
+    if (!GameMode || !GameMode->StartSelectedOperation(Operation, Difficulty, Theatre, Doctrine))
     {
         return;
     }
