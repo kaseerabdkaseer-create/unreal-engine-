@@ -115,6 +115,7 @@ void AFrontlinePlayerController::SetupInputComponent()
     InputComponent->BindKey(EKeys::B, IE_Pressed, this, &AFrontlinePlayerController::HandleBuildMenuPressed);
     InputComponent->BindKey(EKeys::P, IE_Pressed, this, &AFrontlinePlayerController::HandleProductionPressed);
     InputComponent->BindKey(EKeys::J, IE_Pressed, this, &AFrontlinePlayerController::HandleGeneralPressed);
+    InputComponent->BindKey(EKeys::T, IE_Pressed, this, &AFrontlinePlayerController::HandleReturnToBasePressed);
     InputComponent->BindKey(EKeys::R, IE_Pressed, this, &AFrontlinePlayerController::HandleRotateBuildingPressed);
     InputComponent->BindKey(EKeys::F5, IE_Pressed, this, &AFrontlinePlayerController::HandleQuickSavePressed);
     InputComponent->BindKey(EKeys::F9, IE_Pressed, this, &AFrontlinePlayerController::HandleQuickLoadPressed);
@@ -220,6 +221,10 @@ void AFrontlinePlayerController::HandleSelectReleased()
         return;
     }
     if (TryToggleWaypointModeAtScreenPosition(ReleasePosition))
+    {
+        return;
+    }
+    if (TryReturnToBaseAtScreenPosition(ReleasePosition))
     {
         return;
     }
@@ -515,6 +520,73 @@ bool AFrontlinePlayerController::TryToggleGeneralAtScreenPosition(const FVector2
         return true;
     }
 
+    return false;
+}
+
+bool AFrontlinePlayerController::HasReturnableSelectedAircraft() const
+{
+    for (const AFrontlineUnit* Unit : SelectedUnits)
+    {
+        if (IsValid(Unit) && Unit->IsFriendly() && Unit->IsOperational() &&
+            Unit->GetUnitRole() == EFrontlineUnitRole::Wraith &&
+            Unit->GetMovementDomain() == EFrontlineMovementDomain::Air)
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+void AFrontlinePlayerController::HandleReturnToBasePressed()
+{
+    int32 AcceptedOrders = 0;
+    for (AFrontlineUnit* Unit : SelectedUnits)
+    {
+        if (IsValid(Unit) && Unit->IsFriendly() && Unit->IsOperational() &&
+            Unit->GetUnitRole() == EFrontlineUnitRole::Wraith &&
+            Unit->IssueReturnToBaseOrder())
+        {
+            ++AcceptedOrders;
+        }
+    }
+
+    OperationStatusMessage = AcceptedOrders > 0
+        ? TEXT("RETURNING TO AIRBASE")
+        : TEXT("NO AIRBASE / PARKING SLOT AVAILABLE");
+    OperationStatusSeconds = 2.5f;
+}
+
+bool AFrontlinePlayerController::TryReturnToBaseAtScreenPosition(const FVector2D& ScreenPosition)
+{
+    if (!HasReturnableSelectedAircraft())
+    {
+        return false;
+    }
+
+    int32 ViewportWidth = 0;
+    int32 ViewportHeight = 0;
+    GetViewportSize(ViewportWidth, ViewportHeight);
+    if (ViewportWidth <= 0 || ViewportHeight <= 0)
+    {
+        return false;
+    }
+
+    const float ScreenW = static_cast<float>(ViewportWidth);
+    const float Scale = FMath::Clamp(ScreenW / 1280.0f, 0.62f, 1.12f);
+    const float Margin = 12.0f * Scale;
+    const FVector2D ButtonSize(112.0f * Scale, 32.0f * Scale);
+    const FVector2D ButtonPosition(ScreenW - ButtonSize.X - Margin, 292.0f * Scale);
+    const bool bInside =
+        ScreenPosition.X >= ButtonPosition.X &&
+        ScreenPosition.X <= ButtonPosition.X + ButtonSize.X &&
+        ScreenPosition.Y >= ButtonPosition.Y &&
+        ScreenPosition.Y <= ButtonPosition.Y + ButtonSize.Y;
+
+    if (bInside)
+    {
+        HandleReturnToBasePressed();
+        return true;
+    }
     return false;
 }
 
@@ -1302,7 +1374,15 @@ void AFrontlinePlayerController::HandleWorldCommandAtScreenPosition(
 
                 if (TargetBuilding->IsFriendly())
                 {
-                    Unit->IssueRepairOrder(TargetBuilding);
+                    if (TargetBuilding->GetBuildingType() == EFrontlineBuildingType::Hangar &&
+                        Unit->GetMovementDomain() == EFrontlineMovementDomain::Air)
+                    {
+                        Unit->IssueReturnToBaseOrder(TargetBuilding);
+                    }
+                    else
+                    {
+                        Unit->IssueRepairOrder(TargetBuilding);
+                    }
                 }
                 else
                 {
@@ -1612,6 +1692,10 @@ void AFrontlinePlayerController::HandleTouchTap(const FVector2D& ScreenPosition)
         return;
     }
     if (TryToggleWaypointModeAtScreenPosition(ScreenPosition))
+    {
+        return;
+    }
+    if (TryReturnToBaseAtScreenPosition(ScreenPosition))
     {
         return;
     }
