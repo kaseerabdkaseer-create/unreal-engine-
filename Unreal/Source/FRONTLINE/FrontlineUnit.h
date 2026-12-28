@@ -118,11 +118,21 @@ public:
     UFUNCTION(BlueprintPure, Category = "FRONTLINE|Movement")
     float GetAirGroundLevel() const { return AirGroundLevel; }
 
+    UFUNCTION(BlueprintPure, Category = "FRONTLINE|Airbase")
+    float GetAirFuel() const { return AirFuel; }
+
+    UFUNCTION(BlueprintPure, Category = "FRONTLINE|Airbase")
+    float GetAirFuelFraction() const { return FMath::Clamp(AirFuel / MaximumAirFuel, 0.0f, 1.0f); }
+
+    UFUNCTION(BlueprintPure, Category = "FRONTLINE|Airbase")
+    bool IsAirServicing() const { return bIsAirServicing; }
+
     void SetMovementDomain(EFrontlineMovementDomain InDomain);
     void RestoreMovementState(EFrontlineMovementDomain InDomain, EFrontlineAirMovementState InAirState, float InAirGroundLevel);
     bool IssueReturnToBaseOrder(AFrontlineBuilding* PreferredBase = nullptr);
     void AssignHomeAirbase(AFrontlineBuilding* InBase, int32 InParkingSlot);
     void RestoreHomeAirbaseAssignment(const FVector& InBaseLocation, int32 InParkingSlot);
+    void RestoreAirFuel(float InAirFuel);
     bool HasHomeAirbaseAssignment() const { return bHasHomeAirbaseAssignment; }
     FVector GetHomeAirbaseLocation() const { return HomeAirbaseLocation; }
     int32 GetHomeAirbaseParkingSlot() const { return HomeAirbaseParkingSlot; }
@@ -214,6 +224,14 @@ private:
     FVector HomeAirbaseLocation = FVector::ZeroVector;
     int32 HomeAirbaseParkingSlot = INDEX_NONE;
     bool bHasHomeAirbaseAssignment = false;
+    float AirFuel = 100.0f;
+    bool bIsAirServicing = false;
+    static constexpr float MaximumAirFuel = 100.0f;
+    static constexpr float AirReturnFuelThreshold = 25.0f;
+    static constexpr float AirCruiseFuelBurnPerSecond = 0.35f;
+    static constexpr float AirVerticalFuelBurnPerSecond = 0.55f;
+    static constexpr float AirRefuelRatePerSecond = 10.0f;
+    static constexpr float AirServiceRepairRatePerSecond = 6.0f;
 
     UPROPERTY(EditDefaultsOnly, Category = "FRONTLINE|Movement", meta = (ClampMin = "100.0"))
     float AirCruiseAltitude = 950.0f;
@@ -235,6 +253,7 @@ private:
     int32 VeterancyRank = 0;
 
     void TickAirMovement(float DeltaSeconds);
+    void TickAirbaseService(float DeltaSeconds);
     void BeginMoveToDestination(const FVector& Destination);
     bool AdvanceQueuedMoveWaypoint();
     static int32 CalculateVeterancyRank(float InExperience);
