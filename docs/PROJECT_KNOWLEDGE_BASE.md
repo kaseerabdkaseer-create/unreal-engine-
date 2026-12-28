@@ -194,10 +194,10 @@
 - **السبب الجذري المؤكد من سجل المترجم:**
   1. `FRONTLINEPreview.cpp(1)`: الرسالة `Expected FRONTLINEPreview.h to be first header included.`
   2. `FrontlineVisualPreviewGameMode.cpp`: استدعاءات `GetLightComponent()->SetIntensity/SetAttenuationRadius` تعاملت مع `ULightComponent` كنوع غير مكتمل لغياب تضمينه.
-- **الإصلاح البرمجي المقرر:**
-  1. جعل `#include "FRONTLINEPreview.h"` أول include في `FRONTLINEPreview.cpp`.
-  2. إضافة `#include "Components/LightComponent.h"` إلى `FrontlineVisualPreviewGameMode.cpp`.
-- **التحقق:** الإصلاح يحتاج إلى ترجمة لاحقة لإثبات نجاحه؛ لا يُصنّف Resolved قبل اجتياز البناء.
+- **الإصلاح البرمجي المطبق:**
+  1. جعل `#include "FRONTLINEPreview.h"` أول include في `FRONTLINEPreview.cpp` — Commit `c6ec328892efadb1a17141b1253ef16228b0e04a`.
+  2. إضافة `#include "Components/LightComponent.h"` إلى `FrontlineVisualPreviewGameMode.cpp` — Commit `437502fd4e0daa988bb89c84d122cc2f3e26df67`.
+- **التحقق:** أُعيد فتح الملفين من GitHub والتأكد من وجود التعديلات. لم تُختبر بترجمة جديدة بعد؛ لذلك الحالة `Fix applied — verification pending` وليست Resolved.
 - **الأثر على الوقت:** استهلك تنزيل الصورة قرابة 9 دقائق في هذا التشغيل، ثم انتهى runner المؤقت. سيعيد التشغيل المستقل التالي تنزيل الصورة.
 - **الوقاية:** لا نشغّل APK workflow بعد كل تعديل صغير؛ نجمع التعديلات ونراجعها، ونشغّل التغليف عند بلوغ نقطة اختبار/تسليم متفق عليها. لا نفترض أن التنزيل سيبقى محفوظاً بين GitHub-hosted runners.
 
