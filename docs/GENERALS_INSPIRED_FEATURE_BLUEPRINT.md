@@ -339,3 +339,14 @@ Map scale is planned using World Builder tile counts and the C&C Labs community 
 
 
 **Building art reference:** use `docs/GENERALS_BUILDING_REFERENCE_MATRIX.md` to translate classic RTS building families into distinct original FRONTLINE buildings and service loops. This is a role/design reference only; all shipped models, textures and UI remain original.
+
+
+## 16. Group waypoint routing
+
+- Desktop Shift + successive right-click ground orders appends route points; ordinary right-click Move replaces the queue.
+- Android uses a dedicated ROUTE toggle, followed by successive ground taps.
+- Up to eight pending points are supported per unit. Mixed ground/air groups receive the same point intent; ground units A* each segment, aircraft cruise through intermediate points and land after the final point.
+- Stop/Hold/Attack/Repair clear route points. The selected moving unit's path is shown on the minimap.
+- Pending route points are persisted in local save schema v12. Older saves migrate without pending waypoints.
+
+See `docs/CLASSIC_RTS_FEEL_AND_VISUAL_ACCEPTANCE.md` for the acceptance checklist.
