@@ -1,6 +1,8 @@
 #include "FrontlineRivalDirectorSubsystem.h"
 
 #include "FrontlineRelayBeacon.h"
+#include "FrontlineFogSubsystem.h"
+#include "FrontlineBuilding.h"
 #include "FrontlineUnit.h"
 
 #include "Engine/World.h"
@@ -42,6 +44,8 @@ void UFrontlineRivalDirectorSubsystem::ReplanRivalObjectives()
 
     TArray<AFrontlineUnit*> RivalUnits;
     TArray<AFrontlineRelayBeacon*> Relays;
+    TArray<AActor*> VisiblePlayerContacts;
+    const UFrontlineFogSubsystem* Fog = World->GetSubsystem<UFrontlineFogSubsystem>();
 
     for (TActorIterator<AFrontlineUnit> It(World); It; ++It)
     {
@@ -61,6 +65,31 @@ void UFrontlineRivalDirectorSubsystem::ReplanRivalObjectives()
         }
     }
 
+    // Only collect player contacts currently revealed to rival sensors.
+    // Hidden player units/buildings are deliberately not exposed to this planner.
+    if (Fog)
+    {
+        for (TActorIterator<AFrontlineUnit> It(World); It; ++It)
+        {
+            AFrontlineUnit* Contact = *It;
+            if (IsValid(Contact) && Contact->IsFriendly() && Contact->IsOperational() &&
+                Fog->IsWorldLocationVisibleToRival(Contact->GetActorLocation()))
+            {
+                VisiblePlayerContacts.Add(Contact);
+            }
+        }
+
+        for (TActorIterator<AFrontlineBuilding> It(World); It; ++It)
+        {
+            AFrontlineBuilding* Contact = *It;
+            if (IsValid(Contact) && Contact->IsFriendly() && Contact->IsOperational() &&
+                Fog->IsWorldLocationVisibleToRival(Contact->GetActorLocation()))
+            {
+                VisiblePlayerContacts.Add(Contact);
+            }
+        }
+    }
+
     if (RivalUnits.IsEmpty() || Relays.IsEmpty())
     {
         return;
@@ -69,7 +98,7 @@ void UFrontlineRivalDirectorSubsystem::ReplanRivalObjectives()
     // Track friendly/rival unit assignments this pass so a whole squad does not
     // stack on one exact point. A small offset is applied to each assigned slot.
     TMap<AFrontlineRelayBeacon*, int32> AssignedUnits;
-    TSet<AFrontlineUnit*> UnitsAlreadyHolding;
+    TSet<AFrontlineUnit*> UnitsAlreadyAssigned;
 
     // First keep one rival unit on each secured Relay, when available.
     for (AFrontlineRelayBeacon* Relay : Relays)
@@ -84,7 +113,7 @@ void UFrontlineRivalDirectorSubsystem::ReplanRivalObjectives()
 
         for (AFrontlineUnit* Unit : RivalUnits)
         {
-            if (!IsValid(Unit) || UnitsAlreadyHolding.Contains(Unit))
+            if (!IsValid(Unit) || UnitsAlreadyAssigned.Contains(Unit))
             {
                 continue;
             }
@@ -109,8 +138,67 @@ void UFrontlineRivalDirectorSubsystem::ReplanRivalObjectives()
                 {
                     ClosestUnit->HoldPosition();
                 }
-                UnitsAlreadyHolding.Add(ClosestUnit);
+                UnitsAlreadyAssigned.Add(ClosestUnit);
                 AssignedUnits.Add(Relay, 1);
+            }
+        }
+    }
+
+    // A combat unit may respond to a nearby player contact only while that
+    // contact is inside current rival vision. Surveyors/Engineers keep their
+    // logistics/support jobs; Wraith remains a non-attacking reconnaissance craft.
+    constexpr float ContactResponseRange = 4200.0f;
+    const float ContactResponseRangeSquared = FMath::Square(ContactResponseRange);
+    for (AFrontlineUnit* Unit : RivalUnits)
+    {
+        if (!IsValid(Unit) || UnitsAlreadyAssigned.Contains(Unit) ||
+            Unit->GetMovementDomain() == EFrontlineMovementDomain::Air ||
+            Unit->GetUnitRole() == EFrontlineUnitRole::Surveyor ||
+            Unit->GetUnitRole() == EFrontlineUnitRole::Engineer)
+        {
+            continue;
+        }
+
+        AActor* BestContact = nullptr;
+        float BestContactScore = ContactResponseRangeSquared;
+        for (AActor* Contact : VisiblePlayerContacts)
+        {
+            if (!IsValid(Contact))
+            {
+                continue;
+            }
+
+            if (const AFrontlineUnit* ContactUnit = Cast<AFrontlineUnit>(Contact);
+                ContactUnit && ContactUnit->GetMovementDomain() == EFrontlineMovementDomain::Air &&
+                Unit->GetUnitRole() != EFrontlineUnitRole::Skyguard)
+            {
+                continue;
+            }
+
+            const float DistanceSquared = FVector::DistSquared2D(
+                Unit->GetActorLocation(),
+                Contact->GetActorLocation());
+            const float ContactTypePenalty = Cast<AFrontlineBuilding>(Contact) ? 650.0f : 0.0f;
+            const float Score = DistanceSquared + FMath::Square(ContactTypePenalty);
+            if (Score < BestContactScore)
+            {
+                BestContactScore = Score;
+                BestContact = Contact;
+            }
+        }
+
+        if (IsValid(BestContact))
+        {
+            if (Unit->GetCurrentOrder() != EFrontlineUnitOrder::AttackTarget ||
+                Unit->GetCurrentOrderTarget() != BestContact)
+            {
+                Unit->IssueAttackOrder(BestContact);
+            }
+
+            if (Unit->GetCurrentOrder() == EFrontlineUnitOrder::AttackTarget &&
+                Unit->GetCurrentOrderTarget() == BestContact)
+            {
+                UnitsAlreadyAssigned.Add(Unit);
             }
         }
     }
@@ -121,7 +209,7 @@ void UFrontlineRivalDirectorSubsystem::ReplanRivalObjectives()
     // rival-owned sites, but not over an unclaimed Relay.
     for (AFrontlineUnit* Unit : RivalUnits)
     {
-        if (!IsValid(Unit) || UnitsAlreadyHolding.Contains(Unit))
+        if (!IsValid(Unit) || UnitsAlreadyAssigned.Contains(Unit))
         {
             continue;
         }
