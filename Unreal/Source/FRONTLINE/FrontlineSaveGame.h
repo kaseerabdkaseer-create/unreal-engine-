@@ -145,7 +145,7 @@ class FRONTLINE_API UFrontlineSaveGame : public USaveGame
     GENERATED_BODY()
 
 public:
-    static constexpr int32 CurrentSaveVersion = 7;
+    static constexpr int32 CurrentSaveVersion = 9;
 
     UPROPERTY()
     int32 SaveVersion = CurrentSaveVersion;
@@ -196,6 +196,21 @@ public:
     float RivalFractionalEnergyBalance = 0.0f;
 
     UPROPERTY()
+    float RivalResearchPoints = 0.0f;
+
+    UPROPERTY()
+    int32 RivalAlloyRefinementResearchLevel = 0;
+
+    UPROPERTY()
+    int32 RivalPowerManagementResearchLevel = 0;
+
+    UPROPERTY()
+    int32 RivalLogisticsResearchLevel = 0;
+
+    UPROPERTY()
+    int32 RivalIndustrialAutomationResearchLevel = 0;
+
+    UPROPERTY()
     TArray<FFrontlineMarketTransaction> RecentTransactions;
 
     UPROPERTY()
@@ -221,6 +236,9 @@ public:
 
     UPROPERTY()
     uint8 DifficultyId = 1;
+
+    UPROPERTY()
+    uint8 TheatreId = 0;
 
     UPROPERTY()
     float MissionElapsedSeconds = 0.0f;
