@@ -181,14 +181,26 @@ jobs:
           du -sh "$UE_ROOT"
           df -h / | tee -a "$GITHUB_STEP_SUMMARY"
 
-      - name: Download Unreal Engine 5.9 Linux build dependencies
+      - name: Restore Unreal Engine 5.9 Linux dependency cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ runner.temp }}/frontline-ue59-gitdeps-cache
+            ${{ runner.temp }}/UnrealEngine-5.9/.git/ue4-sdks
+          key: frontline-ue59-linux-dependency-cache-v1
+
+      - name: Prepare Unreal Engine 5.9 Linux toolchain and dependencies
         shell: bash
         run: |
           set -euo pipefail
           cd "$UE_ROOT"
-          # This job builds Linux Editor only. Avoid downloading cached compressed
-          # packs and binaries for platforms that are not part of this target.
-          ./Setup.sh --force --no-cache \
+          # Reuse downloaded dependency packs and the Linux SDK cache across retries.
+          # Do not force re-downloads or disable GitDependencies caching.
+          echo "UE_SETUP_PHASE=download-required-Linux-dependencies"
+          ./Setup.sh --cache="$RUNNER_TEMP/frontline-ue59-gitdeps-cache" \
+            --cache-size-multiplier=5 \
+            --cache-days=90 \
+            --threads=8 \
             --exclude=Android \
             --exclude=Win64 \
             --exclude=Win32 \
