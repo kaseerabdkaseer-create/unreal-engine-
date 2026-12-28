@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/air-domain-wraith-flight
+      - preview/android-visual-only
     paths:
       - .github/workflows/frontline-editor-cloud-build.yml
       - Unreal/FRONTLINE.uproject
@@ -15,7 +16,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: frontline-ue59-editor-build-clean-v2
+  group: frontline-ue59-editor-build-preview
   cancel-in-progress: true
 
 jobs:
@@ -203,4 +204,12 @@ jobs:
             ${{ runner.temp }}/frontline-import.log
             ${{ runner.temp }}/frontline-import-console.log
           if-no-files-found: warn
+          retention-days: 7
+
+      - name: Upload imported Unreal content for the Android visual preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontline-unreal-content-preview
+          path: Unreal/Content/FRONTLINE
+          if-no-files-found: error
           retention-days: 7
