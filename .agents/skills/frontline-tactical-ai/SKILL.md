@@ -86,7 +86,7 @@ The upstream Godot navigation skill used for command/targeting principles is 2D-
 - When a rival attack target leaves current rival vision, clear the target and stop the chase. Do not follow a hidden live actor transform.
 - Optional short-lived last-known memory may send one unit to search the stored coordinate; it must never update from the hidden actor's current transform and must expire.
 - Rival contact response uses only the contact list built from current rival visibility. Surveyors/Engineers retain specialist roles; Wraith is non-attacking reconnaissance; Skyguard is the air counter.
-- Current circular-radius vision does not imply line-of-sight blocking, concealment, cover or last-known-contact memory. Those need explicit systems and tests before being claimed.
+- Vision radius bounds candidate cells; a Visibility-channel line trace through static world/building geometry can occlude a candidate cell. Units and Relay actors are ignored so a moving group does not hide itself. This first pass still needs Editor/device validation; heightmap-specific LOS, foliage/material concealment and cover bonuses are not implemented.
 
 ## AI decision loop
 
