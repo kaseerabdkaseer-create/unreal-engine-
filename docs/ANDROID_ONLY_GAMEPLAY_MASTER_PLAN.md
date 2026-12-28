@@ -538,4 +538,4 @@ The new road/bridge/rock/barrier assets help compose a large theatre, but they d
 - بعد الهبوط داخل خانتها المخصصة، تعيد الحظيرة تعبئة الوقود بمعدل 10 وحدات/ثانية وترمم سلامة الطائرة بمعدل 6 نقاط/ثانية. تظهر حالة FUEL وRETURNING TO HANGAR وREFUELING / REPAIRING في لوحة تحديد Wraith.
 - إذا وصل الوقود إلى الصفر قبل العودة، تهبط الطائرة محلياً؛ لا يحدث انتقال فوري أو تعبئة مجانية. الخدمة لا تعيد الوحدات المعطلة التي تحولت إلى حطام.
 - يحفظ Save schema v14 الوقود، بينما تُحمّل الملفات الأقدم بخزان ممتلئ. الحظيرة وخانة الوقوف محفوظتان منذ v13.
-- اجتازت اختبارات المصدر على commit `3c2e931fbda3ce0af61cf6cea228407280b557b9`. لم يحدث بعد تجميع Unreal Engine 5.9 أو تجربة اللعب داخل المحرر أو Android.
+- اجتازت اختبارات المصدر والفحص المركزي على commit `06390050fffbb892079bc6facb16fe3c682f3e89`: https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52217368271. لم يحدث بعد تجميع Unreal Engine 5.9 أو تجربة اللعب داخل المحرر أو Android.
