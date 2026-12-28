@@ -31,7 +31,7 @@ FRONTLINE translates those principles into its own Android-first command deck, e
 
 ### Camera target
 
-The current Unreal test camera is a vertical orthographic blockout camera. It is not the final presentation target.
+The Unreal development camera now uses an oblique 55-degree orthographic RTS view with screen-relative pan, zoom and a ground-footprint calculation shared by the fog overlay and minimap. This is the first camera implementation pass; it still needs an Unreal Editor capture and touch/device review.
 
 The target is a **Generals-like oblique tactical RTS view**: enough pitch to show the height and fronts of buildings and the side profiles of vehicles, while keeping the map legible and selection precise. The camera must support high-altitude strategic overview and a closer inspection zoom, with smooth interpolation, map boundaries, minimap focus and saved camera bookmarks.
 
@@ -83,7 +83,7 @@ These metre values are derived approximations, not EA specifications. Map shape,
 
 ### FRONTLINE target
 
-The current Unreal prototype navigation field is approximately 560 m across. Treat it as a development test field, not the finished classic-RTS scale.
+The Unreal development blockout now spans approximately 900 × 900 m. The floor, camera bounds, minimap, fog grid and ground A* grid share that square boundary; fog/navigation use 90×90 cells at 10 m per cell. The two starting bases are separated by about 410 m, with three Relay objectives along the central corridor. This is still a flat development blockout, not a finished authored theatre: terrain relief, roads, bridges, cover, vegetation, water and final lighting remain to be built.
 
 Planning target:
 - First full two-side skirmish: approximately 300×300-equivalent, around 0.9 km of authored playable width.
