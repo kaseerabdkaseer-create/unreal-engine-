@@ -139,6 +139,8 @@ public:
     UFUNCTION(BlueprintPure, Category = "FRONTLINE|Unit")
     FVector GetMoveDestination() const { return MoveDestination; }
 
+    void AppendRoutePreviewPoints(TArray<FVector>& OutPoints) const;
+
     void SetFriendly(bool bInFriendly);
     void SetUnitRole(EFrontlineUnitRole InRole);
 
