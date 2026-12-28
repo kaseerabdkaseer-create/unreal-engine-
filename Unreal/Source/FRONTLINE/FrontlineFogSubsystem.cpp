@@ -282,9 +282,11 @@ void UFrontlineFogSubsystem::RecalculateVisibility()
         }
 
         const bool bRivalTeam = !Unit->IsFriendly();
-        const float VisionRadius = Unit->GetUnitRole() == EFrontlineUnitRole::Surveyor
-            ? 2400.0f
-            : 1750.0f;
+        const float VisionRadius = Unit->GetUnitRole() == EFrontlineUnitRole::Wraith
+            ? 4200.0f
+            : Unit->GetUnitRole() == EFrontlineUnitRole::Surveyor
+                ? 2400.0f
+                : 1750.0f;
         RevealCircle(Unit->GetActorLocation(), VisionRadius, bRivalTeam, Unit, IgnoredActors);
     }
 
