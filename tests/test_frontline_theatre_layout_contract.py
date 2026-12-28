@@ -54,10 +54,10 @@ class FrontlineTheatreLayoutContractTests(unittest.TestCase):
         self.assertIn('FName(TEXT("FRONTLINE_NavBlocker"))', self.game_mode)
         self.assertIn('FName(TEXT("FRONTLINE_NavPassable"))', self.game_mode)
         self.assertIn("MapYaw(-45.0f)", self.game_mode)
-        self.assertIn("MapPoint(FVector(3500.0f, 3500.0f, -160.0f))", self.game_mode)
+        self.assertIn("MapPoint(FVector(3500.0f, 3500.0f, -54.0f))", self.game_mode)
         self.assertIn("FVector(120.0f, 20.0f, 1.0f)", self.game_mode)
         self.assertIn("SM_BridgeSpan.SM_BridgeSpan", self.game_mode)
-        self.assertIn("FVector(3500.0f, 3500.0f, -551.0f), -45.0f, false, true", self.game_mode)
+        self.assertIn("FVector(3500.0f, 3500.0f, -548.0f), -45.0f, false, true", self.game_mode)
         self.assertIn("OutBlocked.Remove(ToIndex(X, Y))", self.navigation)
         self.assertIn("FRONTLINE_NavPassable", self.navigation)
 
