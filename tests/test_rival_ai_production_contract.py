@@ -74,7 +74,8 @@ def test_ground_composition_uses_only_visible_player_contacts() -> None:
     assert "bVisiblePlayerBuilding" in body
     for role in ("Sentinel", "Bulwark", "Aegis", "Vanguard"):
         assert f"EFrontlineUnitRole::{role}" in body
-    assert "SpawnActor<AFrontlineUnit>" in body
+    assert "RivalCombatQueue.AddDefaulted_GetRef()" in body
+    assert "GetQueuedRivalRoleCount" in body
     assert "Credits -= Recipe.Credits" in body
     assert "Alloy -= Recipe.Alloy" in body
     assert "Energy -= Recipe.Energy" in body
@@ -83,8 +84,8 @@ def test_ground_composition_uses_only_visible_player_contacts() -> None:
 def test_ground_production_cadence_responds_to_difficulty() -> None:
     assert "GroundProductionTimer += DeltaTime;" in SOURCE
     assert "if (DifficultyId == EFrontlineDifficulty::Casual)" in SOURCE
-    assert "GroundProductionCooldown = 40.0f;" in SOURCE
-    assert "GroundProductionCooldown = 20.0f;" in SOURCE
+    assert "GroundProductionCooldown = 24.0f;" in SOURCE
+    assert "GroundProductionCooldown = 13.0f;" in SOURCE
     assert "if (GroundProductionTimer >= GroundProductionCooldown)" in SOURCE
     assert "TryProduceRivalCombatUnit();" in SOURCE
 
