@@ -64,7 +64,7 @@ class RTSWorldScaleContractTests(unittest.TestCase):
         self.assertNotIn("const float MapHalfExtent = 28000.0f", self.hud)
 
     def test_save_v13_preserves_v12_routes_and_resamples_discovery_grid(self):
-        self.assertIn("CurrentSaveVersion = 14", self.save_h)
+        self.assertIn("CurrentSaveVersion = 15", self.save_h)
         self.assertIn("SaveData->SaveVersion >= 13", self.save_cpp)
         self.assertIn("int32 FogGridWidth = 56", self.save_h)
         self.assertIn("Fog->GetGridWidth()", self.save_cpp)
