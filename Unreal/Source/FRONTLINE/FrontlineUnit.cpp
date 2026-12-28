@@ -4,6 +4,7 @@
 #include "FrontlineDurabilityComponent.h"
 #include "FrontlineGeneralSubsystem.h"
 #include "FrontlineFogSubsystem.h"
+#include "FrontlineProductionSubsystem.h"
 #include "Engine/GameInstance.h"
 #include "FrontlineNavigationSubsystem.h"
 #include "Components/StaticMeshComponent.h"
@@ -726,6 +727,23 @@ bool AFrontlineUnit::IssueReturnToBaseOrder(AFrontlineBuilding* PreferredBase)
         if (!IsValid(Candidate) || Candidate->GetBuildingType() != EFrontlineBuildingType::Hangar ||
             Candidate->IsFriendly() != bFriendly || !Candidate->IsOperational() ||
             !Candidate->IsConstructionComplete())
+        {
+            return false;
+        }
+
+        const UFrontlineProductionSubsystem* Production =
+            GetWorld()->GetSubsystem<UFrontlineProductionSubsystem>();
+        const int32 QueuedAircraft = Production
+            ? Production->GetQueuedAircraftCount(Candidate)
+            : 0;
+        int32 AssignedAircraft = Candidate->GetAssignedAircraftCount();
+        const bool bAlreadyAssignedHere = bHasHomeAirbaseAssignment &&
+            HomeAirbaseLocation.Equals(Candidate->GetActorLocation(), 25.0f);
+        if (bAlreadyAssignedHere)
+        {
+            AssignedAircraft = FMath::Max(0, AssignedAircraft - 1);
+        }
+        if (AssignedAircraft + QueuedAircraft >= Candidate->GetAircraftParkingCapacity())
         {
             return false;
         }
