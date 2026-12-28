@@ -49,6 +49,7 @@ jobs:
           python3 tests/test_rts_preferences_contract.py
           python3 tests/test_rts_map_resources_contract.py
           python3 tests/test_rts_doctrine_contract.py
+          python3 tests/test_rts_research_contract.py
           python3 tests/test_unit_role_combat_contract.py
           python3 tests/test_rts_group_control_contract.py
           python3 tests/test_rts_world_scale_contract.py
@@ -358,7 +359,7 @@ jobs:
           save_data = (source / "FrontlineSaveGame.h").read_text(encoding="utf-8")
           for token in ("SaveCurrentGame", "LoadGame", "SaveGameToSlot", "LoadGameFromSlot", "RestoreEconomyState", "RestoreProgression", "RestoreQueueState"):
               assert token in save, f"Save subsystem contract missing: {token}"
-          assert "CurrentSaveVersion = 17" in save_data
+          assert "CurrentSaveVersion = 18" in save_data
           assert "AirFuel" in save_data
           build_subsystem = (source / "FrontlineBuildSubsystem.cpp").read_text(encoding="utf-8")
           for token in ("GetHangarAirfieldReservationBounds", "DoBuildBoundsOverlap", "HangarAirfieldBlocked", "HangarAirfieldReserved", "HangarAirfieldOutsideBuildArea", "ForwardCenter = 6600.0f", "ForwardHalfExtent = 6400.0f", "RightHalfExtent = 3125.0f"):
