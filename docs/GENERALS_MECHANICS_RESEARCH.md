@@ -67,3 +67,12 @@ This is a strategy-system prototype, not a finished Generals-scale RTS:
 - Save during a match and restore HP, units, resources, deposits and objectives.
 - Compare AI openings under fixed conditions.
 - Keep balance values centralized and revise them against observed behavior, not intuition alone.
+
+
+## Reference refresh — 28 December 2026
+
+The public EA Pacific Generals PC manual and World Builder manual have been reviewed alongside community map-design guidance and public structure/screenshot reference portals. The implementation-oriented contract now lives in `docs/CLASSIC_RTS_FEEL_AND_VISUAL_ACCEPTANCE.md`.
+
+Important boundary: World Builder tile dimensions are not metre units. The often-cited 300×300 ≈ 3,000 ft estimate is a community conversion, not an EA engine specification. FRONTLINE uses it only to set an approximate first large-map target near 0.9 km of authored play space, then verifies travel time, base room, routes, AI pathing and Android cost in its own project.
+
+The next gameplay baseline is mixed army selection and movement, direction-relative formations, a more oblique classic RTS camera, large authored theatres and three-state fog/shroud. All maps and production assets remain original.
