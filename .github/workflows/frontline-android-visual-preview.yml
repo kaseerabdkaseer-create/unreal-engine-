@@ -196,6 +196,11 @@ jobs:
           APK_COUNT="$(find "$OUTPUT" -type f -name '*.apk' | wc -l)"
           test "$APK_COUNT" -ge 1
           APK_PATH="$(find "$OUTPUT" -type f -name '*.apk' | head -n 1)"
+          test -s "$APK_PATH"
+          unzip -t "$APK_PATH" >/dev/null
+          AAPT="$ANDROID_SDK_ROOT/build-tools/36.0.0/aapt"
+          test -x "$AAPT"
+          "$AAPT" dump badging "$APK_PATH" | grep -F "package: name='com.frontline.visualpreview'"
           sha256sum "$APK_PATH" | tee "$OUTPUT/SHA256SUMS.txt"
           printf 'APK_PATH=%s\n' "$APK_PATH" >> "$GITHUB_STEP_SUMMARY"
           echo "FRONTLINE_ANDROID_VISUAL_PREVIEW_APK=PASS" >> "$GITHUB_STEP_SUMMARY"
