@@ -16,14 +16,14 @@ class FrontlineEnvironmentAssetContractTests(unittest.TestCase):
         cls.workflow = BLENDER_WORKFLOW.read_text(encoding="utf-8")
         cls.readme = README.read_text(encoding="utf-8")
 
-    def test_asset_pack_has_24_original_models_and_6_environment_entries(self):
-        for name in ("AlloyDeposit", "RoadStraight", "BridgeSpan", "RockyCover", "IndustrialBarrier", "WaterSurface"):
+    def test_asset_pack_has_27_original_models_and_9_environment_entries(self):
+        for name in ("AlloyDeposit", "RoadStraight", "BridgeSpan", "RockyCover", "IndustrialBarrier", "WaterSurface", "AirfieldRunway", "AirfieldApron", "AirTrafficControlTower"):
             self.assertIn(f'("{name}", make_', self.generator)
         self.assertIn("ENVIRONMENT_GENERATORS = [", self.generator)
         self.assertIn('else "static")', self.generator)
-        self.assertIn('len(manifest["assets"]) == 24', self.workflow)
-        self.assertIn('if len(records) != 24:', self.importer)
-        self.assertIn('len(imported_paths) != 24 or len(preview_paths) != 24', self.importer)
+        self.assertIn('len(manifest["assets"]) == 27', self.workflow)
+        self.assertIn('if len(records) != 27:', self.importer)
+        self.assertIn('len(imported_paths) != 27 or len(preview_paths) != 27', self.importer)
         self.assertIn('"environment": "Environment"', self.importer)
 
     def test_new_environment_builders_have_distinct_modular_geometry(self):
@@ -58,6 +58,24 @@ class FrontlineEnvironmentAssetContractTests(unittest.TestCase):
                 "WaterSurface_foam_edge",
                 "WaterSurface_end_bank",
             ),
+            "make_airfield_runway": (
+                "AirfieldRunway_asphalt",
+                "AirfieldRunway_center_dash",
+                "AirfieldRunway_threshold_bar",
+                "AirfieldRunway_edge_light",
+            ),
+            "make_airfield_apron": (
+                "AirfieldApron_concrete_pad",
+                "AirfieldApron_stand_side_%02d",
+                "AirfieldApron_stand_center_%02d",
+                "AirfieldApron_stand_light_%02d",
+            ),
+            "make_air_traffic_control_tower": (
+                "AirTrafficControlTower_glass_control_room",
+                "AirTrafficControlTower_roof_canopy",
+                "AirTrafficControlTower_radar_dish",
+                "AirTrafficControlTower_signal_ring",
+            ),
         }
         for function_name, tokens in expected.items():
             start = self.generator.index(f"def {function_name}():")
@@ -75,6 +93,9 @@ class FrontlineEnvironmentAssetContractTests(unittest.TestCase):
         self.assertIn("RockyCover", self.readme)
         self.assertIn("IndustrialBarrier", self.readme)
         self.assertIn("WaterSurface", self.readme)
+        self.assertIn("AirfieldRunway", self.readme)
+        self.assertIn("AirfieldApron", self.readme)
+        self.assertIn("AirTrafficControlTower", self.readme)
         self.assertIn('"water": (0.025, 0.19, 0.28, 1)', self.generator)
         self.assertIn('0.22 if k == "water"', self.generator)
 
