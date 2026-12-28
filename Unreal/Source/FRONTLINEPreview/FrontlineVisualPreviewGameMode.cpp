@@ -4,6 +4,7 @@
 #include "Camera/CameraComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/LightComponent.h"
+#include "Components/PointLightComponent.h"
 #include "Engine/DirectionalLight.h"
 #include "Engine/PointLight.h"
 #include "Engine/StaticMesh.h"
@@ -122,7 +123,7 @@ void AFrontlineVisualPreviewGameMode::SpawnPreviewLighting()
     if (FillLight && FillLight->GetLightComponent())
     {
         FillLight->GetLightComponent()->SetIntensity(90000.0f);
-        FillLight->GetLightComponent()->SetAttenuationRadius(9000.0f);
+        FillLight->PointLightComponent->SetAttenuationRadius(9000.0f);
     }
 }
 
