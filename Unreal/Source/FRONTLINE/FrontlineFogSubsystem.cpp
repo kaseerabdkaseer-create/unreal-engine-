@@ -3,6 +3,7 @@
 #include "FrontlineBuilding.h"
 #include "FrontlineCommandDoctrineSubsystem.h"
 #include "FrontlineRelayBeacon.h"
+#include "FrontlineResearchSubsystem.h"
 #include "FrontlineUnit.h"
 
 #include "Engine/GameInstance.h"
@@ -287,14 +288,19 @@ void UFrontlineFogSubsystem::RecalculateVisibility()
         const UGameInstance* GameInstance = GetWorld() ? GetWorld()->GetGameInstance() : nullptr;
         const UFrontlineCommandDoctrineSubsystem* Doctrine =
             GameInstance ? GameInstance->GetSubsystem<UFrontlineCommandDoctrineSubsystem>() : nullptr;
+        const UFrontlineResearchSubsystem* Research =
+            GameInstance ? GameInstance->GetSubsystem<UFrontlineResearchSubsystem>() : nullptr;
         const float DoctrineVisionBonus = !bRivalTeam && Doctrine
             ? Doctrine->GetFriendlyVisionBonus()
             : 0.0f;
-        const float VisionRadius = (Unit->GetUnitRole() == EFrontlineUnitRole::Wraith
+        const float ResearchVisionMultiplier = !bRivalTeam && Research
+            ? Research->GetFriendlyVisionMultiplier()
+            : 1.0f;
+        const float VisionRadius = ((Unit->GetUnitRole() == EFrontlineUnitRole::Wraith
             ? 4200.0f
             : Unit->GetUnitRole() == EFrontlineUnitRole::Surveyor
                 ? 2400.0f
-                : 1750.0f) + DoctrineVisionBonus;
+                : 1750.0f) + DoctrineVisionBonus) * ResearchVisionMultiplier;
         RevealCircle(Unit->GetActorLocation(), VisionRadius, bRivalTeam, Unit, IgnoredActors);
     }
 
