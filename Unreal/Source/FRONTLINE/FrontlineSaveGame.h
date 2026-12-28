@@ -58,7 +58,7 @@ struct FFrontlineSavedBuilding
     FVector RallyPoint = FVector::ZeroVector;
 
     UPROPERTY()
-    bool bEngineerConstructionSupportEnabled = false;
+    bool bHasEngineerConstructionSupport = false;
 
     UPROPERTY()
     FVector ConstructionWorkLocation = FVector::ZeroVector;
