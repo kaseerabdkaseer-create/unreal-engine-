@@ -156,7 +156,10 @@ void AFrontlineUnit::Tick(const float DeltaSeconds)
 
     if (!MovePathPoints.IsValidIndex(MovePathIndex))
     {
-        StopMovement();
+        if (!AdvanceQueuedMoveWaypoint())
+        {
+            StopMovement();
+        }
         return;
     }
 
@@ -167,7 +170,10 @@ void AFrontlineUnit::Tick(const float DeltaSeconds)
         ++MovePathIndex;
         if (!MovePathPoints.IsValidIndex(MovePathIndex))
         {
-            StopMovement();
+            if (!AdvanceQueuedMoveWaypoint())
+            {
+                StopMovement();
+            }
             return;
         }
         ToWaypoint = MovePathPoints[MovePathIndex] - GetActorLocation();
@@ -238,9 +244,20 @@ void AFrontlineUnit::TickAirMovement(const float DeltaSeconds)
             AirGroundLevel + AirCruiseAltitude);
         if (FVector::Dist2D(CurrentLocation, TargetLocation) <= ArrivalRadius)
         {
-            AirMovementState = EFrontlineAirMovementState::Landing;
-            TargetLocation.Z = AirGroundLevel;
-            MovementSpeed = AirVerticalSpeed;
+            if (AdvanceQueuedMoveWaypoint())
+            {
+                TargetLocation = FVector(
+                    MoveDestination.X,
+                    MoveDestination.Y,
+                    AirGroundLevel + AirCruiseAltitude);
+                MovementSpeed = AirCruiseSpeed;
+            }
+            else
+            {
+                AirMovementState = EFrontlineAirMovementState::Landing;
+                TargetLocation.Z = AirGroundLevel;
+                MovementSpeed = AirVerticalSpeed;
+            }
         }
         break;
 
@@ -335,6 +352,58 @@ float AFrontlineUnit::GetMaximumIntegrity() const
 
 void AFrontlineUnit::IssueMoveOrder(const FVector& Destination)
 {
+    QueuedMoveWaypoints.Reset();
+    BeginMoveToDestination(Destination);
+}
+
+bool AFrontlineUnit::QueueMoveWaypoint(const FVector& Destination)
+{
+    if (!IsOperational() || MovementDomain == EFrontlineMovementDomain::Naval)
+    {
+        return false;
+    }
+
+    if (!bMoveOrderActive || CurrentOrder != EFrontlineUnitOrder::Move)
+    {
+        IssueMoveOrder(Destination);
+        return bMoveOrderActive && CurrentOrder == EFrontlineUnitOrder::Move;
+    }
+
+    if (QueuedMoveWaypoints.Num() >= MaximumQueuedMoveWaypoints)
+    {
+        return false;
+    }
+
+    QueuedMoveWaypoints.Add(FVector(Destination.X, Destination.Y, MovementDomain == EFrontlineMovementDomain::Air
+        ? AirGroundLevel
+        : GetActorLocation().Z));
+    return true;
+}
+
+void AFrontlineUnit::RestoreQueuedMoveWaypoints(const TArray<FVector>& InWaypoints)
+{
+    QueuedMoveWaypoints.Reset();
+    if (CurrentOrder != EFrontlineUnitOrder::Move || !bMoveOrderActive)
+    {
+        return;
+    }
+
+    const int32 Count = FMath::Min(InWaypoints.Num(), MaximumQueuedMoveWaypoints);
+    for (int32 Index = 0; Index < Count; ++Index)
+    {
+        const FVector& Waypoint = InWaypoints[Index];
+        if (FMath::IsFinite(Waypoint.X) && FMath::IsFinite(Waypoint.Y))
+        {
+            QueuedMoveWaypoints.Add(FVector(
+                Waypoint.X,
+                Waypoint.Y,
+                MovementDomain == EFrontlineMovementDomain::Air ? AirGroundLevel : GetActorLocation().Z));
+        }
+    }
+}
+
+void AFrontlineUnit::BeginMoveToDestination(const FVector& Destination)
+{
     CurrentOrderTarget.Reset();
     bRepairOrderActive = false;
     ActionIntervalAccumulator = 0.0f;
@@ -342,8 +411,6 @@ void AFrontlineUnit::IssueMoveOrder(const FVector& Destination)
 
     if (MovementDomain == EFrontlineMovementDomain::Naval)
     {
-        // Naval navigation is intentionally unavailable until water maps and
-        // a dedicated surface-pathing subsystem are implemented.
         StopMovement();
         return;
     }
@@ -394,6 +461,19 @@ void AFrontlineUnit::IssueMoveOrder(const FVector& Destination)
     CurrentOrder = EFrontlineUnitOrder::Move;
 }
 
+bool AFrontlineUnit::AdvanceQueuedMoveWaypoint()
+{
+    if (QueuedMoveWaypoints.IsEmpty())
+    {
+        return false;
+    }
+
+    const FVector NextDestination = QueuedMoveWaypoints[0];
+    QueuedMoveWaypoints.RemoveAt(0, 1, EAllowShrinking::No);
+    BeginMoveToDestination(NextDestination);
+    return bMoveOrderActive && CurrentOrder == EFrontlineUnitOrder::Move;
+}
+
 void AFrontlineUnit::IssueAttackOrder(AActor* Target)
 {
     if (!IsValid(Target) || !IsOperational())
@@ -428,6 +508,9 @@ void AFrontlineUnit::IssueAttackOrder(AActor* Target)
     CurrentOrderTarget = Target;
     bRepairOrderActive = false;
     bMoveOrderActive = false;
+    MovePathPoints.Reset();
+    MovePathIndex = 0;
+    QueuedMoveWaypoints.Reset();
     ActionIntervalAccumulator = 0.0f;
     CurrentOrder = EFrontlineUnitOrder::AttackTarget;
 }
@@ -460,6 +543,9 @@ void AFrontlineUnit::IssueRepairOrder(AActor* Target)
     CurrentOrderTarget = Target;
     bRepairOrderActive = true;
     bMoveOrderActive = false;
+    MovePathPoints.Reset();
+    MovePathIndex = 0;
+    QueuedMoveWaypoints.Reset();
     ActionIntervalAccumulator = 0.0f;
     CurrentOrder = EFrontlineUnitOrder::RepairTarget;
 }
@@ -483,6 +569,7 @@ void AFrontlineUnit::SetMovementDomain(const EFrontlineMovementDomain InDomain)
     MovementDomain = InDomain;
     MovePathPoints.Reset();
     MovePathIndex = 0;
+    QueuedMoveWaypoints.Reset();
     bMoveOrderActive = false;
     CurrentOrderTarget.Reset();
     AirMovementState = EFrontlineAirMovementState::Grounded;
@@ -587,6 +674,7 @@ void AFrontlineUnit::StopMovement()
 {
     MovePathPoints.Reset();
     MovePathIndex = 0;
+    QueuedMoveWaypoints.Reset();
     PathRetryAccumulator = 0.0f;
     CurrentOrderTarget.Reset();
     bRepairOrderActive = false;
@@ -639,6 +727,7 @@ void AFrontlineUnit::HoldPosition()
 {
     MovePathPoints.Reset();
     MovePathIndex = 0;
+    QueuedMoveWaypoints.Reset();
     PathRetryAccumulator = 0.0f;
     CurrentOrderTarget.Reset();
     bRepairOrderActive = false;
