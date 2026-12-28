@@ -19,19 +19,22 @@ class RTSWorldScaleContractTests(unittest.TestCase):
         cls.save_h = (SOURCE / "FrontlineSaveGame.h").read_text(encoding="utf-8")
         cls.save_cpp = (SOURCE / "FrontlineSaveSubsystem.cpp").read_text(encoding="utf-8")
 
-    def test_world_bounds_and_cells_describe_the_same_900m_square(self):
-        self.assertIn("MapHalfExtent = 45000.0f", self.camera_h)
-        self.assertIn("GridWidth = 90", self.fog_h)
+    def test_world_bounds_and_cells_cover_all_original_remote_outposts(self):
+        self.assertIn("MapHalfExtent = 55000.0f", self.camera_h)
+        self.assertIn("GridWidth = 110", self.fog_h)
         self.assertIn("GridCellSize = 1000.0f", self.fog_h)
-        self.assertIn("MapHalfExtent = 45000.0f", self.fog_h)
-        self.assertIn("GridWidth = 90", self.nav_h)
+        self.assertIn("MapHalfExtent = 55000.0f", self.fog_h)
+        self.assertIn("GridWidth = 110", self.nav_h)
         self.assertIn("CellSize = 1000.0f", self.nav_h)
-        self.assertIn("MapHalfExtent = 45000.0f", self.nav_h)
-        self.assertIn("FVector(900.0f, 900.0f, 1.0f)", self.game_mode)
-        self.assertIn("FVector(-20500.0f, -1000.0f, 120.0f)", self.game_mode)
-        self.assertIn("FVector(20500.0f, 1000.0f, 120.0f)", self.game_mode)
-        self.assertIn("FVector(-7500.0f, -7500.0f, 105.0f)", self.game_mode)
-        self.assertIn("FVector(7500.0f, 7500.0f, 105.0f)", self.game_mode)
+        self.assertIn("MapHalfExtent = 55000.0f", self.nav_h)
+        self.assertIn("float MapHalfExtent = 53000.0f", (SOURCE / "FrontlineBuildSubsystem.h").read_text(encoding="utf-8"))
+        self.assertIn("FVector(1100.0f, 1100.0f, 1.0f)", self.game_mode)
+        self.assertIn("GodotToUnrealScale = 244.0f", self.game_mode)
+        self.assertIn("FVector(12.0f, -205.0f, -55.0f)", self.game_mode)
+        self.assertIn("FVector(-202.0f, -145.0f, -55.0f)", self.game_mode)
+        self.assertIn("FVector(202.0f, 142.0f, -55.0f)", self.game_mode)
+        self.assertIn("MapWorldPoint(DepositCoordinate)", self.game_mode)
+        self.assertIn("MapWorldPoint(RelayCoordinates[2])", self.game_mode)
 
     def test_camera_is_oblique_and_exposes_ground_footprint(self):
         self.assertIn("FRotator(-55.0f, 0.0f, 0.0f)", self.camera_cpp)
