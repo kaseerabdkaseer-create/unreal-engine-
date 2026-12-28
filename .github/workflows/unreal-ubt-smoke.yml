@@ -7,6 +7,8 @@ on:
       - feature/air-domain-wraith-flight
     paths:
       - .github/workflows/unreal-ubt-smoke.yml
+      - .github/workflows/frontline-android-build.yml
+      - Unreal/**
   workflow_dispatch:
 
 permissions:
@@ -116,3 +118,7 @@ jobs:
           ls -lh Engine/Binaries/DotNET/UnrealBuildTool/UnrealBuildTool.dll | tee -a "$GITHUB_STEP_SUMMARY"
           free -h | tee -a "$GITHUB_STEP_SUMMARY"
           df -h / | tee -a "$GITHUB_STEP_SUMMARY"
+
+  build-frontline-android:
+    name: FRONTLINE Android C++ Build (Unreal 5.9)
+    uses: ./.github/workflows/frontline-android-build.yml
