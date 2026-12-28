@@ -8,6 +8,7 @@
 class UButton;
 class UTextBlock;
 class UVerticalBox;
+class UFrontlinePreferencesSubsystem;
 
 UCLASS()
 class FRONTLINE_API UFrontlineOperationWidget : public UUserWidget
@@ -23,6 +24,18 @@ private:
 
     UPROPERTY()
     TObjectPtr<UTextBlock> CareerSummary;
+
+    UPROPERTY()
+    TObjectPtr<UTextBlock> PreferencesSummary;
+
+    UPROPERTY()
+    TObjectPtr<UTextBlock> GraphicsQualityLabel;
+
+    UPROPERTY()
+    TObjectPtr<UTextBlock> CameraSpeedLabel;
+
+    UPROPERTY()
+    TObjectPtr<UTextBlock> EdgeScrollLabel;
 
     UPROPERTY()
     TArray<TObjectPtr<UButton>> OperationButtons;
@@ -47,6 +60,8 @@ private:
     void SelectOperation(EFrontlineOperationId Operation);
     void SelectDifficulty(EFrontlineDifficulty Difficulty);
     void SelectTheatre(EFrontlineTheatreId Theatre);
+    UFrontlinePreferencesSubsystem* GetPreferences() const;
+    void RefreshPreferenceLabels();
     UFUNCTION()
     void HandleRelayBelt();
     UFUNCTION()
@@ -84,6 +99,15 @@ private:
 
     UFUNCTION()
     void HandleHarborDistrict();
+
+    UFUNCTION()
+    void HandleGraphicsQualityPressed();
+
+    UFUNCTION()
+    void HandleCameraSpeedPressed();
+
+    UFUNCTION()
+    void HandleEdgeScrollPressed();
 
     UFUNCTION()
     void HandleStartOperation();
