@@ -1,6 +1,6 @@
 # FRONTLINE — Modular Environment Asset Kit
 
-**Asset pack revision:** 24 models total (10 buildings, 8 units/vehicles, 6 environment assets).  
+**Asset pack revision:** 27 models total (10 buildings, 8 units/vehicles, 9 environment assets).  
 **Engine destination:** `/Game/FRONTLINE/Environment`.  
 **Use:** original static environment art for the 900 × 900 m RTS development theatre. Models do not by themselves implement collision, pathfinding, bridge traversal, cover bonuses, destructibility or stealth.
 
@@ -13,8 +13,11 @@
 | `RockyCover` | ~14 × 11 m; height ~5.5 m | Asymmetric boulder cluster, small rubble and warning stakes | Breaks up open terrain, creates readable silhouettes and visual route landmarks | When imported, the development map optionally spawns it with BlockAll collision and `FRONTLINE_NavBlocker`/LOS tags. It blocks its A* footprint and can occlude LOS, but it does not grant a cover stat or damage/destruction behaviour. |
 | `IndustrialBarrier` | ~1.4 × 16 m; height ~2.6 m | Concrete blocks, steel caps/reinforcement, hazard faces and reflector posts | Modular industrial perimeter, road divider or facility yard boundary | When imported, the development map optionally spawns it with BlockAll collision and nav/LOS blocker tags. It blocks its A* footprint and may occlude LOS; it has no damage/destruction state or cover bonus. |
 | `WaterSurface` | 120 × 20 m channel; narrow bank strips | Dark-blue PBR water body, low-contrast ripple strips, sand shoulders, pale shoreline edge and end banks | Visual surface for the Cinder Basin water cut; local X is the channel's long axis | Static art with NoCollision; the separately tagged A* water-cut actor blocks vehicle routing. It is not animated water, water physics, a terrain depression or a height-aware river surface. |
+| `AirfieldRunway` | 24 × 90 m strip | Asphalt bed, shoulders, white edge/centre/threshold markings and cyan edge beacons | Modular long axis along local Y; use as a visual runway behind a Hangar compound | Static art only; no aircraft take-off/landing physics or dynamic collision routing. |
+| `AirfieldApron` | 46 × 38 m pad | Four painted VTOL parking stands, taxi lane, perimeter trim and stand lights | Place in front of a Hangar; painted stand positions visually correspond to the first four-slot parking layout | Static art only; it does not reserve parking or provide aircraft pathfinding by itself. |
+| `AirTrafficControlTower` | 11 × 11 m footprint; ~22 m high | Raised glass control cab, radar dish, mast, signal rings and beacons | Landmark beside an airfield; visible at strategy zoom | Static art only; not an interactive tower or radar gameplay building. |
 
-`AlloyDeposit` remains the resource-field landmark; `WaterSurface` is the sixth Environment asset.
+`AlloyDeposit` remains the resource-field landmark. `WaterSurface` was the sixth Environment asset; AirfieldRunway, AirfieldApron and AirTrafficControlTower expand the environment category to nine.
 
 ## Assembly rules
 
@@ -24,6 +27,7 @@
 - The current export combines all component meshes into one Static Mesh per asset. It is suitable for a module/prop placed as a single unit, not for animated bridge mechanisms or individual barrier destruction.
 - Each asset receives an editable `.blend` source, a GLB runtime file, a PNG preview and a manifest entry with geometry/PBR metadata.
 - Environment entries use `type: environment` and `movement_domain: static`, then import to `/Game/FRONTLINE/Environment`.
+- AirfieldRunway uses local Y as its runway centreline; AirfieldApron is a separate 46 × 38 m module with four marked stands. Keep the apron adjacent to the Hangar doors and the runway beyond the taxi lane; the present Hangar/parking gameplay points and these static meshes are not yet wired together by an in-game placement system.
 
 ## Visual quality gate
 
