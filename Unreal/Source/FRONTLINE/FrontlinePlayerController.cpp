@@ -1033,7 +1033,21 @@ bool AFrontlinePlayerController::TryPlaceBuildingAtScreenPosition(const FVector2
         return true;
     }
 
-    BuildPlacementFeedback = TEXT("FACILITY DEPLOYED");
+    bool bBuilderAssigned = false;
+    for (AFrontlineUnit* Unit : SelectedUnits)
+    {
+        if (IsValid(Unit) && Unit->IsOperational() &&
+            Unit->GetUnitRole() == EFrontlineUnitRole::Engineer &&
+            Placed->AssignConstructionEngineer(Unit))
+        {
+            bBuilderAssigned = true;
+            break;
+        }
+    }
+
+    BuildPlacementFeedback = bBuilderAssigned
+        ? TEXT("FACILITY DEPLOYED / ENGINEER DISPATCHED")
+        : TEXT("FACILITY DEPLOYED / SELECT ENGINEER AND COMMAND BUILD");
     UpdateBuildPreviewAtScreenPosition(ScreenPosition);
     return true;
 }
@@ -1351,6 +1365,28 @@ void AFrontlinePlayerController::HandleWorldCommandAtScreenPosition(
 
         if (AFrontlineBuilding* TargetBuilding = Cast<AFrontlineBuilding>(Hit.GetActor()))
         {
+            if (TargetBuilding->IsFriendly() &&
+                !TargetBuilding->IsConstructionComplete() &&
+                TargetBuilding->RequiresConstructionEngineer())
+            {
+                bool bBuilderAssigned = false;
+                for (AFrontlineUnit* Unit : SelectedUnits)
+                {
+                    if (IsValid(Unit) && Unit->IsOperational() &&
+                        Unit->GetUnitRole() == EFrontlineUnitRole::Engineer &&
+                        TargetBuilding->AssignConstructionEngineer(Unit))
+                    {
+                        bBuilderAssigned = true;
+                        break;
+                    }
+                }
+                OperationStatusMessage = bBuilderAssigned
+                    ? TEXT("ENGINEER DISPATCHED / CONSTRUCTION STARTED")
+                    : TEXT("SELECT AN ENGINEER TO CONSTRUCT THIS FACILITY");
+                OperationStatusSeconds = 3.0f;
+                return;
+            }
+
             if (!TargetBuilding->IsFriendly())
             {
                 const UFrontlineFogSubsystem* Fog = GetWorld()->GetSubsystem<UFrontlineFogSubsystem>();
