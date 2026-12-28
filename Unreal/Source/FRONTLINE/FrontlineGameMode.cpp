@@ -79,9 +79,17 @@ bool AFrontlineGameMode::StartSelectedOperation(
 
 FString AFrontlineGameMode::GetTheatreDisplayName() const
 {
-    return StartingTheatre == EFrontlineTheatreId::CinderBasin
-        ? TEXT("CINDER BASIN")
-        : TEXT("FRONTIER TEST RANGE");
+    switch (StartingTheatre)
+    {
+    case EFrontlineTheatreId::CinderBasin: return TEXT("CINDER BASIN");
+    case EFrontlineTheatreId::Frostline: return TEXT("FROSTLINE");
+    case EFrontlineTheatreId::Redstone: return TEXT("REDSTONE");
+    case EFrontlineTheatreId::Greenbelt: return TEXT("GREENBELT");
+    case EFrontlineTheatreId::HarborDistrict: return TEXT("HARBOR DISTRICT");
+    case EFrontlineTheatreId::FrontierTestRange:
+    default:
+        return TEXT("RELAY PLATEAU");
+    }
 }
 
 void AFrontlineGameMode::SpawnDevelopmentBlockout()
@@ -93,15 +101,38 @@ void AFrontlineGameMode::SpawnDevelopmentBlockout()
     }
 
     const bool bCinderBasin = StartingTheatre == EFrontlineTheatreId::CinderBasin;
-    const auto MapPoint = [bCinderBasin](const FVector& Point) -> FVector
+    float TheatreYaw = 0.0f;
+    FVector TheatreOffset = FVector::ZeroVector;
+    switch (StartingTheatre)
     {
-        if (bCinderBasin)
-        {
-            // Cinder Basin rotates the deployment axis and offsets the bases
-            // to create a long north/south supply corridor.
-            return FVector(Point.Y + 800.0f, -Point.X + 700.0f, Point.Z);
-        }
-        return Point;
+    case EFrontlineTheatreId::CinderBasin:
+        TheatreYaw = -90.0f;
+        TheatreOffset = FVector(800.0f, 700.0f, 0.0f);
+        break;
+    case EFrontlineTheatreId::Frostline:
+        TheatreYaw = 180.0f;
+        TheatreOffset = FVector(-600.0f, 1000.0f, 0.0f);
+        break;
+    case EFrontlineTheatreId::Redstone:
+        TheatreYaw = 90.0f;
+        TheatreOffset = FVector(900.0f, -600.0f, 0.0f);
+        break;
+    case EFrontlineTheatreId::Greenbelt:
+        TheatreYaw = 32.0f;
+        TheatreOffset = FVector(-450.0f, -800.0f, 0.0f);
+        break;
+    case EFrontlineTheatreId::HarborDistrict:
+        TheatreYaw = -38.0f;
+        TheatreOffset = FVector(350.0f, 950.0f, 0.0f);
+        break;
+    case EFrontlineTheatreId::FrontierTestRange:
+    default:
+        break;
+    }
+
+    const auto MapPoint = [TheatreYaw, TheatreOffset](const FVector& Point) -> FVector
+    {
+        return Point.RotateAngleAxis(TheatreYaw, FVector::UpVector) + TheatreOffset;
     };
 
     // Temporary, engine-native test floor; it is replaced by original theatre
@@ -125,9 +156,9 @@ void AFrontlineGameMode::SpawnDevelopmentBlockout()
     }
 
     UStaticMesh* RidgeMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
-    const auto MapYaw = [bCinderBasin](const float LocalYaw) -> float
+    const auto MapYaw = [TheatreYaw](const float LocalYaw) -> float
     {
-        return LocalYaw + (bCinderBasin ? -90.0f : 0.0f);
+        return LocalYaw + TheatreYaw;
     };
 
     const auto SpawnRidgeSegment = [World, RidgeMesh, MapPoint, MapYaw](
