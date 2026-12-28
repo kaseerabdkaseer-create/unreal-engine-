@@ -397,3 +397,15 @@
 - **التشغيل الناتج:** Run 52337010495، بدأ تلقائياً بسبب تحديث workflow؛ حالته عند التوثيق pending. لا يوجد تأكيد بعد لنجاح استبعاد الاعتماديات أو إنشاء صورة المحرك.
 - **معيار القبول:** يجب أن يظهر سجل GitDependencies قائمة المجلدات المستبعدة، وأن تنتهي خطوة Setup دون نفاد مساحة القرص، ثم يكتمل بناء الصورة ونشر digest. بعد ذلك فقط يُجرى Android UBT target probe.
 - **الوقاية:** فحص صيغة الخيارات في مصدر الأداة نفسها قبل تمريرها، وفحص سجل Setup وقياس المساحة، وعدم اعتبار نجاح التعديل وحده دليلاً على حل المشكلة.
+
+### KB-021 — منع استبعاد ملفات موارد AutomationTool مع اعتماديات المنصات
+- **التاريخ:** 2026-12-28.
+- **Run/Job:** 52337788183 / 161873351582.
+- **الرابط:** https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52337788183
+- **العَرَض:** اكتمل Setup بنجاح، ثم فشل بناء AutomationTool أثناء بدء BuildGraph بالخطأ MSB3554؛ لم يوجد الملف Engine/Source/Programs/AutomationTool/IOS/Resources/GreenCheck.png عند تجميع IOS.Automation.csproj.
+- **الدليل:** GitDependencies أعلن أنه يستبعد المجلدات Win64 وWin32 وWinArm64 وVS2015/2017/2019/2022 وWindows وMac وMacOS وIOS وTVOS. نجح Setup بحجم تنزيل 22,582.4 MiB وبقي نحو 53 GiB متاحاً بعده. فشل UAT بعد بدء بناء 45 مشروعاً لأن استبعاد المجلد العام IOS طابق مسار مورد مطلوب في AutomationTool.
+- **السبب الجذري المؤكد:** خيار GitDependencies -exclude=<folder> يطابق اسم المجلد كجزء من مسار الملف، وليس فقط اعتماديات الهدف النهائي. لذلك لا يجوز استخدام أسماء منصات عامة مثل Windows/Mac/IOS/TVOS في هذا الاستبعاد حين تكون موارد AutomationTool تحت تلك المسارات لازمة لتجميع UAT، حتى لو كانت المنصات غير مفعّلة كأهداف Installed Build.
+- **الإصلاح المطبق:** Commit 946b0e3a72af5eba908bdbfbcc3178abcaafe4f9 أزال الأسماء العامة من قائمة الاستبعاد وأبقى مجلدات معماريات Windows ومجلدات Visual Studio المحددة فقط. أضاف فحصاً يمنع إعادة إدخال أسماء المنصات العامة إلى القائمة. خيارات BuildGraph WithMac/WithIOS/WithTVOS تبقى false لتقليل أهداف Installed Build، مع الاحتفاظ بملفات موارد أدوات البناء.
+- **الحالة:** Fix committed; validation run pending. لم يثبت بعد اكتمال BuildGraph أو نشر صورة المحرك.
+- **معيار القبول:** نجاح تجميع AutomationTool دون MSB3554، ثم استمرار BuildGraph مع بقاء مساحة القرص كافية، وإكمال نشر الصورة. وبعدها فقط Android UBT target probe.
+- **الوقاية:** لا تستخدم أسماء المنصات العامة في GitDependencies -exclude؛ افصل بين تعطيل هدف المنصة في BuildGraph وبين الاحتفاظ بملفات المصدر والموارد التي يحتاجها AutomationTool أثناء التجميع.
