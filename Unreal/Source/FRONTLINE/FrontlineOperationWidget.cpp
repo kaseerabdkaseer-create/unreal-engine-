@@ -277,6 +277,71 @@ void UFrontlineOperationWidget::NativeConstruct()
         TEXT("HARBOR DISTRICT"),
         EFrontlineTheatreId::HarborDistrict);
 
+    UTextBlock* DoctrineHeading = WidgetTree->ConstructWidget<UTextBlock>();
+    DoctrineHeading->SetText(FText::FromString(TEXT("COMMAND DOCTRINE  /  PASSIVE SPECIALISATION")));
+    DoctrineHeading->SetColorAndOpacity(FSlateColor(FLinearColor(0.34f, 0.82f, 0.91f, 1.0f)));
+    DoctrineHeading->SetJustification(ETextJustify::Center);
+    if (UVerticalBoxSlot* DoctrineHeadingSlot = Cards->AddChildToVerticalBox(DoctrineHeading))
+    {
+        DoctrineHeadingSlot->SetPadding(FMargin(4.0f, 6.0f));
+    }
+
+    UHorizontalBox* DoctrineRow = WidgetTree->ConstructWidget<UHorizontalBox>();
+    if (UVerticalBoxSlot* DoctrineRowSlot = Cards->AddChildToVerticalBox(DoctrineRow))
+    {
+        DoctrineRowSlot->SetPadding(FMargin(0.0f, 2.0f));
+        DoctrineRowSlot->SetSize(FSlateChildSize(ESlateSizeRule::Automatic));
+    }
+
+    const auto AddDoctrineChoice = [this, DoctrineRow](
+        const TCHAR* Label,
+        const EFrontlineCommandDoctrine Doctrine) -> UButton*
+    {
+        UButton* Button = WidgetTree->ConstructWidget<UButton>();
+        Button->SetIsFocusable(true);
+        Button->SetContentPadding(FMargin(5.0f, 7.0f));
+        Button->SetBackgroundColor(FLinearColor(0.035f, 0.075f, 0.095f, 1.0f));
+        UTextBlock* Name = WidgetTree->ConstructWidget<UTextBlock>();
+        Name->SetText(FText::FromString(Label));
+        Name->SetAutoWrapText(true);
+        Name->SetJustification(ETextJustify::Center);
+        Name->SetColorAndOpacity(FSlateColor(FLinearColor(0.94f, 0.97f, 0.98f, 1.0f)));
+        Button->AddChild(Name);
+        if (UHorizontalBoxSlot* Slot = DoctrineRow->AddChildToHorizontalBox(Button))
+        {
+            Slot->SetSize(FSlateChildSize(1.0f));
+            Slot->SetPadding(FMargin(3.0f, 0.0f));
+        }
+        DoctrineButtons.Add(Button);
+        switch (Doctrine)
+        {
+        case EFrontlineCommandDoctrine::NorthwatchRecon:
+            Button->OnClicked.AddDynamic(this, &UFrontlineOperationWidget::HandleNorthwatchRecon);
+            break;
+        case EFrontlineCommandDoctrine::BastionEngineering:
+            Button->OnClicked.AddDynamic(this, &UFrontlineOperationWidget::HandleBastionEngineering);
+            break;
+        case EFrontlineCommandDoctrine::AtlasLogistics:
+        default:
+            Button->OnClicked.AddDynamic(this, &UFrontlineOperationWidget::HandleAtlasLogistics);
+            break;
+        }
+        return Button;
+    };
+
+    AddDoctrineChoice(TEXT("ATLAS / +12% RESOURCE INCOME"), EFrontlineCommandDoctrine::AtlasLogistics);
+    AddDoctrineChoice(TEXT("NORTHWATCH / +2.5 VISION"), EFrontlineCommandDoctrine::NorthwatchRecon);
+    AddDoctrineChoice(TEXT("BASTION / -10% BUILD COST"), EFrontlineCommandDoctrine::BastionEngineering);
+
+    DoctrineSummary = WidgetTree->ConstructWidget<UTextBlock>();
+    DoctrineSummary->SetColorAndOpacity(FSlateColor(FLinearColor(0.64f, 0.82f, 0.90f, 1.0f)));
+    DoctrineSummary->SetJustification(ETextJustify::Center);
+    if (UVerticalBoxSlot* DoctrineSummarySlot = Cards->AddChildToVerticalBox(DoctrineSummary))
+    {
+        DoctrineSummarySlot->SetPadding(FMargin(2.0f, 1.0f));
+    }
+    SelectDoctrine(SelectedDoctrine);
+
     UButton* StartButton = WidgetTree->ConstructWidget<UButton>();
     StartButton->SetIsFocusable(true);
     StartButton->SetContentPadding(FMargin(10.0f));
@@ -695,6 +760,39 @@ void UFrontlineOperationWidget::HandleVeteranDifficulty()
     SelectDifficulty(EFrontlineDifficulty::Veteran);
 }
 
+void UFrontlineOperationWidget::SelectDoctrine(const EFrontlineCommandDoctrine Doctrine)
+{
+    SelectedDoctrine = Doctrine;
+    FString Name = TEXT("ATLAS LOGISTICS");
+    FString Effect = TEXT("+12% ALLOY AND ENERGY INCOME");
+    if (Doctrine == EFrontlineCommandDoctrine::NorthwatchRecon)
+    {
+        Name = TEXT("NORTHWATCH RECON");
+        Effect = TEXT("+610 CM FRIENDLY VISION");
+    }
+    else if (Doctrine == EFrontlineCommandDoctrine::BastionEngineering)
+    {
+        Name = TEXT("BASTION ENGINEERING");
+        Effect = TEXT("-10% FRIENDLY BUILDING COST");
+    }
+
+    if (DoctrineSummary)
+    {
+        DoctrineSummary->SetText(FText::FromString(Name + TEXT("  /  ") + Effect));
+    }
+    for (int32 Index = 0; Index < DoctrineButtons.Num(); ++Index)
+    {
+        if (UButton* Button = DoctrineButtons[Index])
+        {
+            const bool bSelected = Index == static_cast<int32>(Doctrine);
+            Button->SetBackgroundColor(
+                bSelected
+                    ? FLinearColor(0.08f, 0.34f, 0.43f, 1.0f)
+                    : FLinearColor(0.035f, 0.075f, 0.095f, 1.0f));
+        }
+    }
+}
+
 void UFrontlineOperationWidget::SelectTheatre(const EFrontlineTheatreId Theatre)
 {
     SelectedTheatre = Theatre;
@@ -768,11 +866,26 @@ void UFrontlineOperationWidget::HandleHarborDistrict()
     SelectTheatre(EFrontlineTheatreId::HarborDistrict);
 }
 
+void UFrontlineOperationWidget::HandleAtlasLogistics()
+{
+    SelectDoctrine(EFrontlineCommandDoctrine::AtlasLogistics);
+}
+
+void UFrontlineOperationWidget::HandleNorthwatchRecon()
+{
+    SelectDoctrine(EFrontlineCommandDoctrine::NorthwatchRecon);
+}
+
+void UFrontlineOperationWidget::HandleBastionEngineering()
+{
+    SelectDoctrine(EFrontlineCommandDoctrine::BastionEngineering);
+}
+
 void UFrontlineOperationWidget::HandleStartOperation()
 {
     if (AFrontlinePlayerController* Controller =
         Cast<AFrontlinePlayerController>(GetOwningPlayer()))
     {
-        Controller->ConfirmOperationSelection(SelectedOperation, SelectedDifficulty, SelectedTheatre);
+        Controller->ConfirmOperationSelection(SelectedOperation, SelectedDifficulty, SelectedTheatre, SelectedDoctrine);
     }
 }
