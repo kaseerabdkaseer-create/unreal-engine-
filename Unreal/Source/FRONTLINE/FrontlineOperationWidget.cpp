@@ -1,8 +1,11 @@
 #include "FrontlineOperationWidget.h"
 
 #include "FrontlinePlayerController.h"
+#include "FrontlineCareerSubsystem.h"
 
 #include "Blueprint/WidgetTree.h"
+#include "Engine/GameInstance.h"
+#include "Engine/World.h"
 #include "Components/Border.h"
 #include "Components/Button.h"
 #include "Components/HorizontalBox.h"
@@ -289,6 +292,24 @@ void UFrontlineOperationWidget::NativeConstruct()
     {
         StartSlot->SetPadding(FMargin(0.0f, 5.0f));
         StartSlot->SetSize(FSlateChildSize(ESlateSizeRule::Automatic));
+    }
+
+    CareerSummary = WidgetTree->ConstructWidget<UTextBlock>();
+    CareerSummary->SetColorAndOpacity(FSlateColor(FLinearColor(0.54f, 0.82f, 0.72f, 1.0f)));
+    CareerSummary->SetJustification(ETextJustify::Center);
+    if (UWorld* World = GetWorld())
+    {
+        if (UGameInstance* GameInstance = World->GetGameInstance())
+        {
+            if (const UFrontlineCareerSubsystem* Career = GameInstance->GetSubsystem<UFrontlineCareerSubsystem>())
+            {
+                CareerSummary->SetText(FText::FromString(Career->GetSummaryText()));
+            }
+        }
+    }
+    if (UVerticalBoxSlot* CareerSlot = Layout->AddChildToVerticalBox(CareerSummary))
+    {
+        CareerSlot->SetPadding(FMargin(3.0f, 2.0f));
     }
 
     UTextBlock* Footer = WidgetTree->ConstructWidget<UTextBlock>();
