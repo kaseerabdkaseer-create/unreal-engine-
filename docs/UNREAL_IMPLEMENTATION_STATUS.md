@@ -326,3 +326,5 @@ The market/build/production/General panels, touch placement flow and logistics d
 - An airborne unit given Hold now rises/maintains cruise altitude over its current position. Stop still initiates a local landing, and ReturnToBase still routes to a Hangar.
 
 **Not yet complete:** the rival has no dedicated Skyguard build-and-intercept production decision, air mission timeout/refuel cycle, animated VTOL flight visuals, or full in-Editor/device acceptance. The player and rival use the same Wraith model; the rival production logic remains source-only until the full project is run.
+
+- If a player aircraft enters rival sensor coverage, the rival can now produce up to two Skyguards from an operational Workshop (with a working Research Lab and available resources). Production is threat-triggered rather than unconditional; the existing rival director assigns Skyguards to visible air contacts, and the unit combat contract permits only Skyguard to attack Air-domain units.
