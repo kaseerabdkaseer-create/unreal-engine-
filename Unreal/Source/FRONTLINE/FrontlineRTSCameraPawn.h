@@ -61,7 +61,7 @@ protected:
     float MaximumZoomWidth = 42000.0f;
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "FRONTLINE|Camera", meta = (ClampMin = "1000.0"))
-    float MapHalfExtent = 45000.0f;
+    float MapHalfExtent = 55000.0f;
 
 private:
     void ClampCameraToMap();
