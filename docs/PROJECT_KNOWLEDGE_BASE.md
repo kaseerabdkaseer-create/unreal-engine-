@@ -253,3 +253,16 @@
 - **حدود المقارنة:** فصل ميزات المصدر عن الميزات التي تحتاج تشغيل Unreal، وعدم اعتبار أي اقتراح قراراً منفذاً حتى يعتمد ويضاف إلى خارطة الطريق.
 - **قرار أولي:** اعتماد مبادئ وضوح واجهة المباراة، Lobby القابل للتخصيص، مواقع تقنية محايدة، تحليل ما بعد المباراة، وشخصيات AI كموضوعات دراسة؛ تبقى إضافتها مرهونة بترتيب الأولويات وإغلاق بوابات اللعبة الأساسية.
 - **Commit الدراسة:** `59afa0d6d71b49be31936d38e1c7c602bec129de`.
+
+
+### KB-012 — استدعاء نصف قطر الإضاءة من النوع العام
+- **التاريخ:** 2026-12-28.
+- **Run/Job:** `52306921755` / `161775440526`.
+- **العَرَض:** بعد نجاح إصلاحي ترتيب الـinclude وتعريف LightComponent، أظهرت الترجمة خطأ واحداً: `ULightComponent` لا يملك `SetAttenuationRadius` في `FrontlineVisualPreviewGameMode.cpp:125`.
+- **السبب الجذري المؤكد:** الدالة تخص `ULocalLightComponent`، بينما `GetLightComponent()` يعيد مؤشراً إلى النوع الأساسي `ULightComponent`. مصباح النقطة `APointLight` يوفّر مكوّنه المحدد عبر `PointLightComponent`.
+- **المصدر الرسمي:** Unreal Engine API لـ `APointLight` يعرّف العضو `PointLightComponent`; ووثائق `ULocalLightComponent::SetAttenuationRadius` تحدد مكان الدالة:
+  - https://dev.epicgames.com/documentation/unreal-engine/API/Runtime/Engine/APointLight
+  - https://dev.epicgames.com/documentation/unreal-engine/API/Runtime/Engine/Components/ULocalLightComponent/SetAttenuationRadius
+- **الإصلاح المطبق:** تضمين `Components/PointLightComponent.h` واستخدام `FillLight->PointLightComponent->SetAttenuationRadius(9000.0f)`.
+- **الحالة:** Fix applied — verification pending. لا تصنف Resolved قبل اجتياز ترجمة C++.
+- **الوقاية:** استخدم واجهة المكوّن المتخصص عند استدعاء API غير موجودة في النوع الأساسي، وراجع نوع المؤشر الفعلي في Unreal API قبل استخدام الدوال.
