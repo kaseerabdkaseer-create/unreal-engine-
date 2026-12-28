@@ -26,6 +26,9 @@ private:
     TObjectPtr<UTextBlock> CareerSummary;
 
     UPROPERTY()
+    TObjectPtr<UTextBlock> CareerHistory;
+
+    UPROPERTY()
     TObjectPtr<UTextBlock> PreferencesSummary;
 
     UPROPERTY()
