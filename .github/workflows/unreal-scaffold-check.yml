@@ -40,6 +40,7 @@ jobs:
           python3 tests/test_rival_ai_production_contract.py
           python3 tests/test_rival_ai_queue_contract.py
           python3 tests/test_rival_ai_strategy_contract.py
+          python3 tests/test_rival_economic_research_contract.py
           python3 tests/test_unit_role_combat_contract.py
           python3 tests/test_rts_group_control_contract.py
           python3 tests/test_rts_world_scale_contract.py
