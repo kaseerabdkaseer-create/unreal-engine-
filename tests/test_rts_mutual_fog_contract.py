@@ -126,7 +126,7 @@ class RTSMutualFogContractTests(unittest.TestCase):
         self.assertIn("bTargetIsOpposingContact", visibility_guard)
         self.assertIn("Fog->IsWorldLocationVisible(Target->GetActorLocation())", visibility_guard)
         self.assertIn("Fog->IsWorldLocationVisibleToRival(Target->GetActorLocation())", visibility_guard)
-        self.assertIn("bFriendly ?", visibility_guard)
+        self.assertIn("? Fog->IsWorldLocationVisible(Target->GetActorLocation())", visibility_guard)
         self.assertIn("StopMovement()", visibility_guard)
         self.assertIn("CurrentOrderTarget.Reset()", visibility_guard)
 
