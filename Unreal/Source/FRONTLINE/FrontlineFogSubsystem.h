@@ -57,6 +57,11 @@ private:
 
     bool WorldToCell(const FVector& Location, FIntPoint& OutCell) const;
     int32 GetFlatIndex(int32 X, int32 Y) const;
-    void RevealCircle(const FVector& WorldLocation, float Radius, bool bForRivalTeam = false);
+    void RevealCircle(
+        const FVector& WorldLocation,
+        float Radius,
+        bool bForRivalTeam,
+        const AActor* Observer,
+        const TArray<AActor*>& IgnoredActors);
     void RecalculateVisibility();
 };
