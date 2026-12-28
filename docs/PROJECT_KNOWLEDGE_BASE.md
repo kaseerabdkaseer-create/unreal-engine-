@@ -108,24 +108,23 @@
 - **التحقق المصمم:** التأكد من استيراد 19 mesh و19 textures.
 - **الملف:** `Unreal/BuildScripts/import_frontline_glb_assets.py`.
 - **Commit:** `f9c39fccc7ccba3cbfbc482cc3fb857d42d54f00`.
-- **الحالة:** تعديل importer محفوظ؛ التحقق النهائي يكون داخل تشغيل APK.
+- **الحالة:** تم التحقق داخل المحاولة `161782927603`: 19 meshes + 19 preview textures.
 
 ## 4) حالة البناء الحالية المسجلة
 
 - **Workflow:** FRONTLINE Android Visual Preview.
 - **الفرع:** `preview/android-visual-only`.
 - **Run:** `52306921755`.
-- **Job:** `161767530216`.
 - **رابط التشغيل:** https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52306921755
-- **آخر فحص مسجل:** 2026-12-28، حوالي 16:44 بتوقيت +03:00.
-- **النتيجة النهائية:** التشغيل انتهى `failure`، وليس `cancelled`؛ المستخدم لم يوقفه.
-- **الخطوات 1–9:** نجحت، ومن ضمنها تنزيل صورة Unreal 5.9 بنجاح.
-- **الخطوة 10:** فشلت أثناء ترجمة C++ قبل استيراد الأصول وقبل Cook/Package؛ لذلك لم يُنتج APK.
-- **الخطوات 11–12:** تخطيتا لأن خطوة الترجمة/التغليف فشلت.
-- **Artifact التشخيص:** `frontline-android-visual-preview-logs` رُفع بنجاح.
-- **السبب الجذري الأولي المؤكد:** خطأ تضمين رأس المشروع في `FRONTLINEPreview.cpp`، وخطأ استخدام `ULightComponent` كنوع غير مكتمل في `FrontlineVisualPreviewGameMode.cpp`. التفاصيل والإصلاح المسجلان في KB-011.
-- **مهم:** runner انتهى بعد الفشل؛ صورة Docker لم تعد محفوظة لاستعمال التشغيل التالي. أي workflow مستقل على GitHub-hosted runner سيعيد تنزيلها ما لم نغيّر بنية الاستضافة/التخزين.
-- **قرار دورة الإصدارات:** تجميع التحسينات البصرية والمجسمات أولاً وتقليل مرات التغليف، ثم إعداد APK بعد تجميع التغييرات، مع عدم تشغيل بناء جديد قبل مراجعة هذا القرار والسجل.
+- **المحاولات داخل التشغيل:** `161767530216` (الأولى)، `161775440526` (الثانية)، `161782927603` (الأحدث وقت التشخيص).
+- **النتيجة الأخيرة المتحققة:** المحاولة `161782927603` انتهت `failure` في خطوة Cook/Package، وليس أثناء تنزيل صورة المحرك.
+- **ما نجح في المحاولة الأخيرة:** تنزيل Unreal 5.9، ترجمة هدف Editor للمعاينة، استيراد 19 Mesh و19 preview textures، وتحديث descriptor التغليف.
+- **ما فشل:** استدعاء AutomationTool/BuildCookRun قبل بدء Cook/Package، بسبب غياب `DefaultGameTarget` مع وجود هدفي Game باسم `FRONTLINE` و`FRONTLINEPreview`.
+- **ما لم يحدث:** لم يُنتج APK؛ تخطيتا خطوتا فحص APK ورفعه. رُفع Artifact التشخيص فقط.
+- **التصحيحات السابقة:** أخطاء ترتيب include وتعريف LightComponent ونصف قطر PointLight عولجت، وأثبتت المحاولة الأخيرة وصول الترجمة والاستيراد إلى النجاح.
+- **التصحيح الحالي:** تعديل workflow لإضافة `DefaultGameTarget=FRONTLINEPreview` داخل نسخة CI المؤقتة فقط، دون تعديل ملف `Unreal/Config/DefaultEngine.ini` المحفوظ أو تغيير إعدادات مشروع الإنتاج.
+- **مهم:** أي تشغيل جديد على GitHub-hosted runner سيعيد تنزيل صورة Unreal الكبيرة؛ لذلك لا نعيد التشغيل قبل التأكد من أن التعديل الجديد موجود على commit التشغيل.
+- **الحالة:** إصلاح إعداد الهدف محفوظ في commit جديد؛ التحقق الكامل ينتظر تشغيل workflow جديد.
 
 ## 5) سجل تجربة APK والملاحظات البصرية
 
@@ -197,7 +196,7 @@
 - **الإصلاح البرمجي المطبق:**
   1. جعل `#include "FRONTLINEPreview.h"` أول include في `FRONTLINEPreview.cpp` — Commit `c6ec328892efadb1a17141b1253ef16228b0e04a`.
   2. إضافة `#include "Components/LightComponent.h"` إلى `FrontlineVisualPreviewGameMode.cpp` — Commit `437502fd4e0daa988bb89c84d122cc2f3e26df67`.
-- **التحقق:** أُعيد فتح الملفين من GitHub والتأكد من وجود التعديلات. لم تُختبر بترجمة جديدة بعد؛ لذلك الحالة `Fix applied — verification pending` وليست Resolved.
+- **التحقق:** المحاولة الأحدث `161782927603` تجاوزت ترجمة C++ واستوردت الأصول بنجاح؛ وبذلك ثبتت إصلاحات هذا السجل ضمن مسار المعاينة. بقي فشل منفصل في إعداد اختيار Game target عند UAT، موثق في KB-013.
 - **الأثر على الوقت:** استهلك تنزيل الصورة قرابة 9 دقائق في هذا التشغيل، ثم انتهى runner المؤقت. سيعيد التشغيل المستقل التالي تنزيل الصورة.
 - **الوقاية:** لا نشغّل APK workflow بعد كل تعديل صغير؛ نجمع التعديلات ونراجعها، ونشغّل التغليف عند بلوغ نقطة اختبار/تسليم متفق عليها. لا نفترض أن التنزيل سيبقى محفوظاً بين GitHub-hosted runners.
 
@@ -264,7 +263,7 @@
   - https://dev.epicgames.com/documentation/unreal-engine/API/Runtime/Engine/APointLight
   - https://dev.epicgames.com/documentation/unreal-engine/API/Runtime/Engine/Components/ULocalLightComponent/SetAttenuationRadius
 - **الإصلاح المطبق:** تضمين `Components/PointLightComponent.h` واستخدام `FillLight->PointLightComponent->SetAttenuationRadius(9000.0f)`.
-- **الحالة:** Fix applied — verification pending. لا تصنف Resolved قبل اجتياز ترجمة C++.
+- **الحالة:** Verified في المحاولة الأحدث `161782927603`؛ اجتازت ترجمة هدف المعاينة والاستيراد. لا يعني ذلك نجاح APK.
 - **الوقاية:** استخدم واجهة المكوّن المتخصص عند استدعاء API غير موجودة في النوع الأساسي، وراجع نوع المؤشر الفعلي في Unreal API قبل استخدام الدوال.
 
 
@@ -276,3 +275,18 @@
 - **الفصل الحاسم:** `FRONTLINEVisualPreview.uproject` مشروع معاينة فنية مؤقت؛ `FRONTLINE.uproject` هو مشروع اللعبة الإنتاجي. لا يعني نجاح الأول اكتمال الثاني.
 - **قاعدة التنفيذ:** نفحص الحالة الحالية قبل بناء جديد، ونغلق كل مرحلة بدليلها، ولا نعلن اكتمال مصدر/ميزة قبل ترجمة Unreal وتشغيلها واختبارها على Android عند انطباق ذلك.
 - **README:** سيُحدّث ليشرح مشروع الإنتاج ومشروع المعاينة المؤقت وعدد الأصول الموثق، بدلاً من وصف المستودع بأنه مشروع واحد فقط.
+
+### KB-013 — غياب DefaultGameTarget عند تغليف مشروع المعاينة
+- **التاريخ:** 2026-12-28.
+- **Run/Job:** `52306921755` / `161782927603`.
+- **رابط السجل:** https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52306921755
+- **العَرَض:** نجحت ترجمة هدف Editor للمعاينة واستيراد الأصول الـ19، ثم فشل `RunUAT BuildCookRun` مباشرة برسالة: `Project contains multiple Game targets (FRONTLINE, FRONTLINEPreview) but no DefaultGameTarget is set in the [/Script/BuildSettings.BuildSettings] section of DefaultEngine.ini`.
+- **الأثر:** لم يبدأ Cook/Package، ولم يُنتج APK. فحص APK ورفعه تم تخطيهما.
+- **السبب الجذري المؤكد:** المشروعين `FRONTLINE.uproject` و`FRONTLINEVisualPreview.uproject` موجودان تحت مجلد `Unreal` نفسه ويتشاركان `Unreal/Config/DefaultEngine.ini`. يحتوي المستودع هدف Game أساسي `FRONTLINE` وهدف معاينة `FRONTLINEPreview`، بينما لا يحدد ملف الإعداد الافتراضي أيهما يجب اختياره في سياق UAT.
+- **التصميم الوقائي:** لا نضع `DefaultGameTarget=FRONTLINEPreview` بشكل دائم في ملف الإعداد المشترك، لأن ذلك قد يجعل فتح/تغليف مشروع الإنتاج يختار هدف المعاينة خطأً.
+- **الإصلاح المطبق:** workflow `.github/workflows/frontline-android-visual-preview.yml` يضيف الآن قسم `[/Script/BuildSettings.BuildSettings]` والإعداد `DefaultGameTarget=FRONTLINEPreview` إلى نسخة `DefaultEngine.ini` الموجودة داخل workspace المؤقتة في CI، مباشرة قبل `RunUAT BuildCookRun`. قبل التعديل يتحقق السكربت أن المشروع الجاري هو `FRONTLINEVisualPreview.uproject` وأن الـmodule وملف `FRONTLINEPreview.Target.cs` موجودان ومتطابقان. لا يُحفظ تعديل على `DefaultEngine.ini` في Git ولا يتغير إعداد مشروع الإنتاج.
+- **Commit الإصلاح:** `c355ae67afc09c376b48ce54b789c53311dd4339`.
+- **اختبار المنطق:** محاكاة Python لملف إعداد لا يحتوي قسم BuildSettings اجتازت الاختبار، وأنتجت القسم والقيمة المطلوبة. هذا اختبار للـoverlay وليس بديلاً عن تشغيل Unreal UAT.
+- **التحقق النهائي:** Pending — يحتاج تشغيل workflow جديداً باستخدام commit الإصلاح، ثم التأكد من تجاوز اختيار الهدف وبدء Cook/Package وفحص APK ورفعه.
+- **الوقاية:** إضافة فحص واضح في CI وعدم تعديل الإعداد المشترك لمشروعين مختلفين؛ يجب مراجعة سجل UAT قبل إعلان نجاح الإصلاح.
+
