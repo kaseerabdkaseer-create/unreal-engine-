@@ -133,3 +133,10 @@ First, make one production building, one ground vehicle, one aircraft and one te
 
 
 **Building art reference:** use `docs/GENERALS_BUILDING_REFERENCE_MATRIX.md` to translate classic RTS building families into distinct original FRONTLINE buildings and service loops. This is a role/design reference only; all shipped models, textures and UI remain original.
+
+
+## Modular environment assets — 28 December 2026
+
+Four static modules were added to the Environment generator: RoadStraight, BridgeSpan, RockyCover and IndustrialBarrier. Together with AlloyDeposit, the environment category contains five models. The full 23-model package now consists of 10 building/facility meshes, 8 unit/vehicle role meshes and 5 Environment meshes. See `docs/FRONTLINE_MODULAR_ENVIRONMENT_ASSET_KIT.md` for scale, silhouette and level-assembly guidance.
+
+These models are static art in the current pipeline. Review and add collision/nav/cover behaviour in Unreal deliberately; do not infer it from the mesh.
