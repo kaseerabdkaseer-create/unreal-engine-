@@ -80,19 +80,29 @@ jobs:
 
           source = Path(sys.argv[1])
           text = source.read_text(encoding="utf-8")
-          needle = "\t./Setup.sh"
-          replacement = (
-              "\t./Setup.sh "
-              "--exclude=Win64 --exclude=Win32 --exclude=WinArm64 "
-              "--exclude=VS2015 --exclude=VS2017 --exclude=VS2019 --exclude=VS2022 "
-              "--exclude=Windows --exclude=Mac --exclude=MacOS "
-              "--exclude=IOS --exclude=TVOS"
-          )
+          needle = "\t./Setup.sh  && \\"
+          excluded = [
+              "Win64", "Win32", "WinArm64",
+              "VS2015", "VS2017", "VS2019", "VS2022",
+              "Windows", "Mac", "MacOS", "IOS", "TVOS",
+          ]
+          setup_command = "\t./Setup.sh " + " ".join(
+              f"-exclude={folder}" for folder in excluded
+          ) + " && \\"
+          replacement = "\tdf -h / && \\\n" + setup_command + "\n\tdf -h / && \\"
           if text.count(needle) != 1:
-              raise SystemExit("Expected exactly one official Setup.sh invocation; refusing to patch an unknown Dockerfile.")
+              raise SystemExit("Expected exactly one official Setup.sh command chain; refusing to patch an unknown Dockerfile.")
+          patched_text = text.replace(needle, replacement)
+          if "--exclude=" in patched_text:
+              raise SystemExit("Invalid double-dash dependency exclusion option detected.")
+          for folder in excluded:
+              if f"-exclude={folder}" not in patched_text:
+                  raise SystemExit(f"Dependency exclusion was not applied: {folder}")
           patched = source.with_name("Dockerfile.frontline-android")
-          patched.write_text(text.replace(needle, replacement), encoding="utf-8")
+          patched.write_text(patched_text, encoding="utf-8")
           print("ANDROID_DOCKERFILE_PATCH=PASS")
+          print("ANDROID_SETUP_DEPENDENCY_EXCLUSIONS=PASS")
+          print("DISK_USAGE_TELEMETRY=ENABLED")
           PY
           echo "UE_SOURCE_VERSION=$VERSION"
           echo "UE_SOURCE_BRANCH=5.9"
