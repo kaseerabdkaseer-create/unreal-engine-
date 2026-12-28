@@ -354,7 +354,7 @@ The market/build/production/General panels, touch placement flow and logistics d
 ## Wraith fuel reserve and Hangar service loop — 28 December 2026
 
 - Wraith fuel begins at 100 and burns while airborne: 0.35 units/s during cruise and 0.55 units/s during vertical take-off/landing.
-- At 55 fuel (55%), the aircraft automatically issues ReturnToBase. At 0.35 fuel/s this preserves about 1.41 km of cruise range (before vertical take-off/landing burn), enough for the current 900 × 900 m theatre diagonal., an aircraft automatically issues ReturnToBase. The return preserves its currently assigned parking slot at its home Hangar; if unavailable, the aircraft searches another friendly operational Hangar with a free slot.
+- At 55 fuel (55%), the aircraft automatically issues ReturnToBase. At 0.35 fuel/s this preserves about 1.41 km of cruise range (before vertical take-off/landing burn), enough for the current 900 × 900 m theatre diagonal. The return preserves its currently assigned parking slot at its home Hangar; if unavailable, the aircraft searches another friendly operational Hangar with a free slot.
 - When grounded in its assigned Hangar parking point, fuel refills at 10 units/s and integrity repairs at 6 integrity/s. The service state is shown in the selected-Wraith HUD panel as FUEL, RETURNING TO HANGAR or REFUELING / REPAIRING.
 - A tank reaching zero before the aircraft can get home triggers a local landing via StopMovement; it does not teleport or create free fuel. Disabled wrecks are not revived by Hangar service.
 - Save schema v14 persists the fuel level. v13 and earlier saves load aircraft with a full tank; home-Hangar/slot data remains guarded by the v13 field gate.
