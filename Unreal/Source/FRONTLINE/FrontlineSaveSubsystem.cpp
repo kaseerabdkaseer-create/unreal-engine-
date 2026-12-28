@@ -7,6 +7,7 @@
 #include "FrontlineFogSubsystem.h"
 #include "FrontlineGameMode.h"
 #include "FrontlineGeneralSubsystem.h"
+#include "FrontlineResearchSubsystem.h"
 #include "FrontlineObjectiveSubsystem.h"
 #include "FrontlineProductionSubsystem.h"
 #include "FrontlineRelayBeacon.h"
@@ -105,6 +106,15 @@ bool UFrontlineSaveSubsystem::SaveCurrentGame(
         SaveData->GeneralSkillPoints = General->GetGeneralSkillPoints();
         SaveData->UnlockedGeneralAbilities = General->GetUnlockedAbilityIds();
         SaveData->RewardedRelayIds = General->GetRewardedRelayIds();
+    }
+
+    if (const UFrontlineResearchSubsystem* Research =
+        GetGameInstance()->GetSubsystem<UFrontlineResearchSubsystem>())
+    {
+        SaveData->PlayerResearchPoints = Research->GetResearchPoints();
+        SaveData->PlayerArmorResearchLevel = Research->GetArmorResearchLevel();
+        SaveData->PlayerOpticsResearchLevel = Research->GetOpticsResearchLevel();
+        SaveData->PlayerLogisticsResearchLevel = Research->GetLogisticsResearchLevel();
     }
 
     if (const UFrontlineProductionSubsystem* Production = World->GetSubsystem<UFrontlineProductionSubsystem>())
@@ -382,6 +392,16 @@ bool UFrontlineSaveSubsystem::LoadGame(
             SaveData->GeneralExperience,
             SaveData->GeneralSkillPoints,
             SaveData->UnlockedGeneralAbilities);
+    }
+
+    if (UFrontlineResearchSubsystem* Research =
+        GetGameInstance()->GetSubsystem<UFrontlineResearchSubsystem>())
+    {
+        Research->RestoreResearchState(
+            SaveData->SaveVersion >= 18 ? SaveData->PlayerResearchPoints : 0.0f,
+            SaveData->SaveVersion >= 18 ? SaveData->PlayerArmorResearchLevel : 0,
+            SaveData->SaveVersion >= 18 ? SaveData->PlayerOpticsResearchLevel : 0,
+            SaveData->SaveVersion >= 18 ? SaveData->PlayerLogisticsResearchLevel : 0);
     }
 
     FActorSpawnParameters SpawnParameters;
