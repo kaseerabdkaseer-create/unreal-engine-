@@ -1,6 +1,7 @@
 #include "FrontlineRivalEconomySubsystem.h"
 
 #include "FrontlineBuildSubsystem.h"
+#include "FrontlineFogSubsystem.h"
 #include "FrontlineResourceDeposit.h"
 #include "FrontlineSurveyorUnit.h"
 #include "FrontlineUnit.h"
@@ -96,6 +97,7 @@ void UFrontlineRivalEconomySubsystem::Tick(const float DeltaTime)
     {
         AirProductionTimer = 0.0f;
         TryProduceRivalWraith();
+        TryProduceRivalSkyguard();
     }
 }
 
@@ -523,6 +525,102 @@ void UFrontlineRivalEconomySubsystem::TryProduceRivalWraith()
         return;
     }
 
+    Credits -= CreditsCost;
+    Alloy -= AlloyCost;
+    Energy -= EnergyCost;
+}
+
+int32 UFrontlineRivalEconomySubsystem::GetRivalSkyguardCount() const
+{
+    int32 Count = 0;
+    if (!GetWorld())
+    {
+        return Count;
+    }
+
+    for (TActorIterator<AFrontlineUnit> It(GetWorld()); It; ++It)
+    {
+        const AFrontlineUnit* Unit = *It;
+        if (IsValid(Unit) && !Unit->IsFriendly() && Unit->IsOperational() &&
+            Unit->GetUnitRole() == EFrontlineUnitRole::Skyguard)
+        {
+            ++Count;
+        }
+    }
+    return Count;
+}
+
+void UFrontlineRivalEconomySubsystem::TryProduceRivalSkyguard()
+{
+    constexpr int32 MaximumRivalSkyguards = 2;
+    constexpr int64 CreditsCost = 150;
+    constexpr int64 AlloyCost = 285;
+    constexpr int64 EnergyCost = 175;
+
+    if (!GetWorld() || bPowerShortage || GetRivalSkyguardCount() >= MaximumRivalSkyguards ||
+        Credits < CreditsCost || Alloy < AlloyCost || Energy < EnergyCost)
+    {
+        return;
+    }
+
+    const UFrontlineFogSubsystem* Fog = GetWorld()->GetSubsystem<UFrontlineFogSubsystem>();
+    bool bVisibleAirThreat = false;
+    if (Fog)
+    {
+        for (TActorIterator<AFrontlineUnit> It(GetWorld()); It; ++It)
+        {
+            const AFrontlineUnit* Contact = *It;
+            if (IsValid(Contact) && Contact->IsFriendly() && Contact->IsOperational() &&
+                Contact->GetMovementDomain() == EFrontlineMovementDomain::Air &&
+                Fog->IsWorldLocationVisibleToRival(Contact->GetActorLocation()))
+            {
+                bVisibleAirThreat = true;
+                break;
+            }
+        }
+    }
+    if (!bVisibleAirThreat)
+    {
+        return;
+    }
+
+    bool bHasOperationalResearchLab = false;
+    for (TActorIterator<AFrontlineBuilding> It(GetWorld()); It; ++It)
+    {
+        const AFrontlineBuilding* Building = *It;
+        if (IsValid(Building) && !Building->IsFriendly() &&
+            Building->GetBuildingType() == EFrontlineBuildingType::ResearchLab &&
+            Building->IsOperational() && Building->IsConstructionComplete())
+        {
+            bHasOperationalResearchLab = true;
+            break;
+        }
+    }
+    if (!bHasOperationalResearchLab)
+    {
+        return;
+    }
+
+    AFrontlineBuilding* Workshop = FindRivalWorkshop();
+    if (!IsValid(Workshop))
+    {
+        return;
+    }
+
+    FVector SpawnLocation = Workshop->GetActorLocation() +
+        Workshop->GetActorForwardVector() * 680.0f +
+        Workshop->GetActorRightVector() * (static_cast<float>(GetRivalSkyguardCount()) * 420.0f);
+    SpawnLocation.Z = FrontlineRivalEconomy::GroundHeight;
+
+    AFrontlineUnit* Skyguard = GetWorld()->SpawnActor<AFrontlineUnit>(
+        AFrontlineUnit::StaticClass(), SpawnLocation, FRotator::ZeroRotator);
+    if (!IsValid(Skyguard))
+    {
+        return;
+    }
+
+    Skyguard->SetFriendly(false);
+    Skyguard->SetUnitRole(EFrontlineUnitRole::Skyguard);
     Credits -= CreditsCost;
     Alloy -= AlloyCost;
     Energy -= EnergyCost;
