@@ -55,6 +55,12 @@ class FrontlineTheatreLayoutContractTests(unittest.TestCase):
         self.assertIn("TEXT(\"GREENBELT\")", self.widget)
         self.assertIn("TEXT(\"HARBOR DISTRICT\")", self.widget)
         self.assertIn("static_cast<uint8>(EFrontlineTheatreId::HarborDistrict)", self.save)
+        for token in ("PlayerStart = FVector(-76.0f, -68.0f", "PlayerStart = FVector(-70.0f, -80.0f", "PlayerStart = FVector(-86.0f, -6.0f", "PlayerStart = FVector(-90.0f, 0.0f"):
+            self.assertIn(token, self.game_mode)
+        self.assertIn("GodotToUnrealScale = 244.0f", self.game_mode)
+        self.assertIn("DepositCoordinates.Num()", self.game_mode)
+        self.assertIn("ConfigureInitialAlloy(1400)", self.game_mode)
+        self.assertIn("SpawnRelay(TEXT(\"Relay_03\"), MapWorldPoint(RelayCoordinates[2]))", self.game_mode)
 
     def test_rotated_cinder_layout_rotates_obstacle_and_art_yaw(self):
         self.assertIn("MapYaw(LocalYaw)", self.game_mode)
