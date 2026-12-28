@@ -46,6 +46,7 @@ jobs:
           python3 tests/test_rts_capacity_contract.py
           python3 tests/test_rts_builder_construction_contract.py
           python3 tests/test_rts_career_contract.py
+          python3 tests/test_rts_preferences_contract.py
           python3 tests/test_unit_role_combat_contract.py
           python3 tests/test_rts_group_control_contract.py
           python3 tests/test_rts_world_scale_contract.py
@@ -81,6 +82,10 @@ jobs:
               "FRONTLINE/FrontlineGameMode.cpp",
               "FRONTLINE/FrontlineOperationWidget.h",
               "FRONTLINE/FrontlineOperationWidget.cpp",
+              "FRONTLINE/FrontlineCareerSubsystem.h",
+              "FRONTLINE/FrontlineCareerSubsystem.cpp",
+              "FRONTLINE/FrontlinePreferencesSubsystem.h",
+              "FRONTLINE/FrontlinePreferencesSubsystem.cpp",
               "FRONTLINE/FrontlinePlayerController.h",
               "FRONTLINE/FrontlinePlayerController.cpp",
               "FRONTLINE/FrontlineRTSCameraPawn.h",
