@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/GameModeBase.h"
 #include "FrontlineObjectiveSubsystem.h"
+#include "FrontlineCommandDoctrineSubsystem.h"
 #include "FrontlineGameMode.generated.h"
 
 UENUM(BlueprintType)
@@ -27,9 +28,11 @@ public:
     bool StartSelectedOperation(
         EFrontlineOperationId InOperation,
         EFrontlineDifficulty InDifficulty,
-        EFrontlineTheatreId InTheatre);
+        EFrontlineTheatreId InTheatre,
+        EFrontlineCommandDoctrine InDoctrine = EFrontlineCommandDoctrine::AtlasLogistics);
 
     EFrontlineTheatreId GetSelectedTheatre() const { return StartingTheatre; }
+    EFrontlineCommandDoctrine GetSelectedDoctrine() const { return StartingDoctrine; }
     FString GetTheatreDisplayName() const;
     void RestoreSelectedTheatre(EFrontlineTheatreId InTheatre) { StartingTheatre = InTheatre; }
     bool HasStartedOperation() const { return bOperationStarted; }
@@ -49,6 +52,9 @@ protected:
 
     UPROPERTY(EditDefaultsOnly, Category = "FRONTLINE|Operation")
     EFrontlineTheatreId StartingTheatre = EFrontlineTheatreId::FrontierTestRange;
+
+    UPROPERTY(EditDefaultsOnly, Category = "FRONTLINE|Operation")
+    EFrontlineCommandDoctrine StartingDoctrine = EFrontlineCommandDoctrine::AtlasLogistics;
 
     UPROPERTY(EditDefaultsOnly, Category = "FRONTLINE|Presentation")
     bool bShowOperationSelection = true;
