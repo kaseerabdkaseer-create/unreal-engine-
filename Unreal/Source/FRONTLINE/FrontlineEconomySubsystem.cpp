@@ -366,8 +366,9 @@ void UFrontlineEconomySubsystem::RestoreEconomyState(
     AlloyCapacity = FMath::Max<int64>(0, InAlloyCapacity);
     EnergyCapacity = FMath::Max<int64>(0, InEnergyCapacity);
     Credits = FMath::Clamp<int64>(InCredits, 0, CreditsWalletCap);
-    Alloy = FMath::Clamp<int64>(InAlloy, 0, AlloyCapacity);
-    Energy = FMath::Clamp<int64>(InEnergy, 0, EnergyCapacity);
+    // Preserve stock above a newly reduced capacity; new income remains capped.
+    Alloy = FMath::Max<int64>(0, InAlloy);
+    Energy = FMath::Max<int64>(0, InEnergy);
     MarketAlloyStock = FMath::Max<int64>(0, InMarketAlloyStock);
     MarketEnergyStock = FMath::Max<int64>(0, InMarketEnergyStock);
     RecentTransactions = InRecentTransactions;
