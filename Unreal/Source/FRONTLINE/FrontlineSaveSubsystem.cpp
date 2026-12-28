@@ -111,6 +111,7 @@ bool UFrontlineSaveSubsystem::SaveCurrentGame(
 
     if (const UFrontlineFogSubsystem* Fog = World->GetSubsystem<UFrontlineFogSubsystem>())
     {
+        SaveData->FogGridWidth = Fog->GetGridWidth();
         SaveData->FogDiscoveredCells = Fog->ExportDiscoveredCells();
     }
 
@@ -406,7 +407,8 @@ bool UFrontlineSaveSubsystem::LoadGame(
 
     if (UFrontlineFogSubsystem* Fog = World->GetSubsystem<UFrontlineFogSubsystem>())
     {
-        Fog->RestoreDiscoveredCells(SaveData->FogDiscoveredCells);
+        const int32 SavedFogGridWidth = SaveData->SaveVersion >= 11 ? SaveData->FogGridWidth : 56;
+        Fog->RestoreDiscoveredCells(SaveData->FogDiscoveredCells, SavedFogGridWidth);
     }
 
     if (UFrontlineObjectiveSubsystem* Objectives = World->GetSubsystem<UFrontlineObjectiveSubsystem>())
