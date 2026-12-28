@@ -76,7 +76,7 @@ jobs:
           java-version: "21"
 
       - name: Install Android command-line tools and record license confirmation
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
         with:
           accept-android-sdk-licenses: true
           log-accepted-android-sdk-licenses: true
