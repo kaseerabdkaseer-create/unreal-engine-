@@ -108,8 +108,8 @@ jobs:
             fi
             echo "Engine version file:"
             cat "$VERSION_FILE"
-            grep -Eq "\\"MajorVersion\\"[[:space:]]*:[[:space:]]*5([,[:space:]]|$)" "$VERSION_FILE" || { echo "FAIL: expected MajorVersion 5"; FAILED=1; }
-            grep -Eq "\\"MinorVersion\\"[[:space:]]*:[[:space:]]*9([,[:space:]]|$)" "$VERSION_FILE" || { echo "FAIL: expected MinorVersion 9"; FAILED=1; }
+            grep -Eq "\"MajorVersion\"[[:space:]]*:[[:space:]]*5([,[:space:]]|$)" "$VERSION_FILE" || { echo "FAIL: expected MajorVersion 5"; FAILED=1; }
+            grep -Eq "\"MinorVersion\"[[:space:]]*:[[:space:]]*9([,[:space:]]|$)" "$VERSION_FILE" || { echo "FAIL: expected MinorVersion 9"; FAILED=1; }
             check_dir "$UE_ROOT/Engine/Platforms/Android"
             check_dir "$UE_ROOT/Engine/Build/Android"
             check_dir "$UE_ROOT/Engine/Extras/Android"
