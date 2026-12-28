@@ -215,3 +215,16 @@ The market/build/production/General panels, touch placement flow and logistics d
 - Minimap focus and camera framing use the same authoritative map extent. The HUD fog overlay uses the oblique camera's ground footprint.
 
 **Verification:** latest source-contract workflow passed, including the three focused suites. No full Unreal Engine 5.9 compile, in-Editor screenshot, physical touch test or Android profiling has been performed. The 900 m plane remains a blockout with sparse development geometry, not a completed RTS map.
+
+
+## Multi-waypoint group routes — 28 December 2026
+
+- Added a per-unit queued waypoint list with a maximum of eight pending points.
+- A standard Move order replaces the current route; a Shift-right-click (desktop) or ROUTE toggle + successive taps (Android) appends points.
+- Ground units independently pathfind each leg. Air units take off once and cruise through intermediate waypoints; they land only after the final point. A waypoint added during final descent resumes flight.
+- Attack, repair, hold and stop clear the queued route rather than allowing stale movement to continue under a conflicting order.
+- The minimap shows a route preview and waypoint markers for the first selected unit currently moving.
+- SaveGame schema advanced to v12 and persists queued waypoints for moving units. Older versions load with no queued points.
+- Added `tests/test_rts_waypoint_contract.py`; CI now runs it with the air-domain, mixed-group and large-map suites.
+
+**Verification:** latest Unreal source-contract workflow passed on the feature branch. This does not constitute a complete Unreal C++ compilation, pathfinding runtime validation, Editor review or physical Android input test.
