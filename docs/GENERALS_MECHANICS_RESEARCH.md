@@ -85,3 +85,10 @@ The public EA Pacific Generals PC manual and World Builder manual have been revi
 Important boundary: World Builder tile dimensions are not metre units. The often-cited 300×300 ≈ 3,000 ft estimate is a community conversion, not an EA engine specification. FRONTLINE uses it only to set an approximate first large-map target near 0.9 km of authored play space, then verifies travel time, base room, routes, AI pathing and Android cost in its own project.
 
 The next gameplay baseline is mixed army selection and movement, direction-relative formations, a more oblique classic RTS camera, large authored theatres and three-state fog/shroud. All maps and production assets remain original.
+
+
+## Mutual information and scouting — 28 December 2026
+
+The original fog system now calculates separate current sensor coverage for both sides. A team sees player contacts only when its own operational units, buildings or owned Relay locations reveal their grid. The rival planner filters player contacts through its own visibility grid, responds only to visible nearby targets and abandons attacks when a player contact leaves that grid.
+
+This makes scouting meaningful and prevents the rival from receiving free knowledge of hidden player actor transforms. Vision currently uses circular radii; terrain occlusion, explicit concealment/cover and last-known-contact memory are not implemented yet.
