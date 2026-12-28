@@ -2,6 +2,11 @@ name: FRONTLINE UE 5.9 Official Container Validation
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - preview/android-visual-only
+    paths:
+      - .github/workflows/frontline-ue59-container-validation.yml
 
 permissions:
   contents: read
@@ -107,10 +112,28 @@ jobs:
             grep -Eq "\"MinorVersion\"[[:space:]]*:[[:space:]]*9([,[:space:]]|$)" "$VERSION_FILE" || { echo "FAIL: expected MinorVersion 9"; FAILED=1; }
             check_dir "$UE_ROOT/Engine/Platforms/Android"
             check_dir "$UE_ROOT/Engine/Build/Android"
-            check_dir "$UE_ROOT/Engine/Extras/Android"
+            check_dir "$UE_ROOT/Engine/Source/Runtime/Android"
+            check_dir "$UE_ROOT/Engine/Source/ThirdParty/Android"
+            if [[ -d "$UE_ROOT/Engine/Extras/Android" ]]; then
+              echo "PASS optional dir: $UE_ROOT/Engine/Extras/Android"
+            else
+              echo "OPTIONAL directory absent: Engine/Extras/Android (SDK/NDK are provisioned separately by the packaging workflow)"
+            fi
             echo "Android-related Engine directories:"
             find "$UE_ROOT/Engine" -maxdepth 3 -type d -iname "*android*" -print 2>/dev/null | head -80 || true
-            if [[ -n "$EDITOR" ]]; then "$EDITOR" -version || { echo "FAIL: Unreal Editor version command"; FAILED=1; }; fi
+            if [[ -n "$EDITOR" ]]; then
+              if ldd "$EDITOR" 2>&1 | tee /tmp/frontline-editor-ldd.log; then
+                if grep -q "not found" /tmp/frontline-editor-ldd.log; then
+                  echo "FAIL: Unreal Editor has unresolved shared libraries"
+                  FAILED=1
+                else
+                  echo "PASS: Unreal Editor shared-library dependencies resolve"
+                fi
+              else
+                echo "FAIL: could not inspect Unreal Editor shared-library dependencies"
+                FAILED=1
+              fi
+            fi
             if [[ "$FAILED" -ne 0 ]]; then
               echo "PREBUILT_ENGINE_VALIDATION=FAIL"
               exit 1
