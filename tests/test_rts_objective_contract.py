@@ -7,6 +7,7 @@ HEADER = ROOT / "Unreal" / "Source" / "FRONTLINE" / "FrontlineObjectiveSubsystem
 SAVE_GAME = ROOT / "Unreal" / "Source" / "FRONTLINE" / "FrontlineSaveGame.h"
 SAVE_SUBSYSTEM = ROOT / "Unreal" / "Source" / "FRONTLINE" / "FrontlineSaveSubsystem.cpp"
 HUD = ROOT / "Unreal" / "Source" / "FRONTLINE" / "FrontlineHUD.cpp"
+RELAY_SOURCE = ROOT / "Unreal" / "Source" / "FRONTLINE" / "FrontlineRelayBeacon.cpp"
 
 
 def function_body(source: str, signature: str) -> str:
@@ -146,6 +147,30 @@ class RTSObjectiveContractTests(unittest.TestCase):
         self.assertIn("SaveData->SaveVersion >= 17", self.save_subsystem)
         self.assertIn("InFinalFriendlyScore", self.source + self.header)
         self.assertIn("InFinalRivalScore", self.source + self.header)
+
+    def test_relay_capture_pauses_when_contested_and_fades_when_unattended(self):
+        relay = RELAY_SOURCE.read_text(encoding="utf-8")
+        capture = function_body(relay, "void AFrontlineRelayBeacon::UpdateCaptureState")
+        contested_start = capture.index("if (FriendlyPresence > 0 && RivalPresence > 0)")
+        contested_end = capture.index("bContested = false", contested_start)
+        contested = capture[contested_start:contested_end]
+        self.assertIn("bContested = true", contested)
+        self.assertIn("return", contested)
+        self.assertNotIn("CaptureProgressSeconds +", contested)
+        self.assertIn("CaptureProgressSeconds - DeltaSeconds * 0.5f", capture)
+        self.assertIn("if (CapturingTeam != PresentTeam)", capture)
+        self.assertIn("CaptureProgressSeconds = 0.0f", capture)
+
+    def test_relay_capture_ignores_disabled_units_and_preserves_owned_site_when_empty(self):
+        relay = RELAY_SOURCE.read_text(encoding="utf-8")
+        tick = function_body(relay, "void AFrontlineRelayBeacon::Tick")
+        self.assertIn("!Unit->IsOperational()", tick)
+        capture = function_body(relay, "void AFrontlineRelayBeacon::UpdateCaptureState")
+        empty_start = capture.index("if (PresentTeam == EFrontlineRelayOwner::Neutral)")
+        empty_end = capture.index("if (PresentTeam == OwnerTeam)", empty_start)
+        empty_block = capture[empty_start:empty_end]
+        self.assertIn("CaptureProgressSeconds = FMath::Max", empty_block)
+        self.assertNotIn("OwnerTeam =", empty_block)
 
     def test_result_hud_shows_a_complete_match_summary(self):
         for token in ("GetOperationResultReason()", "GetFriendlyTimeoutScore()", "GetRivalTimeoutScore()",
