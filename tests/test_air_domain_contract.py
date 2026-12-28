@@ -52,6 +52,9 @@ class AirDomainContractTests(unittest.TestCase):
         self.assertIn("GetAircraftParkingLocation", building_cpp)
         self.assertIn("GetAssignedAircraftCount() + GetQueuedAircraftCount(Facility)", production)
         self.assertIn("AssignHomeAirbase(Facility, AircraftParkingSlot)", production)
+        unit = (SOURCE / "FrontlineUnit.cpp").read_text(encoding="utf-8")
+        self.assertIn("GetQueuedAircraftCount(Candidate)", unit)
+        self.assertIn("AssignedAircraft + QueuedAircraft >= Candidate->GetAircraftParkingCapacity()", unit)
         widget = (SOURCE / "FrontlineProductionWidget.cpp").read_text(encoding="utf-8")
         hangar_panel = widget.split("if (bIsHangar)", 1)[1].split("else", 1)[0]
         self.assertIn("HandleWraith", hangar_panel)
