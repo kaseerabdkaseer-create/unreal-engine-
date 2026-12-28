@@ -1,18 +1,22 @@
 # Unreal
 
-**One game project. One engine: Unreal Engine 5.9.**
+**One production game. One engine: Unreal Engine 5.9.**
 
-This repository is the standalone home of the FRONTLINE real-time strategy game implemented in Unreal C++. It contains one Unreal project only:
+This repository is the home of FRONTLINE, an original real-time strategy game implemented in Unreal C++. The production game project is:
 
 `Unreal/FRONTLINE.uproject`
 
-There is no second game project in this repository.
+The `preview/android-visual-only` branch also contains a temporary, separate visual-import showcase project:
+
+`Unreal/FRONTLINEVisualPreview.uproject`
+
+That preview project only displays a selected set of static art assets for Android visual inspection. It is not the playable FRONTLINE game and its APK must not be presented as the production game.
 
 ## Project contents
 
 - `Unreal/` — the Unreal project descriptor, Android configuration, C++ runtime module, gameplay systems, UI and GLB-to-Unreal import bridge.
 - `assets/` — the project's branding artwork and environment source models/textures.
-- `tools/blender/` — the Blender generator for 24 original game models (buildings, units/vehicles, and modular environment assets) and its asset pipeline documentation.
+- `tools/blender/` — the Blender generator and asset pipeline. The latest validated asset bundle recorded in the project contains 27 assets: 10 buildings, 8 unit/vehicle assets and 9 environment assets.
 - `docs/` — the gameplay master plan, full-game vision/content roadmap, art direction, screen flow, mechanics, implementation status and rebuild contract.
 - Current movement-domain work separates Ground/Air/Naval classification; Wraith is the first VTOL flight prototype. Its Unreal runtime and Android validation are still pending.
 - `.agents/skills/` — selected game-development and FRONTLINE project skills.
@@ -29,11 +33,15 @@ The repository/workspace is named **Unreal**. The internal C++ game module remai
 The repository contains Unreal source and asset-generation tools. It is **not yet a verified playable Unreal build**:
 
 - The Unreal game module has not yet been compiled against a complete Unreal Engine 5.9 installation.
-- The Unreal Editor Interchange import has not yet been run in a complete Editor environment. The importer expects 24 GLB meshes and 24 PNG previews under `/Game/FRONTLINE`.
+- The production project's complete Unreal Editor Interchange import has not yet been accepted in a full Editor environment. The current temporary Android visual-preview workflow imports only 19 static assets (10 buildings + 9 environment pieces); it is a separate project and does not validate the production gameplay project.
 - Runtime play, physical Android touch/performance testing and APK packaging are still pending.
 - Blender's upgraded 256px base-colour, roughness and normal-map pipeline must pass its CI validation before generated models are treated as verified.
 
 Source-contract and runner-preflight checks do not replace a full engine compile, Editor launch, device test or APK.
+
+## Development roadmap
+
+Read `docs/FRONTLINE_FINAL_DEVELOPMENT_ROADMAP_AR.md` for the authoritative phased plan, Generals/Zero Hour design translation, asset-quality gates, Android acceptance and release criteria. The detailed research is in `docs/GENERALS_REFERENCE_RESEARCH_AR.md`.
 
 ## Build and asset workflow
 
