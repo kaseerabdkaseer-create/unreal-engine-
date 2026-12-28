@@ -98,9 +98,30 @@ jobs:
           forbidden_platform_names = {"Windows", "Mac", "MacOS", "IOS", "TVOS"}
           if forbidden_platform_names.intersection(excluded):
               raise SystemExit("Refusing to exclude generic platform directories required by AutomationTool.")
-          setup_command = "\t./Setup.sh -no-cache " + " ".join(
-              f"-exclude={folder}" for folder in excluded
-          ) + " && \\"
+          toolchain_patcher = """\
+          #!/usr/bin/env python3
+          from pathlib import Path
+          import sys
+
+          script = Path(sys.argv[1])
+          source_text = script.read_text(encoding="utf-8")
+          old = "tar -xvf $TOOLCHAIN_ARCHIVE -C $TOOLCHAIN_ROOT || exit 1"
+          new = 'tar --checkpoint=5000 --checkpoint-action=echo -xzf "$TOOLCHAIN_ARCHIVE" -C "$TOOLCHAIN_ROOT" || exit 1'
+          if source_text.count(old) != 1:
+              raise SystemExit("Expected exactly one official Clang toolchain extraction command.")
+          script.write_text(source_text.replace(old, new, 1), encoding="utf-8")
+          print("CLANG_TOOLCHAIN_EXTRACTION=NON_VERBOSE")
+          print("CLANG_TOOLCHAIN_PROGRESS=CHECKPOINT_EVERY_5000_BLOCKS")
+          """
+          toolchain_patch_script = source.with_name("patch-toolchain.py")
+          toolchain_patch_script.write_text(toolchain_patcher, encoding="utf-8")
+
+          setup_command = (
+              "\tpython3 /tmp/patch-toolchain.py \"$UNREAL_ENGINE_ROOT/Engine/Build/BatchFiles/Linux/SetupToolchain.sh\" && \\\n"
+              "\t./Setup.sh -no-cache " + " ".join(
+                  f"-exclude={folder}" for folder in excluded
+              ) + " && \\"
+          )
           replacement = "\tdf -h / && \\\n" + setup_command + "\n\tdf -h / && \\"
           if text.count(needle) != 1:
               raise SystemExit("Expected exactly one official Setup.sh command chain; refusing to patch an unknown Dockerfile.")
@@ -213,9 +234,11 @@ jobs:
               raise SystemExit("Expected exactly one BuildGraph argument helper COPY.")
           patched_text = patched_text.replace(
               copy_needle,
-              copy_needle + "\nCOPY patch-installedenginebuild.py /tmp/patch-installedenginebuild.py",
+              copy_needle + "\nCOPY patch-installedenginebuild.py /tmp/patch-installedenginebuild.py\nCOPY patch-toolchain.py /tmp/patch-toolchain.py",
               1,
           )
+          if patched_text.count("python3 /tmp/patch-toolchain.py") != 1:
+              raise SystemExit("Clang toolchain patch is not wired into the Docker build context.")
           buildgraph_run = "RUN --mount=type=secret,id=IsBuildMachine,env=IsBuildMachine"
           if patched_text.count(buildgraph_run) != 1:
               raise SystemExit("Expected exactly one Installed BuildGraph RUN command.")
@@ -242,6 +265,8 @@ jobs:
               1,
           )
 
+          if "python3 /tmp/patch-toolchain.py" not in patched_text or "COPY patch-toolchain.py /tmp/patch-toolchain.py" not in patched_text:
+              raise SystemExit("Clang toolchain progress patch is missing from the actual Docker build context.")
           if "ENV FORCE_ANDROID_SDK_ENABLED=1" not in patched_text:
               raise SystemExit("Android SDK-free Installed Build override was not injected.")
           if "UnrealVersionSelector Linux Shipping -AllCores" in patched_text:
@@ -258,26 +283,6 @@ jobs:
           print("ANDROID_ARCHITECTURE_SCOPE=arm64-only")
           print("UNREAL_VERSION_SELECTOR_SINGLE_WORKER=PASS")
           print("DISK_USAGE_TELEMETRY=ENABLED")
-          PY
-          TOOLCHAIN_SETUP="$DEST/Engine/Build/BatchFiles/Linux/SetupToolchain.sh"
-          python3 - "$TOOLCHAIN_SETUP" <<'PY'
-          from pathlib import Path
-          import subprocess
-          import sys
-
-          script = Path(sys.argv[1])
-          source = script.read_text(encoding="utf-8")
-          old = "tar -xvf $TOOLCHAIN_ARCHIVE -C $TOOLCHAIN_ROOT || exit 1"
-          new = 'tar --checkpoint=5000 --checkpoint-action=echo -xzf "$TOOLCHAIN_ARCHIVE" -C "$TOOLCHAIN_ROOT" || exit 1'
-          if source.count(old) != 1:
-              raise SystemExit("Expected exactly one official bundled-toolchain extraction command.")
-          patched = source.replace(old, new, 1)
-          script.write_text(patched, encoding="utf-8")
-          subprocess.run(["bash", "-n", str(script)], check=True)
-          subprocess.run(["tar", "--help"], check=True, stdout=subprocess.DEVNULL)
-          print("CLANG_TOOLCHAIN_EXTRACTION=NON_VERBOSE")
-          print("CLANG_TOOLCHAIN_PROGRESS=CHECKPOINT_EVERY_5000_ARCHIVE_BLOCKS")
-          print("CLANG_TOOLCHAIN_PATCH_SMOKE=PASS")
           PY
           echo "UE_SOURCE_VERSION=$VERSION"
           echo "UE_SOURCE_BRANCH=5.9"
