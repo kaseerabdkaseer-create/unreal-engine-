@@ -392,3 +392,6 @@ This is not yet a complete airbase system. Runway/Airbase production and recover
 
 ### بوابة قبول التحكم المختلط
 أضيف اختبار آلي `tests/test_rts_group_control_contract.py` يثبت أن التحديد بالمستطيل لا يشترط دوراً أو مجال حركة واحداً، وأن مجموعات التحكم تحتفظ بالتحديد، وأن التشكيل يحسب اتجاهه من مركز المجموعة إلى الوجهة. يبقى اختبار الإحساس الفعلي مطلوباً داخل Unreal وعلى هاتف Android.
+
+
+**Building art reference:** use `docs/GENERALS_BUILDING_REFERENCE_MATRIX.md` to translate classic RTS building families into distinct original FRONTLINE buildings and service loops. This is a role/design reference only; all shipped models, textures and UI remain original.
