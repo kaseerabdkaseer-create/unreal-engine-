@@ -137,6 +137,6 @@ First, make one production building, one ground vehicle, one aircraft and one te
 
 ## Modular environment assets — 28 December 2026
 
-Four static modules were added to the Environment generator: RoadStraight, BridgeSpan, RockyCover and IndustrialBarrier. Together with AlloyDeposit, the environment category contains five models. The full 23-model package now consists of 10 building/facility meshes, 8 unit/vehicle role meshes and 5 Environment meshes. See `docs/FRONTLINE_MODULAR_ENVIRONMENT_ASSET_KIT.md` for scale, silhouette and level-assembly guidance.
+Five static modules were added to the Environment generator: RoadStraight, BridgeSpan, RockyCover, IndustrialBarrier and WaterSurface. Together with AlloyDeposit, the environment category contains six models. The 24-model package now consists of 10 building/facility meshes, 8 unit/vehicle role meshes and 6 Environment meshes. WaterSurface is a blue 120 × 20 m channel with sandy banks; it is static art, not water physics. See `docs/FRONTLINE_MODULAR_ENVIRONMENT_ASSET_KIT.md` for scale, silhouette and assembly guidance.
 
 These models are static art in the current pipeline. Review and add collision/nav/cover behaviour in Unreal deliberately; do not infer it from the mesh.
