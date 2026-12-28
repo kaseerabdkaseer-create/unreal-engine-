@@ -74,7 +74,8 @@ class AirDomainContractTests(unittest.TestCase):
         air_tick = unit[unit.index("void AFrontlineUnit::TickAirMovement"):unit.index("int32 AFrontlineUnit::CalculateVeterancyRank")]
         hold = unit[unit.index("void AFrontlineUnit::HoldPosition"):unit.index("void AFrontlineUnit::SetSelected")]
         self.assertIn("CurrentOrder == EFrontlineUnitOrder::Hold", air_tick)
-        self.assertIn("CurrentOrder != EFrontlineUnitOrder::Hold", air_tick)
+        self.assertIn("CurrentLocation.X", air_tick)
+        self.assertIn("AirGroundLevel + AirCruiseAltitude", air_tick)
         self.assertIn("AirMovementState = EFrontlineAirMovementState::Cruising", hold)
 
     def test_wraith_return_to_base_is_a_real_saved_air_movement_order(self):
