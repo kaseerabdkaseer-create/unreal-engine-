@@ -242,7 +242,7 @@ The market/build/production/General panels, touch placement flow and logistics d
 - A rival's active attack is cancelled when its player target moves outside current rival visibility. The unit no longer tracks the hidden actor location.
 - Added `tests/test_rts_mutual_fog_contract.py` and CI invocation.
 
-**Limitations:** this is circular-radius vision without terrain/obstacle occlusion, last-known-contact memory or a dedicated concealment/cover stat. The rival visibility grid is recalculated from live sensor actors and is not persisted; the player's explored terrain remains persisted. Full runtime and playtest verification is pending.
+**Limitations:** the first LOS pass uses a radius to bound candidate cells and a static-geometry visibility-channel line trace per not-yet-visible cell. Moving units and Relay actors are ignored; static geometry/buildings may block sight. Heightmap-specific LOS, material-based concealment, foliage occlusion tuning and a cover/concealment bonus system are not implemented. The rival visibility grid is recalculated from live sensor actors and is not persisted; the player's explored terrain remains persisted. Full runtime and playtest verification is pending.
 
 
 ## Last-known-contact search memory — 28 December 2026
@@ -253,4 +253,4 @@ The market/build/production/General panels, touch placement flow and logistics d
 - Memory expires after the configured window or when the weak actor reference is invalidated. It is not persisted in SaveGame; after loading, the rival must observe contacts again.
 - Extended `tests/test_rts_mutual_fog_contract.py` to enforce bounded memory and stored-location-only search. Latest source-contract run 52206012475 passed with all five test suites.
 
-**Remaining realism work:** terrain/obstacle occlusion, cover/concealment, contact aging UI and player-visible stale minimap markers are future slices.
+**Remaining realism work:** validate the new static-geometry LOS in Unreal and on Android; add heightmap/terrain-specific occlusion, foliage/material concealment, optional player-visible last-known contact markers with age-out, and a dedicated cover/concealment gameplay stat if it improves meaningful scouting choices.
