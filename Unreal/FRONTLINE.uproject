@@ -15,11 +15,11 @@
   ],
   "Plugins": [
     {
-      "Name": "InterchangeEditor",
+      "Name": "Interchange",
       "Enabled": true
     },
     {
-      "Name": "InterchangeFramework",
+      "Name": "InterchangeEditor",
       "Enabled": true
     },
     {
