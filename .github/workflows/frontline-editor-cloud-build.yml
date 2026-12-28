@@ -1,18 +1,27 @@
 name: FRONTLINE Editor Build (moved to unified APK workflow)
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - .github/workflows/frontline-editor-cloud-build.yml
   workflow_dispatch:
+
+concurrency:
+  group: frontline-ue59-editor-build-preview-shared-env
+  cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
   retired:
-    name: Use the unified Android visual-preview build
+    name: Retire the redundant full source-engine build
     runs-on: ubuntu-latest
     steps:
-      - name: Explain the replacement workflow
+      - name: Confirm the replacement build path
         run: |
-          echo "This standalone source-engine build is retired."
-          echo "Use the FRONTLINE Android Visual Preview APK workflow instead."
-          echo "It uses the verified Unreal 5.9 development container, compiles the project module, imports the visual assets, and packages the APK in one run."
+          echo "The standalone full Unreal source-engine build is retired."
+          echo "The unified Android visual-preview workflow uses the validated UE 5.9 development container."
+          echo "It compiles only the project module, imports the static visual assets, and packages the APK."
