@@ -451,8 +451,15 @@ void AFrontlineHUD::DrawHUD()
                 const int32 IntegrityPercent = Building->GetMaximumIntegrity() > 0.0f
                     ? FMath::RoundToInt(100.0f * Building->GetCurrentIntegrity() / Building->GetMaximumIntegrity())
                     : 0;
+                const FString FacilityState = Building->IsConstructionComplete()
+                    ? TEXT("FACILITY")
+                    : Building->RequiresConstructionEngineer()
+                        ? (Building->HasAssignedConstructionEngineer()
+                            ? TEXT("CONSTRUCTION / ENGINEER ACTIVE")
+                            : TEXT("CONSTRUCTION / WAITING ENGINEER"))
+                        : TEXT("CONSTRUCTION");
                 FrontlineHUD::DrawLabel(Canvas, SelectionPosition + FVector2D(10.0f * Scale, 7.0f * Scale),
-                    TEXT("FACILITY"), 0.82f * Scale, FrontlineHUD::FriendlyColor);
+                    FacilityState, 0.72f * Scale, FrontlineHUD::FriendlyColor);
                 FrontlineHUD::DrawLabel(Canvas, SelectionPosition + FVector2D(10.0f * Scale, 30.0f * Scale),
                     FString::Printf(TEXT("BUILD %d%%   INT %d%%"),
                         FMath::RoundToInt(Building->GetConstructionProgress() * 100.0f), IntegrityPercent),
