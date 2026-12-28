@@ -19,12 +19,13 @@ jobs:
       - name: Install Blender
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender
+          sudo apt-get install -y blender python3-numpy
           blender --version
+          python3 -c 'import numpy; print("System NumPy:", numpy.__version__)'
       - name: Generate FRONTLINE architecture assets
         run: |
           mkdir -p build/frontline-blender
-          blender -b --factory-startup --python Art/Blender/generate_frontline_architecture.py -- build/frontline-blender
+          PYTHONPATH="/usr/lib/python3/dist-packages${PYTHONPATH:+:$PYTHONPATH}" blender -b --factory-startup --python Art/Blender/generate_frontline_architecture.py -- build/frontline-blender
       - name: Verify exported deliverables
         run: |
           test -s build/frontline-blender/RepairServiceDepot.glb
