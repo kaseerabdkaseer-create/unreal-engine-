@@ -68,6 +68,12 @@ bool UFrontlineBuildSubsystem::CanPlaceBuilding(
     if (bNewHangar)
     {
         GetHangarAirfieldReservationBounds(Snapped, YawDegrees, NewAirfieldCenter, NewAirfieldHalfExtents);
+        if (FMath::Abs(NewAirfieldCenter.X) + NewAirfieldHalfExtents.X > MapHalfExtent ||
+            FMath::Abs(NewAirfieldCenter.Y) + NewAirfieldHalfExtents.Y > MapHalfExtent)
+        {
+            OutFailureReason = NSLOCTEXT("FRONTLINE", "HangarAirfieldOutsideBuildArea", "The complete Hangar airfield must fit inside the build area.");
+            return false;
+        }
     }
 
     if (FMath::Abs(Snapped.X) + NewHalfExtents.X > MapHalfExtent ||
