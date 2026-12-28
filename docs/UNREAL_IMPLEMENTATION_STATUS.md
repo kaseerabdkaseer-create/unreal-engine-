@@ -180,7 +180,7 @@ The market/build/production/General panels, touch placement flow and logistics d
 - Replaced the old tracked Wraith Blender generator with an original stylized VTOL aircraft silhouette: swept wings, twin ducted lift-fan housings, cockpit glazing and landing skids. The GLB compatibility path remains `/Game/FRONTLINE/Vehicles/SM_Wraith`; its asset manifest now marks `movement_domain: air`.
 - Added focused static contract tests and extended Unreal source-contract / Blender CI triggers for the new feature branch.
 
-**Verification boundary:** repository source and workflow definitions have been updated, but this feature has not yet been compiled against a complete Unreal Engine 5.9 installation or inspected in the Unreal Editor. Blender generation/GLB checks and the source-contract checks must pass in GitHub Actions before the asset package is treated as verified. Takeoff/flight/landing, anti-air interaction, save/load and touch play still require an in-Editor or device runtime test. A full Airbase/Runway building, aircraft capacity/return-to-base loop, additional aircraft roles and naval systems remain subsequent implementation slices.
+**Verification boundary:** the first Wraith flight state machine was source-only at this point in the history. Subsequent 28 December 2026 commits added Hangar capacity and return-to-base, rival Wraith reconnaissance, conditional rival Skyguard response, and runway/apron/control-tower art generators. These newer slices are documented below. They still require the full Unreal Engine 5.9 editor/device runtime gate; source-contract checks are not gameplay acceptance.
 
 
 ## Classic RTS parity and production standards — 28 December 2026
@@ -325,6 +325,14 @@ The market/build/production/General panels, touch placement flow and logistics d
 - Wraith vision radius is 4,200 world units, compared with 2,400 for Surveyors and 1,750 for ordinary units. The rival director already assigns uncommitted units to relay objectives, so its Wraiths act as forward sensor aircraft; they are not allowed to attack.
 - An airborne unit given Hold now rises/maintains cruise altitude over its current position. Stop still initiates a local landing, and ReturnToBase still routes to a Hangar.
 
-**Not yet complete:** the rival has no dedicated Skyguard build-and-intercept production decision, air mission timeout/refuel cycle, animated VTOL flight visuals, or full in-Editor/device acceptance. The player and rival use the same Wraith model; the rival production logic remains source-only until the full project is run.
+**Not yet complete:** the rival can now conditionally produce up to two Skyguards when a player aircraft is visible in rival sensor coverage, and the existing director can target visible Air-domain contacts with Skyguard. A dedicated intercept mission loop, fuel/rearm/repair cycle, animated VTOL visuals and full in-Editor/device acceptance are still missing. The player and rival use the same Wraith model; rival air production remains source-only until the full project is run.
 
 - If a player aircraft enters rival sensor coverage, the rival can now produce up to two Skyguards from an operational Workshop (with a working Research Lab and available resources). Production is threat-triggered rather than unconditional; the existing rival director assigns Skyguards to visible air contacts, and the unit combat contract permits only Skyguard to attack Air-domain units.
+
+
+## Airfield visual kit expansion — 28 December 2026
+
+- The original asset pack expands from 24 to **27 models**: 10 building/facility meshes, 8 vehicle/aircraft meshes and 9 static environment meshes.
+- Added `AirfieldRunway` (24 × 90 m), `AirfieldApron` (46 × 38 m with four painted aircraft stands) and `AirTrafficControlTower` (glass observation cab, radar dish and beacons) to the procedural Blender generator.
+- Updated manifest validation, the Unreal Interchange importer, Android mesh-budget checks, asset contract tests and the kit documentation to expect 27 GLBs, 27 editable `.blend` sources and 27 preview textures.
+- **Important boundary:** these three additions are static visual modules. They are not yet auto-attached to a dynamically placed Hangar, do not create a physical runway or landing collision, and do not implement an interactive control tower. The gameplay Hangar parking/return system continues to use its own four calculated apron points until the art assembly is integrated and tested in Unreal Editor.
