@@ -278,3 +278,16 @@ The market/build/production/General panels, touch placement flow and logistics d
 - Added the detailed assembly and scope guide at `docs/FRONTLINE_MODULAR_ENVIRONMENT_ASSET_KIT.md`.
 
 **Verification boundary:** the latest 23-asset Blender generation, GLB/PBR validation, archive upload and Unreal Editor import have not yet been confirmed on this latest revision. These new meshes are static art modules; collision, nav links, cover bonuses and destructibility remain separate Unreal tasks.
+
+
+## Theatre obstacle layout and bridge crossing — 28 December 2026
+
+- Added three static ridge segments to each theatre. They are tagged `FRONTLINE_NavBlocker` and `FRONTLINE_LineOfSightBlocker`.
+- Ground A* now includes tagged static-mesh blockers, evaluating the mesh's local bounds through its component transform so rotated obstacles close the correct cells.
+- Cinder Basin gets a 120 × 20 m water-cut blockout tagged `FRONTLINE_NavBlocker`. It has no physical collision and acts as a blocked region in the custom A* grid.
+- If the BridgeSpan asset is imported, the map spawns it as `FRONTLINE_NavPassable`; the navigation subsystem removes only its footprint from the blocked cells. If it is not imported, A* routes around the water cut.
+- RoadStraight modules are optional visual-only approach pieces. Imported RockyCover and IndustrialBarrier modules get collision and nav/LOS blocker tags.
+
+**Verification:** added `tests/test_frontline_theatre_layout_contract.py`. Latest source-contract run 52209677938 passed 39 focused tests over seven suites and the broader Unreal source checks.
+
+**Limitations:** the ground plane is still flat and ground units retain fixed-height movement. The bridge is a 2D A* passability opening, not a physically tested elevated walkway. Terrain height sampling, slope movement, bridge collision/deck alignment, water material and environmental damage/cover systems remain future work.
