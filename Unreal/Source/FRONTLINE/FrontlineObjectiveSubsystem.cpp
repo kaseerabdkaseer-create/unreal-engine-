@@ -1,6 +1,7 @@
 #include "FrontlineObjectiveSubsystem.h"
 
 #include "FrontlineBuilding.h"
+#include "FrontlineCareerSubsystem.h"
 #include "FrontlineEconomySubsystem.h"
 #include "FrontlineGeneralSubsystem.h"
 #include "FrontlineRelayBeacon.h"
@@ -164,17 +165,17 @@ void UFrontlineObjectiveSubsystem::Tick(const float DeltaTime)
 
     if (!bFriendlyHubOperational && !bRivalHubOperational)
     {
-        OperationResult = EFrontlineOperationResult::Draw;
+        SetOperationResult(EFrontlineOperationResult::Draw, TEXT("MUTUAL COMMAND HUB LOSS"));
         return;
     }
     if (!bFriendlyHubOperational)
     {
-        OperationResult = EFrontlineOperationResult::RivalVictory;
+        SetOperationResult(EFrontlineOperationResult::RivalVictory, TEXT("FRIENDLY COMMAND HUB LOST"));
         return;
     }
     if (!bRivalHubOperational)
     {
-        OperationResult = EFrontlineOperationResult::FriendlyVictory;
+        SetOperationResult(EFrontlineOperationResult::FriendlyVictory, TEXT("RIVAL COMMAND HUB LOST"));
         return;
     }
 
@@ -241,12 +242,12 @@ void UFrontlineObjectiveSubsystem::Tick(const float DeltaTime)
 
         if (FriendlyHoldSeconds >= RequiredHoldSeconds)
         {
-            OperationResult = EFrontlineOperationResult::FriendlyVictory;
+            SetOperationResult(EFrontlineOperationResult::FriendlyVictory, TEXT("RELAY CONTROL SECURED"));
             return;
         }
         if (RivalHoldSeconds >= RequiredHoldSeconds)
         {
-            OperationResult = EFrontlineOperationResult::RivalVictory;
+            SetOperationResult(EFrontlineOperationResult::RivalVictory, TEXT("RIVAL RELAY CONTROL"));
             return;
         }
     }
@@ -331,13 +332,41 @@ void UFrontlineObjectiveSubsystem::ResolveTimeout()
 
     if (FMath::IsNearlyEqual(FriendlyScore, RivalScore, 0.01f))
     {
-        OperationResult = EFrontlineOperationResult::Draw;
+        SetOperationResult(EFrontlineOperationResult::Draw, TEXT("TIME LIMIT / DRAW"));
     }
     else
     {
-        OperationResult = FriendlyScore > RivalScore
-            ? EFrontlineOperationResult::FriendlyVictory
-            : EFrontlineOperationResult::RivalVictory;
+        SetOperationResult(
+            FriendlyScore > RivalScore
+                ? EFrontlineOperationResult::FriendlyVictory
+                : EFrontlineOperationResult::RivalVictory,
+            TEXT("TIME LIMIT / SCORE"));
+    }
+}
+
+void UFrontlineObjectiveSubsystem::SetOperationResult(
+    const EFrontlineOperationResult NewResult,
+    const FString& Reason)
+{
+    if (OperationResult != EFrontlineOperationResult::Ongoing ||
+        NewResult == EFrontlineOperationResult::Ongoing)
+    {
+        return;
+    }
+
+    OperationResult = NewResult;
+    if (UGameInstance* GameInstance = GetWorld() ? GetWorld()->GetGameInstance() : nullptr)
+    {
+        if (UFrontlineCareerSubsystem* Career = GameInstance->GetSubsystem<UFrontlineCareerSubsystem>())
+        {
+            Career->RecordMatch(
+                OperationId,
+                NewResult,
+                Reason,
+                MissionElapsedSeconds,
+                CalculateTimeoutScore(true),
+                CalculateTimeoutScore(false));
+        }
     }
 }
 
