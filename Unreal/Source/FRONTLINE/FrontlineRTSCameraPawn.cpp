@@ -2,6 +2,7 @@
 
 #include "Camera/CameraComponent.h"
 #include "Components/SceneComponent.h"
+#include "GameFramework/PlayerController.h"
 
 AFrontlineRTSCameraPawn::AFrontlineRTSCameraPawn()
 {
@@ -127,7 +128,24 @@ FVector2D AFrontlineRTSCameraPawn::GetGroundViewHalfExtents(const float Viewport
 void AFrontlineRTSCameraPawn::ClampCameraToMap()
 {
     FVector Location = GetActorLocation();
-    const FVector2D ViewHalfExtents = GetGroundViewHalfExtents(16.0f / 9.0f);
+    float ViewportAspectRatio = 16.0f / 9.0f;
+
+    if (UWorld* World = GetWorld())
+    {
+        if (APlayerController* PlayerController = World->GetFirstPlayerController())
+        {
+            int32 ViewportWidth = 0;
+            int32 ViewportHeight = 0;
+            PlayerController->GetViewportSize(ViewportWidth, ViewportHeight);
+            if (ViewportWidth > 0 && ViewportHeight > 0)
+            {
+                ViewportAspectRatio =
+                    static_cast<float>(ViewportWidth) / static_cast<float>(ViewportHeight);
+            }
+        }
+    }
+
+    const FVector2D ViewHalfExtents = GetGroundViewHalfExtents(ViewportAspectRatio);
     const float AvailableX = FMath::Max(0.0f, MapHalfExtent - ViewHalfExtents.X);
     const float AvailableY = FMath::Max(0.0f, MapHalfExtent - ViewHalfExtents.Y);
     Location.X = FMath::Clamp(Location.X, -AvailableX, AvailableX);
