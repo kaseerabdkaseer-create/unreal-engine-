@@ -13,7 +13,7 @@ There is no second game project in this repository.
 - `Unreal/` — the Unreal project descriptor, Android configuration, C++ runtime module, gameplay systems, UI and GLB-to-Unreal import bridge.
 - `assets/` — the project's branding artwork and environment source models/textures.
 - `tools/blender/` — the Blender generator for 19 original game models and its asset pipeline documentation.
-- `docs/` — the gameplay master plan, art direction, screen flow, mechanics, implementation status and rebuild contract.
+- `docs/` — the gameplay master plan, full-game vision/content roadmap, art direction, screen flow, mechanics, implementation status and rebuild contract.
 - `.agents/skills/` — selected game-development and FRONTLINE project skills.
 - `.github/workflows/` — Unreal source checks, Android/toolchain preflight and Blender asset validation.
 
@@ -36,7 +36,7 @@ Source-contract and runner-preflight checks do not replace a full engine compile
 
 ## Build and asset workflow
 
-1. Read `docs/ANDROID_ONLY_GAMEPLAY_MASTER_PLAN.md` and `docs/UNREAL_IMPLEMENTATION_STATUS.md`.
+1. Read `docs/FRONTLINE_FULL_GAME_VISION_AND_CONTENT_ROADMAP_AR.md`, `docs/ANDROID_ONLY_GAMEPLAY_MASTER_PLAN.md` and `docs/UNREAL_IMPLEMENTATION_STATUS.md`.
 2. Run **FRONTLINE Blender Asset Pipeline** in GitHub Actions to generate the original GLB, editable Blender and preview package.
 3. Download the `frontline-original-blender-assets` artifact.
 4. Import it from the Unreal Editor Python environment using `Unreal/BuildScripts/import_frontline_glb_assets.py`.
