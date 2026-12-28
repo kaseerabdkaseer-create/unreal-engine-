@@ -368,7 +368,9 @@ void AFrontlineHUD::DrawHUD()
 
         if (UnitCount > 0 || BuildingCount > 0)
         {
-            const FVector2D SelectionSize(242.0f * Scale, 58.0f * Scale);
+            const bool bSingleWraith = UnitCount == 1 && IsValid(SelectedUnits[0]) &&
+                SelectedUnits[0]->GetUnitRole() == EFrontlineUnitRole::Wraith;
+            const FVector2D SelectionSize(242.0f * Scale, (bSingleWraith ? 80.0f : 58.0f) * Scale);
             const FVector2D SelectionPosition(Margin, ScreenHeight - SelectionSize.Y - Margin);
             FrontlineHUD::DrawPanel(Canvas, SelectionPosition, SelectionSize, 1.0f * Scale);
 
@@ -393,11 +395,35 @@ void AFrontlineHUD::DrawHUD()
                     ? FMath::RoundToInt(100.0f * Unit->GetCurrentIntegrity() / Unit->GetMaximumIntegrity())
                     : 0;
                 FrontlineHUD::DrawLabel(Canvas, SelectionPosition + FVector2D(10.0f * Scale, 7.0f * Scale), RoleLabel, 0.82f * Scale, FrontlineHUD::FriendlyColor);
-                FrontlineHUD::DrawLabel(
-                    Canvas,
-                    SelectionPosition + FVector2D(10.0f * Scale, 30.0f * Scale),
-                    FString::Printf(TEXT("VET %d   XP %.0f   INT %d%%"), Unit->GetVeterancyRank(), Unit->GetExperience(), IntegrityPercent),
-                    0.68f * Scale);
+                if (Unit->GetUnitRole() == EFrontlineUnitRole::Wraith)
+                {
+                    const int32 FuelPercent = FMath::RoundToInt(100.0f * Unit->GetAirFuelFraction());
+                    FrontlineHUD::DrawLabel(
+                        Canvas,
+                        SelectionPosition + FVector2D(10.0f * Scale, 30.0f * Scale),
+                        FString::Printf(TEXT("FUEL %d%%   INT %d%%"), FuelPercent, IntegrityPercent),
+                        0.72f * Scale,
+                        FuelPercent <= 25 ? FrontlineHUD::GoldColor : FrontlineHUD::FriendlyColor);
+                    const TCHAR* AirStatus = Unit->IsAirServicing()
+                        ? TEXT("REFUELING / REPAIRING")
+                        : Unit->GetCurrentOrder() == EFrontlineUnitOrder::ReturnToBase
+                            ? TEXT("RETURNING TO HANGAR")
+                            : FuelPercent <= 25 ? TEXT("LOW FUEL") : TEXT("AIR RECON READY");
+                    FrontlineHUD::DrawLabel(
+                        Canvas,
+                        SelectionPosition + FVector2D(10.0f * Scale, 53.0f * Scale),
+                        AirStatus,
+                        0.64f * Scale,
+                        Unit->IsAirServicing() ? FrontlineHUD::GoldColor : FrontlineHUD::FriendlyColor);
+                }
+                else
+                {
+                    FrontlineHUD::DrawLabel(
+                        Canvas,
+                        SelectionPosition + FVector2D(10.0f * Scale, 30.0f * Scale),
+                        FString::Printf(TEXT("VET %d   XP %.0f   INT %d%%"), Unit->GetVeterancyRank(), Unit->GetExperience(), IntegrityPercent),
+                        0.68f * Scale);
+                }
             }
             else if (UnitCount > 1)
             {
