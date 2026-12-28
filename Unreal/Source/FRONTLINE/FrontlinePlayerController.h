@@ -16,6 +16,7 @@ class UFrontlineOperationWidget;
 enum class EFrontlineOperationId : uint8;
 enum class EFrontlineDifficulty : uint8;
 enum class EFrontlineTheatreId : uint8;
+enum class EFrontlineCommandDoctrine : uint8;
 enum class EFrontlineBuildingType : uint8;
 enum class EFrontlineUnitRole : uint8;
 
@@ -74,7 +75,8 @@ public:
     void ConfirmOperationSelection(
         EFrontlineOperationId Operation,
         EFrontlineDifficulty Difficulty,
-        EFrontlineTheatreId Theatre);
+        EFrontlineTheatreId Theatre,
+        EFrontlineCommandDoctrine Doctrine);
 
 protected:
     virtual void BeginPlay() override;
