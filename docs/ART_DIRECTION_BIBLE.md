@@ -121,3 +121,12 @@ The next art pass must support the gameplay promise rather than lead it. The exa
 The camera's default play angle, not a close-up asset render, is the source of truth. The current vertical orthographic blockout camera is not the final target; the project will evaluate an oblique tactical RTS camera that reveals building fronts and unit profiles without sacrificing ground-command accuracy.
 
 First, make one production building, one ground vehicle, one aircraft and one terrain patch pass the complete art pipeline. Then propagate their scale, material and silhouette rules across the asset library. Keep the existing industrial identity and use original FRONTLINE designs; Generals imagery remains study reference only.
+
+
+## Classic RTS scale and visual-fidelity acceptance — 28 December 2026
+
+The next art pass must support the gameplay promise rather than lead it. The exact stages and gates are recorded in `docs/CLASSIC_RTS_FEEL_AND_VISUAL_ACCEPTANCE.md`: blockout → refined geometry → coherent PBR surfaces → rig/pivots and animation → Unreal import/collision/LODs → gameplay-camera lighting review → Android capture/profile.
+
+The camera's default play angle, not a close-up asset render, is the source of truth. The current vertical orthographic blockout camera is not the final target; the project will evaluate an oblique tactical RTS camera that reveals building fronts and unit profiles without sacrificing ground-command accuracy.
+
+First, make one production building, one ground vehicle, one aircraft and one terrain patch pass the complete art pipeline. Then propagate their scale, material and silhouette rules across the asset library. Keep the existing industrial identity and use original FRONTLINE designs; Generals imagery remains study reference only.
