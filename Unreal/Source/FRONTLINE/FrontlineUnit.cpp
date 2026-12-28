@@ -95,32 +95,32 @@ void AFrontlineUnit::Tick(const float DeltaSeconds)
             return;
         }
 
-        // Rival units cannot continue a live attack on a player contact that
-        // has left the rival team's current sensor coverage.
-        if (!bFriendly)
+        // Both teams stop a direct attack when the opposing contact leaves
+        // their current sensor coverage. Neither side tracks hidden transforms.
+        bool bTargetIsOpposingContact = false;
+        if (const AFrontlineUnit* TargetUnit = Cast<AFrontlineUnit>(Target))
         {
-            bool bTargetBelongsToPlayer = false;
-            if (const AFrontlineUnit* TargetUnit = Cast<AFrontlineUnit>(Target))
-            {
-                bTargetBelongsToPlayer = TargetUnit->IsFriendly();
-            }
-            else if (const AFrontlineBuilding* TargetBuilding = Cast<AFrontlineBuilding>(Target))
-            {
-                bTargetBelongsToPlayer = TargetBuilding->IsFriendly();
-            }
+            bTargetIsOpposingContact = TargetUnit->IsFriendly() != bFriendly;
+        }
+        else if (const AFrontlineBuilding* TargetBuilding = Cast<AFrontlineBuilding>(Target))
+        {
+            bTargetIsOpposingContact = TargetBuilding->IsFriendly() != bFriendly;
+        }
 
-            if (bTargetBelongsToPlayer)
+        if (bTargetIsOpposingContact)
+        {
+            const UFrontlineFogSubsystem* Fog = GetWorld()
+                ? GetWorld()->GetSubsystem<UFrontlineFogSubsystem>()
+                : nullptr;
+            const bool bTargetVisible = Fog && (bFriendly
+                ? Fog->IsWorldLocationVisible(Target->GetActorLocation())
+                : Fog->IsWorldLocationVisibleToRival(Target->GetActorLocation()));
+            if (!bTargetVisible)
             {
-                const UFrontlineFogSubsystem* Fog = GetWorld()
-                    ? GetWorld()->GetSubsystem<UFrontlineFogSubsystem>()
-                    : nullptr;
-                if (!Fog || !Fog->IsWorldLocationVisibleToRival(Target->GetActorLocation()))
-                {
-                    StopMovement();
-                    CurrentOrderTarget.Reset();
-                    bRepairOrderActive = false;
-                    return;
-                }
+                StopMovement();
+                CurrentOrderTarget.Reset();
+                bRepairOrderActive = false;
+                return;
             }
         }
 
