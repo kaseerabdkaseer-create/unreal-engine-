@@ -244,7 +244,7 @@ These references are for game-design study. Production content must be new and o
 - Each unit stores up to eight queued waypoints in addition to its current destination.
 - Ground units compute a separate navigation path for each leg. Aircraft take off once, remain at cruise altitude through intermediate waypoints, and only begin landing after the final queued point.
 - Attack, repair, hold and stop replace the movement intent and clear queued route points.
-- The selected moving unit's planned route is previewed on the minimap with a line and waypoint markers. This first display previews one selected unit's route, not every selected member's slightly offset formation path.
+- The minimap route preview uses the active ground unit's actual A* path points for its current leg, then appends queued future waypoint intents. Air units preview the direct leg between their current destination and queued points. The preview follows the first selected unit that is moving; it does not yet draw each member's formation-offset path.
 - SaveGame schema v12 stores pending waypoints for moving units. Legacy saves v1–v11 load with an empty route queue.
 
 **Acceptance still required:** test eight points, route replacement, a blocked middle leg, mixed ground/air routing, an aircraft receiving another point during descent, save/load while partway through a route, and actual touch gesture behaviour in Unreal Editor/device. The source-contract suite does not prove that the visual route is easy to read or that every leg is reachable.
