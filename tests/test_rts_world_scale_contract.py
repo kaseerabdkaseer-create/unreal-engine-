@@ -42,6 +42,15 @@ class RTSWorldScaleContractTests(unittest.TestCase):
         self.assertIn("GetRightVector()", self.camera_cpp)
         self.assertIn("GetUpVector()", self.camera_cpp)
 
+    def test_camera_bounds_use_actual_android_viewport_aspect_ratio(self):
+        clamp_start = self.camera_cpp.index("void AFrontlineRTSCameraPawn::ClampCameraToMap")
+        clamp = self.camera_cpp[clamp_start:]
+        self.assertIn("GetFirstPlayerController()", clamp)
+        self.assertIn("GetViewportSize(ViewportWidth, ViewportHeight)", clamp)
+        self.assertIn("static_cast<float>(ViewportWidth) / static_cast<float>(ViewportHeight)", clamp)
+        self.assertIn("GetGroundViewHalfExtents(ViewportAspectRatio)", clamp)
+        self.assertNotIn("GetGroundViewHalfExtents(16.0f / 9.0f)", clamp)
+
     def test_panning_uses_camera_screen_axes(self):
         self.assertGreaterEqual(self.camera_cpp.count("ScreenRight"), 4)
         self.assertGreaterEqual(self.camera_cpp.count("ScreenUp"), 4)
