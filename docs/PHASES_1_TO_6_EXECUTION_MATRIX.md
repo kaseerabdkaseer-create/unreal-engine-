@@ -1,89 +1,113 @@
-# FRONTLINE — مراحل التنفيذ 1 إلى 6: مصفوفة المطابقة والقبول
+# FRONTLINE — Execution Matrix and Acceptance Gates (Phases 1–6)
 
-**آخر تدقيق:** 28 كانون الأول 2026  
-**المشروع:** Unreal Engine 5.9 / C++  
-**الفرع الفعلي:** `feature/air-domain-wraith-flight`  
-**الهدف:** Android ARM64، شاشة أفقية، لاعب واحد Offline، حفظ محلي، وخصم AI.  
-**مرجع المصدر:** مشروع Godot المحفوظ على `main` + `GENERALS_INSPIRED_FEATURE_BLUEPRINT.md` + الخطة الرئيسية.
+**Audit date:** 28 December 2026  
+**Engine:** Unreal Engine 5.9 / C++  
+**Active branch:** `feature/air-domain-wraith-flight`  
+**Pull request:** [#3](https://github.com/kaseerabdkaseer-create/unreal-engine-/pull/3) (open, not merged)  
+**Product target:** Android ARM64, landscape, offline single-player, local saves, AI rival.  
+**Original feature reference:** `kaseerabdkaseer-create/FRONTLINE-NEW.-` / Godot `main`.
 
-> هذه الوثيقة تفصل بين وجود منطق C++، نجاح اختبارات Source Contract، وقبول اللعبة داخل Unreal/Android. لا يُعدّ أي اختبار Python إثباتاً على ترجمة C++ أو قابلية اللعب.
+> This matrix distinguishes source implementation from engine and device acceptance. Green Python Source Contract checks do not prove UnrealHeaderTool, UnrealBuildTool, a C++ game-module build, Editor launch, playable match or APK.
 
-## ملخص حالة المراحل
+## Executive status
 
-| المرحلة | حالة المصدر | ما تم تدقيقه / الموجود | ما يمنع إغلاق القبول النهائي |
-|---|---|---|---|
-| 1. مطابقة Godot → Unreal | جزئية موثقة | حصر أنظمة اللعب والموارد والمباني والوحدات والعمليات والحفظ، مع إعادة كتابة C++ وعدم نقل GDScript | تحويل كل صف في جرد Godot إلى قرار نقل/تعديل/استبعاد واختبار مكافئ؛ استكمال الأنظمة القديمة غير المنقولة |
-| 2. أساس اللعب | موجود في المصدر | كاميرا RTS، لمسة/فأرة، تحديد فردي وجماعي، مجموعات، تشكيلات، Waypoints، minimap، Fog of War، أوامر سياقية | فحص UI-first واللمس الحقيقي، سلوك الشاشة والنسب المختلفة، ومسارات الوحدات في مباراة فعلية |
-| 3. الاقتصاد | موجود في المصدر مع إصلاحات حديثة | Credits/Alloy/Energy، سوق ذري، دخل وصيانة، مولدات/مستخرجات، مخازن، Relay، موارد محدودة، Surveyor وحمولته | اختبار الاقتصاد المتوازن في runtime، التخزين بعد فقدان مستودع، واستعادة الحفظ داخل المحرك |
-| 4. البناء | أساس المصدر موجود، غير مكتمل قبولياً | 10 أنواع منشآت، Grid/Footprints، معاينة، صلاحية الموقع والسعة والتكلفة، تدوير/نقل/تفكيك وتقدم إنشاء | نظام Engineer/Builder الذي يشارك في موقع البناء غير مطبق كمسار كامل؛ التقدم الحالي زمني آلي. يلزم أيضاً اختبار تصادم/تضاريس ومواقع البناء في المحرك |
-| 5. الجيش والإنتاج | موجود بدرجة كبيرة في المصدر | 8 أدوار، أدوار/إحصاءات مختلفة، Workshop/Hangar، الطوابير والحجز والإلغاء والاسترداد وRally، سعة جيش اللاعب والخصم، Wraith/وقود/Hangar | اختبار إنتاج جميع الوحدات مع تغيّر السعة والطاقة والحظائر، اختبار التوازن والملاحة في runtime، والتحقق من الحفظ/التحميل |
-| 6. الأهداف والنتائج | موجود في المصدر | 5 عمليات، 3 صعوبات، خيارا ساحة Blockout، Relay contest/capture/hold، تدمير Command Hub، timer، timeout score، victory/defeat/draw، لوحة نتيجة HUD | تشغيل اختبار لكل عملية وسبب فوز/خسارة/تعادل، وفحص النتيجة بعد الحفظ/التحميل وفي مباراة كاملة |
-
-## 1. مطابقة Godot → Unreal
-
-| مجموعة Godot | مقابلها في Unreal | القرار / الفجوة الحالية |
+| Phase | Current source implementation | What remains to close acceptance |
 |---|---|---|
-| تحكم RTS والكاميرا | `FrontlinePlayerController`, `FrontlineRTSCameraPawn` | إعادة كتابة C++؛ قبول اللمس والجهاز ما زال مطلوباً |
-| الوحدات والأدوار | `FrontlineUnit`, `FrontlineSurveyorUnit` | الأدوار الثمانية ممثلة؛ الحركة والتوازن يحتاجان اختبار محرك |
-| الموارد والسوق | `FrontlineEconomySubsystem`, `FrontlineEconomySimulationSubsystem` | قواعد اقتصادية معاد بناؤها؛ قيود التخزين والمعاملات مختبرة مصدرياً |
-| المنشآت والبناء | `FrontlineBuildSubsystem`, `FrontlineBuilding` | الأنواع الأساسية موجودة؛ Builder workflow غير مكتمل |
-| الإنتاج والطوابير | `FrontlineProductionSubsystem` | Workshop/Hangar والقيود موجودة؛ الاختبار داخل المباراة مطلوب |
-| الأهداف والعمليات | `FrontlineObjectiveSubsystem`, `FrontlineRelayBeacon` | خمس عمليات وثلاث صعوبات؛ يحتاج اختبارات لعب فعلية |
-| الخصم | `FrontlineRivalDirectorSubsystem`, `FrontlineRivalEconomySubsystem` | اقتصاد مستقل وقرارات إنتاج/بحث ودفاع؛ ليس قبولاً نهائياً لسلوك AI |
-| الحفظ | `FrontlineSaveGame`, `FrontlineSaveSubsystem` | Current schema v15؛ يلزم تحقق Runtime للترحيل والتحميل |
-| الخرائط | `FrontlineGameMode` | خيارا Blockout (Frontier Test Range وCinder Basin)؛ مجموعة Godot ذات خمس ساحات لم تنتقل كاملة |
-| الواجهة/المهنة/التدريب | HUD وUMG أولية | قوائم أساسية موجودة؛ شاشات المهنة والتدريب والإعدادات والتعريب الشامل ليست مكتملة |
+| 1. Godot → Unreal parity | **Partial.** Core RTS, economy, building, army, objectives, career summary, preferences subset, doctrines and five original theatre coordinate sets are represented in Unreal C++. | Full feature-by-feature inventory and parity closure; original training/tutorial flow, full profile/continue/player journey, complete language/audio settings and all remaining interface flows are not fully ported. |
+| 2. RTS gameplay foundation | **Source foundation implemented.** Camera, touch/mouse selection and orders, groups, formations, waypoints, minimap, fog/navigation grids and six theatre choices. | Compile and test in Unreal; validate real Android touch ownership, viewport ratios, pathing, obstacles, movement and minimap in a live match. |
+| 3. Economy and logistics | **Source systems implemented.** Credits/Alloy/Energy, market, upkeep/income, finite deposits, Surveyor cargo, Relay income, storage, rival economy and capacity-loss fixes. Five deposits (1,400 Alloy each) are spawned for each theatre. | Balance and edge-case playtests; verify delivery routes and deposits on all maps, then save/load in Unreal. |
+| 4. Building and construction | **Source systems implemented.** Ten building types, placement/footprints/validation, costs, rotation, move/dismantle/salvage, construction progress and Engineer worksite support. | Unreal collision/nav test, real path-to-worksite and placement tests, build/refund/salvage balance, and Android touch validation. |
+| 5. Army and production | **Source systems implemented.** Eight roles, Workshop/Hangar queues, capacity reservation, rally/cancel/refund, rival production, Wraith air domain/fuel/service and three command doctrines. | Compile and validate all recipes, queue contention, role balance, air movement/parking and AI combat in runtime. |
+| 6. Objectives and results | **Source systems implemented.** Five operation profiles, three difficulty levels, Relay capture/hold, Command Hub defeat, timeout scoring, win/loss/draw transitions, and persistent career totals/recent results. | Run each operation and each result path in Unreal; verify result UI, career persistence and resume behavior on Android. |
 
-أي ميزة قديمة لا تظهر مقابلاً هنا لا تعتبر منقولة حكماً؛ يجب إضافتها بصف واضح وقرار موثق قبل إغلاق المرحلة 1.
+## Phase 1 — Godot feature parity
 
-## 2. أساس اللعب
+The Godot source is a specification/reference only; Unreal gameplay is newly written in C++.
 
-- الكاميرا: منظور RTS مائل، حدود حركة وزوم، وتوسيط على Command Hub.
-- الإدخال: فأرة/لوحة مفاتيح للمحرر، ولمس أحادي/ثنائي للهاتف.
-- التحديد: فردي، سحب إطار، إضافة إلى التحديد، وتحديد وحدات من النوع نفسه.
-- التحكم: أربع مجموعات، Stop/Hold، Line/Column/Wedge، وطرق Move متعددة النقاط.
-- الرؤية: خلايا مكشوفة/مستكشفة/مخفية، minimap وتصفية وحدات الخصم غير المرئية.
-- اختبارات Source Contract ذات الصلة: `test_rts_group_control_contract.py`, `test_rts_world_scale_contract.py`, `test_rts_waypoint_contract.py`, `test_rts_mutual_fog_contract.py`.
+| Godot feature group | Unreal counterpart / state |
+|---|---|
+| RTS camera, touch/mouse input, selection and movement | `FrontlineRTSCameraPawn`, `FrontlinePlayerController`; source includes touch/mouse, marquee, multi-select, groups, formations and waypoints. |
+| Unit roles, combat and veterancy | `FrontlineUnit`, `FrontlineSurveyorUnit`; eight roles represented, with role-specific stats and three veterancy ranks. |
+| Resources, income, upkeep, trade and Surveyor logistics | `FrontlineEconomySubsystem`, `FrontlineEconomySimulationSubsystem`, `FrontlineSurveyorUnit`; finite map deposits, cargo and storage rules. |
+| Buildings, placement and construction | `FrontlineBuildSubsystem`, `FrontlineBuilding`; ten facilities and Engineer-assisted worksite flow. |
+| Workshop/Hangar production | `FrontlineProductionSubsystem`; queues, ETA, cancellation/refund, rally and supply reservations. |
+| Operations and result scoring | `FrontlineObjectiveSubsystem`; five operation profiles, timeout resolution and central result transition. |
+| Maps/theatres | `FrontlineGameMode`, `FrontlineOperationWidget`; all five original theatre coordinate sets plus the additional Cinder Basin blockout choice. Full unique terrain/art acceptance is not complete. |
+| Career | `FrontlineCareerSubsystem`; totals and latest ten match records stored locally. |
+| Player preferences | `FrontlinePreferencesSubsystem`; graphics quality, camera multiplier and edge-pan toggle; desktop-only fullscreen/VSync application guarded from Android. |
+| Command doctrines | `FrontlineCommandDoctrineSubsystem`; Atlas, Northwatch and Bastion passive effects are selectable and saved per match. |
+| Tutorial, full onboarding, complete locale/audio/profile flow | Not yet parity-closed; retain as explicit Stage 1 gaps rather than treating source files as proof of completion. |
 
-## 3. الاقتصاد
+### Original theatre data
 
-- الرصيد والموارد: Credits/Alloy/Energy مع حدود تخزين وأسعار سوق تتغير وفق المخزون.
-- مصادر الموارد: دخل أساسي، Generator، Extractor محدود بالمخزون، Relay، وسوق/Trade Exchange.
-- التكاليف والصيانة: خصم حزمة Alloy/Energy ذري، وصيانة مبانٍ ووحدات.
-- النقل: Surveyor يجمع حمولة Alloy، يسلّمها إلى Command Hub أو Warehouse، ويحتفظ بالباقي عند امتلاء التخزين.
-- إصلاحات هذه المراجعة: الوحدات المعطّلة لا تستهلك upkeep؛ فقدان سعة التخزين لا يمحو المخزون الموجود؛ التخزين الزائد يبقى قابلاً للاستخدام ولا يقبل دخلاً جديداً حتى ينخفض تحت السعة.
-- الخصم لديه محفظة واقتصاد مستقلان، مع حفظ مورداته وأبحاثه.
+The Unreal theatre catalogue includes the five original Godot theatre identities: Relay Plateau, Frostline, Redstone, Greenbelt and Harbor District. Cinder Basin is an additional Unreal blockout choice. Each catalogue entry provides its own start positions, three Relay positions and five finite resource-deposit positions. Each deposit is initialized with 1,400 Alloy. The coordinate conversion uses the current FRONTLINE Unreal world scale; this is a data/layout port, not proof of final terrain, art, obstacle fidelity or full match balance.
 
-## 4. البناء
+### Command doctrines now wired into gameplay
 
-- القائمة تحتوي Command Hub وWorkshop وGenerator وExtractor وRelayBeacon وBastion وResearchLab وHangar وWarehouse وTradeExchange.
-- النظام يتحقق من التكلفة، السعة العامة وحدود الأنواع، Footprint، شبكة البناء، حدود الخريطة، التداخل مع المنشآت وحقول الموارد، وحرم Hangar.
-- المعاينة غير تشغيلية ولا تُحفظ؛ يمكن الإلغاء أو التدوير أو نقل منشأة مكتملة أو تفكيكها واسترجاع جزء من تكلفتها.
-- قيد معروف: التشييد الحالي يتقدم زمنياً داخل المنشأة، ولا يملك بعد دورة Builder كاملة يتوجه فيها Engineer إلى الموقع ويعمل عليه. لذلك المرحلة 4 ليست مغلقة وفق مواصفات البناء الكاملة.
+- **Atlas Logistics:** +12% Alloy and Energy resource income; upkeep is not multiplied.
+- **Northwatch Recon:** +610 cm friendly unit vision; no rival bonus.
+- **Bastion Engineering:** 10% reduction to player building Alloy/Energy cost; adjusted costs are used for payment, refund and saved building cost.
 
-## 5. الجيش والإنتاج
+### Career and preferences
 
-- الأدوار: Surveyor، Engineer، Sentinel، Bulwark، Aegis، Vanguard، Skyguard، Wraith.
-- Workshop ينتج الوحدات البرية؛ Hangar ينتج Wraith. لكل منشأة طابور، مدة وتكلفة، إلغاء واسترداد جزئي، Rally، وحجز مسبق لسعة الجيش.
-- الأوزان والسعة: سعة جيش محكومة بالمنشآت؛ الطلبات المحجوزة لا تسمح بتجاوز الحد عند تعدد الطوابير. الوحدات المعطلة تحرر سعتها لدى اللاعب والخصم.
-- Wraith: نطاق جوي منفصل، أربع مواقف Hangar، عودة تلقائية عند انخفاض الوقود، وخدمة إعادة تزويد/إصلاح.
-- أضيفت اختبارات Source Contract للقدرات، الأدوار، الطوابير، دفاع Skyguard والبحث الاقتصادي للخصم.
+- `FRONTLINE_Career` stores matches, wins, losses, draws and the latest ten completed match records, including operation, result reason, duration, scores and UTC timestamp. Results are recorded only when the operation transitions out of Ongoing.
+- `FRONTLINE_Preferences` stores graphics quality, camera speed multiplier and edge-scroll setting. Fullscreen/VSync are only applied outside Android. Language, audio-volume controls and the complete original preferences page remain outstanding.
 
-## 6. الأهداف والنتائج
+## Phase 2 — RTS gameplay foundation
 
-- العمليات: Relay Belt، Blackout Protocol، Supply Line، Frontier Hold، Frontier Survey.
-- الصعوبات: Casual، Standard، Veteran، بتعديلات على الدخل والتمدد والوقت ومدة السيطرة.
-- الساحات المتاحة في شاشة الاختيار: Frontier Test Range وCinder Basin (Blockout variants)، وليستا بعد مجموعة الساحات الخمس الكاملة.
-- الفوز: السيطرة على Relay المطلوبة للمدة المحددة، أو تعطيل Command Hub المنافس. عند انتهاء الوقت تقارن نتيجة الفريقين؛ التعادل ممكن.
-- HUD يعرض عدد Relay، التقدم، الوقت، النتيجة والنقاط. الوحدات المعطلة لا تمنح نقاطاً في تقييم نهاية الوقت.
+- Camera supports pan/zoom and minimap focus; mouse and touch command paths exist in source.
+- Selection includes individual, drag marquee, additive selection and role/type selection. Control groups, Stop/Hold, Line/Column/Wedge formations, rally points and queued waypoints are represented.
+- Fog of War and A* navigation use a 110×110 grid, 1,000 cm cells and 55,000 cm map half-extent; construction placement has a 53,000 cm bound and the camera bound is 55,000 cm.
+- The six theatre choices are horizontally scrollable for touch. The five original maps use their own coordinate sets; Cinder Basin remains an additional blockout.
+- Remaining: real Android input tests, actual Unreal collision/pathing, formation spacing and live-game UX acceptance.
 
-## بوابات القبول المتبقية
+## Phase 3 — Economy and logistics
 
-1. ترجمة Unreal 5.9 الكاملة لكل ملفات C++ وتشغيل المشروع في Editor.
-2. تشغيل مباراة كاملة من شاشة النشر إلى نتيجة فوز/خسارة/تعادل.
-3. اختبار كل عملية وصعوبة، كل فئة مبنى ووحدة، وحالات انعدام الطاقة/السعة/التخزين.
-4. إعادة تشغيل اللعبة واختبار الحفظ والتحميل والترحيل من الإصدارات السابقة.
-5. اختبار Android ARM64 landscape على جهاز فعلي، بما فيه اللمس والأداء والذاكرة والحرارة.
-6. إنشاء APK وتثبيته وتشغيله.
+- Player and rival maintain separate resource/economic state: Credits, Alloy and Energy, market stock/price, passive and facility income, upkeep, Relays, storage and finite deposits.
+- Five deposit nodes are placed per theatre, each starting at 1,400 Alloy. Surveyors carry cargo and deliver to valid friendly Command Hub/Warehouse storage.
+- Storage-capacity reduction no longer deletes current inventory: excess stock remains spendable while new income is capped until stock falls below capacity.
+- Disabled friendly units no longer drain Energy upkeep. Resource bundles are checked before spending so a failed bundle is atomic.
+- Remaining: runtime economy balance, AI economy stress tests and end-to-end save/load.
 
-**القرار:** المراحل 2 و3 و5 و6 لها تغطية مصدرية واسعة؛ المرحلة 4 لا تزال ناقصة من جهة Builder workflow. والمرحلة 1 تظل جزئية حتى يصبح جرد Godot كاملاً مع قرارات لكل صف. لا تُغلق أي مرحلة كقبول إصدار قبل اجتياز بوابات المحرك والجهاز.
+## Phase 4 — Buildings and construction
+
+- Ten building types have grid footprints, site validation, cost and capacity checks, placement preview, construction, move/rotate, dismantling and salvage.
+- Player construction supports an Engineer assignment and a persisted worksite. Baseline construction rate continues; an Engineer at the site adds 0.65 and a nearby friendly Surveyor adds 0.20. A disabled construction site pauses progress. Reassignment/rebinding is supported after save/load.
+- Bastion doctrine applies its adjusted costs before spend, and the adjusted costs are stored for later refund/accounting.
+- Rival facility construction retains its autonomous planning path.
+- Remaining: compile and runtime verification of collisions, actor overlap, pathing to each worksite, interrupted builders and all placement failure/refund cases.
+
+## Phase 5 — Army and production
+
+- Eight unit roles: Surveyor, Engineer, Sentinel, Bulwark, Aegis, Vanguard, Skyguard and Wraith.
+- Workshop/Hangar queues use cost/time, ETA, cancellation/refund, rally, production reservations and army capacity checks. Disabling a unit releases live supply capacity while queued production remains reserved.
+- Wraith uses a separate air movement domain, Hangar parking, fuel, automatic return and service/repair.
+- Rival AI maintains a separate economy and production/combat planning. Skyguard air-defence behavior and adaptive economic research have source-contract coverage.
+- Three command doctrines modify resource income, vision or construction costs; current selection is part of match save state.
+- Remaining: Unreal runtime balance and queue contention tests; AI strategy and Wraith behavior require live match verification.
+
+## Phase 6 — Objectives and results
+
+- Five operation profiles: Relay Belt, Blackout Protocol, Supply Line, Frontier Hold and Frontier Survey.
+- Three difficulty choices: Casual, Standard and Veteran.
+- Relay contest/capture/hold, Command Hub destruction/disablement, match timer, timeout score, victory, defeat and draw are represented in the objective subsystem.
+- A single guarded result transition records the completed match once. Local career data keeps total W/L/D and the latest ten results.
+- Remaining: full playthrough per operation and difficulty, every win/loss/draw reason, reconnect/resume, and career persistence on device.
+
+## Verification that has actually succeeded
+
+- GitHub Actions Source Contract run: [52226908178](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52226908178) — success on the branch after the doctrine, theatre, career and preferences source-contract changes.
+- The workflow checks Unreal project/source structure and Python source contracts, not actual UE C++ compilation or gameplay.
+- Related asset pipeline validation: [run 52215143590](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52215143590) — Blender generation/asset checks for 27 GLB, 27 editable BLEND, 27 PNG previews and manifest.
+- Newest verified source changes remain on the feature branch; PR #3 remains open and unmerged.
+
+## Blocking acceptance gates before phases 1–6 can be called release-closed
+
+1. A complete Unreal Engine 5.9 environment must run UnrealHeaderTool and UnrealBuildTool against the FRONTLINE game module.
+2. Launch the project in Unreal Editor and complete a full operation from deployment through result screen.
+3. Exercise all six theatre choices, five operations, three difficulties, all ten building types and eight unit roles.
+4. Save, close, relaunch and load; test migration from older save versions and career/preferences persistence.
+5. Test Android ARM64 landscape input, display scaling, memory, sustained frame rate, thermal behavior and resume on a physical device.
+6. Package and install an APK and verify a full match plus save/load.
+
+**Acceptance decision:** phases 2–6 have broad source implementations and passing source-contract coverage; they are not yet runtime-accepted. Phase 1 remains partial until the entire original feature inventory (including tutorial/player journey/localization/audio) has an explicit parity decision and validation. No APK or successful Unreal game-module build is claimed.
