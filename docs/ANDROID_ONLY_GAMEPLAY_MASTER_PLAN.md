@@ -353,3 +353,10 @@ Execution order requested for the project:
 
 The feature blueprint is the scope definition; a passing source check does not mark its phase complete.
 
+
+
+## Air-domain implementation update — 28 December 2026
+
+The first code slice separates movement domain from unit role and adds a first-pass flight state machine for Wraith. New saves use schema v10 to preserve domain and air-state data; legacy saves infer Wraith's air domain from its existing role. The Blender generator now creates a VTOL aircraft rather than a tracked ground vehicle and labels it as an air asset in the manifest.
+
+This is not yet a complete airbase system. Runway/Airbase production and recovery capacity, additional aircraft roles, in-Editor validation and Android device testing remain required before the air domain is accepted as complete. Naval domain is reserved in the architecture but has no ship or water-navigation implementation yet.
