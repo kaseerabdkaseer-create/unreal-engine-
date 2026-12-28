@@ -13,6 +13,7 @@ class RTSMutualFogContractTests(unittest.TestCase):
         cls.unit_h = (SOURCE / "FrontlineUnit.h").read_text(encoding="utf-8")
         cls.unit = (SOURCE / "FrontlineUnit.cpp").read_text(encoding="utf-8")
         cls.rival = (SOURCE / "FrontlineRivalDirectorSubsystem.cpp").read_text(encoding="utf-8")
+        cls.save_h = (SOURCE / "FrontlineSaveGame.h").read_text(encoding="utf-8")
 
     def test_player_and_rival_have_separate_current_visibility(self):
         self.assertIn("IsWorldLocationVisibleToRival", self.fog_h)
@@ -31,6 +32,15 @@ class RTSMutualFogContractTests(unittest.TestCase):
         self.assertIn("EFrontlineRelayOwner::Rival", recalc)
         self.assertIn("RevealCircle(Relay->GetActorLocation(), 2100.0f, false)", recalc)
         self.assertIn("RevealCircle(Relay->GetActorLocation(), 2100.0f, true)", recalc)
+
+    def test_rival_visibility_is_rebuilt_from_live_sensors_not_persisted(self):
+        restore_start = self.fog.index("void UFrontlineFogSubsystem::RestoreDiscoveredCells")
+        reveal_start = self.fog.index("void UFrontlineFogSubsystem::RevealCircle", restore_start)
+        restore = self.fog[restore_start:reveal_start]
+        self.assertIn("RivalVisibleCells.Init(0, CellCount)", restore)
+        self.assertNotIn("RivalVisibleCells", self.save_h)
+        self.assertIn("RivalVisibleCells.Init(0, GridWidth * GridWidth)", self.fog)
+        self.assertIn("RecalculateVisibility()", self.fog)
 
     def test_rival_ai_collects_only_contacts_inside_its_current_vision(self):
         start = self.rival.index("// Only collect player contacts currently revealed to rival sensors.")
