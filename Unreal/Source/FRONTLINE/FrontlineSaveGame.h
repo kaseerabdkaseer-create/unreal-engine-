@@ -176,7 +176,7 @@ class FRONTLINE_API UFrontlineSaveGame : public USaveGame
     GENERATED_BODY()
 
 public:
-    static constexpr int32 CurrentSaveVersion = 17;
+    static constexpr int32 CurrentSaveVersion = 18;
 
     UPROPERTY()
     int32 SaveVersion = CurrentSaveVersion;
@@ -261,6 +261,18 @@ public:
 
     UPROPERTY()
     TArray<FName> RewardedRelayIds;
+
+    UPROPERTY()
+    float PlayerResearchPoints = 0.0f;
+
+    UPROPERTY()
+    int32 PlayerArmorResearchLevel = 0;
+
+    UPROPERTY()
+    int32 PlayerOpticsResearchLevel = 0;
+
+    UPROPERTY()
+    int32 PlayerLogisticsResearchLevel = 0;
 
     UPROPERTY()
     uint8 OperationId = 0;
