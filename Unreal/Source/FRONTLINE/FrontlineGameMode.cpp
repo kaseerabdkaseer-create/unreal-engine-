@@ -109,21 +109,12 @@ void AFrontlineGameMode::SpawnDevelopmentBlockout()
         TheatreYaw = -90.0f;
         TheatreOffset = FVector(800.0f, 700.0f, 0.0f);
         break;
+    // The five original maps already carry their own authored coordinates.
+    // Only the additional Cinder blockout needs a transform.
     case EFrontlineTheatreId::Frostline:
-        TheatreYaw = 180.0f;
-        TheatreOffset = FVector(-600.0f, 1000.0f, 0.0f);
-        break;
     case EFrontlineTheatreId::Redstone:
-        TheatreYaw = 90.0f;
-        TheatreOffset = FVector(900.0f, -600.0f, 0.0f);
-        break;
     case EFrontlineTheatreId::Greenbelt:
-        TheatreYaw = 32.0f;
-        TheatreOffset = FVector(-450.0f, -800.0f, 0.0f);
-        break;
     case EFrontlineTheatreId::HarborDistrict:
-        TheatreYaw = -38.0f;
-        TheatreOffset = FVector(350.0f, 950.0f, 0.0f);
         break;
     case EFrontlineTheatreId::FrontierTestRange:
     default:
@@ -216,21 +207,23 @@ void AFrontlineGameMode::SpawnDevelopmentBlockout()
     }
 
     constexpr float GodotToUnrealScale = 244.0f; // 1.22 theatre scale × 200 cm per world unit.
-    const auto MapWorldPoint = [GodotToUnrealScale](const FVector& MapCoordinate) -> FVector
+    const auto MapWorldPoint = [GodotToUnrealScale, TheatreYaw, TheatreOffset](const FVector& MapCoordinate) -> FVector
     {
-        return FVector(
+        const FVector ScaledPoint(
             MapCoordinate.X * GodotToUnrealScale,
             MapCoordinate.Y * GodotToUnrealScale,
             MapCoordinate.Z);
+        return ScaledPoint.RotateAngleAxis(TheatreYaw, FVector::UpVector) + TheatreOffset;
     };
     const FVector PlayerBase = MapWorldPoint(PlayerStart);
     const FVector RivalBase = MapWorldPoint(RivalStart);
-    const auto TeamWorldPoint = [GodotToUnrealScale](const FVector& TeamStart, const FVector& LocalOffset) -> FVector
+    const auto TeamWorldPoint = [GodotToUnrealScale, TheatreYaw](const FVector& TeamStart, const FVector& LocalOffset) -> FVector
     {
-        return TeamStart + FVector(
+        const FVector ScaledOffset(
             LocalOffset.X * GodotToUnrealScale,
             LocalOffset.Y * GodotToUnrealScale,
             LocalOffset.Z);
+        return TeamStart + ScaledOffset.RotateAngleAxis(TheatreYaw, FVector::UpVector);
     };
 
     // Temporary, engine-native test floor; it is replaced by original theatre
