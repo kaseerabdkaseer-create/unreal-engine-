@@ -8,13 +8,6 @@ on:
       - .github/workflows/frontline-editor-cloud-build.yml
       - Unreal/FRONTLINE.uproject
       - Unreal/Source/**
-  pull_request:
-    branches:
-      - main
-    paths:
-      - .github/workflows/frontline-editor-cloud-build.yml
-      - Unreal/FRONTLINE.uproject
-      - Unreal/Source/**
   workflow_dispatch:
 
 permissions:
@@ -42,7 +35,7 @@ jobs:
           name: frontline-original-blender-assets
           path: ${{ runner.temp }}/frontline-assets
           repository: ${{ github.repository }}
-          run-id: 52231634862
+          run-id: 52232233320
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Verify the original asset manifest before importing
