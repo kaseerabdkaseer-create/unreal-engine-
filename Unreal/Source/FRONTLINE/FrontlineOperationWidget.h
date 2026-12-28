@@ -22,6 +22,9 @@ private:
     TObjectPtr<UTextBlock> SelectedSummary;
 
     UPROPERTY()
+    TObjectPtr<UTextBlock> CareerSummary;
+
+    UPROPERTY()
     TArray<TObjectPtr<UButton>> OperationButtons;
 
     UPROPERTY()
