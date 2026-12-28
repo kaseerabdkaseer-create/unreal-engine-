@@ -14,7 +14,7 @@ permissions:
 
 concurrency:
   group: frontline-ue59-android-enabled-engine-image
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   build-android-enabled-engine-image:
