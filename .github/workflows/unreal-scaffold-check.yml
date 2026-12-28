@@ -257,7 +257,8 @@ jobs:
           for token in ("AirCruiseAltitude", "AirCruiseSpeed", "AirVerticalSpeed", "AirGroundLevel", "VInterpConstantTo", "SetActorLocation(NextLocation, false)"):
               assert token in unit, f"Air movement implementation missing: {token}"
           assert "MovementDomain == EFrontlineMovementDomain::Naval" in unit
-          assert "TargetUnit->GetMovementDomain() != EFrontlineMovementDomain::Air" in unit
+          assert "const bool bTargetIsAir = TargetUnit->GetMovementDomain() == EFrontlineMovementDomain::Air" in unit
+          assert "bRoleMatchesTarget" in unit
           assert "SetMovementDomain(InRole == EFrontlineUnitRole::Wraith" in unit
           assert "InExperience >= 600.0f" in unit and "InExperience >= 300.0f" in unit and "InExperience >= 100.0f" in unit
 
