@@ -173,49 +173,6 @@ jobs:
             exit 20
           fi
 
-          echo "=== Compile only the FRONTLINE project Editor target ==="
-          "$BUILD_SH" FRONTLINEPreviewEditor Linux Development \
-            -Project="$PROJECT" \
-            -WaitMutex \
-            -MaxParallelActions=2 \
-            -NoXGE
-
-          echo "=== Import the 10 buildings and 9 environment assets ==="
-          mkdir -p /workspace/Unreal/Saved/Logs
-          IMPORT_LOG="/workspace/Unreal/Saved/Logs/FRONTLINEAssetImport.log"
-          set +e
-          "$EDITOR_CMD" "$PROJECT" \
-            -unattended -nop4 -nosplash -NullRHI \
-            -stdout -FullStdOutLogOutput \
-            "-ExecutePythonScript=/workspace/Unreal/BuildScripts/import_frontline_glb_assets.py" \
-            "-abslog=$IMPORT_LOG"
-          IMPORT_STATUS=$?
-          set -e
-          if [[ "$IMPORT_STATUS" -ne 0 ]]; then
-            echo "FRONTLINE_UNREAL_ASSET_IMPORT=FAIL (exit $IMPORT_STATUS)"
-            tail -200 "$IMPORT_LOG" 2>/dev/null || true
-            exit "$IMPORT_STATUS"
-          fi
-          grep -q "FRONTLINE_GLTF_IMPORT=PASS" "$IMPORT_LOG"
-          grep -q "FRONTLINE_IMPORT_COUNT=19" "$IMPORT_LOG"
-          grep -q "FRONTLINE_PREVIEW_COUNT=19" "$IMPORT_LOG"
-          MESH_COUNT="$(find /workspace/Unreal/Content/FRONTLINE -type f -name 'SM_*.uasset' | wc -l)"
-          TEXTURE_COUNT="$(find /workspace/Unreal/Content/FRONTLINE -type f -name 'T_*.uasset' | wc -l)"
-          test "$MESH_COUNT" -eq 19
-          test "$TEXTURE_COUNT" -eq 19
-          echo "FRONTLINE_UNREAL_ASSET_IMPORT=PASS (19 meshes + 19 preview textures)"
-
-          echo "=== Remove editor-only plugins from the Android packaging descriptor ==="
-          python3 - "$PROJECT" <<'PY'
-          import json, pathlib, sys
-          path = pathlib.Path(sys.argv[1])
-          data = json.loads(path.read_text(encoding="utf-8"))
-          editor_only = {"Interchange", "InterchangeEditor", "PythonScriptPlugin"}
-          data["Plugins"] = [p for p in data.get("Plugins", []) if p.get("Name") not in editor_only]
-          path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
-          print("FRONTLINE_PACKAGING_DESCRIPTOR=PASS")
-          PY
-
           echo "=== Preflight project targets, modules, config, plugins, and Android SDK ==="
           python3 - "$PROJECT" <<'PY'
           import json, pathlib, re, sys
@@ -307,6 +264,49 @@ jobs:
           test -s "$NDKROOT/source.properties"
           test -x "$ANDROID_HOME/cmake/3.22.1/bin/cmake"
           echo "FRONTLINE_ANDROID_SDK_CONTENT_PREFLIGHT=PASS"
+
+          echo "=== Compile only the FRONTLINE project Editor target ==="
+          "$BUILD_SH" FRONTLINEPreviewEditor Linux Development \
+            -Project="$PROJECT" \
+            -WaitMutex \
+            -MaxParallelActions=2 \
+            -NoXGE
+
+          echo "=== Import the 10 buildings and 9 environment assets ==="
+          mkdir -p /workspace/Unreal/Saved/Logs
+          IMPORT_LOG="/workspace/Unreal/Saved/Logs/FRONTLINEAssetImport.log"
+          set +e
+          "$EDITOR_CMD" "$PROJECT" \
+            -unattended -nop4 -nosplash -NullRHI \
+            -stdout -FullStdOutLogOutput \
+            "-ExecutePythonScript=/workspace/Unreal/BuildScripts/import_frontline_glb_assets.py" \
+            "-abslog=$IMPORT_LOG"
+          IMPORT_STATUS=$?
+          set -e
+          if [[ "$IMPORT_STATUS" -ne 0 ]]; then
+            echo "FRONTLINE_UNREAL_ASSET_IMPORT=FAIL (exit $IMPORT_STATUS)"
+            tail -200 "$IMPORT_LOG" 2>/dev/null || true
+            exit "$IMPORT_STATUS"
+          fi
+          grep -q "FRONTLINE_GLTF_IMPORT=PASS" "$IMPORT_LOG"
+          grep -q "FRONTLINE_IMPORT_COUNT=19" "$IMPORT_LOG"
+          grep -q "FRONTLINE_PREVIEW_COUNT=19" "$IMPORT_LOG"
+          MESH_COUNT="$(find /workspace/Unreal/Content/FRONTLINE -type f -name 'SM_*.uasset' | wc -l)"
+          TEXTURE_COUNT="$(find /workspace/Unreal/Content/FRONTLINE -type f -name 'T_*.uasset' | wc -l)"
+          test "$MESH_COUNT" -eq 19
+          test "$TEXTURE_COUNT" -eq 19
+          echo "FRONTLINE_UNREAL_ASSET_IMPORT=PASS (19 meshes + 19 preview textures)"
+
+          echo "=== Remove editor-only plugins from the Android packaging descriptor ==="
+          python3 - "$PROJECT" <<'PY'
+          import json, pathlib, sys
+          path = pathlib.Path(sys.argv[1])
+          data = json.loads(path.read_text(encoding="utf-8"))
+          editor_only = {"Interchange", "InterchangeEditor", "PythonScriptPlugin"}
+          data["Plugins"] = [p for p in data.get("Plugins", []) if p.get("Name") not in editor_only]
+          path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+          print("FRONTLINE_PACKAGING_DESCRIPTOR=PASS")
+          PY
 
           echo "=== Cook, build, stage, and package Android APK ==="
           "$UAT" BuildCookRun \
