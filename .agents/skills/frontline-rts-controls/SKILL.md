@@ -32,7 +32,9 @@ A mixed army is one selection group: ground and air units of different roles can
 Use a blue translucent box while selecting, blue unit selection rings, temporary order markers and concise status feedback. Never depend on color alone for ownership.
 
 ## Verification
-Test click, drag, Shift-click, Shift-drag, double-click, right-click ground, right-click units, right-click buildings, right-drag pan, wheel zoom, mobile tap, mobile pan and pinch. Test mixed-role/mixed-domain group selection, mixed group control-group recall, all three formations at four travel directions, and a destination that is blocked for only one member. Test with UI panels open and with empty selection. A headless test cannot prove that the gestures feel correct on a physical phone.
+Test click, drag, Shift-click, Shift-drag, double-click, right-click ground, right-click units, right-click buildings, right-drag pan, wheel zoom, mobile tap, mobile pan and pinch. Test mixed-role/mixed-domain group selection, mixed group control-group recall, all three formations at four travel directions, and a destination that is blocked for only one member. Test waypoint mode on Android and Shift+right-click on desktop; append up to eight points, replace the route with a normal Move, cancel it with Stop/Hold/Attack/Repair, and save/load while the route is in progress. Test with UI panels open and with empty selection. A headless test cannot prove that the gestures feel correct on a physical phone.
+
+The current waypoint queue is documented in `docs/CLASSIC_RTS_FEEL_AND_VISUAL_ACCEPTANCE.md` and tested by `tests/test_rts_waypoint_contract.py`.
 
 See `tests/test_rts_group_control_contract.py` and `docs/CLASSIC_RTS_FEEL_AND_VISUAL_ACCEPTANCE.md`.
 
