@@ -60,6 +60,7 @@ public:
     const TArray<AFrontlineBuilding*>& GetSelectedBuildings() const { return SelectedBuildings; }
     bool IsBuildPlacementActive() const { return bBuildPlacementActive; }
     bool IsProductionAvailableForSelection() const { return CanOpenProductionForSelection(); }
+    bool HasReturnableSelectedAircraft() const;
     bool IsBuildPlacementValid() const { return bBuildPlacementValid; }
 
 
@@ -162,6 +163,8 @@ private:
     bool TryToggleGeneralAtScreenPosition(const FVector2D& ScreenPosition);
     void HandleWaypointModePressed();
     bool TryToggleWaypointModeAtScreenPosition(const FVector2D& ScreenPosition);
+    void HandleReturnToBasePressed();
+    bool TryReturnToBaseAtScreenPosition(const FVector2D& ScreenPosition);
     bool TryPlaceBuildingAtScreenPosition(const FVector2D& ScreenPosition);
     bool TryHandleBuildPlacementActionAtScreenPosition(const FVector2D& ScreenPosition);
     void UpdateBuildPreviewAtScreenPosition(const FVector2D& ScreenPosition);
