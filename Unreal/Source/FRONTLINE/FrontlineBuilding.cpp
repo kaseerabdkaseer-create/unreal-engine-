@@ -55,7 +55,7 @@ void AFrontlineBuilding::Tick(const float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
 
-    if (BuildingState != EFrontlineBuildingState::Constructing || DeltaSeconds <= 0.0f)
+    if (BuildingState != EFrontlineBuildingState::Constructing || DeltaSeconds <= 0.0f || !IsOperational())
     {
         return;
     }
