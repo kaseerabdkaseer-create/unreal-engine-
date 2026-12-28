@@ -93,6 +93,9 @@ struct FFrontlineSavedUnit
     int32 HomeAirbaseParkingSlot = INDEX_NONE;
 
     UPROPERTY()
+    float AirFuel = 100.0f;
+
+    UPROPERTY()
     uint8 CurrentOrder = 0;
 
     UPROPERTY()
@@ -166,7 +169,7 @@ class FRONTLINE_API UFrontlineSaveGame : public USaveGame
     GENERATED_BODY()
 
 public:
-    static constexpr int32 CurrentSaveVersion = 13;
+    static constexpr int32 CurrentSaveVersion = 14;
 
     UPROPERTY()
     int32 SaveVersion = CurrentSaveVersion;
