@@ -1501,12 +1501,7 @@ bool AFrontlinePlayerController::GetSelectedRoutePreviewPoints(TArray<FVector>& 
             continue;
         }
 
-        OutPoints.Add(Unit->GetActorLocation());
-        OutPoints.Add(Unit->GetMoveDestination());
-        for (const FVector& Waypoint : Unit->GetQueuedMoveWaypoints())
-        {
-            OutPoints.Add(Waypoint);
-        }
+        Unit->AppendRoutePreviewPoints(OutPoints);
         return OutPoints.Num() >= 2;
     }
     return false;
