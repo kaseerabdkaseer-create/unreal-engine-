@@ -36,7 +36,7 @@ Test click, drag, Shift-click, Shift-drag, double-click, right-click ground, rig
 
 The current waypoint queue is documented in `docs/CLASSIC_RTS_FEEL_AND_VISUAL_ACCEPTANCE.md` and tested by `tests/test_rts_waypoint_contract.py`.
 
-See `tests/test_rts_group_control_contract.py` and `docs/CLASSIC_RTS_FEEL_AND_VISUAL_ACCEPTANCE.md`.
+See `tests/test_rts_group_control_contract.py`, `tests/test_rts_waypoint_contract.py` and `docs/CLASSIC_RTS_FEEL_AND_VISUAL_ACCEPTANCE.md`. The Android ROUTE toggle and desktop Shift+right-click must both append to the same per-unit queue.
 
 
 ## Mixed army commands and travel-relative formations
