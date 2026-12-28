@@ -378,6 +378,16 @@ void UFrontlineProductionWidget::UpdateQueueSummary()
             Snapshot.BuildingCapacity);
     }
 
+    if (SelectedFacility->GetBuildingType() == EFrontlineBuildingType::Hangar)
+    {
+        const int32 QueuedAircraft = Production->GetQueuedAircraftCount(SelectedFacility);
+        Summary += FString::Printf(
+            TEXT("AIR PARKING  %d / %d   QUEUED %d\n"),
+            SelectedFacility->GetAssignedAircraftCount() + QueuedAircraft,
+            SelectedFacility->GetAircraftParkingCapacity(),
+            QueuedAircraft);
+    }
+
     for (const FFrontlineProductionQueueView& Item : Queue)
     {
         Summary += FString::Printf(
