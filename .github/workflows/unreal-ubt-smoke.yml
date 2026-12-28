@@ -119,6 +119,3 @@ jobs:
           free -h | tee -a "$GITHUB_STEP_SUMMARY"
           df -h / | tee -a "$GITHUB_STEP_SUMMARY"
 
-  build-frontline-android:
-    name: FRONTLINE Android C++ Build (Unreal 5.9)
-    uses: ./.github/workflows/frontline-android-build.yml
