@@ -1,7 +1,9 @@
 #include "FrontlineBuilding.h"
 
 #include "FrontlineDurabilityComponent.h"
+#include "FrontlineUnit.h"
 #include "Components/StaticMeshComponent.h"
+#include "EngineUtils.h"
 #include "UObject/ConstructorHelpers.h"
 
 AFrontlineBuilding::AFrontlineBuilding()
@@ -180,6 +182,86 @@ float AFrontlineBuilding::GetCurrentIntegrity() const
 float AFrontlineBuilding::GetMaximumIntegrity() const
 {
     return Durability ? Durability->GetMaximumIntegrity() : 0.0f;
+}
+
+int32 AFrontlineBuilding::GetAssignedAircraftCount() const
+{
+    if (BuildingType != EFrontlineBuildingType::Hangar || !GetWorld())
+    {
+        return 0;
+    }
+
+    int32 Count = 0;
+    for (TActorIterator<AFrontlineUnit> It(GetWorld()); It; ++It)
+    {
+        const AFrontlineUnit* Unit = *It;
+        if (IsValid(Unit) && Unit->GetMovementDomain() == EFrontlineMovementDomain::Air &&
+            Unit->IsFriendly() == bFriendly && Unit->HasHomeAirbaseAssignment() &&
+            Unit->GetHomeAirbaseLocation().Equals(GetActorLocation(), 25.0f))
+        {
+            ++Count;
+        }
+    }
+    return Count;
+}
+
+bool AFrontlineBuilding::IsAircraftParkingSlotAvailable(
+    const int32 SlotIndex,
+    const AFrontlineUnit* IgnoredUnit) const
+{
+    if (BuildingType != EFrontlineBuildingType::Hangar ||
+        !IsOperational() || !IsConstructionComplete() ||
+        SlotIndex < 0 || SlotIndex >= GetAircraftParkingCapacity() || !GetWorld())
+    {
+        return false;
+    }
+
+    for (TActorIterator<AFrontlineUnit> It(GetWorld()); It; ++It)
+    {
+        const AFrontlineUnit* Unit = *It;
+        if (!IsValid(Unit) || Unit == IgnoredUnit ||
+            Unit->GetMovementDomain() != EFrontlineMovementDomain::Air ||
+            Unit->IsFriendly() != bFriendly || !Unit->HasHomeAirbaseAssignment())
+        {
+            continue;
+        }
+
+        if (Unit->GetHomeAirbaseLocation().Equals(GetActorLocation(), 25.0f) &&
+            Unit->GetHomeAirbaseParkingSlot() == SlotIndex)
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+int32 AFrontlineBuilding::FindAvailableAircraftParkingSlot(const AFrontlineUnit* IgnoredUnit) const
+{
+    for (int32 Slot = 0; Slot < GetAircraftParkingCapacity(); ++Slot)
+    {
+        if (IsAircraftParkingSlotAvailable(Slot, IgnoredUnit))
+        {
+            return Slot;
+        }
+    }
+    return INDEX_NONE;
+}
+
+FVector AFrontlineBuilding::GetAircraftParkingLocation(const int32 SlotIndex) const
+{
+    if (BuildingType != EFrontlineBuildingType::Hangar ||
+        SlotIndex < 0 || SlotIndex >= GetAircraftParkingCapacity())
+    {
+        return GetActorLocation();
+    }
+
+    const int32 Row = SlotIndex / 2;
+    const float Side = (SlotIndex % 2 == 0) ? -1.0f : 1.0f;
+    FVector ParkingLocation = GetActorLocation() +
+        GetActorForwardVector() * (ModelHeight * 0.5f + 1100.0f + static_cast<float>(Row) * 1250.0f) +
+        GetActorRightVector() * (Side * 780.0f);
+    ParkingLocation.Z = GetActorLocation().Z - ModelHeight * 0.5f;
+    return ParkingLocation;
 }
 
 void AFrontlineBuilding::SetRallyPoint(const FVector& WorldLocation)
