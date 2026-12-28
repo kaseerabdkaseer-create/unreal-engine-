@@ -32,8 +32,8 @@ class RTSMutualFogContractTests(unittest.TestCase):
         self.assertIn("const bool bRivalTeam = !Building->IsFriendly()", recalc)
         self.assertIn("EFrontlineRelayOwner::Friendly", recalc)
         self.assertIn("EFrontlineRelayOwner::Rival", recalc)
-        self.assertIn("RevealCircle(Relay->GetActorLocation(), 2100.0f, false)", recalc)
-        self.assertIn("RevealCircle(Relay->GetActorLocation(), 2100.0f, true)", recalc)
+        self.assertIn("RevealCircle(Relay->GetActorLocation(), 2100.0f, false, Relay, IgnoredActors)", recalc)
+        self.assertIn("RevealCircle(Relay->GetActorLocation(), 2100.0f, true, Relay, IgnoredActors)", recalc)
 
     def test_rival_visibility_is_rebuilt_from_live_sensors_not_persisted(self):
         restore_start = self.fog.index("void UFrontlineFogSubsystem::RestoreDiscoveredCells")
@@ -43,6 +43,20 @@ class RTSMutualFogContractTests(unittest.TestCase):
         self.assertNotIn("RivalVisibleCells", self.save_h)
         self.assertIn("RivalVisibleCells.Init(0, GridWidth * GridWidth)", self.fog)
         self.assertIn("RecalculateVisibility()", self.fog)
+
+    def test_terrain_and_static_buildings_can_occlude_sensor_cells(self):
+        self.assertIn("const FVector Start = WorldLocation + FVector(0.0f, 0.0f, 120.0f)", self.fog)
+        self.assertIn("const FVector End = CellCenter + FVector(0.0f, 0.0f, 120.0f)", self.fog)
+        self.assertIn("LineTraceSingleByChannel", self.fog)
+        self.assertIn("ECC_Visibility", self.fog)
+        self.assertIn("Hit.ImpactPoint", self.fog)
+        self.assertIn("TargetCellTolerance", self.fog)
+        self.assertIn("QueryParams.AddIgnoredActor(Observer)", self.fog)
+        self.assertIn("IgnoredActors.Add(*It)", self.fog)
+        self.assertIn("for (TActorIterator<AFrontlineUnit> It(GetWorld())", self.fog)
+        self.assertIn("for (TActorIterator<AFrontlineRelayBeacon> It(GetWorld())", self.fog)
+        # Repeated sensor overlaps do not retrace a cell already visible to that team.
+        self.assertIn("TeamVisibleCells[Index] != 0", self.fog)
 
     def test_rival_ai_collects_only_contacts_inside_its_current_vision(self):
         start = self.rival.index("// Only collect player contacts currently revealed to rival sensors.")
