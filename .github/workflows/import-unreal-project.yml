@@ -1,0 +1,339 @@
+name: One-time Unreal project transfer
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: one-time-unreal-transfer
+  cancel-in-progress: false
+
+jobs:
+  import-project:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout the new Unreal repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Retrieve the Unreal source snapshot
+        shell: bash
+        run: |
+          set -euo pipefail
+          SOURCE="$RUNNER_TEMP/frontline-source"
+          git clone --depth 1 --single-branch --branch unreal-cloud-migration \
+            https://github.com/kaseerabdkaseer-create/FRONTLINE-NEW.-.git "$SOURCE"
+          echo "SOURCE_COMMIT=$(git -C "$SOURCE" rev-parse HEAD)" >> "$GITHUB_ENV"
+
+      - name: Copy only Unreal project files and approved supporting assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          SOURCE="$RUNNER_TEMP/frontline-source"
+
+          # Complete Unreal project, C++ module, Config, and import bridge.
+          cp -a "$SOURCE/Unreal" ./Unreal
+
+          # Blender headless generator and current project art assets.
+          mkdir -p tools assets/environment
+          cp -a "$SOURCE/tools/blender" ./tools/blender
+          cp -a "$SOURCE/assets/branding" ./assets/branding
+          cp -a "$SOURCE/assets/environment/city" ./assets/environment/city
+          cp -a "$SOURCE/assets/environment/nature" ./assets/environment/nature
+
+          # Design, gameplay, architecture, art-direction and test references.
+          mkdir -p docs
+          for FILE in \
+            ANDROID_ONLY_GAMEPLAY_MASTER_PLAN.md \
+            ART_DIRECTION_BIBLE.md \
+            FRONTLINE_SCREEN_FLOW.md \
+            FRONTLINE_VISUAL_ECONOMY_SPEC.md \
+            GAME_PRODUCTION_POLICY.md \
+            GENERALS_INSPIRED_FEATURE_BLUEPRINT.md \
+            GENERALS_MECHANICS_RESEARCH.md \
+            PLAYTEST_GUIDE.md \
+            RTS_CONTROLS_AND_GENERAL.md \
+            RTS_RESOURCE_LOGISTICS.md \
+            UNREAL_REBUILD_CONTRACT.md; do
+            cp "$SOURCE/docs/$FILE" "docs/$FILE"
+          done
+
+          # Keep only cross-engine game-development and project-owned skills.
+          mkdir -p .agents/skills/THIRD_PARTY_LICENSES
+          for SKILL in \
+            frontline-game-production frontline-game-quality frontline-general-progression \
+            frontline-localization frontline-mobile-ui-ux frontline-rts-controls \
+            frontline-rts-director frontline-system-architecture frontline-tactical-ai \
+            frontline-world-art game-balance game-mechanics-design game-systems-design \
+            gamedev-animation gamedev-art-direction gamedev-camera gamedev-lighting \
+            gamedev-performance gamedev-procedural-modeling gamedev-texture-authoring; do
+            mkdir -p ".agents/skills/$SKILL"
+            cp "$SOURCE/.agents/skills/$SKILL/SKILL.md" ".agents/skills/$SKILL/SKILL.md"
+          done
+          cp "$SOURCE/.agents/skills/THIRD_PARTY_LICENSES/ForgeSkills-Apache-2.0.txt" \
+            .agents/skills/THIRD_PARTY_LICENSES/
+          cp "$SOURCE/.agents/skills/THIRD_PARTY_LICENSES/awesome-gamedev-agent-skills-Apache-2.0.txt" \
+            .agents/skills/THIRD_PARTY_LICENSES/
+
+          # Workflows belong to this Unreal repository; switch their push branch to main.
+          mkdir -p .github/workflows
+          for FILE in \
+            frontline-blender-assets.yml unreal-cloud-preflight.yml \
+            unreal-scaffold-check.yml unreal-source-android-check.yml unreal-ubt-smoke.yml; do
+            cp "$SOURCE/.github/workflows/$FILE" ".github/workflows/$FILE"
+          done
+          sed -i 's/unreal-cloud-migration/main/g' .github/workflows/*.yml
+
+          # Make the source-contract workflow manually runnable after the transfer.
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path(".github/workflows/unreal-scaffold-check.yml")
+          text = path.read_text(encoding="utf-8")
+          if "  workflow_dispatch:" not in text:
+              marker = "\npermissions:"
+              if marker not in text:
+                  raise SystemExit("Cannot locate top-level permissions section in source-contract workflow")
+              text = text.replace(marker, "\n  workflow_dispatch:\n" + marker, 1)
+          path.write_text(text, encoding="utf-8")
+          PY
+
+          # The plan is a feature specification; no Godot runtime files are copied.
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("docs/ANDROID_ONLY_GAMEPLAY_MASTER_PLAN.md")
+          body = path.read_text(encoding="utf-8")
+          note = (
+              "> Unreal repository note: this file is retained as a gameplay/features specification. "
+              "The working implementation here is Unreal Engine 5.9/C++; no Godot project, GDScript, "
+              "scenes or Godot export files are included.\n\n"
+          )
+          if not body.startswith("> Unreal repository note:"):
+              path.write_text(note + body, encoding="utf-8")
+          PY
+
+          cat > .agents/skills/README.md <<'EOF'
+          # Unreal project agent skills
+
+          This library contains task-focused guidance for agents working on the Unreal Engine 5.9 / C++ project.
+
+          ## Engineering and game systems
+          - frontline-game-production: coordinate work across gameplay, art, UI and quality.
+          - frontline-system-architecture: subsystem ownership, data contracts and save compatibility.
+          - frontline-rts-controls: RTS selection, command routing, formations and touch controls.
+          - frontline-rts-director and frontline-tactical-ai: opponent goals, tactical roles and fair information.
+          - frontline-general-progression and game-balance: progression, economy and tuning.
+          - game-mechanics-design and game-systems-design: readable systems and player-facing rules.
+          - frontline-game-quality and gamedev-performance: verification, profiling and release gates.
+
+          ## Art and presentation
+          - frontline-world-art and gamedev-art-direction: coherent industrial identity, scale and silhouettes.
+          - gamedev-procedural-modeling and gamedev-texture-authoring: original meshes and PBR materials.
+          - gamedev-lighting, gamedev-camera and gamedev-animation: scene readability and presentation.
+
+          ## Android UI and localization
+          - frontline-mobile-ui-ux: landscape layout, touch targets, scrolling and safe areas.
+          - frontline-localization: Arabic RTL and English LTR.
+
+          ## Quality rule
+          Inspect → specify → implement one subsystem → compile/test → inspect in the Unreal Editor → measure → keep or revert.
+          Source-contract checks are not a game compile; generated Blender files are not verified Unreal assets until imported and inspected.
+
+          Godot-specific implementation skills and runtime files are intentionally excluded.
+          EOF
+
+          cat > .gitignore <<'EOF'
+          # Unreal generated data
+          **/Binaries/
+          **/DerivedDataCache/
+          **/Intermediate/
+          **/Saved/
+          **/.vs/
+          *.sln
+          *.suo
+          *.user
+          *.VC.db
+          *.opensdf
+          *.sdf
+          # Local build outputs
+          *.apk
+          *.aab
+          *.obb
+          *.tmp
+          *.bak
+          # Blender autosaves
+          *.blend1
+          *.blend2
+          # IDE / OS
+          .vscode/
+          .idea/
+          .DS_Store
+          Thumbs.db
+          EOF
+
+          cat > .gitattributes <<'EOF'
+          *.glb binary
+          *.png binary
+          *.jpg binary
+          *.jpeg binary
+          *.webp binary
+          *.blend binary
+          EOF
+
+          cat > docs/ASSET_LICENSES.md <<'EOF'
+          # Unreal project asset and licence register
+
+          ## Included environment assets
+
+          ### Kenney — City Kit (Suburban)
+          - Source: https://kenney-assets.itch.io/city-kit-suburban
+          - Licence stated by the publisher: Creative Commons CC0 1.0 Universal.
+          - Included files: assets/environment/city/ (building, house, tower and tree GLBs plus the matching colour atlas).
+
+          ### Quaternius — Ultimate Nature Pack
+          - Source: https://quaternius.com/packs/ultimatenature.html
+          - Licence stated by the publisher: CC0.
+          - Included files: assets/environment/nature/ (bush, dead-tree, fern, grass, pine and tree GLBs).
+
+          Recheck source package terms before a public commercial release. These are source assets; they have not yet been imported and reviewed in Unreal Engine.
+
+          ## Project-authored branding
+          - assets/branding/ contains the project's own logo, icon and splash/guide artwork.
+          - The guide-character illustration was generated for this project and is presentation art only.
+
+          ## Procedural Blender assets
+          - tools/blender/ generates 19 original models: 10 facilities, 8 vehicles and one Alloy deposit.
+          - Each generated model is packaged as GLB, editable Blender source and PNG preview in the GitHub Actions artifact frontline-original-blender-assets.
+          - The current generator creates 256px base-colour, roughness and normal maps, bakes three-segment bevel geometry and records mesh-complexity metadata.
+          - Generated output must pass Blender CI and be imported and visually reviewed in Unreal before it is treated as production-ready.
+
+          ## Agent skill references
+          - Selected general game-development and project-specific skills are stored in .agents/skills/.
+          - Third-party notices are stored in .agents/skills/THIRD_PARTY_LICENSES/.
+          - Skills are development references, not runtime game assets.
+
+          ## Excluded content
+          The former modular GLB folder is excluded because its source package and redistribution licence were not independently verified.
+          EOF
+
+          cat > docs/UNREAL_IMPLEMENTATION_STATUS.md <<'EOF'
+          # Unreal implementation status
+
+          Updated: 28 December 2026  
+          Engine target: Unreal Engine 5.9  
+          Platform target: Android ARM64, landscape, touch-first
+
+          ## Implemented source foundations
+          - Unreal project descriptor, C++ runtime module, game/editor targets, GameMode, PlayerController, RTS camera pawn and HUD.
+          - Touch and mouse routing, single/group selection, blue drag marquee, Shift-add, camera pan/zoom, focus and control groups.
+          - Unit roles: Surveyor, Engineer, Sentinel, Bulwark, Aegis, Vanguard, Skyguard and Wraith; three veterancy ranks.
+          - Player Credits/Alloy/Energy economy, storage limits, market inventory, guarded buy/sell transactions and a bounded transaction ledger.
+          - Finite Alloy deposits, Surveyor cargo and drop-off logistics, Generator output, Extractor output, upkeep, Warehouse capacity and Relay income.
+          - Grid placement, build validation, construction progress, move/rotate/dismantle foundations, facility queues, production progress and rally points.
+          - General progression, Command Points, Relay rewards, Relay capture objectives, victory/defeat/draw state and mission timer.
+          - Rival-side economy foundations with independent balances, storage, energy demand and expansion decisions; team-aware Surveyor logistics.
+          - Fog of War, persistent discovery, minimap focus and versioned local SaveGame schema v6.
+          - First-pass Android UMG panels for build, market, production, General and operation selection.
+
+          ## Asset pipeline
+          - tools/blender/generate_frontline_assets.py generates 19 original models: 10 facilities, 8 vehicles and one Alloy resource landmark.
+          - Generated package includes GLB runtime meshes, editable Blender sources and preview PNGs.
+          - Current generator source builds 256px base-colour, roughness and tangent-normal maps; bakes three-segment bevel modifiers before joining meshes; and records mesh complexity in its manifest.
+          - Unreal/BuildScripts/import_frontline_glb_assets.py imports GLB meshes and preview textures through Unreal Interchange.
+          - Blender CI validates embedded PBR maps, GLB structure and a per-model triangle budget.
+
+          ## Not yet verified or delivered
+          - The Unreal game module has not been compiled against a complete Unreal Engine 5.9 installation.
+          - Unreal Editor Interchange import and runtime launch have not yet been verified.
+          - No playable Android APK has been produced from this Unreal project.
+          - Physical-device touch accuracy, sustained frame rate, memory, heat and complete match balancing remain unverified.
+          - Rival unit production/research/difficulty profiles, complete mission/map selection and final production art/animation/audio remain incomplete.
+
+          Source-contract checks and runner preflight checks do not prove a full game compile, Editor import, playable runtime, Android compatibility or APK delivery. Keep those as separate acceptance gates.
+          EOF
+
+          cat > docs/UNREAL_CLOUD_BUILD_GUIDE.md <<'EOF'
+          # Unreal cloud build and verification guide
+
+          ## Current cloud constraints
+          The inspected free GitHub Actions runner exposed approximately 4 virtual CPU cores, 15 GiB RAM and an Android SDK/NDK/CMake toolchain, but no NVIDIA GPU. It is suitable for source checks, Blender headless generation and limited diagnostics; it is not a verified full Unreal Editor/build environment.
+
+          A full Unreal Engine build must use a complete, licensed Unreal Engine installation and a runner that meets the selected engine/toolchain requirements. Metadata-only access to the public engine repository is not an engine installation.
+
+          ## Verification sequence
+          1. Run the Unreal source-contract workflow.
+          2. Run Android toolchain and cloud preflight checks.
+          3. Run the Blender asset workflow and inspect the 19-asset artifact and PBR validation result.
+          4. Import the artifact through the Unreal Editor Interchange importer.
+          5. Compile the FRONTLINE C++ module against Unreal Engine 5.9.
+          6. Launch the project, inspect the world and UI, and test the core match loop.
+          7. Package an Android ARM64 APK.
+          8. Test touch, frame pacing, memory, temperature and save/load on a physical Android device.
+
+          ## Cost and security
+          - Do not enable a paid cloud runner or external build service without reviewing its cost first.
+          - Do not store API keys, personal access tokens, signing keys or passwords in source files.
+          - Debug APKs are for testing and sharing only; Play Store distribution requires a separate release-signing process.
+          EOF
+
+          cat > docs/REPOSITORY_TRANSFER.md <<'EOF'
+          # Repository transfer manifest
+
+          The working Unreal project is maintained here so further implementation is performed in this repository, separately from the previous mixed-engine repository.
+
+          ## Included
+          - Complete Unreal project folder: project descriptor, Config, C++ Source, BuildScripts and Content import notes.
+          - Blender generation code and its documentation.
+          - Project branding plus licensed City and Nature environment source assets.
+          - Android-first gameplay master plan, system design references, art direction, controls, logistics, playtest and Unreal implementation documents.
+          - Unreal/Blender GitHub Actions workflows.
+          - Selected cross-engine game-development and project-specific agent skills, with their notices.
+
+          ## Intentionally excluded
+          - Godot project descriptor, GDScript, Godot scenes, shaders and Godot export presets.
+          - Godot-specific CI and export workflows.
+          - Previous static website and Godot-only release history.
+          - Modular GLB assets whose redistribution source was not verified.
+
+          ## Important boundaries
+          - Code identifiers inside the copied Unreal project remain FRONTLINE to avoid breaking C++ and asset paths. The new repository/workspace is Unreal.
+          - This repository contains source and tools, not a compiled playable build. Engine compilation, Editor import, Android packaging and physical-device QA remain pending.
+          EOF
+
+          cat > Unreal/README.md <<'EOF'
+          # FRONTLINE Unreal project
+
+          This folder contains the Unreal Engine 5.9 project descriptor, Android configuration and C++ runtime module. Open FRONTLINE.uproject from this folder in Unreal Engine 5.9.
+
+          The repository root contains the Blender generator, CI workflows, design documentation, licences and supporting environment assets. The game module remains named FRONTLINE for source compatibility.
+
+          Status: source foundation and asset pipeline are present; full Unreal compile, Editor import, runtime validation and Android APK packaging are not yet confirmed.
+          EOF
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          rm -f .github/workflows/import-unreal-project.yml
+          git add -A
+          git commit -m "Import independent Unreal project, assets and build pipeline"
+          git push origin main
+
+      - name: Start validation workflows
+        shell: bash
+        run: |
+          set -euo pipefail
+          for WORKFLOW in \
+            unreal-scaffold-check.yml \
+            unreal-cloud-preflight.yml \
+            unreal-source-android-check.yml \
+            frontline-blender-assets.yml; do
+            gh workflow run "$WORKFLOW" --repo "$GITHUB_REPOSITORY" --ref main
+          done
+        env:
+          GH_TOKEN: \${{ github.token }}
