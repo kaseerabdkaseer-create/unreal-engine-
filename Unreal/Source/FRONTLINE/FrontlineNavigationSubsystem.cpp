@@ -53,6 +53,7 @@ void UFrontlineNavigationSubsystem::BuildBlockedCells(
     TSet<int32>& OutBlocked) const
 {
     OutBlocked.Reset();
+    TSet<int32> WaterCutCells;
 
     if (!GetWorld())
     {
@@ -142,6 +143,7 @@ void UFrontlineNavigationSubsystem::BuildBlockedCells(
         {
             continue;
         }
+        const bool bWaterCutBlocker = Blocker->ActorHasTag(FName(TEXT("FRONTLINE_WaterBlocker")));
 
         const UStaticMeshComponent* MeshComponent = Blocker->GetStaticMeshComponent();
         const UStaticMesh* StaticMesh = MeshComponent ? MeshComponent->GetStaticMesh() : nullptr;
@@ -180,7 +182,12 @@ void UFrontlineNavigationSubsystem::BuildBlockedCells(
                     LocalCell.Y >= LocalBounds.Min.Y && LocalCell.Y <= LocalBounds.Max.Y;
                 if (bInsideLocalFootprint)
                 {
-                    OutBlocked.Add(ToIndex(X, Y));
+                    const int32 BlockedIndex = ToIndex(X, Y);
+                    OutBlocked.Add(BlockedIndex);
+                    if (bWaterCutBlocker)
+                    {
+                        WaterCutCells.Add(BlockedIndex);
+                    }
                 }
             }
         }
@@ -235,7 +242,14 @@ void UFrontlineNavigationSubsystem::BuildBlockedCells(
                     LocalCell.Y >= LocalBounds.Min.Y && LocalCell.Y <= LocalBounds.Max.Y;
                 if (bInsideLocalFootprint)
                 {
-                    OutBlocked.Remove(ToIndex(X, Y));
+                    const int32 PassableIndex = ToIndex(X, Y);
+                    // A passable bridge may only clear a water-cut cell. It
+                    // must not erase a ridge, rock, building or resource block
+                    // that happens to overlap the bridge footprint.
+                    if (WaterCutCells.Remove(PassableIndex) > 0)
+                    {
+                        OutBlocked.Remove(PassableIndex);
+                    }
                 }
             }
         }
