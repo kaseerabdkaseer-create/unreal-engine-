@@ -28,6 +28,10 @@ class RTSWorldScaleContractTests(unittest.TestCase):
         self.assertIn("CellSize = 1000.0f", self.nav_h)
         self.assertIn("MapHalfExtent = 45000.0f", self.nav_h)
         self.assertIn("FVector(900.0f, 900.0f, 1.0f)", self.game_mode)
+        self.assertIn("FVector(-20500.0f, -1000.0f, 120.0f)", self.game_mode)
+        self.assertIn("FVector(20500.0f, 1000.0f, 120.0f)", self.game_mode)
+        self.assertIn("FVector(-7500.0f, -7500.0f, 105.0f)", self.game_mode)
+        self.assertIn("FVector(7500.0f, 7500.0f, 105.0f)", self.game_mode)
 
     def test_camera_is_oblique_and_exposes_ground_footprint(self):
         self.assertIn("FRotator(-55.0f, 0.0f, 0.0f)", self.camera_cpp)
