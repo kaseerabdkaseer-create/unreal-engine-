@@ -55,12 +55,16 @@ void AFrontlineBuilding::Tick(const float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
 
-    if (BuildingState != EFrontlineBuildingState::Constructing || DeltaSeconds <= 0.0f || !IsOperational())
+    if (BuildingState != EFrontlineBuildingState::Constructing ||
+        DeltaSeconds <= 0.0f || !IsOperational())
     {
         return;
     }
 
-    if (bFriendly && bRequiresConstructionEngineer)
+    // Every facility has a baseline fabrication rate. An Engineer at the
+    // assigned worksite accelerates it, and a nearby Surveyor adds logistics support.
+    float ConstructionRate = 1.0f;
+    if (bFriendly && bEngineerConstructionSupportEnabled)
     {
         AFrontlineUnit* Engineer = AssignedConstructionEngineer.Get();
         if (!IsValid(Engineer) || !Engineer->IsOperational() ||
@@ -68,62 +72,86 @@ void AFrontlineBuilding::Tick(const float DeltaSeconds)
         {
             AssignedConstructionEngineer.Reset();
             Engineer = nullptr;
+        }
 
-            // Reconnect a saved construction job to its engineer after load.
-            if (!ConstructionWorkLocation.IsNearlyZero() && GetWorld())
+        // Reconnect saved work orders at a limited cadence after loading.
+        ConstructionEngineerRebindTimer = FMath::Max(0.0f, ConstructionEngineerRebindTimer - DeltaSeconds);
+        if (!IsValid(Engineer) && !ConstructionWorkLocation.IsNearlyZero() &&
+            GetWorld() && ConstructionEngineerRebindTimer <= 0.0f)
+        {
+            ConstructionEngineerRebindTimer = 0.5f;
+            for (TActorIterator<AFrontlineUnit> It(GetWorld()); It; ++It)
             {
-                for (TActorIterator<AFrontlineUnit> It(GetWorld()); It; ++It)
+                AFrontlineUnit* Candidate = *It;
+                if (!IsValid(Candidate) || !Candidate->IsOperational() ||
+                    !Candidate->IsFriendly() || Candidate->GetUnitRole() != EFrontlineUnitRole::Engineer)
                 {
-                    AFrontlineUnit* Candidate = *It;
-                    if (!IsValid(Candidate) || !Candidate->IsOperational() ||
-                        !Candidate->IsFriendly() || Candidate->GetUnitRole() != EFrontlineUnitRole::Engineer)
-                    {
-                        continue;
-                    }
+                    continue;
+                }
 
-                    const bool bMovingToSavedWorksite =
-                        Candidate->GetCurrentOrder() == EFrontlineUnitOrder::Move &&
-                        FVector::Dist2D(Candidate->GetMoveDestination(), ConstructionWorkLocation) <= 400.0f;
-                    const bool bAlreadyAtSavedWorksite =
-                        FVector::Dist2D(Candidate->GetActorLocation(), ConstructionWorkLocation) <= 220.0f;
-                    if (bMovingToSavedWorksite || bAlreadyAtSavedWorksite)
-                    {
-                        Engineer = Candidate;
-                        AssignedConstructionEngineer = Candidate;
-                        break;
-                    }
+                const bool bMovingToSavedWorksite =
+                    Candidate->GetCurrentOrder() == EFrontlineUnitOrder::Move &&
+                    FVector::Dist2D(Candidate->GetMoveDestination(), ConstructionWorkLocation) <= 400.0f;
+                const bool bAlreadyAtSavedWorksite =
+                    FVector::Dist2D(Candidate->GetActorLocation(), ConstructionWorkLocation) <= 220.0f;
+                if (bMovingToSavedWorksite || bAlreadyAtSavedWorksite)
+                {
+                    Engineer = Candidate;
+                    AssignedConstructionEngineer = Candidate;
+                    break;
                 }
             }
         }
 
-        if (!IsValid(Engineer))
+        if (IsValid(Engineer))
         {
-            return;
-        }
-
-        const float WorksiteDistance = FVector::Dist2D(
-            Engineer->GetActorLocation(),
-            ConstructionWorkLocation);
-        if (WorksiteDistance > 220.0f)
-        {
-            const bool bStillAssignedToThisWorksite =
-                Engineer->GetCurrentOrder() == EFrontlineUnitOrder::Move &&
-                FVector::Dist2D(Engineer->GetMoveDestination(), ConstructionWorkLocation) <= 400.0f;
-            if (!bStillAssignedToThisWorksite)
+            const float WorksiteDistance = FVector::Dist2D(
+                Engineer->GetActorLocation(),
+                ConstructionWorkLocation);
+            if (WorksiteDistance <= 220.0f)
             {
+                if (Engineer->GetCurrentOrder() == EFrontlineUnitOrder::Move)
+                {
+                    Engineer->StopMovement();
+                }
+                ConstructionRate += 0.65f;
+            }
+            else if (Engineer->GetCurrentOrder() != EFrontlineUnitOrder::Move ||
+                FVector::Dist2D(Engineer->GetMoveDestination(), ConstructionWorkLocation) > 400.0f)
+            {
+                // A manual order releases the worksite assignment; base construction continues.
                 AssignedConstructionEngineer.Reset();
             }
-            return;
         }
 
-        if (Engineer->GetCurrentOrder() == EFrontlineUnitOrder::Move)
+        bool bSurveyorSupportNearby = false;
+        if (GetWorld())
         {
-            Engineer->StopMovement();
+            const float SupportRadius = static_cast<float>(
+                FMath::Max(FootprintCells.X, FootprintCells.Y)) * 150.0f + 600.0f;
+            for (TActorIterator<AFrontlineUnit> It(GetWorld()); It; ++It)
+            {
+                const AFrontlineUnit* Candidate = *It;
+                if (!IsValid(Candidate) || !Candidate->IsOperational() ||
+                    !Candidate->IsFriendly() || Candidate->GetUnitRole() != EFrontlineUnitRole::Surveyor)
+                {
+                    continue;
+                }
+                if (FVector::Dist2D(Candidate->GetActorLocation(), GetActorLocation()) <= SupportRadius)
+                {
+                    bSurveyorSupportNearby = true;
+                    break;
+                }
+            }
+        }
+        if (bSurveyorSupportNearby)
+        {
+            ConstructionRate += 0.20f;
         }
     }
 
     ConstructionProgress = FMath::Clamp(
-        ConstructionProgress + (DeltaSeconds / ConstructionDuration),
+        ConstructionProgress + (DeltaSeconds * ConstructionRate / ConstructionDuration),
         0.0f,
         1.0f);
 
@@ -134,7 +162,13 @@ void AFrontlineBuilding::Tick(const float DeltaSeconds)
         {
             VisualMesh->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
         }
+        if (AFrontlineUnit* Engineer = AssignedConstructionEngineer.Get();
+            IsValid(Engineer) && Engineer->GetCurrentOrder() == EFrontlineUnitOrder::Move)
+        {
+            Engineer->StopMovement();
+        }
         AssignedConstructionEngineer.Reset();
+        ConstructionEngineerRebindTimer = 0.0f;
         UpdateAirfieldVisuals();
     }
 }
@@ -192,16 +226,16 @@ void AFrontlineBuilding::BeginConstruction()
     UpdateAirfieldVisuals();
 }
 
-void AFrontlineBuilding::RequireConstructionEngineer()
+void AFrontlineBuilding::EnableEngineerConstructionSupport()
 {
-    bRequiresConstructionEngineer = bFriendly;
+    bHasEngineerConstructionSupport = bFriendly;
     ConstructionWorkLocation = FVector::ZeroVector;
     AssignedConstructionEngineer.Reset();
 }
 
 bool AFrontlineBuilding::AssignConstructionEngineer(AFrontlineUnit* Engineer)
 {
-    if (!bFriendly || !bRequiresConstructionEngineer ||
+    if (!bFriendly || !bHasEngineerConstructionSupport ||
         BuildingState != EFrontlineBuildingState::Constructing || !IsOperational() ||
         !IsValid(Engineer) || !Engineer->IsOperational() ||
         !Engineer->IsFriendly() || Engineer->GetUnitRole() != EFrontlineUnitRole::Engineer)
@@ -405,7 +439,7 @@ void AFrontlineBuilding::RestorePersistentState(
     const bool bInHasRallyPoint,
     const FVector& InRallyPoint,
     const float InModelHeight,
-    const bool bInRequiresConstructionEngineer,
+    const bool bInHasEngineerConstructionSupport,
     const FVector InConstructionWorkLocation)
 {
     ConfigureBuilding(
@@ -430,9 +464,9 @@ void AFrontlineBuilding::RestorePersistentState(
 
     bHasRallyPoint = bInHasRallyPoint;
     RallyPoint = bHasRallyPoint ? InRallyPoint : FVector::ZeroVector;
-    bRequiresConstructionEngineer = bFriendly && bInRequiresConstructionEngineer &&
+    bHasEngineerConstructionSupport = bFriendly && bInHasEngineerConstructionSupport &&
         BuildingState == EFrontlineBuildingState::Constructing;
-    ConstructionWorkLocation = bRequiresConstructionEngineer
+    ConstructionWorkLocation = bHasEngineerConstructionSupport
         ? InConstructionWorkLocation
         : FVector::ZeroVector;
     AssignedConstructionEngineer.Reset();
