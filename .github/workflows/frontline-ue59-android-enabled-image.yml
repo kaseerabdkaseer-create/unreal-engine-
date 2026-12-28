@@ -110,6 +110,68 @@ jobs:
               if f"-exclude={folder}" not in patched_text:
                   raise SystemExit(f"Dependency exclusion was not applied: {folder}")
 
+          # Keep Android editor/target-platform support in the Linux Installed Build,
+          # but defer UnrealGame Android cross-compilation to the downstream APK job,
+          # where the real Android SDK/NDK are mounted.
+          patcher = r"""#!/usr/bin/env python3
+          from pathlib import Path
+          import sys
+
+          xml_path = Path(sys.argv[1])
+          xml = xml_path.read_text(encoding="utf-8")
+
+          architecture = '<Property Name="AndroidArchitectures" Value="arm64+x64"/>'
+          if xml.count(architecture) != 1:
+              raise SystemExit("Expected exactly one UE 5.9 AndroidArchitectures default.")
+          xml = xml.replace(
+              architecture,
+              '<Property Name="AndroidArchitectures" Value="arm64"/>',
+              1,
+          )
+
+          start_marker = '<Agent Name="Installed Build Group Linux" Type="Linux_Licensee">'
+          if xml.count(start_marker) != 1:
+              raise SystemExit("Expected exactly one Linux Installed Build agent.")
+          start = xml.index(start_marker)
+          end = xml.index("</Agent>", start) + len("</Agent>")
+          section = xml[start:end]
+
+          android_runtime = '<Property Name="InstalledRequirements" Value="$(InstalledRequirements);#UnrealGame Android;#UnrealGame Android Unstripped;#UnrealGame Android Stripped" If="' + '"'$(WithAndroid)' == true"/>' 
+          if section.count(android_runtime) != 1:
+              raise SystemExit("Expected exactly one Android runtime precompile requirement in the Linux agent.")
+          section = section.replace(
+              android_runtime,
+              '<!-- Android game runtime binaries are built by the APK workflow with the real SDK/NDK. -->',
+              1,
+          )
+          if "#UnrealGame Android;" in section:
+              raise SystemExit("Android runtime precompile requirement remains in the Linux Installed Build.")
+          xml = xml[:start] + section + xml[end:]
+          xml_path.write_text(xml, encoding="utf-8")
+          print("INSTALLED_BUILD_ANDROID_TARGET_PLATFORM=ENABLED")
+          print("INSTALLED_BUILD_ANDROID_RUNTIME_PRECOMPILE=DEFERRED_TO_APK_JOB")
+          print("INSTALLED_BUILD_ANDROID_ARCHITECTURE=arm64")
+          """
+          patch_script = source.with_name("patch-installedenginebuild.py")
+          patch_script.write_text(patcher, encoding="utf-8")
+
+          copy_needle = "COPY expand-runtime-args.py /tmp/expand-runtime-args.py"
+          if patched_text.count(copy_needle) != 1:
+              raise SystemExit("Expected exactly one BuildGraph argument helper COPY.")
+          patched_text = patched_text.replace(
+              copy_needle,
+              copy_needle + "\\nCOPY patch-installedenginebuild.py /tmp/patch-installedenginebuild.py",
+              1,
+          )
+          buildgraph_run = "RUN --mount=type=secret,id=IsBuildMachine,env=IsBuildMachine"
+          if patched_text.count(buildgraph_run) != 1:
+              raise SystemExit("Expected exactly one Installed BuildGraph RUN command.")
+          patched_text = patched_text.replace(
+              buildgraph_run,
+              'RUN python3 /tmp/patch-installedenginebuild.py "$UNREAL_ENGINE_ROOT/Engine/Build/InstalledEngineBuild.xml"\\n' + buildgraph_run,
+              1,
+          )
+
           buildgraph_arg = 'ARG BUILDGRAPH_ARGS=""'
           if patched_text.count(buildgraph_arg) != 1:
               raise SystemExit("Expected exactly one BUILDGRAPH_ARGS declaration.")
@@ -138,7 +200,9 @@ jobs:
           print("ANDROID_SETUP_DEPENDENCY_EXCLUSIONS=PASS")
           print("GITDEPENDENCIES_NO_CACHE=PASS")
           print("ANDROID_INSTALLED_BUILD_FORCE_FLAG=PASS")
-          print("ANDROID_ARCHITECTURE_SCOPE=Epic default arm64+x64 (verified)")
+          print("ANDROID_TARGET_PLATFORM_ONLY_BUILD=PASS")
+          print("ANDROID_RUNTIME_PRECOMPILE_DEFERRED=PASS")
+          print("ANDROID_ARCHITECTURE_SCOPE=arm64-only")
           print("UNREAL_VERSION_SELECTOR_SINGLE_WORKER=PASS")
           print("DISK_USAGE_TELEMETRY=ENABLED")
           PY
@@ -193,4 +257,5 @@ jobs:
           echo "FRONTLINE_UE59_ANDROID_IMAGE=BUILT_AND_PUSHED" | tee -a "$GITHUB_STEP_SUMMARY"
           echo "IMAGE=ghcr.io/${{ github.repository_owner }}/frontline-ue59-android:5.9.0" | tee -a "$GITHUB_STEP_SUMMARY"
           echo "DIGEST=${{ steps.build.outputs.digest }}" | tee -a "$GITHUB_STEP_SUMMARY"
-          echo "This is an Android-focused engine image build only. Windows/macOS target dependencies are intentionally excluded; this is not an APK and does not claim that the project Android UBT probe has passed." >> "$GITHUB_STEP_SUMMARY"
+          echo "This image contains the Linux editor plus Android target-platform support. Android game runtime binaries are deliberately compiled later in the APK workflow using the real Android SDK/NDK." >> "$GITHUB_STEP_SUMMARY"
+          echo "Windows/macOS target dependencies are intentionally excluded. This is not an APK and does not claim that the project Android UBT probe has passed." >> "$GITHUB_STEP_SUMMARY"
