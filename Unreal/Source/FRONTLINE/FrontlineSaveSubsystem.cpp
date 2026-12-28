@@ -170,6 +170,7 @@ bool UFrontlineSaveSubsystem::SaveCurrentGame(
         Record.bHasHomeAirbaseAssignment = Unit->HasHomeAirbaseAssignment();
         Record.HomeAirbaseLocation = Unit->GetHomeAirbaseLocation();
         Record.HomeAirbaseParkingSlot = Unit->GetHomeAirbaseParkingSlot();
+        Record.AirFuel = Unit->GetAirFuel();
         Record.CurrentOrder = FrontlineSave::EnumToByte(Unit->GetCurrentOrder());
         Record.MoveDestination = Unit->GetMoveDestination();
         if (Unit->GetCurrentOrder() == EFrontlineUnitOrder::Move)
@@ -524,6 +525,7 @@ bool UFrontlineSaveSubsystem::LoadGame(
         {
             Unit->RestoreHomeAirbaseAssignment(Record.HomeAirbaseLocation, Record.HomeAirbaseParkingSlot);
         }
+        Unit->RestoreAirFuel(SaveData->SaveVersion >= 14 ? Record.AirFuel : 100.0f);
         if (UFrontlineDurabilityComponent* Durability = Unit->GetDurability())
         {
             Durability->RestoreSavedIntegrity(Record.CurrentIntegrity, Record.MaximumIntegrity);
