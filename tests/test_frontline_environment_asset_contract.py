@@ -22,7 +22,9 @@ class FrontlineEnvironmentAssetContractTests(unittest.TestCase):
         self.assertIn("ENVIRONMENT_GENERATORS = [", self.generator)
         self.assertIn('else "static")', self.generator)
         self.assertIn('len(manifest["assets"]) == 23', self.workflow)
+        self.assertIn('if len(records) != 23:', self.importer)
         self.assertIn('len(imported_paths) != 23 or len(preview_paths) != 23', self.importer)
+        self.assertIn('"environment": "Environment"', self.importer)
 
     def test_new_environment_builders_have_distinct_modular_geometry(self):
         expected = {
