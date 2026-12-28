@@ -82,11 +82,16 @@ jobs:
           source = Path(sys.argv[1])
           text = source.read_text(encoding="utf-8")
           needle = "\t./Setup.sh  && \\"
+          # Exclude only SDK/compiler-specific payload folders.
+          # Do not exclude generic platform folder names (Windows/Mac/IOS/TVOS):
+          # GitDependencies also filters required AutomationTool source resources by path segment.
           excluded = [
               "Win64", "Win32", "WinArm64",
               "VS2015", "VS2017", "VS2019", "VS2022",
-              "Windows", "Mac", "MacOS", "IOS", "TVOS",
           ]
+          forbidden_platform_names = {"Windows", "Mac", "MacOS", "IOS", "TVOS"}
+          if forbidden_platform_names.intersection(excluded):
+              raise SystemExit("Refusing to exclude generic platform directories required by AutomationTool.")
           setup_command = "\t./Setup.sh -no-cache " + " ".join(
               f"-exclude={folder}" for folder in excluded
           ) + " && \\"
