@@ -279,6 +279,15 @@ void AFrontlineUnit::TickAirMovement(const float DeltaSeconds)
         break;
 
     case EFrontlineAirMovementState::Cruising:
+        if (CurrentOrder == EFrontlineUnitOrder::Hold)
+        {
+            TargetLocation = FVector(
+                CurrentLocation.X,
+                CurrentLocation.Y,
+                AirGroundLevel + AirCruiseAltitude);
+            MovementSpeed = AirVerticalSpeed;
+            break;
+        }
         TargetLocation = FVector(
             MoveDestination.X,
             MoveDestination.Y,
@@ -1016,8 +1025,8 @@ void AFrontlineUnit::HoldPosition()
     if (MovementDomain == EFrontlineMovementDomain::Air &&
         AirMovementState != EFrontlineAirMovementState::Grounded)
     {
-        MoveDestination = FVector(GetActorLocation().X, GetActorLocation().Y, AirGroundLevel);
-        AirMovementState = EFrontlineAirMovementState::Landing;
+        MoveDestination = GetActorLocation();
+        AirMovementState = EFrontlineAirMovementState::Cruising;
         bMoveOrderActive = true;
         CurrentOrder = EFrontlineUnitOrder::Hold;
         return;
