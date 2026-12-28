@@ -53,6 +53,7 @@ class FrontlineEnvironmentAssetContractTests(unittest.TestCase):
             ),
             "make_water_surface": (
                 "WaterSurface_water_body",
+                "WaterSurface_wave_ripple_%02d",
                 "WaterSurface_sandy_bank",
                 "WaterSurface_foam_edge",
                 "WaterSurface_end_bank",
