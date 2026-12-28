@@ -378,6 +378,45 @@ void UFrontlineOperationWidget::NativeConstruct()
         CareerSlot->SetPadding(FMargin(3.0f, 2.0f));
     }
 
+    CareerHistory = WidgetTree->ConstructWidget<UTextBlock>();
+    CareerHistory->SetColorAndOpacity(FSlateColor(FLinearColor(0.72f, 0.79f, 0.84f, 1.0f)));
+    CareerHistory->SetJustification(ETextJustify::Left);
+    CareerHistory->SetAutoWrapText(true);
+    FString CareerHistoryText = TEXT("RECENT OPERATIONS\\n");
+    if (UWorld* World = GetWorld())
+    {
+        if (UGameInstance* GameInstance = World->GetGameInstance())
+        {
+            if (const UFrontlineCareerSubsystem* Career = GameInstance->GetSubsystem<UFrontlineCareerSubsystem>())
+            {
+                const TArray<FFrontlineCareerMatchRecord>& RecentMatches = Career->GetRecentMatches();
+                const int32 VisibleMatches = FMath::Min(5, RecentMatches.Num());
+                if (VisibleMatches <= 0)
+                {
+                    CareerHistoryText += TEXT("No completed operations yet.");
+                }
+                for (int32 Index = 0; Index < VisibleMatches; ++Index)
+                {
+                    const FFrontlineCareerMatchRecord& Record = RecentMatches[Index];
+                    CareerHistoryText += FString::Printf(
+                        TEXT("%s  /  %s  /  %s  /  %d:%02d  /  %d-%d\\n"),
+                        *Record.Result.ToUpper(),
+                        *Record.Operation,
+                        *Record.Reason,
+                        Record.DurationSeconds / 60,
+                        Record.DurationSeconds % 60,
+                        Record.FriendlyScore,
+                        Record.RivalScore);
+                }
+            }
+        }
+    }
+    CareerHistory->SetText(FText::FromString(CareerHistoryText));
+    if (UVerticalBoxSlot* HistorySlot = Layout->AddChildToVerticalBox(CareerHistory))
+    {
+        HistorySlot->SetPadding(FMargin(3.0f, 2.0f));
+    }
+
     UHorizontalBox* PreferencesRow = WidgetTree->ConstructWidget<UHorizontalBox>();
     if (UVerticalBoxSlot* PreferencesSlot = Layout->AddChildToVerticalBox(PreferencesRow))
     {
