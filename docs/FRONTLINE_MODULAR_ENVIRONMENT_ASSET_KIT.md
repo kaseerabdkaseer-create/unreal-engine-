@@ -1,6 +1,6 @@
 # FRONTLINE — Modular Environment Asset Kit
 
-**Asset pack revision:** 23 models total (10 buildings, 8 units/vehicles, 5 environment assets).  
+**Asset pack revision:** 24 models total (10 buildings, 8 units/vehicles, 6 environment assets).  
 **Engine destination:** `/Game/FRONTLINE/Environment`.  
 **Use:** original static environment art for the 900 × 900 m RTS development theatre. Models do not by themselves implement collision, pathfinding, bridge traversal, cover bonuses, destructibility or stealth.
 
@@ -12,13 +12,14 @@
 | `BridgeSpan` | 10 × 20 m deck; rail height ~6.7 m | Raised deck, concrete piers, edge beams, rail posts, truss braces and lane markers | Art module for crossing a water/lowland gap; modules can align end-to-end along local Y | Cinder Basin optionally spawns the imported bridge with `FRONTLINE_NavPassable`, opening only its transformed footprint through the tagged water cells. This is grid A* passability, not a dynamic nav link or height-aware bridge traversal; the mesh is non-colliding in this first pass. |
 | `RockyCover` | ~14 × 11 m; height ~5.5 m | Asymmetric boulder cluster, small rubble and warning stakes | Breaks up open terrain, creates readable silhouettes and visual route landmarks | When imported, the development map optionally spawns it with BlockAll collision and `FRONTLINE_NavBlocker`/LOS tags. It blocks its A* footprint and can occlude LOS, but it does not grant a cover stat or damage/destruction behaviour. |
 | `IndustrialBarrier` | ~1.4 × 16 m; height ~2.6 m | Concrete blocks, steel caps/reinforcement, hazard faces and reflector posts | Modular industrial perimeter, road divider or facility yard boundary | When imported, the development map optionally spawns it with BlockAll collision and nav/LOS blocker tags. It blocks its A* footprint and may occlude LOS; it has no damage/destruction state or cover bonus. |
+| `WaterSurface` | 120 × 20 m channel; narrow bank strips | Dark-blue PBR water body, sand shoulders, pale shoreline edge and end banks | Visual surface for the Cinder Basin water cut; local X is the channel's long axis | Static art with NoCollision; the separately tagged A* water-cut actor blocks vehicle routing. It is not water physics, a terrain depression or a height-aware river surface. |
 
-The previous `AlloyDeposit` remains in the environment group as the fifth asset.
+`AlloyDeposit` remains the resource-field landmark; `WaterSurface` is the sixth Environment asset.
 
 ## Assembly rules
 
 - Road and bridge segments use their local Y axis as the connection direction; place successive modules end-to-end and rotate them in 90-degree increments where needed.
-- Cinder Basin now includes a first-pass 120 × 20 m blocked water-cut footprint. When `BridgeSpan` has been imported, its `FRONTLINE_NavPassable` footprint removes only the bridge cells from A*'s blocked set; when the asset is absent, units route around the water-cut ends. This is a grid-cell crossing rule, not a general navigation link or terrain-height traversal.
+- Cinder Basin now includes a first-pass 120 × 20 m blocked water-cut footprint. When `WaterSurface` is imported, it supplies the visible blue channel and sandy banks; otherwise an engine plane remains as a neutral visual fallback. When `BridgeSpan` is imported, its `FRONTLINE_NavPassable` footprint removes only its transformed cells from A*'s blocked set; if the asset is absent, units route around the water-cut ends. This is a grid-cell crossing rule, not a general navigation link or terrain-height traversal.
 - RoadStraight modules are visual-only and use NoCollision. Imported RockyCover and IndustrialBarrier modules are spawned with collision and `FRONTLINE_NavBlocker` tags; their rotated mesh bounds close the corresponding 10 m A* cells. Keep optional assets away from base/Relay footprints and avoid sealing every flank.
 - The current export combines all component meshes into one Static Mesh per asset. It is suitable for a module/prop placed as a single unit, not for animated bridge mechanisms or individual barrier destruction.
 - Each asset receives an editable `.blend` source, a GLB runtime file, a PNG preview and a manifest entry with geometry/PBR metadata.
@@ -37,7 +38,7 @@ These are first modular blockouts, not final hero art. Review them at the actual
 
 ## Relation to the full map
 
-These modules are a starter kit for environment assembly, not a finished terrain theatre. The development map now has three broad static ridge barriers in each theatre, plus a Cinder Basin water cut and optional BridgeSpan crossing. The main ground plane is still flat: height-following movement, traversable slopes/ramps, proper river materials/banks, authored drainage, vegetation, full industrial/civilian landmarks, map boundaries and final minimap dressing are still required.
+These modules are a starter kit for environment assembly, not a finished terrain theatre. The development map now has three broad static ridge barriers in each theatre, plus a Cinder Basin water cut, optional WaterSurface art and optional BridgeSpan crossing. The main ground plane is still flat: height-following movement, traversable slopes/ramps, river bed depth, authored drainage, vegetation, full industrial/civilian landmarks, map boundaries and final minimap dressing are still required.
 
 
 ## Current Unreal theatre assembly — 28 December 2026
@@ -54,3 +55,12 @@ These modules are a starter kit for environment assembly, not a finished terrain
 - If the BridgeSpan asset has not been imported, the blocked water cut remains and A* must route around its ends.
 
 **Important boundary:** this is a flat-ground strategic obstacle layout. Units still move at the development floor's fixed elevation. The bridge crossing is a 2D grid passability opening, not a physically tested elevated bridge surface. No terrain-height sampling, slope traversal, water physics, cover bonus or destructible environment is implemented.
+
+
+### WaterSurface assembly
+
+- `WaterSurface` is a combined static mesh with a 120 × 20 m water body, two narrow sand banks, light foam-edge strips and end banks.
+- Its local X axis is the long direction of the channel. The Cinder Basin map rotates it by -45 degrees to follow the same channel axis as the A* water-cut footprint.
+- WaterSurface uses NoCollision. A separate hidden/visual-independent blocker actor still marks the channel in A*; this keeps the map navigable even before the GLB is imported.
+- The imported BridgeSpan is rotated across the channel, perpendicular to the water's long axis. Its `FRONTLINE_NavPassable` footprint opens only bridge cells in the blocked set.
+- Water material, banks and bridge mesh have not been previewed together in Unreal Editor. The crossing is a flat-grid A* exception; no water volume, physics, heightmap depression or vehicle elevation-following is implied.
