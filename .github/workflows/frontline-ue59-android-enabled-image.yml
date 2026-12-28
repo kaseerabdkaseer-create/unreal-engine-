@@ -1,0 +1,123 @@
+name: FRONTLINE UE 5.9 Android-Enabled Engine Image
+
+on:
+  push:
+    branches:
+      - preview/android-visual-only
+    paths:
+      - .github/workflows/frontline-ue59-android-enabled-image.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: frontline-ue59-android-enabled-engine-image
+  cancel-in-progress: false
+
+jobs:
+  build-android-enabled-engine-image:
+    name: Build private UE 5.9 image with Android platform enabled
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Checkout FRONTLINE workflow definitions
+        uses: actions/checkout@v4
+        with:
+          ref: preview/android-visual-only
+
+      - name: Free runner space and enforce safe resource floor
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo rm -rf /usr/share/swift /usr/local/share/powershell /opt/ghc /usr/local/.ghcup
+          sudo rm -rf /opt/hostedtoolcache/CodeQL /usr/share/dotnet /usr/local/lib/android/sdk
+          sudo apt-get clean
+          docker system prune -af || true
+          echo "=== Available resources after cleanup ==="
+          nproc
+          free -h
+          df -h /
+          AVAIL_BYTES="$(df -B1 --output=avail / | tail -n 1 | tr -d ' ')"
+          MEM_BYTES="$(awk '/MemTotal/ {print $2 * 1024}' /proc/meminfo)"
+          MIN_DISK=$((70 * 1024 * 1024 * 1024))
+          MIN_RAM=$((12 * 1024 * 1024 * 1024))
+          if (( AVAIL_BYTES < MIN_DISK )); then
+            echo "::error::Not enough free disk for a full UE Installed Build. Need at least 70 GiB; found $((AVAIL_BYTES / 1024 / 1024 / 1024)) GiB."
+            exit 41
+          fi
+          if (( MEM_BYTES < MIN_RAM )); then
+            echo "::error::Not enough RAM for the constrained engine build. Need at least 12 GiB."
+            exit 42
+          fi
+          echo "UE_IMAGE_BUILD_RESOURCE_PREFLIGHT=PASS"
+
+      - name: Fetch only Epic's official dev-slim Docker build context and UE 5.9 build settings
+        shell: bash
+        run: |
+          set -euo pipefail
+          DEST="$RUNNER_TEMP/UnrealEngine-5.9-container-context"
+          git clone --depth 1 --filter=blob:none --sparse --single-branch --branch 5.9 https://github.com/UnrealEngine/UnrealEngine.git "$DEST"
+          git -C "$DEST" sparse-checkout set \
+            Engine/Extras/Containers/Dockerfiles/linux/dev-slim \
+            Engine/Build/InstalledEngineBuild.xml \
+            Engine/Build/Build.version
+          VERSION="$(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print("{}.{}.{}".format(d["MajorVersion"],d["MinorVersion"],d["PatchVersion"]))' "$DEST/Engine/Build/Build.version")"
+          test "$VERSION" = "5.9.0"
+          DOCKERFILE="$DEST/Engine/Extras/Containers/Dockerfiles/linux/dev-slim/Dockerfile"
+          OPTIONS="$DEST/Engine/Build/InstalledEngineBuild.xml"
+          grep -Fq -- "-set:HostPlatformOnly=true" "$DOCKERFILE"
+          grep -Fq 'Name="WithAndroid"' "$OPTIONS"
+          grep -Fq 'combined = sys.argv[2:] + expanded' "$DEST/Engine/Extras/Containers/Dockerfiles/linux/dev-slim/expand-runtime-args.py"
+          echo "UE_SOURCE_VERSION=$VERSION"
+          echo "UE_SOURCE_BRANCH=5.9"
+          echo "CONFIRMED: official Dockerfile accepts appended BuildGraph overrides."
+          echo "CONFIRMED: InstalledEngineBuild exposes the WithAndroid option."
+          echo "UE_ANDROID_IMAGE_BUILDGRAPH_ARGS=-set:WithAndroid=true -set:WithDDC=false -set:WithClient=false -set:WithServer=false -set:ExtraCompileArgs=-MaxParallelActions=2" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "UE_CONTAINER_CONTEXT=$DEST/Engine/Extras/Containers/Dockerfiles/linux/dev-slim" >> "$GITHUB_ENV"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry for private image publishing
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and publish the private Android-enabled Unreal 5.9 image
+        id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ env.UE_CONTAINER_CONTEXT }}
+          file: ${{ env.UE_CONTAINER_CONTEXT }}/Dockerfile
+          platforms: linux/amd64
+          push: true
+          pull: true
+          tags: ghcr.io/${{ github.repository_owner }}/frontline-ue59-android:5.9.0
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.description=Private Unreal Engine 5.9 Linux Installed Build with Android target support for FRONTLINE CI
+          build-args: |
+            BASEIMAGE=nvidia/opengl:1.2-glvnd-devel-ubuntu22.04
+            GIT_REPO=https://github.com/UnrealEngine/UnrealEngine.git
+            GIT_BRANCH=5.9
+            CHANGELIST=0
+            BUILDGRAPH_ARGS=-set:WithAndroid=true -set:WithDDC=false -set:WithClient=false -set:WithServer=false -set:ExtraCompileArgs=-MaxParallelActions=2
+          secrets: |
+            username=${{ github.actor }}
+            password=${{ secrets.GITHUB_TOKEN }}
+          provenance: false
+          sbom: false
+
+      - name: Record published image digest
+        if: success()
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "FRONTLINE_UE59_ANDROID_IMAGE=BUILT_AND_PUSHED" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "IMAGE=ghcr.io/${{ github.repository_owner }}/frontline-ue59-android:5.9.0" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "DIGEST=${{ steps.build.outputs.digest }}" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "This is an engine image build only. It is not an APK and does not claim that the project Android UBT probe has passed." >> "$GITHUB_STEP_SUMMARY"
