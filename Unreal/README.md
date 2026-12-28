@@ -31,7 +31,7 @@ The script compiles the Win64 Editor target (which compiles the FRONTLINE runtim
 
 The General panel includes rank promotion, Command Points, Supply Convoy, three General abilities and a scrollable research section. A completed powered Research Lab generates Research Points for two-level Armor, Optics and Logistics tracks. These tracks affect friendly-unit resilience, friendly sensor range and friendly Surveyor gathering. The deployment screen displays the five latest local career records. Save schema v18 persists player research progression; saves before v18 reset only the new research tracks to safe defaults.
 
-The source contract test is tests/test_rts_research_contract.py, run by GitHub Actions. Latest successful source-contract run: 52229855637 (11 research contract tests passed). This is not a full Unreal Engine compile.
+The source contract test is tests/test_rts_research_contract.py, run by GitHub Actions. Latest successful source-contract run: 52229855637 (11 research contract tests passed). This is not a full Unreal Engine compile. The Unreal 5.9.0 BuildTool smoke also passed in run 52230422371 and produced UnrealBuildTool.dll; this is not yet a FRONTLINE module or Android target compile.
 
 ## Verification status
 
