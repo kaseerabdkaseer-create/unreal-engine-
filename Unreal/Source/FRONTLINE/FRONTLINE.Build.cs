@@ -1,6 +1,6 @@
 using UnrealBuildTool;
 
-public class FRONTLINEModule : ModuleRules
+public class FRONTLINE : ModuleRules
 {
     public FRONTLINEModule(ReadOnlyTargetRules Target) : base(Target)
     {
