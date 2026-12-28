@@ -62,7 +62,8 @@ jobs:
           git -C "$DEST" sparse-checkout set \
             Engine/Extras/Containers/Dockerfiles/linux/dev-slim \
             Engine/Build \
-            Engine/Source/Programs/GitDependencies
+            Engine/Source/Programs/GitDependencies \
+            Engine/Source/Programs/UnrealBuildTool/Platform/Android
           VERSION="$(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print("{}.{}.{}".format(d["MajorVersion"],d["MinorVersion"],d["PatchVersion"]))' "$DEST/Engine/Build/Build.version")"
           test "$VERSION" = "5.9.0"
           DOCKERFILE="$DEST/Engine/Extras/Containers/Dockerfiles/linux/dev-slim/Dockerfile"
@@ -73,6 +74,10 @@ jobs:
           git -C "$DEST" show 5.9:Setup.sh | grep -Fq 'GitDependencies.sh "${GitDepsArgs[@]}"'
           grep -Fq 'ParseParameters(ArgsList, "-exclude=")' "$DEST/Engine/Source/Programs/GitDependencies/Program.cs"
           grep -Fq 'ParseSwitch(ArgsList, "-no-cache")' "$DEST/Engine/Source/Programs/GitDependencies/Program.cs"
+          ANDROID_UBT_SDK_SOURCE="$DEST/Engine/Source/Programs/UnrealBuildTool/Platform/Android/AndroidPlatformSDK.cs"
+          grep -Fq 'FORCE_ANDROID_SDK_ENABLED' "$ANDROID_UBT_SDK_SOURCE"
+          grep -Fq 'Android SDK is not required to build AndroidTargetPlatform' "$ANDROID_UBT_SDK_SOURCE"
+          grep -Fq '<Property Name="AndroidArchitectures" Value="arm64+x64"/>' "$OPTIONS"
           grep -Fq 'RootedName.IndexOf("/" + ExcludeFolder + "/"' "$DEST/Engine/Source/Programs/GitDependencies/Program.cs"
 
           python3 - "$DOCKERFILE" <<'PY'
@@ -104,18 +109,44 @@ jobs:
           for folder in excluded:
               if f"-exclude={folder}" not in patched_text:
                   raise SystemExit(f"Dependency exclusion was not applied: {folder}")
+
+          buildgraph_arg = 'ARG BUILDGRAPH_ARGS=""'
+          if patched_text.count(buildgraph_arg) != 1:
+              raise SystemExit("Expected exactly one BUILDGRAPH_ARGS declaration.")
+          patched_text = patched_text.replace(
+              buildgraph_arg,
+              buildgraph_arg + "\\nENV FORCE_ANDROID_SDK_ENABLED=1",
+              1,
+          )
+          selector_command = "Build.sh UnrealVersionSelector Linux Shipping -AllCores -NoUBA"
+          if patched_text.count(selector_command) != 1:
+              raise SystemExit("Expected exactly one UnrealVersionSelector build command.")
+          patched_text = patched_text.replace(
+              selector_command,
+              "Build.sh UnrealVersionSelector Linux Shipping -MaxParallelActions=1 -NoUBA",
+              1,
+          )
+
+          if "ENV FORCE_ANDROID_SDK_ENABLED=1" not in patched_text:
+              raise SystemExit("Android SDK-free Installed Build override was not injected.")
+          if "UnrealVersionSelector Linux Shipping -AllCores" in patched_text:
+              raise SystemExit("Unbounded UnrealVersionSelector parallelism remains enabled.")
+
           patched = source.with_name("Dockerfile.frontline-android")
           patched.write_text(patched_text, encoding="utf-8")
           print("ANDROID_DOCKERFILE_PATCH=PASS")
           print("ANDROID_SETUP_DEPENDENCY_EXCLUSIONS=PASS")
           print("GITDEPENDENCIES_NO_CACHE=PASS")
+          print("ANDROID_INSTALLED_BUILD_FORCE_FLAG=PASS")
+          print("ANDROID_ARCHITECTURE_SCOPE=arm64")
+          print("UNREAL_VERSION_SELECTOR_SINGLE_WORKER=PASS")
           print("DISK_USAGE_TELEMETRY=ENABLED")
           PY
           echo "UE_SOURCE_VERSION=$VERSION"
           echo "UE_SOURCE_BRANCH=5.9"
           echo "CONFIRMED: official Dockerfile accepts appended BuildGraph overrides."
           echo "CONFIRMED: InstalledEngineBuild exposes the WithAndroid option."
-          echo "UE_ANDROID_IMAGE_BUILDGRAPH_ARGS=-set:WithAndroid=true -set:WithWin64=false -set:WithMac=false -set:WithIOS=false -set:WithTVOS=false -set:WithLinuxArm64=false -set:WithDDC=false -set:WithClient=false -set:WithServer=false -set:ExtraCompileArgs=-MaxParallelActions=1" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "UE_ANDROID_IMAGE_BUILDGRAPH_ARGS=-set:WithAndroid=true -set:AndroidArchitectures=arm64 -set:WithWin64=false -set:WithMac=false -set:WithIOS=false -set:WithTVOS=false -set:WithLinuxArm64=false -set:WithDDC=false -set:WithClient=false -set:WithServer=false -set:ExtraCompileArgs=-MaxParallelActions=1" | tee -a "$GITHUB_STEP_SUMMARY"
           echo "UE_CONTAINER_CONTEXT=$DEST/Engine/Extras/Containers/Dockerfiles/linux/dev-slim" >> "$GITHUB_ENV"
           echo "UE_CONTAINER_DOCKERFILE=$DEST/Engine/Extras/Containers/Dockerfiles/linux/dev-slim/Dockerfile.frontline-android" >> "$GITHUB_ENV"
 
@@ -147,7 +178,7 @@ jobs:
             GIT_REPO=https://github.com/UnrealEngine/UnrealEngine.git
             GIT_BRANCH=5.9
             CHANGELIST=0
-            BUILDGRAPH_ARGS=-set:WithAndroid=true -set:WithWin64=false -set:WithMac=false -set:WithIOS=false -set:WithTVOS=false -set:WithLinuxArm64=false -set:WithDDC=false -set:WithClient=false -set:WithServer=false -set:ExtraCompileArgs=-MaxParallelActions=1
+            BUILDGRAPH_ARGS=-set:WithAndroid=true -set:AndroidArchitectures=arm64 -set:WithWin64=false -set:WithMac=false -set:WithIOS=false -set:WithTVOS=false -set:WithLinuxArm64=false -set:WithDDC=false -set:WithClient=false -set:WithServer=false -set:ExtraCompileArgs=-MaxParallelActions=1
           secrets: |
             username=${{ github.actor }}
             password=${{ secrets.GITHUB_TOKEN }}
