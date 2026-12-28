@@ -1,0 +1,105 @@
+name: FRONTLINE UE 5.9 Official Container Validation
+
+on:
+  push:
+    branches:
+      - preview/android-visual-only
+    paths:
+      - .github/workflows/frontline-ue59-container-validation.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: frontline-ue59-container-validation
+  cancel-in-progress: true
+
+jobs:
+  validate-official-engine-image:
+    name: Validate prebuilt UE 5.9 image and Android platform files
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - name: Checkout isolated visual-preview project
+        uses: actions/checkout@v4
+        with:
+          ref: preview/android-visual-only
+
+      - name: Free runner space for the prebuilt Unreal image
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo rm -rf /usr/share/swift /usr/local/share/powershell /opt/ghc /usr/local/.ghcup
+          sudo rm -rf /opt/hostedtoolcache/CodeQL /usr/local/lib/android/sdk /usr/share/dotnet
+          sudo apt-get clean
+          docker system prune -af || true
+          echo "Runner capacity after cleanup:"
+          df -h /
+          free -h
+
+      - name: Verify access to the official Unreal 5.9 slim image
+        shell: bash
+        env:
+          EPIC_GHCR_TOKEN: ${{ secrets.EPIC_GHCR_TOKEN }}
+        run: |
+          set -euo pipefail
+          IMAGE="ghcr.io/epicgames/unreal-engine:dev-slim-5.9.0"
+          if ! docker manifest inspect "$IMAGE" > "$RUNNER_TEMP/ue-image-manifest.json" 2> "$RUNNER_TEMP/ue-image-access-error.log"; then
+            if [[ -n "${EPIC_GHCR_TOKEN:-}" ]]; then
+              echo "$EPIC_GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+              docker manifest inspect "$IMAGE" > "$RUNNER_TEMP/ue-image-manifest.json"
+            else
+              cat "$RUNNER_TEMP/ue-image-access-error.log"
+              echo "::error::Epic's GHCR image requires registry access. Add a GitHub Actions repository secret named EPIC_GHCR_TOKEN containing a GitHub classic PAT with read:packages and access to Epic's Unreal Engine package."
+              exit 12
+            fi
+          fi
+          echo "Official UE image manifest is accessible: $IMAGE"
+          cat "$RUNNER_TEMP/ue-image-manifest.json"
+
+      - name: Pull the prebuilt Unreal 5.9 development image
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker pull --platform linux/amd64 ghcr.io/epicgames/unreal-engine:dev-slim-5.9.0
+          docker image inspect ghcr.io/epicgames/unreal-engine:dev-slim-5.9.0             --format 'IMAGE_ID={{.Id}} SIZE_BYTES={{.Size}}'
+
+      - name: Verify the installed engine, editor, UAT and Android platform support
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --rm --platform linux/amd64             --entrypoint /bin/bash             ghcr.io/epicgames/unreal-engine:dev-slim-5.9.0             -lc '
+              set -euo pipefail
+              UE_ROOT=/home/ue4/UnrealEngine
+              test -s "$UE_ROOT/Engine/Build/Build.version"
+              test -x "$UE_ROOT/Engine/Binaries/Linux/UnrealEditor-Cmd"
+              test -f "$UE_ROOT/Engine/Build/BatchFiles/RunUAT.sh"
+              python3 - "$UE_ROOT/Engine/Build/Build.version" <<\x27PY\x27
+          import json, pathlib, sys
+          v = json.loads(pathlib.Path(sys.argv[1]).read_text())
+          print("ENGINE_VERSION={}.{}.{}".format(v["MajorVersion"], v["MinorVersion"], v["PatchVersion"]))
+          if (v["MajorVersion"], v["MinorVersion"]) != (5, 9):
+              raise SystemExit("Expected Unreal Engine 5.9")
+          PY
+              test -d "$UE_ROOT/Engine/Platforms/Android"
+              test -d "$UE_ROOT/Engine/Build/Android"
+              test -d "$UE_ROOT/Engine/Extras/Android"
+              echo "PREBUILT_ENGINE=PASS"
+              echo "EDITOR_AND_UAT=PASS"
+              echo "ANDROID_PLATFORM_FILES=PASS"
+              "$UE_ROOT/Engine/Binaries/Linux/UnrealEditor-Cmd" -version
+            ' | tee "$RUNNER_TEMP/ue-container-validation.log"
+
+      - name: Upload container validation report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontline-ue59-container-validation
+          path: |
+            ${{ runner.temp }}/ue-image-manifest.json
+            ${{ runner.temp }}/ue-image-access-error.log
+            ${{ runner.temp }}/ue-container-validation.log
+          if-no-files-found: warn
+          retention-days: 7
