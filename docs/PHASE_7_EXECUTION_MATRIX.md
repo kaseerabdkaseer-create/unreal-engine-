@@ -57,3 +57,10 @@ Green GitHub Source Contract checks do not compile Unreal C++ and do not simulat
 6. Package and test on a physical Android device.
 
 No source-contract result should be represented as proof that these runtime gates have passed.
+
+## Latest source-contract result
+
+- GitHub Actions run 52229855637: success.
+- Tested source commit: 95a1aee9a73a6cf0b63776c3a9ac2f919af6dd17.
+- The dedicated research suite ran 11 tests successfully, followed by the repository Unreal descriptor/module/include and feature-contract checks.
+- CI states explicitly that it is not a C++ or Unreal Engine compile.
