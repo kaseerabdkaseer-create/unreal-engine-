@@ -938,6 +938,12 @@ void UFrontlineRivalEconomySubsystem::TryProduceRivalCombatUnit()
     {
         DesiredRole = EFrontlineUnitRole::Aegis;
     }
+    else
+    {
+        // The planned role mix is complete. Do not silently flood the queue
+        // with additional Sentinel units once every role target is satisfied.
+        return;
+    }
 
     struct FRivalUnitRecipe
     {
