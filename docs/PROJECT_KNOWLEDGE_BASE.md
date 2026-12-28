@@ -290,3 +290,30 @@
 - **التحقق النهائي:** Pending — يحتاج تشغيل workflow جديداً باستخدام commit الإصلاح، ثم التأكد من تجاوز اختيار الهدف وبدء Cook/Package وفحص APK ورفعه.
 - **الوقاية:** إضافة فحص واضح في CI وعدم تعديل الإعداد المشترك لمشروعين مختلفين؛ يجب مراجعة سجل UAT قبل إعلان نجاح الإصلاح.
 
+### KB-014 — غياب DefaultEditorTarget بعد إصلاح DefaultGameTarget
+- **التاريخ:** 2026-12-28.
+- **Run/Job:** `52317362011` / `161802994028`.
+- **الرابط:** https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52317362011
+- **الفرع والـCommit:** `preview/android-visual-only` / `c62aaf6f8e41f7cc534184ba0a42dc88621a1bfc`.
+- **العَرَض:** نجح إعداد `DefaultGameTarget=FRONTLINEPreview` ثم أوقف UAT الإعداد بسبب وجود هدفي Editor (`FRONTLINEEditor` و`FRONTLINEPreviewEditor`) دون تحديد `DefaultEditorTarget`.
+- **السبب الجذري المؤكد:** ملفا المشروعين يتشاركان `DefaultEngine.ini`، ويعرّف المستودع هدف Game وهدف Editor لكل مشروع. إصلاح اختيار Game وحده لم يكن كافياً.
+- **الأثر:** لم يبدأ Cook/Package ولم يُنتج APK.
+- **الإصلاح المطبق:** workflow يضيف في workspace المؤقتة، قبل ترجمة Editor وقبل استيراد الأصول، القيمتين معاً:
+  - `DefaultGameTarget=FRONTLINEPreview`
+  - `DefaultEditorTarget=FRONTLINEPreviewEditor`
+  ولا يغيّر `Unreal/Config/DefaultEngine.ini` المحفوظ ولا إعداد مشروع الإنتاج.
+- **مراجعة ما قبل البناء المضافة:** التحقق من ملف المشروع وJSON والوحدات، ملفي Target.cs ونوع كل هدف وارتباطهما بالـmodule، ملف ModuleRules، وجود إعدادات Android المطلوبة (اسم الحزمة/الاتجاه/ARM64)، وجود إضافات Interchange/Python للاستيراد، وملفات SDK/NDK/CMake الأساسية.
+- **ترتيب المراحل بعد التعديل:** فحص مسبق سريع ← ترجمة هدف Editor ← استيراد 19 Mesh و19 Texture والتحقق منها ← إزالة إضافات المحرر من descriptor بعد انتهاء الاستيراد ← UAT Cook/Build/Stage/Package ← فحص APK واسم الحزمة وSHA-256 ← رفع APK.
+- **Commit إصلاح المراجعة الشاملة:** `25077ac35e4d5e2e73e7d2640664c414c05d6802`.
+- **اختبار منفذ:** محاكاة Python لملف إعداد مشابه للملف الحقيقي اجتازت إضافة القيمتين والتحقق منهما، كما تحققت من قيم Android وإضافات الاستيراد. هذا لا يثبت نجاح UAT أو APK.
+- **الحالة:** Fix committed; full Unreal UAT/Android package verification pending.
+- **الوقاية:** لا يبدأ أي compile أو asset import قبل نجاح فحص إعدادات المشروع والأهداف وAndroid؛ لا تُعلن المهمة ناجحة إلا بعد وجود APK سليم واجتياز فحص package name وchecksum والرفع.
+
+### AUDIT-001 — مراجعة سلسلة بناء Visual Preview قبل إعادة المحاولة
+- **التاريخ:** 2026-12-28.
+- **النطاق الذي تمت مراجعته:** workflow الكامل من checkout وتنزيل artifact الأصلي، فحص manifest، Java/Android SDK/NDK/CMake، GHCR login وصورة Unreal، mount paths داخل Docker، أدوات Unreal، أهداف Game/Editor، project descriptor، plugins، importer، التحقق من عدد الأصول، UAT arguments، فحص APK، checksum، ورفع artifacts.
+- **المشكلات المؤكدة التي ظهرت في المحاولات السابقة:** أخطاء C++ include/type، ثم غياب DefaultGameTarget، ثم غياب DefaultEditorTarget. جرى تسجيلها منفصلة أعلاه.
+- **التغييرات الوقائية:** نقل فحص الأهداف والإعدادات إلى ما قبل compile/import، والتحقق من Game وEditor targets معاً بدلاً من اكتشافها بالتتابع داخل UAT.
+- **مخاطر لم تثبت بعد:** توافق عملية Cook/Android packaging مع صورة Unreal 5.9 وSDK/NDK المختارين؛ إعدادات Gradle/manifest والتوقيع؛ حجم APK وزمن Cook؛ عرض المشهد على جهاز Android فعلي؛ لا يمكن إثبات هذه النقاط إلا باجتياز بقية مراحل التشغيل والاختبار.
+- **الحد الحالي:** لم يتم إجراء تشغيل Unreal UAT جديد بعد Commit المراجعة؛ لذلك لا تصنف سلسلة البناء Resolved ولا يوجد APK حتى الآن.
+
