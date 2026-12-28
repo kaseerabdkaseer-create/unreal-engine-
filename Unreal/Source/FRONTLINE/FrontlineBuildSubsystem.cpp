@@ -9,6 +9,7 @@
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "Math/RotationMatrix.h"
 
 bool UFrontlineBuildSubsystem::GetBuildingPlan(
     const EFrontlineBuildingType Type,
