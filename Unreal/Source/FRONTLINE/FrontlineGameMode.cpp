@@ -271,6 +271,7 @@ void AFrontlineGameMode::SpawnDevelopmentBlockout()
                     WaterMesh->SetCastShadow(false);
                 }
                 WaterCut->Tags.AddUnique(FName(TEXT("FRONTLINE_NavBlocker")));
+                WaterCut->Tags.AddUnique(FName(TEXT("FRONTLINE_WaterBlocker")));
             }
         }
 
