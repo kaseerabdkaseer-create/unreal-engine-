@@ -41,7 +41,7 @@ See [PHASES_1_TO_6_EXECUTION_MATRIX.md](PHASES_1_TO_6_EXECUTION_MATRIX.md) for t
 - Five operation profiles, three difficulties, six theatre choices, Relay contest/capture/hold, Command Hub defeat, timeout scoring, victory/defeat/draw and HUD result state.
 - Three selectable command doctrines: Atlas (+12% resource income), Northwatch (+610 cm friendly vision) and Bastion (-10% player building cost); doctrine selection is persisted with the match.
 - Local career save stores match/W/L/D totals and the latest ten completed results. Result records are written once on the final transition; local preference save stores quality, camera speed and edge-pan choice.
-- Versioned local world/economy/units/buildings/Relays/fog/operations/queues/rival state, now schema v16.
+- Versioned local world/economy/units/buildings/Relays/fog/operations/queues/rival state, now schema v17 including frozen final scores and result reason.
 
 ## Latest verified source-contract changes
 
@@ -454,3 +454,16 @@ This is source-contract validation only. It is not a full Unreal Engine 5.9 C++ 
 - Source Contract passed on corrected revision `50134476fc23e2f4b94bdd93132196897f4ff78c` in push run 52220464602: https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52220464602. The pull-request validation also passed in run 52220471379: https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52220471379.
 
 This is deterministic source-level economic decision logic. It is not evidence of full Unreal Engine 5.9 C++ compilation, live match balancing or Android performance validation.
+
+
+## Phase 6 — objective and match-result hardening — 28 Dec 2026
+
+- Timeout scoring excludes contested Relay points, placement previews and disabled/non-operational buildings or units.
+- Completed construction contributes at full value; active construction contributes proportionally to its construction progress and current integrity.
+- Timeout valuation now reads the live Credits, Alloy and Energy balances for both the player and rival instead of a fixed rival resource estimate.
+- Frontier Survey's seven-minute opening window now credits only the portion of a simulation tick that occurs after the opening window.
+- Match outcome, reason and final team scores are frozen at the result transition. Save schema v17 persists this final snapshot; older saves load with a calculated fallback and do not duplicate career records.
+- The in-match result overlay now shows operation, result reason, elapsed time, final score, Relay control, remaining buildings/units and both resource ledgers.
+- The focused objective contract suite now covers all five operation profiles, difficulty modifiers, Hub victory/loss/draw, contested objectives, timeout valuation, opening-time precision, result freezing and legacy save handling.
+
+These are source and contract-test changes. Full Unreal Engine 5.9 compilation, Editor runtime verification and physical Android testing remain required; source-contract success alone does not close those runtime gates.
