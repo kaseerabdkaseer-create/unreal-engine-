@@ -12,7 +12,7 @@
 | `BridgeSpan` | 10 × 20 m deck; rail height ~6.7 m | Raised deck, concrete piers, edge beams, rail posts, truss braces and lane markers | Art module for crossing a water/lowland gap; modules can align end-to-end along local Y | Cinder Basin optionally spawns the imported bridge with `FRONTLINE_NavPassable`, opening only its transformed footprint through the tagged water cells. This is grid A* passability, not a dynamic nav link or height-aware bridge traversal; the mesh is non-colliding in this first pass. |
 | `RockyCover` | ~14 × 11 m; height ~5.5 m | Asymmetric boulder cluster, small rubble and warning stakes | Breaks up open terrain, creates readable silhouettes and visual route landmarks | When imported, the development map optionally spawns it with BlockAll collision and `FRONTLINE_NavBlocker`/LOS tags. It blocks its A* footprint and can occlude LOS, but it does not grant a cover stat or damage/destruction behaviour. |
 | `IndustrialBarrier` | ~1.4 × 16 m; height ~2.6 m | Concrete blocks, steel caps/reinforcement, hazard faces and reflector posts | Modular industrial perimeter, road divider or facility yard boundary | When imported, the development map optionally spawns it with BlockAll collision and nav/LOS blocker tags. It blocks its A* footprint and may occlude LOS; it has no damage/destruction state or cover bonus. |
-| `WaterSurface` | 120 × 20 m channel; narrow bank strips | Dark-blue PBR water body, sand shoulders, pale shoreline edge and end banks | Visual surface for the Cinder Basin water cut; local X is the channel's long axis | Static art with NoCollision; the separately tagged A* water-cut actor blocks vehicle routing. It is not water physics, a terrain depression or a height-aware river surface. |
+| `WaterSurface` | 120 × 20 m channel; narrow bank strips | Dark-blue PBR water body, low-contrast ripple strips, sand shoulders, pale shoreline edge and end banks | Visual surface for the Cinder Basin water cut; local X is the channel's long axis | Static art with NoCollision; the separately tagged A* water-cut actor blocks vehicle routing. It is not animated water, water physics, a terrain depression or a height-aware river surface. |
 
 `AlloyDeposit` remains the resource-field landmark; `WaterSurface` is the sixth Environment asset.
 
@@ -59,7 +59,7 @@ These modules are a starter kit for environment assembly, not a finished terrain
 
 ### WaterSurface assembly
 
-- `WaterSurface` is a combined static mesh with a 120 × 20 m water body, two narrow sand banks, light foam-edge strips and end banks.
+- `WaterSurface` is a combined static mesh with a 120 × 20 m water body, subtle non-animated ripple strips, two narrow sand banks, light foam-edge strips and end banks.
 - Its local X axis is the long direction of the channel. The Cinder Basin map rotates it by -45 degrees to follow the same channel axis as the A* water-cut footprint.
 - WaterSurface uses NoCollision. A separate hidden/visual-independent blocker actor still marks the channel in A*; this keeps the map navigable even before the GLB is imported.
 - The imported BridgeSpan is rotated across the channel, perpendicular to the water's long axis. Its `FRONTLINE_NavPassable` footprint opens only bridge cells in the blocked set.
