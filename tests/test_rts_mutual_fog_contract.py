@@ -15,7 +15,6 @@ class RTSMutualFogContractTests(unittest.TestCase):
         cls.rival = (SOURCE / "FrontlineRivalDirectorSubsystem.cpp").read_text(encoding="utf-8")
         cls.rival_h = (SOURCE / "FrontlineRivalDirectorSubsystem.h").read_text(encoding="utf-8")
         cls.save_h = (SOURCE / "FrontlineSaveGame.h").read_text(encoding="utf-8")
-        cls.save_h = (SOURCE / "FrontlineSaveGame.h").read_text(encoding="utf-8")
 
     def test_player_and_rival_have_separate_current_visibility(self):
         self.assertIn("IsWorldLocationVisibleToRival", self.fog_h)
@@ -23,7 +22,6 @@ class RTSMutualFogContractTests(unittest.TestCase):
         self.assertIn("RivalVisibleCells.Init(0, GridWidth * GridWidth)", self.fog)
         self.assertIn("return RivalVisibleCells.IsValidIndex(Index) && RivalVisibleCells[Index] != 0", self.fog)
         self.assertIn("bForRivalTeam ? RivalVisibleCells : VisibleCells", self.fog)
-        self.assertIn("RivalVisibleCells : VisibleCells", self.fog)
         self.assertIn("TeamVisibleCells[Index] = 1", self.fog)
 
     def test_each_team_vision_comes_from_its_own_units_buildings_and_relays(self):
