@@ -322,7 +322,7 @@ void UFrontlineOperationWidget::NativeConstruct()
 
     const auto AddPreferenceButton = [this, PreferencesRow](
         const TCHAR* Label,
-        UTextBlock*& OutLabel,
+        TObjectPtr<UTextBlock>& OutLabel,
         FName Name) -> UButton*
     {
         UButton* Button = WidgetTree->ConstructWidget<UButton>(UButton::StaticClass(), Name);
