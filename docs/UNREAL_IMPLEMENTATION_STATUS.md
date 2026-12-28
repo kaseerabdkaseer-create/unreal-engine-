@@ -370,3 +370,12 @@ The market/build/production/General panels, touch placement flow and logistics d
 - Added `tests/test_rival_ai_production_contract.py` and wired it into the source-contract workflow.
 - Fixed the missing semicolon after the AirProductionTimer member declaration found during the same source review.
 - **Verification boundary:** the new Python source-contract tests still need the latest GitHub Actions result. No Unreal Engine 5.9 C++ compile or in-editor/device skirmish is claimed.
+
+
+## Distinct unit-role combat behaviours and Aegis support — 28 December 2026
+
+- `SetUnitRole` now applies per-role movement speed, abstract impact power, engagement radius and action interval. Sentinel is the balanced baseline; Bulwark is slower and deals 1.65× impact against buildings; Vanguard has the fastest ground movement and shorter action interval; Skyguard deals 1.60× impact against Air-domain units.
+- Aegis now provides a non-stacking support field: friendly ground units within 1,200 Unreal units (12 m) take 80% of incoming abstract impact. The field does not protect aircraft, does not stack with another Aegis, and does not change building damage.
+- Wraith remains reconnaissance-only and cannot accept attack orders; only Skyguard may accept direct attack orders against Air-domain targets.
+- Added `tests/test_unit_role_combat_contract.py` for role stat differences, Aegis mitigation, non-stacking behaviour and recon/anti-air command boundaries.
+- **Verification boundary:** these are source-level rules; their balance, readability and frame cost still need in-Editor/device testing. They are not yet a full UE5.9 compile or playtest result.
