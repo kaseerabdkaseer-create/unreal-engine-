@@ -1,6 +1,6 @@
 # FRONTLINE — Unreal implementation status
 
-Updated: 27 December 2026
+Updated: 28 December 2026
 
 ## Project direction
 
@@ -389,7 +389,7 @@ The market/build/production/General panels, touch placement flow and logistics d
 - Save schema advances to v15. Rival production queue entries and partial progress are saved and restored after buildings; the already-debited rival resource ledger is restored separately, so a saved queue is not charged twice. Saves v1–v14 restore an empty rival ground queue and retain previous wallet / AirFuel migration rules.
 - Rival director now prioritises visible buildings for Bulwark, visible unit contacts for other frontline combat roles, keeps Aegis close to a damaged/engaged ally, and only assigns Skyguard to airborne contacts. Wraith remains reconnaissance-only.
 - Added queue persistence, strategy and legacy-save contract tests to the Unreal source-contract workflow.
-- Verification boundary: pending the latest Source Contract run for the final commit. This does not claim Unreal Engine 5.9 compilation, runtime skirmish or Android device validation.
+- Verification: Source Contract passed on the updated branch head in run 52219362689: https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52219362689. This covers the focused Python contracts and central source-structure checks, but does not claim Unreal Engine 5.9 C++ compilation, runtime skirmish or Android device validation.
 
 
 ## Relay comeback priority and Command Hub reserve — 28 December 2026
