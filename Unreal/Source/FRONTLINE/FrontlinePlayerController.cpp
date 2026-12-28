@@ -219,6 +219,10 @@ void AFrontlinePlayerController::HandleSelectReleased()
     {
         return;
     }
+    if (TryToggleWaypointModeAtScreenPosition(ReleasePosition))
+    {
+        return;
+    }
 
     if (TryToggleMarketAtScreenPosition(ReleasePosition))
     {
@@ -276,12 +280,22 @@ void AFrontlinePlayerController::HandleContextReleased()
 
     if (!bWasDragged)
     {
-        HandleWorldCommandAtScreenPosition(ReleasePosition);
+        const bool bQueueWaypoint = bWaypointModeActive ||
+            IsInputKeyDown(EKeys::LeftShift) || IsInputKeyDown(EKeys::RightShift);
+        HandleWorldCommandAtScreenPosition(ReleasePosition, bQueueWaypoint);
     }
 }
 
 void AFrontlinePlayerController::HandleCancelPressed()
 {
+    if (bWaypointModeActive)
+    {
+        bWaypointModeActive = false;
+        OperationStatusMessage = TEXT("ROUTE MODE OFF");
+        OperationStatusSeconds = 2.0f;
+        return;
+    }
+
     if (bBuildPlacementActive)
     {
         CancelBuildingPlacement();
@@ -501,6 +515,40 @@ bool AFrontlinePlayerController::TryToggleGeneralAtScreenPosition(const FVector2
         return true;
     }
 
+    return false;
+}
+
+void AFrontlinePlayerController::HandleWaypointModePressed()
+{
+    bWaypointModeActive = !bWaypointModeActive;
+    OperationStatusMessage = bWaypointModeActive ? TEXT("ROUTE MODE ON") : TEXT("ROUTE MODE OFF");
+    OperationStatusSeconds = 2.0f;
+}
+
+bool AFrontlinePlayerController::TryToggleWaypointModeAtScreenPosition(const FVector2D& ScreenPosition)
+{
+    int32 ViewportWidth = 0;
+    int32 ViewportHeight = 0;
+    GetViewportSize(ViewportWidth, ViewportHeight);
+    if (ViewportWidth <= 0 || ViewportHeight <= 0 || bBuildPlacementActive)
+    {
+        return false;
+    }
+
+    const float ScreenW = static_cast<float>(ViewportWidth);
+    const float Scale = FMath::Clamp(ScreenW / 1280.0f, 0.62f, 1.12f);
+    const float Margin = 12.0f * Scale;
+    const FVector2D ButtonSize(112.0f * Scale, 32.0f * Scale);
+    const FVector2D ButtonPosition(ScreenW - ButtonSize.X - Margin, 252.0f * Scale);
+    const bool bInside =
+        ScreenPosition.X >= ButtonPosition.X && ScreenPosition.X <= ButtonPosition.X + ButtonSize.X &&
+        ScreenPosition.Y >= ButtonPosition.Y && ScreenPosition.Y <= ButtonPosition.Y + ButtonSize.Y;
+
+    if (bInside)
+    {
+        HandleWaypointModePressed();
+        return true;
+    }
     return false;
 }
 
@@ -1183,7 +1231,9 @@ void AFrontlinePlayerController::SelectUnitsInScreenRectangle(
     }
 }
 
-void AFrontlinePlayerController::HandleWorldCommandAtScreenPosition(const FVector2D& ScreenPosition)
+void AFrontlinePlayerController::HandleWorldCommandAtScreenPosition(
+    const FVector2D& ScreenPosition,
+    const bool bQueueWaypoint)
 {
     FHitResult Hit;
     const bool bHitWorld = GetHitResultAtScreenPosition(ScreenPosition, ECC_Visibility, true, Hit);
@@ -1316,6 +1366,7 @@ void AFrontlinePlayerController::HandleWorldCommandAtScreenPosition(const FVecto
     const FVector RearDirection = -MoveDirection;
     const float FormationSpacing = FMath::Max(420.0f, GroupHalfFootprint * 2.0f + 140.0f);
 
+    int32 AcceptedOrders = 0;
     for (int32 Index = 0; Index < UnitCount; ++Index)
     {
         AFrontlineUnit* Unit = ActiveGroup[Index];
@@ -1345,7 +1396,20 @@ void AFrontlinePlayerController::HandleWorldCommandAtScreenPosition(const FVecto
             break;
         }
 
-        Unit->IssueMoveOrder(Destination + FormationOffset);
+        const FVector UnitDestination = Destination + FormationOffset;
+        const bool bAccepted = bQueueWaypoint
+            ? Unit->QueueMoveWaypoint(UnitDestination)
+            : (Unit->IssueMoveOrder(UnitDestination), true);
+        if (bAccepted)
+        {
+            ++AcceptedOrders;
+        }
+    }
+
+    if (bQueueWaypoint)
+    {
+        OperationStatusMessage = AcceptedOrders > 0 ? TEXT("ROUTE POINT ADDED") : TEXT("ROUTE QUEUE FULL / BLOCKED");
+        OperationStatusSeconds = 2.0f;
     }
 }
 
@@ -1405,6 +1469,27 @@ void AFrontlinePlayerController::AddUnitToSelection(AFrontlineUnit* Unit)
 
     SelectedUnits.Add(Unit);
     Unit->SetSelected(true);
+}
+
+bool AFrontlinePlayerController::GetSelectedRoutePreviewPoints(TArray<FVector>& OutPoints) const
+{
+    OutPoints.Reset();
+    for (const AFrontlineUnit* Unit : SelectedUnits)
+    {
+        if (!IsValid(Unit) || !Unit->IsOperational() || Unit->GetCurrentOrder() != EFrontlineUnitOrder::Move)
+        {
+            continue;
+        }
+
+        OutPoints.Add(Unit->GetActorLocation());
+        OutPoints.Add(Unit->GetMoveDestination());
+        for (const FVector& Waypoint : Unit->GetQueuedMoveWaypoints())
+        {
+            OutPoints.Add(Waypoint);
+        }
+        return OutPoints.Num() >= 2;
+    }
+    return false;
 }
 
 void AFrontlinePlayerController::SelectSingleUnit(AFrontlineUnit* Unit, const bool bAddToSelection)
@@ -1511,6 +1596,10 @@ void AFrontlinePlayerController::HandleTouchTap(const FVector2D& ScreenPosition)
     {
         return;
     }
+    if (TryToggleWaypointModeAtScreenPosition(ScreenPosition))
+    {
+        return;
+    }
 
     if (TryToggleMarketAtScreenPosition(ScreenPosition))
     {
@@ -1551,13 +1640,13 @@ void AFrontlinePlayerController::HandleTouchTap(const FVector2D& ScreenPosition)
 
         if (!SelectedUnits.IsEmpty())
         {
-            HandleWorldCommandAtScreenPosition(ScreenPosition);
+            HandleWorldCommandAtScreenPosition(ScreenPosition, bWaypointModeActive);
             return;
         }
     }
     else if (!SelectedUnits.IsEmpty())
     {
-        HandleWorldCommandAtScreenPosition(ScreenPosition);
+        HandleWorldCommandAtScreenPosition(ScreenPosition, bWaypointModeActive);
         return;
     }
 
