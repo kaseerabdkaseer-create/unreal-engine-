@@ -8,6 +8,7 @@ on:
     paths:
       - .github/workflows/frontline-editor-cloud-build.yml
       - Unreal/FRONTLINE.uproject
+      - Unreal/FRONTLINEVisualPreview.uproject
       - Unreal/Source/**
   workflow_dispatch:
 
@@ -154,16 +155,16 @@ jobs:
         run: |
           set -euo pipefail
           cd "$UE_ROOT"
-          PROJECT="$GITHUB_WORKSPACE/Unreal/FRONTLINE.uproject"
+          PROJECT="$GITHUB_WORKSPACE/Unreal/FRONTLINEVisualPreview.uproject"
           test -s "$PROJECT"
-          Engine/Build/BatchFiles/Linux/Build.sh FRONTLINEEditor Linux Development \
+          Engine/Build/BatchFiles/Linux/Build.sh FRONTLINEPreviewEditor Linux Development \
             -Project="$PROJECT" \
             -WaitMutex \
             -MaxParallelActions=2 \
             -NoXGE \
             2>&1 | tee "$RUNNER_TEMP/frontline-editor-build.log"
-          echo "FRONTLINE_EDITOR_CPP_BUILD=success" | tee -a "$GITHUB_STEP_SUMMARY"
-          echo "This compiles the FRONTLINE C++ game module against Unreal Engine 5.9." >> "$GITHUB_STEP_SUMMARY"
+          echo "FRONTLINE_PREVIEW_EDITOR_CPP_BUILD=success" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "This compiles the isolated FRONTLINEPreview visual-only module against Unreal Engine 5.9." >> "$GITHUB_STEP_SUMMARY"
           find "$GITHUB_WORKSPACE/Unreal/Binaries" -maxdepth 5 -type f \
             \( -name '*.so' -o -name '*.modules' \) -printf '%p (%s bytes)\n' \
             | tee -a "$GITHUB_STEP_SUMMARY" || true
@@ -174,7 +175,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          PROJECT="$GITHUB_WORKSPACE/Unreal/FRONTLINE.uproject"
+          PROJECT="$GITHUB_WORKSPACE/Unreal/FRONTLINEVisualPreview.uproject"
           EDITOR_CMD="$UE_ROOT/Engine/Binaries/Linux/UnrealEditor-Cmd"
           if [[ ! -x "$EDITOR_CMD" ]]; then
             EDITOR_CMD="$UE_ROOT/Engine/Binaries/Linux/UnrealEditor"
