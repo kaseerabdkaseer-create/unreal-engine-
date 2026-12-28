@@ -80,7 +80,7 @@ jobs:
           grep -Fq '<Property Name="AndroidArchitectures" Value="arm64+x64"/>' "$OPTIONS"
           grep -Fq 'RootedName.IndexOf("/" + ExcludeFolder + "/"' "$DEST/Engine/Source/Programs/GitDependencies/Program.cs"
 
-          python3 - "$DOCKERFILE" <<'PY'
+          python3 - "$DOCKERFILE" "$OPTIONS" <<'PY'
           from pathlib import Path
           import sys
 
@@ -113,7 +113,8 @@ jobs:
           # Keep Android editor/target-platform support in the Linux Installed Build,
           # but defer UnrealGame Android cross-compilation to the downstream APK job,
           # where the real Android SDK/NDK are mounted.
-          patcher = r"""#!/usr/bin/env python3
+          patcher = """
+          #!/usr/bin/env python3
           from pathlib import Path
           import sys
 
@@ -136,7 +137,11 @@ jobs:
           end = xml.index("</Agent>", start) + len("</Agent>")
           section = xml[start:end]
 
-          android_runtime = '<Property Name="InstalledRequirements" Value="$(InstalledRequirements);#UnrealGame Android;#UnrealGame Android Unstripped;#UnrealGame Android Stripped" If="' + '"'$(WithAndroid)' == true"/>' 
+          android_runtime = (
+              '<Property Name="InstalledRequirements" Value="$(InstalledRequirements);#UnrealGame Android;'
+              '#UnrealGame Android Unstripped;#UnrealGame Android Stripped" If="'
+              + "'$(WithAndroid)' == true" + '"/>'
+          )
           if section.count(android_runtime) != 1:
               raise SystemExit("Expected exactly one Android runtime precompile requirement in the Linux agent.")
           section = section.replace(
@@ -154,13 +159,25 @@ jobs:
           """
           patch_script = source.with_name("patch-installedenginebuild.py")
           patch_script.write_text(patcher, encoding="utf-8")
+          options_source = Path(sys.argv[2])
+          probe_xml = source.with_name("InstalledEngineBuild.frontline-test.xml")
+          import shutil, subprocess
+          shutil.copy2(options_source, probe_xml)
+          subprocess.run([sys.executable, str(patch_script), str(probe_xml)], check=True)
+          probe = probe_xml.read_text(encoding="utf-8")
+          assert '<Property Name="AndroidArchitectures" Value="arm64"/>' in probe
+          linux_start = probe.index('<Agent Name="Installed Build Group Linux" Type="Linux_Licensee">')
+          linux_end = probe.index("</Agent>", linux_start)
+          assert "#UnrealGame Android;" not in probe[linux_start:linux_end]
+          probe_xml.unlink()
+          print("INSTALLED_ENGINE_BUILD_PATCH_SMOKE=PASS")
 
           copy_needle = "COPY expand-runtime-args.py /tmp/expand-runtime-args.py"
           if patched_text.count(copy_needle) != 1:
               raise SystemExit("Expected exactly one BuildGraph argument helper COPY.")
           patched_text = patched_text.replace(
               copy_needle,
-              copy_needle + "\\nCOPY patch-installedenginebuild.py /tmp/patch-installedenginebuild.py",
+              copy_needle + "\nCOPY patch-installedenginebuild.py /tmp/patch-installedenginebuild.py",
               1,
           )
           buildgraph_run = "RUN --mount=type=secret,id=IsBuildMachine,env=IsBuildMachine"
@@ -168,7 +185,7 @@ jobs:
               raise SystemExit("Expected exactly one Installed BuildGraph RUN command.")
           patched_text = patched_text.replace(
               buildgraph_run,
-              'RUN python3 /tmp/patch-installedenginebuild.py "$UNREAL_ENGINE_ROOT/Engine/Build/InstalledEngineBuild.xml"\\n' + buildgraph_run,
+              'RUN python3 /tmp/patch-installedenginebuild.py "$UNREAL_ENGINE_ROOT/Engine/Build/InstalledEngineBuild.xml"\n' + buildgraph_run,
               1,
           )
 
@@ -180,7 +197,7 @@ jobs:
               buildgraph_arg + "\nENV FORCE_ANDROID_SDK_ENABLED=1",
               1,
           )
-          selector_command = "Build.sh UnrealVersionSelector Linux Shipping -AllCores -NoUBA"
+                    selector_command = "Build.sh UnrealVersionSelector Linux Shipping -AllCores -NoUBA"
           if patched_text.count(selector_command) != 1:
               raise SystemExit("Expected exactly one UnrealVersionSelector build command.")
           patched_text = patched_text.replace(
