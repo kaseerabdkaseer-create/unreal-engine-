@@ -24,7 +24,9 @@ def test_bulwark_prioritises_visible_buildings_and_skyguard_only_air_contacts() 
     assert "ContactTypePenalty = bContactIsBuilding ? 0.0f : 900.0f" in DIRECTOR
     assert "Unit->GetUnitRole() == EFrontlineUnitRole::Skyguard && !bContactIsAirUnit" in DIRECTOR
     attack = function_body(UNIT_SOURCE, "void AFrontlineUnit::IssueAttackOrder")
-    assert "bTargetIsAir ? UnitRole == EFrontlineUnitRole::Skyguard" in attack
+    assert "bRoleMatchesTarget" in attack
+    assert "bTargetIsAir" in attack
+    assert "UnitRole == EFrontlineUnitRole::Skyguard" in attack
     assert "UnitRole != EFrontlineUnitRole::Skyguard" in attack
 
 
