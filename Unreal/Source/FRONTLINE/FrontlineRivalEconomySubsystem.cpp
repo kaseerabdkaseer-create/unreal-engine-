@@ -95,14 +95,14 @@ void UFrontlineRivalEconomySubsystem::Tick(const float DeltaTime)
     }
 
     AirProductionTimer += DeltaTime;
-    float GroundProductionCooldown = 28.0f;
+    float GroundProductionCooldown = 18.0f;
     if (DifficultyId == EFrontlineDifficulty::Casual)
     {
-        GroundProductionCooldown = 40.0f;
+        GroundProductionCooldown = 24.0f;
     }
     else if (DifficultyId == EFrontlineDifficulty::Veteran)
     {
-        GroundProductionCooldown = 20.0f;
+        GroundProductionCooldown = 13.0f;
     }
 
     if (GroundProductionTimer >= GroundProductionCooldown)
@@ -110,6 +110,8 @@ void UFrontlineRivalEconomySubsystem::Tick(const float DeltaTime)
         GroundProductionTimer = 0.0f;
         TryProduceRivalCombatUnit();
     }
+
+    TickRivalCombatQueue(DeltaTime);
 
     if (AirProductionTimer >= 36.0f)
     {
@@ -501,6 +503,10 @@ int32 UFrontlineRivalEconomySubsystem::GetRivalArmySupplyUsed() const
             Used += GetRivalUnitSupplyCost(Unit->GetUnitRole());
         }
     }
+    for (const FRivalCombatProductionItem& Item : RivalCombatQueue)
+    {
+        Used += GetRivalUnitSupplyCost(Item.UnitRole);
+    }
     return Used;
 }
 
@@ -547,6 +553,19 @@ int32 UFrontlineRivalEconomySubsystem::GetRivalArmySupplyCapacity() const
     }
 
     return bHasOperationalCommandHub ? FMath::Min(Capacity, 40) : 0;
+}
+
+int32 UFrontlineRivalEconomySubsystem::GetQueuedRivalRoleCount(const EFrontlineUnitRole Role) const
+{
+    int32 Count = 0;
+    for (const FRivalCombatProductionItem& Item : RivalCombatQueue)
+    {
+        if (Item.UnitRole == Role)
+        {
+            ++Count;
+        }
+    }
+    return Count;
 }
 
 int32 UFrontlineRivalEconomySubsystem::GetRivalUnitRoleCount(const EFrontlineUnitRole Role) const
@@ -655,9 +674,172 @@ void UFrontlineRivalEconomySubsystem::TryProduceRivalWraith()
 }
 
 
+TArray<FFrontlineRivalProductionQueueSaveData> UFrontlineRivalEconomySubsystem::ExportCombatQueueState() const
+{
+    TArray<FFrontlineRivalProductionQueueSaveData> SavedItems;
+    for (const FRivalCombatProductionItem& Item : RivalCombatQueue)
+    {
+        FFrontlineRivalProductionQueueSaveData& Record = SavedItems.AddDefaulted_GetRef();
+        if (const AFrontlineBuilding* Workshop = Item.Workshop.Get())
+        {
+            Record.WorkshopLocation = Workshop->GetActorLocation();
+        }
+        Record.UnitRole = static_cast<uint8>(Item.UnitRole);
+        Record.CreditsCost = Item.CreditsCost;
+        Record.AlloyCost = Item.AlloyCost;
+        Record.EnergyCost = Item.EnergyCost;
+        Record.DurationSeconds = Item.DurationSeconds;
+        Record.ProgressSeconds = Item.ProgressSeconds;
+    }
+    return SavedItems;
+}
+
+void UFrontlineRivalEconomySubsystem::RestoreCombatQueueState(
+    const TArray<FFrontlineRivalProductionQueueSaveData>& SavedItems)
+{
+    RivalCombatQueue.Reset();
+    if (!GetWorld())
+    {
+        return;
+    }
+
+    for (const FFrontlineRivalProductionQueueSaveData& Record : SavedItems)
+    {
+        if (RivalCombatQueue.Num() >= MaximumRivalCombatQueueItems)
+        {
+            break;
+        }
+
+        const EFrontlineUnitRole Role = static_cast<EFrontlineUnitRole>(
+            FMath::Min<uint8>(Record.UnitRole, static_cast<uint8>(EFrontlineUnitRole::Wraith)));
+        if (Role != EFrontlineUnitRole::Sentinel &&
+            Role != EFrontlineUnitRole::Bulwark &&
+            Role != EFrontlineUnitRole::Aegis &&
+            Role != EFrontlineUnitRole::Vanguard)
+        {
+            continue;
+        }
+
+        AFrontlineBuilding* MatchingWorkshop = nullptr;
+        float BestDistanceSquared = FMath::Square(50.0f);
+        for (TActorIterator<AFrontlineBuilding> It(GetWorld()); It; ++It)
+        {
+            AFrontlineBuilding* Candidate = *It;
+            if (!IsValid(Candidate) || Candidate->IsFriendly() ||
+                Candidate->GetBuildingType() != EFrontlineBuildingType::Workshop ||
+                !Candidate->IsOperational() || !Candidate->IsConstructionComplete())
+            {
+                continue;
+            }
+
+            const float DistanceSquared = FVector::DistSquared(
+                Candidate->GetActorLocation(), Record.WorkshopLocation);
+            if (DistanceSquared <= BestDistanceSquared)
+            {
+                BestDistanceSquared = DistanceSquared;
+                MatchingWorkshop = Candidate;
+            }
+        }
+        if (!IsValid(MatchingWorkshop))
+        {
+            MatchingWorkshop = FindRivalWorkshop();
+        }
+        if (!IsValid(MatchingWorkshop))
+        {
+            continue;
+        }
+
+        FRivalCombatProductionItem& Item = RivalCombatQueue.AddDefaulted_GetRef();
+        Item.Workshop = MatchingWorkshop;
+        Item.UnitRole = Role;
+        Item.CreditsCost = FMath::Max<int64>(0, Record.CreditsCost);
+        Item.AlloyCost = FMath::Max<int64>(0, Record.AlloyCost);
+        Item.EnergyCost = FMath::Max<int64>(0, Record.EnergyCost);
+        Item.DurationSeconds = FMath::Max(0.5f, Record.DurationSeconds);
+        Item.ProgressSeconds = FMath::Clamp(
+            Record.ProgressSeconds, 0.0f, Item.DurationSeconds);
+    }
+}
+
+bool UFrontlineRivalEconomySubsystem::SpawnRivalCombatUnit(
+    const FRivalCombatProductionItem& Item,
+    AFrontlineBuilding* Workshop) const
+{
+    if (!IsValid(Workshop) || !GetWorld())
+    {
+        return false;
+    }
+
+    int32 ActiveUnitCount = 0;
+    for (TActorIterator<AFrontlineUnit> It(GetWorld()); It; ++It)
+    {
+        const AFrontlineUnit* Existing = *It;
+        if (IsValid(Existing) && !Existing->IsFriendly())
+        {
+            ++ActiveUnitCount;
+        }
+    }
+
+    const int32 SideIndex = (ActiveUnitCount % 3) - 1;
+    const int32 RowIndex = ActiveUnitCount / 3;
+    FVector SpawnLocation =
+        Workshop->GetActorLocation() +
+        Workshop->GetActorForwardVector() * (680.0f + static_cast<float>(RowIndex) * 380.0f) +
+        Workshop->GetActorRightVector() * (static_cast<float>(SideIndex) * 420.0f);
+    SpawnLocation.Z = FrontlineRivalEconomy::GroundHeight;
+
+    FActorSpawnParameters SpawnParameters;
+    SpawnParameters.SpawnCollisionHandlingOverride =
+        ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+    AFrontlineUnit* Unit = GetWorld()->SpawnActor<AFrontlineUnit>(
+        AFrontlineUnit::StaticClass(), SpawnLocation, FRotator::ZeroRotator, SpawnParameters);
+    if (!IsValid(Unit))
+    {
+        return false;
+    }
+
+    Unit->SetFriendly(false);
+    Unit->SetUnitRole(Item.UnitRole);
+    return true;
+}
+
+void UFrontlineRivalEconomySubsystem::TickRivalCombatQueue(const float DeltaTime)
+{
+    if (DeltaTime <= 0.0f || RivalCombatQueue.IsEmpty() || bPowerShortage)
+    {
+        return;
+    }
+
+    FRivalCombatProductionItem& Item = RivalCombatQueue[0];
+    AFrontlineBuilding* Workshop = Item.Workshop.Get();
+    if (!IsValid(Workshop) || Workshop->IsFriendly() ||
+        !Workshop->IsOperational() || !Workshop->IsConstructionComplete())
+    {
+        Workshop = FindRivalWorkshop();
+        Item.Workshop = Workshop;
+    }
+    if (!IsValid(Workshop))
+    {
+        return;
+    }
+
+    Item.ProgressSeconds = FMath::Min(
+        Item.DurationSeconds, Item.ProgressSeconds + DeltaTime);
+    if (Item.ProgressSeconds < Item.DurationSeconds)
+    {
+        return;
+    }
+
+    if (SpawnRivalCombatUnit(Item, Workshop))
+    {
+        RivalCombatQueue.RemoveAt(0, 1, EAllowShrinking::No);
+    }
+}
+
 void UFrontlineRivalEconomySubsystem::TryProduceRivalCombatUnit()
 {
-    if (!GetWorld() || bPowerShortage)
+    if (!GetWorld() || bPowerShortage ||
+        RivalCombatQueue.Num() >= MaximumRivalCombatQueueItems)
     {
         return;
     }
@@ -716,10 +898,14 @@ void UFrontlineRivalEconomySubsystem::TryProduceRivalCombatUnit()
         }
     }
 
-    const int32 SentinelCount = GetRivalUnitRoleCount(EFrontlineUnitRole::Sentinel);
-    const int32 BulwarkCount = GetRivalUnitRoleCount(EFrontlineUnitRole::Bulwark);
-    const int32 AegisCount = GetRivalUnitRoleCount(EFrontlineUnitRole::Aegis);
-    const int32 VanguardCount = GetRivalUnitRoleCount(EFrontlineUnitRole::Vanguard);
+    const int32 SentinelCount =
+        GetRivalUnitRoleCount(EFrontlineUnitRole::Sentinel) + GetQueuedRivalRoleCount(EFrontlineUnitRole::Sentinel);
+    const int32 BulwarkCount =
+        GetRivalUnitRoleCount(EFrontlineUnitRole::Bulwark) + GetQueuedRivalRoleCount(EFrontlineUnitRole::Bulwark);
+    const int32 AegisCount =
+        GetRivalUnitRoleCount(EFrontlineUnitRole::Aegis) + GetQueuedRivalRoleCount(EFrontlineUnitRole::Aegis);
+    const int32 VanguardCount =
+        GetRivalUnitRoleCount(EFrontlineUnitRole::Vanguard) + GetQueuedRivalRoleCount(EFrontlineUnitRole::Vanguard);
     const int32 CombatCount = SentinelCount + BulwarkCount + AegisCount + VanguardCount;
 
     EFrontlineUnitRole DesiredRole = EFrontlineUnitRole::Sentinel;
@@ -757,24 +943,25 @@ void UFrontlineRivalEconomySubsystem::TryProduceRivalCombatUnit()
         int64 Credits;
         int64 Alloy;
         int64 Energy;
+        float DurationSeconds;
     };
 
     FRivalUnitRecipe Recipe{};
     switch (DesiredRole)
     {
     case EFrontlineUnitRole::Bulwark:
-        Recipe = { 210, 300, 165 };
+        Recipe = { 210, 300, 165, 13.0f };
         break;
     case EFrontlineUnitRole::Aegis:
-        Recipe = { 175, 225, 145 };
+        Recipe = { 175, 225, 145, 11.0f };
         break;
     case EFrontlineUnitRole::Vanguard:
-        Recipe = { 235, 325, 155 };
+        Recipe = { 235, 325, 155, 16.0f };
         break;
     case EFrontlineUnitRole::Sentinel:
     default:
         DesiredRole = EFrontlineUnitRole::Sentinel;
-        Recipe = { 145, 190, 100 };
+        Recipe = { 145, 190, 100, 9.0f };
         break;
     }
 
@@ -786,25 +973,17 @@ void UFrontlineRivalEconomySubsystem::TryProduceRivalCombatUnit()
         return;
     }
 
-    const int32 SpawnIndex = GetRivalArmySupplyUsed();
-    const int32 SideIndex = (SpawnIndex % 3) - 1;
-    const int32 RowIndex = SpawnIndex / 3;
-    FVector SpawnLocation =
-        Workshop->GetActorLocation() +
-        Workshop->GetActorForwardVector() * (680.0f + static_cast<float>(RowIndex) * 380.0f) +
-        Workshop->GetActorRightVector() * (static_cast<float>(SideIndex) * 420.0f);
-    SpawnLocation.Z = FrontlineRivalEconomy::GroundHeight;
+    FRivalCombatProductionItem& Item = RivalCombatQueue.AddDefaulted_GetRef();
+    Item.Workshop = Workshop;
+    Item.UnitRole = DesiredRole;
+    Item.CreditsCost = Recipe.Credits;
+    Item.AlloyCost = Recipe.Alloy;
+    Item.EnergyCost = Recipe.Energy;
+    Item.DurationSeconds = Recipe.DurationSeconds;
+    Item.ProgressSeconds = 0.0f;
 
-    AFrontlineUnit* Unit = GetWorld()->SpawnActor<AFrontlineUnit>(
-        AFrontlineUnit::StaticClass(), SpawnLocation, FRotator::ZeroRotator);
-    if (!IsValid(Unit))
-    {
-        return;
-    }
-
-    Unit->SetFriendly(false);
-    Unit->SetUnitRole(DesiredRole);
-
+    // The full recipe is reserved at enqueue time. Loading this queue must not
+    // charge the same item again because the saved rival ledger is post-reserve.
     Credits -= Recipe.Credits;
     Alloy -= Recipe.Alloy;
     Energy -= Recipe.Energy;
