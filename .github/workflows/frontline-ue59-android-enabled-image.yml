@@ -19,6 +19,7 @@ concurrency:
 
 jobs:
   build-android-enabled-engine-image:
+    if: false # temporary gate to cancel the stalled predecessor before the audited rebuild
     name: Build private UE 5.9 image with Android platform enabled
     runs-on: ubuntu-latest
     timeout-minutes: 360
