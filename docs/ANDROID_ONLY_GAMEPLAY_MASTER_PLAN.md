@@ -457,3 +457,10 @@ This is not yet a complete airbase system. Runway/Airbase production and recover
 
 
 **معاينة المسار أصبحت أدق:** في الوحدات البرية تعرض الخريطة المصغرة نقاط مسار A* المحسوبة للجزء الجاري حول المباني، ثم نقاط ROUTE المستقبلية. الطائرات تعرض خط الطيران بين الهدف الحالي ونقاط الانتظار. المعاينة تخص أول وحدة محددة تتحرك حالياً، ولا تعرض بعدُ المسارات المنفصلة لكل فرد في التشكيل.
+
+
+## 19. Modular environment assets and larger theatre assembly
+
+The Blender asset target is now 23 original models: 10 buildings, 8 unit/vehicle models and 5 static Environment assets (AlloyDeposit, RoadStraight, BridgeSpan, RockyCover and IndustrialBarrier). The Unreal importer now guards 23 manifest entries, 23 Static Meshes and 23 Texture2D previews. See `docs/FRONTLINE_MODULAR_ENVIRONMENT_ASSET_KIT.md`.
+
+The new road/bridge/rock/barrier assets help compose a large theatre, but they do not automatically add road-speed bonuses, bridge traversal, cover bonuses, destructibility or navigation blocking. Those rules require explicit Unreal collision/navigation/gameplay implementation and device tests.
