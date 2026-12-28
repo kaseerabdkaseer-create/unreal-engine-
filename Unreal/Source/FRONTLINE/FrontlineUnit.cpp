@@ -177,7 +177,21 @@ void AFrontlineUnit::Tick(const float DeltaSeconds)
         {
             ActionIntervalAccumulator = 0.0f;
             const float RankImpactMultiplier = 1.0f + static_cast<float>(VeterancyRank) * 0.05f;
-            const float AppliedImpact = TargetDurability->ApplyImpact(AbstractImpactPower * RankImpactMultiplier);
+            float RoleTargetMultiplier = 1.0f;
+            if (UnitRole == EFrontlineUnitRole::Bulwark && Cast<AFrontlineBuilding>(Target))
+            {
+                RoleTargetMultiplier = 1.65f;
+            }
+            else if (UnitRole == EFrontlineUnitRole::Skyguard)
+            {
+                const AFrontlineUnit* AirTarget = Cast<AFrontlineUnit>(Target);
+                if (IsValid(AirTarget) && AirTarget->GetMovementDomain() == EFrontlineMovementDomain::Air)
+                {
+                    RoleTargetMultiplier = 1.60f;
+                }
+            }
+            const float AppliedImpact = TargetDurability->ApplyImpact(
+                AbstractImpactPower * RankImpactMultiplier * RoleTargetMultiplier);
             if (AppliedImpact > 0.0f)
             {
                 AddExperience(AppliedImpact);
@@ -913,6 +927,62 @@ bool AFrontlineUnit::IssueReturnToBaseOrder(AFrontlineBuilding* PreferredBase)
 void AFrontlineUnit::SetUnitRole(const EFrontlineUnitRole InRole)
 {
     UnitRole = InRole;
+
+    // Role statistics create distinct battlefield jobs instead of cosmetic-only variants.
+    switch (UnitRole)
+    {
+    case EFrontlineUnitRole::Surveyor:
+        MoveSpeed = 430.0f;
+        AbstractImpactPower = 4.0f;
+        AbstractEngagementRadius = 600.0f;
+        ImpactIntervalSeconds = 1.5f;
+        break;
+    case EFrontlineUnitRole::Engineer:
+        MoveSpeed = 390.0f;
+        AbstractImpactPower = 5.0f;
+        AbstractEngagementRadius = 650.0f;
+        ImpactIntervalSeconds = 1.4f;
+        break;
+    case EFrontlineUnitRole::Sentinel:
+        MoveSpeed = 430.0f;
+        AbstractImpactPower = 12.0f;
+        AbstractEngagementRadius = 850.0f;
+        ImpactIntervalSeconds = 1.1f;
+        break;
+    case EFrontlineUnitRole::Bulwark:
+        MoveSpeed = 300.0f;
+        AbstractImpactPower = 17.0f;
+        AbstractEngagementRadius = 900.0f;
+        ImpactIntervalSeconds = 1.35f;
+        break;
+    case EFrontlineUnitRole::Aegis:
+        MoveSpeed = 360.0f;
+        AbstractImpactPower = 7.0f;
+        AbstractEngagementRadius = 780.0f;
+        ImpactIntervalSeconds = 1.2f;
+        break;
+    case EFrontlineUnitRole::Vanguard:
+        MoveSpeed = 560.0f;
+        AbstractImpactPower = 11.0f;
+        AbstractEngagementRadius = 820.0f;
+        ImpactIntervalSeconds = 0.85f;
+        break;
+    case EFrontlineUnitRole::Skyguard:
+        MoveSpeed = 410.0f;
+        AbstractImpactPower = 14.0f;
+        AbstractEngagementRadius = 900.0f;
+        ImpactIntervalSeconds = 1.0f;
+        break;
+    case EFrontlineUnitRole::Wraith:
+        MoveSpeed = 900.0f;
+        AbstractImpactPower = 1.0f;
+        AbstractEngagementRadius = 500.0f;
+        ImpactIntervalSeconds = 1.5f;
+        break;
+    default:
+        break;
+    }
+
     SetMovementDomain(InRole == EFrontlineUnitRole::Wraith
         ? EFrontlineMovementDomain::Air
         : EFrontlineMovementDomain::Ground);
