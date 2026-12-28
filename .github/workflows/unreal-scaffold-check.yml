@@ -41,6 +41,7 @@ jobs:
           python3 tests/test_rts_world_scale_contract.py
           python3 tests/test_rts_waypoint_contract.py
           python3 tests/test_rts_mutual_fog_contract.py
+          python3 tests/test_frontline_environment_asset_contract.py
 
       - name: Validate Unreal descriptor, modules, local includes and feature contracts
         shell: bash
@@ -418,6 +419,14 @@ jobs:
           assert "def make_wraith():" in blender_generator
           assert "Wraith_vtol_nacelle" in blender_generator and "Wraith_fan_guard" in blender_generator
           assert '"movement_domain": "air" if folder == VEHICLES and name == "Wraith"' in blender_generator
+          for token in (
+              "def make_road_straight():", "def make_bridge_span():",
+              "def make_rocky_cover():", "def make_industrial_barrier():",
+              '("RoadStraight", make_road_straight', '("BridgeSpan", make_bridge_span',
+              '("RockyCover", make_rocky_cover', '("IndustrialBarrier", make_industrial_barrier'
+          ):
+              assert token in blender_generator, f"Environment asset contract missing: {token}"
+          assert 'len(imported_paths) != 23 or len(preview_paths) != 23' in asset_importer
           asset_importer = (root / "BuildScripts" / "import_frontline_glb_assets.py").read_text(encoding="utf-8")
           for token in ("AssetImportTask", "/Game/FRONTLINE/Previews", '"environment": "Environment"', 'f"/Game/FRONTLINE/{category}"', "expected_path", "EditorAssetLibrary.rename_asset", "FRONTLINE_PREVIEW_COUNT"):
               assert token in asset_importer, f"Unreal image/mesh import bridge contract missing: {token}"
