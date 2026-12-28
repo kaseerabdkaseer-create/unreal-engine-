@@ -428,9 +428,9 @@ jobs:
               '("RoadStraight", make_road_straight', '("BridgeSpan", make_bridge_span',
               '("RockyCover", make_rocky_cover', '("IndustrialBarrier", make_industrial_barrier',
               "def make_water_surface():", '("WaterSurface", make_water_surface',
-          "def make_airfield_runway():", '("AirfieldRunway", make_airfield_runway',
-          "def make_airfield_apron():", '("AirfieldApron", make_airfield_apron',
-          "def make_air_traffic_control_tower():", '("AirTrafficControlTower", make_air_traffic_control_tower'
+              "def make_airfield_runway():", '("AirfieldRunway", make_airfield_runway',
+              "def make_airfield_apron():", '("AirfieldApron", make_airfield_apron',
+              "def make_air_traffic_control_tower():", '("AirTrafficControlTower", make_air_traffic_control_tower'
           ):
               assert token in blender_generator, f"Environment asset contract missing: {token}"
           assert 'len(imported_paths) != 27 or len(preview_paths) != 27' in asset_importer
