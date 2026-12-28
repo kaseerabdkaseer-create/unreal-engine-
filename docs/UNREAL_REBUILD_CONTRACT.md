@@ -2,7 +2,7 @@
 
 **Date:** 27 December 2026  
 **Target engine:** Unreal Engine 5.9  
-**Targets:** Android landscape first, Windows desktop second  
+**Target:** Android ARM64 landscape only  
 **Implementation rule:** rebuild the game systems in new Unreal C++; do not port the Godot runtime or copy its scene/script structure.
 
 ## Product decision
@@ -144,12 +144,14 @@ The simulation is authoritative in C++/subsystems. UI reads state and sends vali
 - Menu/deployment/tutorial/results/settings.
 - Full Arabic/English localization and UMG responsive layouts.
 - Original production art/audio, map landmarks and LODs.
-- Android and Windows packaging, sustained performance and device acceptance.
+- Android ARM64 packaging, sustained performance and physical-device acceptance.
 
 ## Acceptance and truth policy
 
+This contract is subordinate to the Android-only product decision in `ANDROID_ONLY_GAMEPLAY_MASTER_PLAN.md`. Windows/desktop packaging is not part of this release target.
+
 - Godot is the historical feature source only. The new runtime is written independently in Unreal C++.
-- The original `main` branch is preserved. Unreal work stays isolated on `unreal-cloud-migration` until the new project has a verified build.
+- The original `main` branch is preserved. Unreal work stays isolated on `feature/air-domain-wraith-flight` (PR #3) until the new project has a verified build.
 - The scaffold check proves only that expected files exist. A successful UBT compile proves only the build tool. A successful project compile proves only that the C++ project builds. A playable test requires an actual generated map/package and a launched runtime.
 - Android APK export, physical touch, frame pacing, memory and thermal performance are separate acceptance gates.
 - Do not claim completion, AAA quality, full AI, pathfinding or Android compatibility without the corresponding evidence.
