@@ -319,3 +319,6 @@ The art roadmap is now ordered by quality gates: blockout, final silhouette/geom
 خريطة Unreal التجريبية الحالية تقارب 560 متراً فقط. دليل World Builder يحدد مقاسات بالخلايا، ويقدم دليل مجتمع C&C Labs تحويل 300×300 إلى نحو 3,000 قدم. نستخدم هذا كتقدير أولي فقط لهدف يقارب 0.9 كم من المساحة القابلة للعب والمصممة، ولا ننسب قياس المتر إلى EA.
 
 ترتيب الرسوم: blockout، ثم silhouette/geometry، ثم PBR، ثم rig/animation، ثم Unreal import وLODs، ثم التقاط كاميرا اللعب والإضاءة، ثم Android profiling. يجب أن يجتاز مبنى ومركبة وطائرة وقطعة أرضية هذا المسار قبل تعميم جودة الأصول.
+
+
+**Building art reference:** use `docs/GENERALS_BUILDING_REFERENCE_MATRIX.md` to translate classic RTS building families into distinct original FRONTLINE buildings and service loops. This is a role/design reference only; all shipped models, textures and UI remain original.
