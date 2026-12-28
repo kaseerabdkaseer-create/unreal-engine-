@@ -1,122 +1,18 @@
-name: FRONTLINE Unreal 5.9 Linux Editor C++ Build
+name: FRONTLINE Editor Build (moved to unified APK workflow)
 
 on:
-  push:
-    branches:
-      - feature/air-domain-wraith-flight
-    paths:
-      - .github/workflows/frontline-editor-cloud-build.yml
-      - Unreal/FRONTLINE.uproject
-      - Unreal/Source/**
-  pull_request:
-    branches:
-      - main
-    paths:
-      - .github/workflows/frontline-editor-cloud-build.yml
-      - Unreal/FRONTLINE.uproject
-      - Unreal/Source/**
   workflow_dispatch:
 
 permissions:
   contents: read
 
-concurrency:
-  group: frontline-ue59-editor-build
-  cancel-in-progress: false
-
 jobs:
-  build-frontline-editor:
-    name: Compile FRONTLINE game module with Unreal Engine 5.9
+  retired:
+    name: Use the unified Android visual-preview build
     runs-on: ubuntu-latest
-    timeout-minutes: 350
     steps:
-      - name: Checkout FRONTLINE project
-        uses: actions/checkout@v4
-        with:
-          ref: feature/air-domain-wraith-flight
-
-      - name: Inspect cloud runner capacity
-        shell: bash
+      - name: Explain the replacement workflow
         run: |
-          set -euo pipefail
-          echo "## GitHub-hosted runner" >> "$GITHUB_STEP_SUMMARY"
-          echo "- CPU: $(nproc)" >> "$GITHUB_STEP_SUMMARY"
-          free -h | tee -a "$GITHUB_STEP_SUMMARY"
-          df -h / | tee -a "$GITHUB_STEP_SUMMARY"
-
-      - name: Install .NET SDK required by Unreal Engine 5.9
-        uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: 10.0.405
-
-      - name: Fetch complete Unreal Engine 5.9 release source
-        shell: bash
-        run: |
-          set -euo pipefail
-          UE_ROOT="$RUNNER_TEMP/UnrealEngine-5.9"
-          git clone --depth 1 --single-branch --branch release https://github.com/UnrealEngine/UnrealEngine.git "$UE_ROOT"
-          VERSION="$(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print("{}.{}.{}".format(d["MajorVersion"], d["MinorVersion"], d["PatchVersion"]))' "$UE_ROOT/Engine/Build/Build.version")"
-          test "$VERSION" = "5.9.0"
-          echo "UE_ROOT=$UE_ROOT" >> "$GITHUB_ENV"
-          printf '{"sdk":{"version":"10.0.405","rollForward":"latestFeature"}}\n' > "$UE_ROOT/global.json"
-          echo "Unreal Engine source version: $VERSION"
-          du -sh "$UE_ROOT"
-          df -h / | tee -a "$GITHUB_STEP_SUMMARY"
-
-      - name: Download Unreal Engine 5.9 Linux build dependencies
-        shell: bash
-        run: |
-          set -euo pipefail
-          cd "$UE_ROOT"
-          ./Setup.sh --force 2>&1 | tee "$RUNNER_TEMP/ue-setup.log"
-          echo "UE 5.9 dependency setup completed." | tee -a "$GITHUB_STEP_SUMMARY"
-          df -h / | tee -a "$GITHUB_STEP_SUMMARY"
-
-      - name: Compile UnrealBuildTool
-        shell: bash
-        run: |
-          set -euo pipefail
-          cd "$UE_ROOT"
-          dotnet --version
-          dotnet build Engine/Source/Programs/UnrealBuildTool/UnrealBuildTool.csproj \
-            --configuration Development \
-            --output Engine/Binaries/DotNET/UnrealBuildTool \
-            --verbosity minimal \
-            -m:1 \
-            -p:TargetFramework=net10.0 \
-            -p:AppendTargetFrameworkToOutputPath=false \
-            -p:RestoreIgnoreFailedSources=true
-          test -s Engine/Binaries/DotNET/UnrealBuildTool/UnrealBuildTool.dll
-          echo "UNREAL_UBT_COMPILE=success" | tee -a "$GITHUB_STEP_SUMMARY"
-
-      - name: Compile the actual FRONTLINEEditor Linux Development target
-        shell: bash
-        run: |
-          set -euo pipefail
-          cd "$UE_ROOT"
-          PROJECT="$GITHUB_WORKSPACE/Unreal/FRONTLINE.uproject"
-          test -s "$PROJECT"
-          Engine/Build/BatchFiles/Linux/Build.sh FRONTLINEEditor Linux Development \
-            -Project="$PROJECT" \
-            -WaitMutex \
-            -MaxParallelActions=2 \
-            -NoXGE \
-            2>&1 | tee "$RUNNER_TEMP/frontline-editor-build.log"
-          echo "FRONTLINE_EDITOR_CPP_BUILD=success" | tee -a "$GITHUB_STEP_SUMMARY"
-          echo "This compiles the FRONTLINE C++ game module against Unreal Engine 5.9." >> "$GITHUB_STEP_SUMMARY"
-          find "$GITHUB_WORKSPACE/Unreal/Binaries" -maxdepth 5 -type f \
-            \( -name '*.so' -o -name '*.modules' \) -printf '%p (%s bytes)\n' \
-            | tee -a "$GITHUB_STEP_SUMMARY" || true
-          free -h | tee -a "$GITHUB_STEP_SUMMARY"
-          df -h / | tee -a "$GITHUB_STEP_SUMMARY"
-
-      - name: Upload compiler and setup logs
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: frontline-ue59-editor-build-logs
-          path: |
-            ${{ runner.temp }}/ue-setup.log
-            ${{ runner.temp }}/frontline-editor-build.log
-          if-no-files-found: warn
-          retention-days: 7
+          echo "This standalone source-engine build is retired."
+          echo "Use the FRONTLINE Android Visual Preview APK workflow instead."
+          echo "It uses the verified Unreal 5.9 development container, compiles the project module, imports the visual assets, and packages the APK in one run."
