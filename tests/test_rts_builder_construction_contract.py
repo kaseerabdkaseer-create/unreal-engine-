@@ -39,6 +39,7 @@ class RTSBuilderConstructionContractTests(unittest.TestCase):
         self.assertIn("Engineer->IsOperational()", tick)
         self.assertIn("Engineer->GetUnitRole() != EFrontlineUnitRole::Engineer", tick)
         self.assertIn("WorksiteDistance > 220.0f", tick)
+        self.assertIn("|| !IsOperational()", tick)
         self.assertLess(tick.index("if (!IsValid(Engineer))"), tick.index("ConstructionProgress = FMath::Clamp"))
 
     def test_assignment_only_accepts_a_friendly_operational_engineer(self):
@@ -57,6 +58,9 @@ class RTSBuilderConstructionContractTests(unittest.TestCase):
         place = function_body(self.controller, "bool AFrontlinePlayerController::TryPlaceBuildingAtScreenPosition")
         self.assertIn("Placed->AssignConstructionEngineer(Unit)", place)
         self.assertIn("FACILITY DEPLOYED / ENGINEER DISPATCHED", place)
+        hud = (SOURCE / "FrontlineHUD.cpp").read_text(encoding="utf-8")
+        self.assertIn("CONSTRUCTION / WAITING ENGINEER", hud)
+        self.assertIn("CONSTRUCTION / ENGINEER ACTIVE", hud)
 
     def test_builder_worksite_and_requirement_are_saved(self):
         self.assertIn("CurrentSaveVersion = 16", self.save_game)
