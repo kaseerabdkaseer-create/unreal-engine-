@@ -76,8 +76,8 @@ function Invoke-FrontlineBuild {
 
 Push-Location $RepoRoot
 try {
+    # The Win64 Editor target compiles the full FRONTLINE runtime module.
     Invoke-FrontlineBuild -Target "FRONTLINEEditor" -Platform "Win64"
-    Invoke-FrontlineBuild -Target "FRONTLINE" -Platform "Win64"
 
     if ($BuildAndroid) {
         Invoke-FrontlineBuild -Target "FRONTLINE" -Platform "Android"
