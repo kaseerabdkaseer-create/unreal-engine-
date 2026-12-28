@@ -7,6 +7,7 @@
 #include "Engine/GameInstance.h"
 #include "FrontlineNavigationSubsystem.h"
 #include "Components/StaticMeshComponent.h"
+#include "EngineUtils.h"
 #include "UObject/ConstructorHelpers.h"
 
 AFrontlineUnit::AFrontlineUnit()
@@ -57,6 +58,15 @@ void AFrontlineUnit::Tick(const float DeltaSeconds)
     if (DeltaSeconds <= 0.0f || !IsOperational())
     {
         return;
+    }
+
+    if (CurrentOrder == EFrontlineUnitOrder::ReturnToBase &&
+        (!HomeAirbase.IsValid() || !HomeAirbase->IsOperational() || !HomeAirbase->IsConstructionComplete()))
+    {
+        if (!IssueReturnToBaseOrder())
+        {
+            StopMovement();
+        }
     }
 
     if (CurrentOrderTarget.IsValid() && (CurrentOrder == EFrontlineUnitOrder::AttackTarget || CurrentOrder == EFrontlineUnitOrder::RepairTarget))
@@ -622,6 +632,13 @@ void AFrontlineUnit::SetMovementDomain(const EFrontlineMovementDomain InDomain)
     }
 
     MovementDomain = InDomain;
+    if (MovementDomain != EFrontlineMovementDomain::Air)
+    {
+        HomeAirbase.Reset();
+        HomeAirbaseLocation = FVector::ZeroVector;
+        HomeAirbaseParkingSlot = INDEX_NONE;
+        bHasHomeAirbaseAssignment = false;
+    }
     MovePathPoints.Reset();
     MovePathIndex = 0;
     QueuedMoveWaypoints.Reset();
@@ -642,6 +659,150 @@ void AFrontlineUnit::RestoreMovementState(
     AirMovementState = MovementDomain == EFrontlineMovementDomain::Air
         ? InAirState
         : EFrontlineAirMovementState::Grounded;
+}
+
+void AFrontlineUnit::AssignHomeAirbase(AFrontlineBuilding* InBase, const int32 InParkingSlot)
+{
+    if (!IsValid(InBase) || InBase->GetBuildingType() != EFrontlineBuildingType::Hangar ||
+        !InBase->IsFriendly() == !bFriendly ||
+        !InBase->IsAircraftParkingSlotAvailable(InParkingSlot, this))
+    {
+        return;
+    }
+
+    HomeAirbase = InBase;
+    HomeAirbaseLocation = InBase->GetActorLocation();
+    HomeAirbaseParkingSlot = InParkingSlot;
+    bHasHomeAirbaseAssignment = true;
+}
+
+void AFrontlineUnit::RestoreHomeAirbaseAssignment(
+    const FVector& InBaseLocation,
+    const int32 InParkingSlot)
+{
+    HomeAirbase.Reset();
+    HomeAirbaseLocation = FVector::ZeroVector;
+    HomeAirbaseParkingSlot = INDEX_NONE;
+    bHasHomeAirbaseAssignment = false;
+
+    if (MovementDomain != EFrontlineMovementDomain::Air || InParkingSlot < 0)
+    {
+        return;
+    }
+
+    for (TActorIterator<AFrontlineBuilding> It(GetWorld()); It; ++It)
+    {
+        AFrontlineBuilding* Building = *It;
+        if (!IsValid(Building) || Building->GetBuildingType() != EFrontlineBuildingType::Hangar ||
+            Building->IsFriendly() != bFriendly ||
+            !Building->GetActorLocation().Equals(InBaseLocation, 25.0f))
+        {
+            continue;
+        }
+
+        if (Building->IsAircraftParkingSlotAvailable(InParkingSlot, this))
+        {
+            HomeAirbase = Building;
+            HomeAirbaseLocation = Building->GetActorLocation();
+            HomeAirbaseParkingSlot = InParkingSlot;
+            bHasHomeAirbaseAssignment = true;
+        }
+        return;
+    }
+}
+
+bool AFrontlineUnit::IssueReturnToBaseOrder(AFrontlineBuilding* PreferredBase)
+{
+    if (!IsOperational() || MovementDomain != EFrontlineMovementDomain::Air ||
+        UnitRole != EFrontlineUnitRole::Wraith || !GetWorld())
+    {
+        return false;
+    }
+
+    AFrontlineBuilding* SelectedBase = nullptr;
+    int32 SelectedSlot = INDEX_NONE;
+    auto TrySelectBase = [&](AFrontlineBuilding* Candidate) -> bool
+    {
+        if (!IsValid(Candidate) || Candidate->GetBuildingType() != EFrontlineBuildingType::Hangar ||
+            Candidate->IsFriendly() != bFriendly || !Candidate->IsOperational() ||
+            !Candidate->IsConstructionComplete())
+        {
+            return false;
+        }
+
+        const int32 Slot = Candidate->FindAvailableAircraftParkingSlot(this);
+        if (Slot == INDEX_NONE)
+        {
+            return false;
+        }
+        SelectedBase = Candidate;
+        SelectedSlot = Slot;
+        return true;
+    };
+
+    bool bFoundBase = TrySelectBase(PreferredBase);
+    if (!bFoundBase && PreferredBase != HomeAirbase.Get())
+    {
+        bFoundBase = TrySelectBase(HomeAirbase.Get());
+    }
+
+    if (!bFoundBase)
+    {
+        float BestDistanceSquared = TNumericLimits<float>::Max();
+        for (TActorIterator<AFrontlineBuilding> It(GetWorld()); It; ++It)
+        {
+            AFrontlineBuilding* Candidate = *It;
+            if (!TrySelectBase(Candidate))
+            {
+                continue;
+            }
+            const float DistanceSquared = FVector::DistSquared2D(
+                GetActorLocation(), Candidate->GetActorLocation());
+            if (DistanceSquared < BestDistanceSquared)
+            {
+                BestDistanceSquared = DistanceSquared;
+                SelectedBase = Candidate;
+                SelectedSlot = Candidate->FindAvailableAircraftParkingSlot(this);
+            }
+        }
+    }
+
+    if (!IsValid(SelectedBase) || SelectedSlot == INDEX_NONE)
+    {
+        return false;
+    }
+
+    AssignHomeAirbase(SelectedBase, SelectedSlot);
+    const FVector ParkingLocation = SelectedBase->GetAircraftParkingLocation(SelectedSlot);
+    AirGroundLevel = ParkingLocation.Z;
+    MoveDestination = ParkingLocation;
+    MovePathPoints.Reset();
+    MovePathIndex = 0;
+    QueuedMoveWaypoints.Reset();
+    CurrentOrderTarget.Reset();
+    bRepairOrderActive = false;
+    ActionIntervalAccumulator = 0.0f;
+    PathRetryAccumulator = 0.0f;
+    CurrentOrder = EFrontlineUnitOrder::ReturnToBase;
+
+    const bool bAlreadyParked = AirMovementState == EFrontlineAirMovementState::Grounded &&
+        FVector::DistSquared2D(GetActorLocation(), ParkingLocation) <= FMath::Square(45.0f);
+    if (bAlreadyParked)
+    {
+        bMoveOrderActive = false;
+        return true;
+    }
+
+    if (AirMovementState == EFrontlineAirMovementState::Grounded)
+    {
+        AirMovementState = EFrontlineAirMovementState::TakingOff;
+    }
+    else if (AirMovementState == EFrontlineAirMovementState::Landing)
+    {
+        AirMovementState = EFrontlineAirMovementState::Cruising;
+    }
+    bMoveOrderActive = true;
+    return true;
 }
 
 void AFrontlineUnit::SetUnitRole(const EFrontlineUnitRole InRole)
@@ -799,8 +960,10 @@ void AFrontlineUnit::RestorePersistentOrder(
         HoldPosition();
         break;
     case EFrontlineUnitOrder::ReturnToBase:
-        StopMovement();
-        CurrentOrder = EFrontlineUnitOrder::ReturnToBase;
+        if (!IssueReturnToBaseOrder())
+        {
+            StopMovement();
+        }
         break;
     case EFrontlineUnitOrder::AttackTarget:
     case EFrontlineUnitOrder::RepairTarget:
