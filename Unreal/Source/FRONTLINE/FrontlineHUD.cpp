@@ -104,15 +104,15 @@ void AFrontlineHUD::DrawHUD()
         if (const AFrontlineRTSCameraPawn* FogCamera = Cast<AFrontlineRTSCameraPawn>(PlayerOwner->GetPawn()))
         {
             const FVector CameraLocation = FogCamera->GetActorLocation();
-            const float FogHalfWidth = FogCamera->GetCurrentZoomWidth() * 0.5f;
-            const float FogHalfHeight = FogHalfWidth * (ScreenHeight / FMath::Max(1.0f, ScreenWidth));
+            const FVector2D ViewHalfExtents = FogCamera->GetGroundViewHalfExtents(
+                ScreenWidth / FMath::Max(1.0f, ScreenHeight));
             const float CellSize = Fog->GetGridCellSize();
             const float FogMapHalfExtent = Fog->GetMapHalfExtent();
 
-            const int32 MinCellX = FMath::Max(0, FMath::FloorToInt((CameraLocation.X - FogHalfWidth + FogMapHalfExtent) / CellSize) - 1);
-            const int32 MaxCellX = FMath::Min(Fog->GetGridWidth() - 1, FMath::FloorToInt((CameraLocation.X + FogHalfWidth + FogMapHalfExtent) / CellSize) + 1);
-            const int32 MinCellY = FMath::Max(0, FMath::FloorToInt((CameraLocation.Y - FogHalfHeight + FogMapHalfExtent) / CellSize) - 1);
-            const int32 MaxCellY = FMath::Min(Fog->GetGridWidth() - 1, FMath::FloorToInt((CameraLocation.Y + FogHalfHeight + FogMapHalfExtent) / CellSize) + 1);
+            const int32 MinCellX = FMath::Max(0, FMath::FloorToInt((CameraLocation.X - ViewHalfExtents.X + FogMapHalfExtent) / CellSize) - 1);
+            const int32 MaxCellX = FMath::Min(Fog->GetGridWidth() - 1, FMath::FloorToInt((CameraLocation.X + ViewHalfExtents.X + FogMapHalfExtent) / CellSize) + 1);
+            const int32 MinCellY = FMath::Max(0, FMath::FloorToInt((CameraLocation.Y - ViewHalfExtents.Y + FogMapHalfExtent) / CellSize) - 1);
+            const int32 MaxCellY = FMath::Min(Fog->GetGridWidth() - 1, FMath::FloorToInt((CameraLocation.Y + ViewHalfExtents.Y + FogMapHalfExtent) / CellSize) + 1);
 
             for (int32 CellY = MinCellY; CellY <= MaxCellY; ++CellY)
             {
@@ -447,7 +447,7 @@ void AFrontlineHUD::DrawHUD()
 
     // Minimap blockout. Map coordinates will remain stable as original theatre
     // art and terrain replace the temporary primitives.
-    const float MapHalfExtent = 28000.0f;
+    const float MapHalfExtent = Fog ? Fog->GetMapHalfExtent() : 45000.0f;
     const FVector2D MiniMapSize(154.0f * Scale, 154.0f * Scale);
     const FVector2D MiniMapPosition(ScreenWidth - MiniMapSize.X - Margin, ScreenHeight - MiniMapSize.Y - Margin);
     FrontlineHUD::DrawPanel(Canvas, MiniMapPosition, MiniMapSize, 1.0f * Scale);
@@ -540,16 +540,15 @@ void AFrontlineHUD::DrawHUD()
     if (const AFrontlineRTSCameraPawn* CameraPawn = Cast<AFrontlineRTSCameraPawn>(PlayerOwner->GetPawn()))
     {
         const FVector CameraLocation = CameraPawn->GetActorLocation();
-        const float AspectRatio = ScreenWidth > 0.0f ? ScreenHeight / ScreenWidth : 1.0f;
-        const float HalfWidth = CameraPawn->GetCurrentZoomWidth() * 0.5f;
-        const float HalfHeight = HalfWidth * AspectRatio;
+        const float AspectRatio = ScreenWidth > 0.0f ? ScreenWidth / FMath::Max(1.0f, ScreenHeight) : 16.0f / 9.0f;
+        const FVector2D ViewHalfExtents = CameraPawn->GetGroundViewHalfExtents(AspectRatio);
         const FVector2D TopLeft = FrontlineHUD::ToMiniMap(
-            FVector(CameraLocation.X - HalfWidth, CameraLocation.Y + HalfHeight, 0.0f),
+            FVector(CameraLocation.X - ViewHalfExtents.X, CameraLocation.Y + ViewHalfExtents.Y, 0.0f),
             InnerPosition,
             InnerSize,
             MapHalfExtent);
         const FVector2D BottomRight = FrontlineHUD::ToMiniMap(
-            FVector(CameraLocation.X + HalfWidth, CameraLocation.Y - HalfHeight, 0.0f),
+            FVector(CameraLocation.X + ViewHalfExtents.X, CameraLocation.Y - ViewHalfExtents.Y, 0.0f),
             InnerPosition,
             InnerSize,
             MapHalfExtent);
