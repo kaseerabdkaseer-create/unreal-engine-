@@ -294,7 +294,7 @@ float UFrontlineObjectiveSubsystem::CalculateTimeoutScore(const bool bFriendlyTe
     for (TActorIterator<AFrontlineUnit> It(GetWorld()); It; ++It)
     {
         const AFrontlineUnit* Unit = *It;
-        if (!IsValid(Unit) || Unit->IsFriendly() != bFriendlyTeam)
+        if (!IsValid(Unit) || !Unit->IsOperational() || Unit->IsFriendly() != bFriendlyTeam)
         {
             continue;
         }
