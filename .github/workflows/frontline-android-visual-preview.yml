@@ -230,7 +230,7 @@ jobs:
           target_file = root / "Source" / "FRONTLINEPreview.Target.cs"
           assert target_file.is_file(), f"Missing game target definition: {target_file}"
           target_source = target_file.read_text(encoding="utf-8")
-          assert re.search(r"public\\s+class\\s+FRONTLINEPreviewTarget\\b", target_source), "FRONTLINEPreview Game target class not found"
+          assert re.search(r"public\s+class\s+FRONTLINEPreviewTarget\b", target_source), "FRONTLINEPreview Game target class not found"
 
           config = root / "Config" / "DefaultEngine.ini"
           assert config.is_file(), f"Missing project config: {config}"
@@ -242,7 +242,7 @@ jobs:
           if starts:
               start = starts[0]
               end = next((i for i in range(start + 1, len(lines)) if lines[i].lstrip().startswith("[")), len(lines))
-              indices = [i for i in range(start + 1, end) if re.match(r"^\\s*DefaultGameTarget\\s*=", lines[i])]
+              indices = [i for i in range(start + 1, end) if re.match(r"^\s*DefaultGameTarget\s*=", lines[i])]
               assert len(indices) <= 1, "Duplicate DefaultGameTarget settings"
               setting = "DefaultGameTarget=FRONTLINEPreview"
               if indices:
@@ -254,14 +254,14 @@ jobs:
                   lines.append("")
               lines.extend([section, "DefaultGameTarget=FRONTLINEPreview"])
 
-          config.write_text("\\n".join(lines) + "\\n", encoding="utf-8")
+          config.write_text("\n".join(lines) + "\n", encoding="utf-8")
           verified = config.read_text(encoding="utf-8")
           section_match = re.search(
-              r"(?ms)^\\[/Script/BuildSettings\\.BuildSettings\\]\\s*\\n(.*?)(?=^\\[|\\Z)",
+              r"(?ms)^\[/Script/BuildSettings\.BuildSettings\]\s*\n(.*?)(?=^\[|\Z)",
               verified,
           )
           assert section_match, "BuildSettings section was not written"
-          targets = re.findall(r"(?m)^\\s*DefaultGameTarget\\s*=\\s*(\\S+)\\s*$", section_match.group(1))
+          targets = re.findall(r"(?m)^\s*DefaultGameTarget\s*=\s*(\S+)\s*$", section_match.group(1))
           assert targets == ["FRONTLINEPreview"], f"Expected exactly FRONTLINEPreview, got {targets}"
           print("FRONTLINE_PREVIEW_DEFAULT_GAME_TARGET=PASS (CI-only config overlay)")
           PY
