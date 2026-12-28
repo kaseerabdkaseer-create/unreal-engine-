@@ -185,7 +185,7 @@ jobs:
             -project="$PROJECT" \
             -noP4 \
             -platform=Android \
-            -cookflavor=ASTC \
+            -cookflavor=ETC2 \
             -clientconfig=Development \
             -map=/Engine/Maps/Entry \
             -build -cook -stage -pak -package -archive \
