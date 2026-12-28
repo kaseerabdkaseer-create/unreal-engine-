@@ -60,6 +60,21 @@ class AirDomainContractTests(unittest.TestCase):
         self.assertIn("HandleWraith", hangar_panel)
         self.assertNotIn("HandleSkyguard", hangar_panel)
 
+    def test_completed_hangar_assembles_nonblocking_airfield_visuals(self):
+        building_h = (SOURCE / "FrontlineBuilding.h").read_text(encoding="utf-8")
+        building_cpp = (SOURCE / "FrontlineBuilding.cpp").read_text(encoding="utf-8")
+        for component in ("AirfieldApronVisual", "AirfieldRunwayVisual", "AirTrafficControlTowerVisual"):
+            self.assertIn(component, building_h)
+        self.assertIn("void UpdateAirfieldVisuals()", building_h)
+        for asset in ("SM_AirfieldApron", "SM_AirfieldRunway", "SM_AirTrafficControlTower"):
+            self.assertIn(asset, building_cpp)
+        self.assertIn("BuildingState == EFrontlineBuildingState::Complete", building_cpp)
+        self.assertIn("!bIsPlacementPreview", building_cpp)
+        self.assertIn("SetCollisionEnabled(ECollisionEnabled::NoCollision)", building_cpp)
+        self.assertIn("SetCanEverAffectNavigation(false)", building_cpp)
+        self.assertIn("Forward * 2100.0f", building_cpp)
+        self.assertIn("Forward * 6200.0f", building_cpp)
+
     def test_rival_ai_builds_and_operates_wraith_recon_aircraft(self):
         rival_h = (SOURCE / "FrontlineRivalEconomySubsystem.h").read_text(encoding="utf-8")
         rival_cpp = (SOURCE / "FrontlineRivalEconomySubsystem.cpp").read_text(encoding="utf-8")
