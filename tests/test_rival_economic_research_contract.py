@@ -38,7 +38,7 @@ def test_research_waits_for_operational_labs_and_power() -> None:
     assert "bPowerShortage" in RESEARCH
     assert "Candidate->IsOperational()" in RESEARCH
     assert "Candidate->IsConstructionComplete()" in RESEARCH
-    assert "ResearchLabCount * IncomeMultiplier" in RESEARCH
+    assert "static_cast<float>(ResearchLabCount) * IncomeMultiplier" in RESEARCH
 
 
 def test_research_priorities_follow_current_economic_bottlenecks() -> None:
