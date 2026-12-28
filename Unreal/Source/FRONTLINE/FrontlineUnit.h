@@ -6,6 +6,7 @@
 
 class UStaticMeshComponent;
 class UFrontlineDurabilityComponent;
+class AFrontlineBuilding;
 
 UENUM(BlueprintType)
 enum class EFrontlineUnitRole : uint8
@@ -119,6 +120,12 @@ public:
 
     void SetMovementDomain(EFrontlineMovementDomain InDomain);
     void RestoreMovementState(EFrontlineMovementDomain InDomain, EFrontlineAirMovementState InAirState, float InAirGroundLevel);
+    bool IssueReturnToBaseOrder(AFrontlineBuilding* PreferredBase = nullptr);
+    void AssignHomeAirbase(AFrontlineBuilding* InBase, int32 InParkingSlot);
+    void RestoreHomeAirbaseAssignment(const FVector& InBaseLocation, int32 InParkingSlot);
+    bool HasHomeAirbaseAssignment() const { return bHasHomeAirbaseAssignment; }
+    FVector GetHomeAirbaseLocation() const { return HomeAirbaseLocation; }
+    int32 GetHomeAirbaseParkingSlot() const { return HomeAirbaseParkingSlot; }
 
     UFUNCTION(BlueprintPure, Category = "FRONTLINE|Unit")
     EFrontlineUnitOrder GetCurrentOrder() const { return CurrentOrder; }
@@ -203,6 +210,10 @@ private:
     static constexpr int32 MaximumQueuedMoveWaypoints = 8;
     float PathRetryAccumulator = 0.0f;
     float AirGroundLevel = -55.0f;
+    TWeakObjectPtr<AFrontlineBuilding> HomeAirbase;
+    FVector HomeAirbaseLocation = FVector::ZeroVector;
+    int32 HomeAirbaseParkingSlot = INDEX_NONE;
+    bool bHasHomeAirbaseAssignment = false;
 
     UPROPERTY(EditDefaultsOnly, Category = "FRONTLINE|Movement", meta = (ClampMin = "100.0"))
     float AirCruiseAltitude = 950.0f;
