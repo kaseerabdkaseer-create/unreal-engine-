@@ -1,6 +1,7 @@
 #include "FrontlineBuildSubsystem.h"
 
 #include "FrontlineCapacitySubsystem.h"
+#include "FrontlineCommandDoctrineSubsystem.h"
 
 #include "FrontlineEconomySubsystem.h"
 #include "FrontlineResourceDeposit.h"
@@ -231,7 +232,17 @@ AFrontlineBuilding* UFrontlineBuildSubsystem::TryPlaceBuilding(
         return nullptr;
     }
 
-    if (!Economy->TrySpendResourceBundle(Plan.AlloyCost, Plan.EnergyCost, OutFailureReason))
+    const UFrontlineCommandDoctrineSubsystem* Doctrine =
+        GameInstance ? GameInstance->GetSubsystem<UFrontlineCommandDoctrineSubsystem>() : nullptr;
+    const float CostMultiplier = Doctrine ? Doctrine->GetBuildingCostMultiplier() : 1.0f;
+    const int64 AlloyCost = FMath::Max<int64>(
+        0,
+        static_cast<int64>(FMath::CeilToDouble(static_cast<double>(Plan.AlloyCost) * CostMultiplier)));
+    const int64 EnergyCost = FMath::Max<int64>(
+        0,
+        static_cast<int64>(FMath::CeilToDouble(static_cast<double>(Plan.EnergyCost) * CostMultiplier)));
+
+    if (!Economy->TrySpendResourceBundle(AlloyCost, EnergyCost, OutFailureReason))
     {
         return nullptr;
     }
@@ -253,8 +264,8 @@ AFrontlineBuilding* UFrontlineBuildSubsystem::TryPlaceBuilding(
     if (!IsValid(Building))
     {
         // Refund if world creation failed after the atomic cost check.
-        Economy->AddResource(EFrontlineResource::Alloy, Plan.AlloyCost);
-        Economy->AddResource(EFrontlineResource::Energy, Plan.EnergyCost);
+        Economy->AddResource(EFrontlineResource::Alloy, AlloyCost);
+        Economy->AddResource(EFrontlineResource::Energy, EnergyCost);
         OutFailureReason = NSLOCTEXT("FRONTLINE", "BuildingSpawnFailed", "The facility could not be deployed.");
         return nullptr;
     }
@@ -263,8 +274,8 @@ AFrontlineBuilding* UFrontlineBuildSubsystem::TryPlaceBuilding(
         Type,
         true,
         Plan.FootprintCells,
-        Plan.AlloyCost,
-        Plan.EnergyCost,
+        AlloyCost,
+        EnergyCost,
         Plan.ConstructionSeconds,
         Plan.ModelHeight);
     // Player-built facilities require an Engineer at the site; AI facilities
