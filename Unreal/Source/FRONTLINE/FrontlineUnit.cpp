@@ -3,6 +3,7 @@
 #include "FrontlineBuilding.h"
 #include "FrontlineDurabilityComponent.h"
 #include "FrontlineGeneralSubsystem.h"
+#include "FrontlineFogSubsystem.h"
 #include "Engine/GameInstance.h"
 #include "FrontlineNavigationSubsystem.h"
 #include "Components/StaticMeshComponent.h"
@@ -92,6 +93,35 @@ void AFrontlineUnit::Tick(const float DeltaSeconds)
             CurrentOrderTarget.Reset();
             bRepairOrderActive = false;
             return;
+        }
+
+        // Rival units cannot continue a live attack on a player contact that
+        // has left the rival team's current sensor coverage.
+        if (!bFriendly)
+        {
+            bool bTargetBelongsToPlayer = false;
+            if (const AFrontlineUnit* TargetUnit = Cast<AFrontlineUnit>(Target))
+            {
+                bTargetBelongsToPlayer = TargetUnit->IsFriendly();
+            }
+            else if (const AFrontlineBuilding* TargetBuilding = Cast<AFrontlineBuilding>(Target))
+            {
+                bTargetBelongsToPlayer = TargetBuilding->IsFriendly();
+            }
+
+            if (bTargetBelongsToPlayer)
+            {
+                const UFrontlineFogSubsystem* Fog = GetWorld()
+                    ? GetWorld()->GetSubsystem<UFrontlineFogSubsystem>()
+                    : nullptr;
+                if (!Fog || !Fog->IsWorldLocationVisibleToRival(Target->GetActorLocation()))
+                {
+                    StopMovement();
+                    CurrentOrderTarget.Reset();
+                    bRepairOrderActive = false;
+                    return;
+                }
+            }
         }
 
         const FVector ToTarget = Target->GetActorLocation() - GetActorLocation();
