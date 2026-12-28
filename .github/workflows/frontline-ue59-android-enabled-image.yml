@@ -126,6 +126,14 @@ jobs:
           if text.count(needle) != 1:
               raise SystemExit("Expected exactly one official Setup.sh command chain; refusing to patch an unknown Dockerfile.")
           patched_text = text.replace(needle, replacement)
+          setup_stage_needle = "WORKDIR \${UNREAL_ENGINE_ROOT}\nRUN --mount=type=cache,target=/home/ue4/gitdeps"
+          if patched_text.count(setup_stage_needle) != 1:
+              raise SystemExit("Expected exactly one source-stage dependency setup RUN.")
+          patched_text = patched_text.replace(
+              setup_stage_needle,
+              "WORKDIR \${UNREAL_ENGINE_ROOT}\nCOPY patch-toolchain.py /tmp/patch-toolchain.py\nRUN --mount=type=cache,target=/home/ue4/gitdeps",
+              1,
+          )
           if "--exclude=" in patched_text:
               raise SystemExit("Invalid double-dash dependency exclusion option detected.")
           for folder in excluded:
@@ -234,7 +242,7 @@ jobs:
               raise SystemExit("Expected exactly one BuildGraph argument helper COPY.")
           patched_text = patched_text.replace(
               copy_needle,
-              copy_needle + "\nCOPY patch-installedenginebuild.py /tmp/patch-installedenginebuild.py\nCOPY patch-toolchain.py /tmp/patch-toolchain.py",
+              copy_needle + "\nCOPY patch-installedenginebuild.py /tmp/patch-installedenginebuild.py",
               1,
           )
           if patched_text.count("python3 /tmp/patch-toolchain.py") != 1:
