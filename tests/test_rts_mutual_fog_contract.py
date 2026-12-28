@@ -12,6 +12,7 @@ class RTSMutualFogContractTests(unittest.TestCase):
         cls.fog = (SOURCE / "FrontlineFogSubsystem.cpp").read_text(encoding="utf-8")
         cls.unit_h = (SOURCE / "FrontlineUnit.h").read_text(encoding="utf-8")
         cls.unit = (SOURCE / "FrontlineUnit.cpp").read_text(encoding="utf-8")
+        cls.controller = (SOURCE / "FrontlinePlayerController.cpp").read_text(encoding="utf-8")
         cls.rival = (SOURCE / "FrontlineRivalDirectorSubsystem.cpp").read_text(encoding="utf-8")
         cls.rival_h = (SOURCE / "FrontlineRivalDirectorSubsystem.h").read_text(encoding="utf-8")
         cls.save_h = (SOURCE / "FrontlineSaveGame.h").read_text(encoding="utf-8")
@@ -98,6 +99,24 @@ class RTSMutualFogContractTests(unittest.TestCase):
         self.assertNotIn("BestMemoryKey->GetActorLocation()", memory_search)
         self.assertNotIn("ContactKey.Get()->GetActorLocation()", memory_search)
         self.assertNotIn("LastKnownContacts", self.save_h)
+
+    def test_attack_orders_require_the_attacker_team_current_visibility(self):
+        start = self.unit.index("void AFrontlineUnit::IssueAttackOrder")
+        end = self.unit.index("void AFrontlineUnit::IssueRepairOrder", start)
+        attack_order = self.unit[start:end]
+        self.assertIn("IsWorldLocationVisible(Target->GetActorLocation())", attack_order)
+        self.assertIn("IsWorldLocationVisibleToRival(Target->GetActorLocation())", attack_order)
+        self.assertIn("if (!bTargetVisible)", attack_order)
+        self.assertLess(attack_order.index("if (!bTargetVisible)"), attack_order.index("CurrentOrderTarget = Target"))
+
+    def test_hidden_collision_hit_cannot_be_used_as_attack_or_move_destination(self):
+        start = self.controller.index("void AFrontlinePlayerController::HandleWorldCommandAtScreenPosition")
+        end = self.controller.index("bool AFrontlinePlayerController::ResolveGroundPoint", start)
+        command = self.controller[start:end]
+        self.assertIn("Fog->IsWorldLocationVisible(TargetUnit->GetActorLocation())", command)
+        self.assertIn("Fog->IsWorldLocationVisible(TargetBuilding->GetActorLocation())", command)
+        self.assertIn("// Hidden actors may still participate in collision queries", command)
+        self.assertIn("return;", command)
 
     def test_rival_attack_is_abandoned_when_target_leaves_vision(self):
         self.assertIn("AActor* GetCurrentOrderTarget() const", self.unit_h)
