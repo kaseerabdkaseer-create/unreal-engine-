@@ -77,7 +77,7 @@ class RTSWaypointContractTests(unittest.TestCase):
         self.assertIn("QueuedMoveWaypoints", self.unit)
         self.assertIn("FCanvasLineItem RouteLine", self.hud)
         self.assertIn('TEXT("ROUTE")', self.hud)
-        self.assertIn("CurrentSaveVersion = 17", self.save_h)
+        self.assertIn("CurrentSaveVersion = 18", self.save_h)
         self.assertIn("SaveData->SaveVersion >= 13", self.save)
         self.assertIn("TArray<FVector> QueuedMoveWaypoints", self.save_h)
         self.assertIn("Record.QueuedMoveWaypoints = Unit->GetQueuedMoveWaypoints()", self.save)
