@@ -34,11 +34,36 @@ class AirDomainContractTests(unittest.TestCase):
     def test_air_movement_survives_save_schema_upgrade(self):
         save_header = (SOURCE / "FrontlineSaveGame.h").read_text(encoding="utf-8")
         save_cpp = (SOURCE / "FrontlineSaveSubsystem.cpp").read_text(encoding="utf-8")
-        self.assertIn("CurrentSaveVersion = 12", save_header)
+        self.assertIn("CurrentSaveVersion = 13", save_header)
         for field in ("MovementDomain", "AirMovementState", "AirGroundLevel"):
             self.assertIn(field, save_header)
             self.assertIn(field, save_cpp)
         self.assertIn("SaveData->SaveVersion >= 10", save_cpp)
+        self.assertIn("bHasHomeAirbaseAssignment", save_header)
+        self.assertIn("HomeAirbaseLocation", save_cpp)
+        self.assertIn("HomeAirbaseParkingSlot", save_cpp)
+
+    def test_hangar_has_four_reserved_aircraft_parking_slots(self):
+        building_h = (SOURCE / "FrontlineBuilding.h").read_text(encoding="utf-8")
+        building_cpp = (SOURCE / "FrontlineBuilding.cpp").read_text(encoding="utf-8")
+        production = (SOURCE / "FrontlineProductionSubsystem.cpp").read_text(encoding="utf-8")
+        self.assertIn("GetAircraftParkingCapacity() const { return BuildingType == EFrontlineBuildingType::Hangar ? 4 : 0; }", building_h)
+        self.assertIn("FindAvailableAircraftParkingSlot", building_cpp)
+        self.assertIn("GetAircraftParkingLocation", building_cpp)
+        self.assertIn("GetAssignedAircraftCount() + GetQueuedAircraftCount(Facility)", production)
+        self.assertIn("AssignHomeAirbase(Facility, AircraftParkingSlot)", production)
+
+    def test_wraith_return_to_base_is_a_real_saved_air_movement_order(self):
+        unit_h = (SOURCE / "FrontlineUnit.h").read_text(encoding="utf-8")
+        unit_cpp = (SOURCE / "FrontlineUnit.cpp").read_text(encoding="utf-8")
+        controller = (SOURCE / "FrontlinePlayerController.cpp").read_text(encoding="utf-8")
+        hud = (SOURCE / "FrontlineHUD.cpp").read_text(encoding="utf-8")
+        self.assertIn("bool IssueReturnToBaseOrder(AFrontlineBuilding* PreferredBase = nullptr)", unit_h)
+        self.assertIn("CurrentOrder = EFrontlineUnitOrder::ReturnToBase", unit_cpp)
+        self.assertIn("AirMovementState = EFrontlineAirMovementState::TakingOff", unit_cpp)
+        self.assertIn("AirMovementState = EFrontlineAirMovementState::Cruising", unit_cpp)
+        self.assertIn("TryReturnToBaseAtScreenPosition(ScreenPosition)", controller)
+        self.assertIn("HasReturnableSelectedAircraft()", hud)
 
 
 if __name__ == "__main__":
