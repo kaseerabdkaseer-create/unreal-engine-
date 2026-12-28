@@ -241,6 +241,18 @@ void AFrontlineHUD::DrawHUD()
         0.74f * Scale,
         FrontlineHUD::GoldColor);
 
+    const FVector2D RouteButtonSize(112.0f * Scale, 32.0f * Scale);
+    const FVector2D RouteButtonPosition(ScreenWidth - RouteButtonSize.X - Margin, 252.0f * Scale);
+    FrontlineHUD::DrawPanel(Canvas, RouteButtonPosition, RouteButtonSize, 1.0f * Scale);
+    FrontlineHUD::DrawLabel(
+        Canvas,
+        RouteButtonPosition + FVector2D(24.0f * Scale, 8.0f * Scale),
+        TEXT("ROUTE"),
+        0.74f * Scale,
+        FrontlineController && FrontlineController->IsWaypointModeActive()
+            ? FrontlineHUD::GoldColor
+            : FrontlineHUD::FriendlyColor);
+
     const FVector2D SaveButtonSize(72.0f * Scale, 26.0f * Scale);
     const FVector2D SaveButtonPosition(12.0f * Scale, 62.0f * Scale);
     FrontlineHUD::DrawPanel(Canvas, SaveButtonPosition, SaveButtonSize, 1.0f * Scale);
@@ -533,6 +545,25 @@ void AFrontlineHUD::DrawHUD()
             DotPosition,
             2.6f * Scale,
             Unit->IsFriendly() ? FrontlineHUD::FriendlyColor : FrontlineHUD::RivalColor);
+    }
+
+    if (FrontlineController)
+    {
+        TArray<FVector> RoutePreview;
+        if (FrontlineController->GetSelectedRoutePreviewPoints(RoutePreview))
+        {
+            for (int32 Index = 1; Index < RoutePreview.Num(); ++Index)
+            {
+                const FVector2D SegmentStart = FrontlineHUD::ToMiniMap(
+                    RoutePreview[Index - 1], InnerPosition, InnerSize, MapHalfExtent);
+                const FVector2D SegmentEnd = FrontlineHUD::ToMiniMap(
+                    RoutePreview[Index], InnerPosition, InnerSize, MapHalfExtent);
+                FCanvasLineItem RouteLine(SegmentStart, SegmentEnd, FrontlineHUD::GoldColor);
+                RouteLine.LineThickness = 1.8f * Scale;
+                Canvas->DrawItem(RouteLine);
+                FrontlineHUD::DrawDot(Canvas, SegmentEnd, 4.0f * Scale, FrontlineHUD::GoldColor);
+            }
+        }
     }
 
     if (const AFrontlineRTSCameraPawn* CameraPawn = Cast<AFrontlineRTSCameraPawn>(PlayerOwner->GetPawn()))
