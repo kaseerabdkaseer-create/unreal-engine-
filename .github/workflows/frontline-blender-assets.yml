@@ -4,6 +4,13 @@ on:
   push:
     branches:
       - unreal-cloud-migration
+      - feature/air-domain-wraith-flight
+    paths:
+      - "tools/blender/**"
+      - ".github/workflows/frontline-blender-assets.yml"
+  pull_request:
+    branches:
+      - main
     paths:
       - "tools/blender/**"
       - ".github/workflows/frontline-blender-assets.yml"
@@ -49,6 +56,9 @@ jobs:
           root = pathlib.Path(sys.argv[1])
           manifest = json.loads((root / "asset-manifest.json").read_text())
           assert len(manifest["assets"]) == 19, f"Expected 19 assets, got {len(manifest['assets'])}"
+          wraith = next((entry for entry in manifest["assets"] if entry["name"] == "Wraith"), None)
+          assert wraith is not None, "Wraith aircraft asset missing"
+          assert wraith.get("movement_domain") == "air", "Wraith must be tagged as an air-domain asset"
           for entry in manifest["assets"]:
               model = root / entry["file"]
               blend_source = root / entry["blend_source"]
