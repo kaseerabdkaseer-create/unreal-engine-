@@ -243,3 +243,14 @@ The market/build/production/General panels, touch placement flow and logistics d
 - Added `tests/test_rts_mutual_fog_contract.py` and CI invocation.
 
 **Limitations:** this is circular-radius vision without terrain/obstacle occlusion, last-known-contact memory or a dedicated concealment/cover stat. The rival visibility grid is recalculated from live sensor actors and is not persisted; the player's explored terrain remains persisted. Full runtime and playtest verification is pending.
+
+
+## Last-known-contact search memory — 28 December 2026
+
+- RivalDirector records the location and category of player contacts only when they are currently visible to the rival sensor grid.
+- When a contact is no longer visible, one nearby rival unit may search the stored location for up to 8 seconds.
+- Search uses the saved `LastKnownLocation`, never the hidden actor's current transform. The search unit moves to the last-seen point and holds there; it does not attack an unseen actor.
+- Memory expires after the configured window or when the weak actor reference is invalidated. It is not persisted in SaveGame; after loading, the rival must observe contacts again.
+- Extended `tests/test_rts_mutual_fog_contract.py` to enforce bounded memory and stored-location-only search. Latest source-contract run 52206012475 passed with all five test suites.
+
+**Remaining realism work:** terrain/obstacle occlusion, cover/concealment, contact aging UI and player-visible stale minimap markers are future slices.
