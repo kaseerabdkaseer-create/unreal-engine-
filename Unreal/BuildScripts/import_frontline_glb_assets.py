@@ -155,9 +155,22 @@ def main():
     with open(manifest_path, "r", encoding="utf-8") as handle:
         manifest = json.load(handle)
 
-    records = manifest.get("assets", [])
-    if len(records) != 27:
-        raise RuntimeError(f"Expected 27 generated assets, found {len(records)}")
+    all_records = manifest.get("assets", [])
+    if len(all_records) != 27:
+        raise RuntimeError(f"Expected 27 generated source assets, found {len(all_records)}")
+
+    building_records = [record for record in all_records if record.get("type") == "building"]
+    environment_records = [record for record in all_records if record.get("type") == "environment"]
+    vehicle_records = [record for record in all_records if record.get("type") == "vehicle"]
+    if len(building_records) != 10 or len(environment_records) != 9 or len(vehicle_records) != 8:
+        raise RuntimeError(
+            "Expected 10 buildings, 9 environment assets, and 8 unused vehicle assets; "
+            f"found {len(building_records)}, {len(environment_records)}, {len(vehicle_records)}."
+        )
+
+    # This first Android build is a static art gallery: import only the 10
+    # buildings and 9 environment pieces that the visual preview displays.
+    records = building_records + environment_records
 
     if not hasattr(unreal, "InterchangeManager"):
         raise RuntimeError("Unreal Interchange Python API is unavailable. Enable Interchange plugins.")
@@ -166,7 +179,7 @@ def main():
     if manager is None:
         raise RuntimeError("Could not obtain the Interchange Manager.")
 
-    for category in ("Buildings", "Vehicles", "Environment", "Previews"):
+    for category in ("Buildings", "Environment", "Previews"):
         unreal.EditorAssetLibrary.make_directory(f"/Game/FRONTLINE/{category}")
 
     imported_paths = []
@@ -175,10 +188,10 @@ def main():
         imported_paths.append(import_one(manager, asset_root, record))
         preview_paths.append(import_preview(asset_root, record))
 
-    if len(imported_paths) != 27 or len(preview_paths) != 27:
+    if len(imported_paths) != 19 or len(preview_paths) != 19:
         raise RuntimeError(
-            f"Imported {len(imported_paths)} of 27 Static Meshes and "
-            f"{len(preview_paths)} of 27 preview textures."
+            f"Imported {len(imported_paths)} of 19 visual Static Meshes and "
+            f"{len(preview_paths)} of 19 preview textures."
         )
 
     unreal.EditorAssetLibrary.save_directory(
@@ -190,6 +203,7 @@ def main():
     unreal.log("FRONTLINE_GLTF_IMPORT=PASS")
     unreal.log(f"FRONTLINE_IMPORT_COUNT={len(imported_paths)}")
     unreal.log(f"FRONTLINE_PREVIEW_COUNT={len(preview_paths)}")
+    unreal.log("FRONTLINE_IMPORT_SCOPE=10 buildings + 9 environment; 8 vehicle assets excluded")
 
 
 if __name__ == "__main__":
