@@ -339,3 +339,12 @@ The market/build/production/General panels, touch placement flow and logistics d
 - **Important boundary:** these attached props are static visuals with NoCollision and do not participate in placement-footprint validation, navigation, runway physics, aircraft landing collision, radar gameplay or interactive air-traffic control. Wraith movement still uses the four calculated parking points. Full placement overlap, scale and device checks remain part of the Unreal Editor acceptance gate.
 
 - Follow-up geometry check corrected the runway visual centre from 62 m to 85 m in front of Hangar. With the 21 m-centred apron and 19 m half-depth, the runway's 45 m half-length now starts at the apron far edge rather than overlapping the four aircraft stands. A source contract locks this spacing.
+
+
+## Verified Blender delivery and apron/runway spacing — 28 December 2026
+
+- GitHub Actions Blender run `52215143590` completed successfully on source revision `4897b2603edbcf2d773d5b734ad15f58f0afe655`: generation, GLB validation, PBR-map validation, mobile geometry metadata validation and artifact upload all passed.
+- Uploaded artifact: `frontline-original-blender-assets` (artifact ID `18018251667`), 78,607,323 bytes. It contains exactly 27 GLBs, 27 editable `.blend` sources, 27 PNG previews and one manifest (82 files total). SHA-256: `b1dc524962c40cec7b5930516e6ba77e767ffced8039d92a942fbdbf9fe40610`.
+- Manifest totals 180,528 triangles across the 27 source meshes; the most complex individual asset is AirfieldRunway at 15,336 triangles / 7,776 vertices. Wraith is 9,152 triangles / 4,640 vertices. These counts are asset metadata, not a measured runtime frame-rate result.
+- Corrected Hangar composition: the apron centre sits 21 m forward and is 38 m deep; its far edge is 40 m from the Hangar reference centre. The 90 m runway centre now sits 85 m forward, so its near edge is also 40 m. Four apron markings align with the four code parking slots to within the first-pass placement tolerance.
+- The follow-up source-contract workflow passed on commit `d55adb8c228b5940e2305ad23107a0cbc45680de`, including the Hangar child-visual contract and runway/apron separation check. This still does not replace a full Unreal Editor build or Android runtime test.
