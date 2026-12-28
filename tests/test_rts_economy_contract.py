@@ -55,6 +55,16 @@ class RTSEconomyContractTests(unittest.TestCase):
         self.assertIn("EFrontlineBuildingType::CommandHub", find_dropoff)
         self.assertIn("EFrontlineBuildingType::Warehouse", find_dropoff)
 
+    def test_storage_capacity_loss_preserves_inventory_and_blocks_new_income(self):
+        set_capacity = function_body(self.economy, "void UFrontlineEconomySubsystem::SetStorageCapacity")
+        restore = function_body(self.economy, "void UFrontlineEconomySubsystem::RestoreEconomyState")
+        add_resource = function_body(self.economy, "int64 UFrontlineEconomySubsystem::AddResource")
+        self.assertNotIn("Alloy = FMath::Min(Alloy, AlloyCapacity)", set_capacity)
+        self.assertNotIn("Energy = FMath::Min(Energy, EnergyCapacity)", set_capacity)
+        self.assertIn("Alloy = FMath::Max<int64>(0, InAlloy)", restore)
+        self.assertIn("Energy = FMath::Max<int64>(0, InEnergy)", restore)
+        self.assertIn("FMath::Max<int64>(0, Capacity - Balance)", add_resource)
+
     def test_resource_bundle_is_atomic(self):
         spend_bundle = function_body(self.economy, "bool UFrontlineEconomySubsystem::TrySpendResourceBundle")
         self.assertLess(spend_bundle.index("if (Alloy < AlloyCost || Energy < EnergyCost)"), spend_bundle.index("Alloy -= AlloyCost"))
