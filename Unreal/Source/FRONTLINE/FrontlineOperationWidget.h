@@ -38,6 +38,9 @@ private:
     TObjectPtr<UTextBlock> EdgeScrollLabel;
 
     UPROPERTY()
+    TObjectPtr<UTextBlock> DoctrineSummary;
+
+    UPROPERTY()
     TArray<TObjectPtr<UButton>> OperationButtons;
 
     UPROPERTY()
@@ -46,9 +49,13 @@ private:
     UPROPERTY()
     TArray<TObjectPtr<UButton>> TheatreButtons;
 
+    UPROPERTY()
+    TArray<TObjectPtr<UButton>> DoctrineButtons;
+
     EFrontlineOperationId SelectedOperation = EFrontlineOperationId::RelayBelt;
     EFrontlineDifficulty SelectedDifficulty = EFrontlineDifficulty::Standard;
     EFrontlineTheatreId SelectedTheatre = EFrontlineTheatreId::FrontierTestRange;
+    EFrontlineCommandDoctrine SelectedDoctrine = EFrontlineCommandDoctrine::AtlasLogistics;
 
     void AddOperationCard(
         const FString& AssetName,
@@ -60,6 +67,7 @@ private:
     void SelectOperation(EFrontlineOperationId Operation);
     void SelectDifficulty(EFrontlineDifficulty Difficulty);
     void SelectTheatre(EFrontlineTheatreId Theatre);
+    void SelectDoctrine(EFrontlineCommandDoctrine Doctrine);
     UFrontlinePreferencesSubsystem* GetPreferences() const;
     void RefreshPreferenceLabels();
     UFUNCTION()
@@ -99,6 +107,15 @@ private:
 
     UFUNCTION()
     void HandleHarborDistrict();
+
+    UFUNCTION()
+    void HandleAtlasLogistics();
+
+    UFUNCTION()
+    void HandleNorthwatchRecon();
+
+    UFUNCTION()
+    void HandleBastionEngineering();
 
     UFUNCTION()
     void HandleGraphicsQualityPressed();
