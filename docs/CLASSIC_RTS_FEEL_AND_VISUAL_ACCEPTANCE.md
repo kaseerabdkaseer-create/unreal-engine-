@@ -251,3 +251,15 @@ These references are for game-design study. Production content must be new and o
 
 
 **Surveyor save behaviour:** a Surveyor with an empty cargo hold restores its active move and queued route points from v12. If it is carrying Alloy, the saved cargo-delivery behaviour takes priority; its previous manual route is not resumed until the cargo is delivered.
+
+
+## Mutual scouting and fair opponent information — implemented first pass
+
+- The player and rival now have separate current-visibility grids. Friendly units/buildings and friendly-owned Relays reveal the player's grid; rival units/buildings and rival-owned Relays reveal the rival grid.
+- The player-facing fog still hides rival 3D units/buildings outside current player visibility. Discovered terrain remains in the player's persistent exploration grid.
+- Rival AI gathers player-unit and player-building contacts only when their current positions are inside the rival visibility grid. Actor existence or raw world iteration alone is not sufficient to create a contact.
+- Nearby rival combat units may respond to currently visible contacts. Surveyors/Engineers retain their specialist jobs, Wraith remains reconnaissance, and only Skyguard is allowed to select an airborne unit as a target.
+- A rival attacker abandons a player target when that target leaves current rival vision. The rival does not continue chasing a live hidden transform through fog.
+- Rival current visibility is derived each update and is not saved as stale discovery. Player discovery remains the saved exploration record.
+
+**Acceptance still required:** test a player unit entering/leaving the rival sensor radius, a hidden unit passing near an objective without triggering AI response, a visible ground contact, a visible air contact with and without Skyguard, a contact that leaves sight during an attack, and visibility after save/load. Current source tests do not prove the in-Editor or device experience. This first pass uses circular sensor radii without terrain/obstacle occlusion; line-of-sight blockers and explicit concealment/cover bonuses are later refinements.
