@@ -9,7 +9,7 @@ Updated: 28 December 2026
 - Active development branch: `feature/air-domain-wraith-flight`.
 - Pull request: [#3](https://github.com/kaseerabdkaseer-create/unreal-engine-/pull/3), open and not merged.
 - Godot `main` in `FRONTLINE-NEW.-` is the source reference/archive; Unreal gameplay is independently implemented in C++.
-- Current match-save schema: v16.
+- Current match-save schema: v17.
 - Five original theatre coordinate sets, each with three Relays and five finite deposits, are represented; Cinder Basin is an additional Unreal blockout choice.
 - Three selectable command doctrines, local career totals/recent matches and a persistent preferences subset have been added to the source.
 - The 27-model Blender source package passed generation/asset checks; Unreal Editor import and in-game visual acceptance remain unverified.
@@ -23,7 +23,7 @@ See [PHASES_1_TO_6_EXECUTION_MATRIX.md](PHASES_1_TO_6_EXECUTION_MATRIX.md) for t
 | 1. Godot → Unreal parity | Partial; RTS, economy, construction, army, operations, career subset, preferences subset, doctrines and original map coordinate sets are represented | Tutorial/onboarding, full player journey, complete localization/audio/preferences and every remaining Godot feature still require explicit parity decisions |
 | 2. RTS gameplay foundation | Camera, touch/mouse input, selection, orders, groups, formations, waypoints, minimap, 110×110 fog/navigation grid and six theatre choices implemented in source | UE compile, live Editor match, physical Android touch/pathing/viewport tests |
 | 3. Economy | Player/rival economy, market, upkeep, storage, Surveyor logistics, three Relay income and five 1,400-Alloy deposits per theatre implemented in source | Runtime balance, storage edge cases, full save/load and AI stress test |
-| 4. Construction | Ten building types, placement validation, construction timer, Engineer worksite assignment, Engineer/Surveyor progress boosts and v16 worksite persistence implemented in source | Runtime collision, navigation, interrupted-builder and Android placement tests |
+| 4. Construction | Ten building types, placement validation, construction timer, Engineer worksite assignment, Engineer/Surveyor progress boosts and v16 worksite persistence; v17 frozen outcome snapshot implemented in source | Runtime collision, navigation, interrupted-builder and Android placement tests |
 | 5. Army and production | Eight unit roles, Workshop/Hangar queues, capacity reservation, air domain, rival production and three command doctrines implemented in source | Runtime production/air/AI balance and save/load |
 | 6. Objectives and results | Five operation profiles, three difficulty choices, Relay/Command Hub objectives, timeout score, one-time result transition and local career history implemented in source | Complete playthrough of each operation/result path and device persistence |
 
@@ -51,7 +51,7 @@ See [PHASES_1_TO_6_EXECUTION_MATRIX.md](PHASES_1_TO_6_EXECUTION_MATRIX.md) for t
 - Player construction supports an Engineer worksite; baseline progress continues, Engineer/Surveyor presence accelerates progress, and worksite state is saved.
 - Original theatre coordinates and five finite deposits per theatre are represented; fog/navigation/camera/build bounds were expanded to cover remote outposts.
 - Career result recording is guarded against repeat transitions; doctrines and the preference subset have dedicated source-contract tests.
-- GitHub Actions Source Contract [run 52226908178](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52226908178) passed after the current doctrine/map/career/preferences source-contract slice.
+- GitHub Actions Source Contract [run 52228072627](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52228072627) passed on current branch commit 4153fcd015694118142da05d53f37d90736e7711 after the current doctrine/map/career/preferences and schema-v17 source-contract slice.
 
 ## Verification that has actually succeeded
 
