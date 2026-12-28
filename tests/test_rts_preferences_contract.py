@@ -51,6 +51,7 @@ class RTSPreferencesContractTests(unittest.TestCase):
         self.assertIn("#if !PLATFORM_ANDROID && !PLATFORM_IOS", tick)
         self.assertIn("IsEdgeScrollEnabled()", tick)
         self.assertIn("MoveByInput(EdgeInput, DeltaSeconds)", tick)
+        self.assertNotIn("!PlayerController->GetViewportSize", tick)
 
     def test_options_are_operable_from_deployment_menu(self):
         for callback in ("HandleGraphicsQualityPressed", "HandleCameraSpeedPressed", "HandleEdgeScrollPressed"):
