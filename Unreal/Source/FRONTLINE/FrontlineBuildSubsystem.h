@@ -75,7 +75,7 @@ protected:
     float GridCellSize = 300.0f;
 
     UPROPERTY(EditDefaultsOnly, Category = "FRONTLINE|Build", meta = (ClampMin = "1000.0"))
-    float MapHalfExtent = 28000.0f;
+    float MapHalfExtent = 53000.0f;
 
     UPROPERTY(EditDefaultsOnly, Category = "FRONTLINE|Build", meta = (ClampMin = "0.0", ClampMax = "1.0"))
     float CompletedBuildingSalvageFraction = 0.35f;
