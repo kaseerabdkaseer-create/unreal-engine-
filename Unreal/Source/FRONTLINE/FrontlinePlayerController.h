@@ -65,6 +65,8 @@ public:
 
     const FString& GetBuildPlacementFeedback() const { return BuildPlacementFeedback; }
     const FString& GetOperationStatusMessage() const { return OperationStatusMessage; }
+    bool IsWaypointModeActive() const { return bWaypointModeActive; }
+    bool GetSelectedRoutePreviewPoints(TArray<FVector>& OutPoints) const;
 
     void BeginBuildingPlacement(EFrontlineBuildingType Type);
     void CancelBuildingPlacement();
@@ -104,6 +106,7 @@ private:
     TObjectPtr<AFrontlineBuilding> PlacementPreview;
 
     bool bBuildPlacementActive = false;
+    bool bWaypointModeActive = false;
     EFrontlineBuildingType ActiveBuildType = static_cast<EFrontlineBuildingType>(0);
     float ActiveBuildYaw = 0.0f;
     bool bBuildPlacementValid = false;
@@ -157,6 +160,8 @@ private:
     void HandleProductionPressed();
     void HandleGeneralPressed();
     bool TryToggleGeneralAtScreenPosition(const FVector2D& ScreenPosition);
+    void HandleWaypointModePressed();
+    bool TryToggleWaypointModeAtScreenPosition(const FVector2D& ScreenPosition);
     bool TryPlaceBuildingAtScreenPosition(const FVector2D& ScreenPosition);
     bool TryHandleBuildPlacementActionAtScreenPosition(const FVector2D& ScreenPosition);
     void UpdateBuildPreviewAtScreenPosition(const FVector2D& ScreenPosition);
@@ -178,7 +183,7 @@ private:
     bool TryFocusMinimapAtScreenPosition(const FVector2D& ScreenPosition);
     void SelectAtScreenPosition(const FVector2D& ScreenPosition, bool bAddToSelection);
     void SelectUnitsInScreenRectangle(const FVector2D& Start, const FVector2D& End, bool bAddToSelection);
-    void HandleWorldCommandAtScreenPosition(const FVector2D& ScreenPosition);
+    void HandleWorldCommandAtScreenPosition(const FVector2D& ScreenPosition, bool bQueueWaypoint);
     bool ResolveGroundPoint(const FVector2D& ScreenPosition, FVector& OutWorldPoint) const;
 
     void ClearSelection();
