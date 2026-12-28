@@ -302,3 +302,14 @@ Acceptance: attempt a direct attack on a discovered-but-currently-unseen unit/bu
 - The minimap camera frame and fog overlay already use the viewport's measured aspect ratio, so the edge clamp now uses the same source instead of assuming 16:9.
 - A 16:9 fallback remains for cases where no active viewport/controller is available.
 - Acceptance still requires editor/device capture at 16:9 and a wider Android landscape ratio; check all four map edges, minimap frame, pinch zoom and one-finger pan.
+
+
+## Modular environment blockout kit — added 28 December 2026
+
+The 900 m theatre now has four additional original Blender environment modules alongside AlloyDeposit:
+- `RoadStraight`: repeatable straight asphalt/shoulder/drainage segment.
+- `BridgeSpan`: raised deck, piers, rails and under-truss art module.
+- `RockyCover`: asymmetrical rock berm and rubble cluster for terrain composition.
+- `IndustrialBarrier`: repeatable concrete/steel perimeter module.
+
+See `docs/FRONTLINE_MODULAR_ENVIRONMENT_ASSET_KIT.md` for footprints, local axes, intended map use and limits. These are static meshes; collision blocking, bridge traversal, cover rules and destructibility are not implemented by the generator.
