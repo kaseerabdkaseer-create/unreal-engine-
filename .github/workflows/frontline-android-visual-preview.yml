@@ -265,6 +265,14 @@ jobs:
           test -x "$ANDROID_HOME/cmake/3.22.1/bin/cmake"
           echo "FRONTLINE_ANDROID_SDK_CONTENT_PREFLIGHT=PASS"
 
+          echo "=== Early UnrealBuildTool Android target capability probe (before asset import) ==="
+          "$BUILD_SH" FRONTLINEPreview Android Development \
+            -Project="$PROJECT" \
+            -WaitMutex \
+            -MaxParallelActions=2 \
+            -NoXGE
+          echo "FRONTLINE_ANDROID_UBT_TARGET_PROBE=PASS"
+
           echo "=== Compile only the FRONTLINE project Editor target ==="
           "$BUILD_SH" FRONTLINEPreviewEditor Linux Development \
             -Project="$PROJECT" \
