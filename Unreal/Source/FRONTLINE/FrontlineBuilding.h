@@ -56,6 +56,12 @@ public:
     UFUNCTION(BlueprintCallable, Category = "FRONTLINE|Building")
     void BeginConstruction();
 
+    void RequireConstructionEngineer();
+    bool AssignConstructionEngineer(AFrontlineUnit* Engineer);
+    bool RequiresConstructionEngineer() const { return bRequiresConstructionEngineer; }
+    bool HasAssignedConstructionEngineer() const { return AssignedConstructionEngineer.IsValid(); }
+    FVector GetConstructionWorkLocation() const { return ConstructionWorkLocation; }
+
     UFUNCTION(BlueprintCallable, Category = "FRONTLINE|Building")
     void SetConstructionProgress(float NewProgress);
 
@@ -148,7 +154,9 @@ public:
         float InConstructionProgress,
         bool bInHasRallyPoint,
         const FVector& InRallyPoint,
-        float InModelHeight = 0.0f);
+        float InModelHeight = 0.0f,
+        bool bInRequiresConstructionEngineer = false,
+        FVector InConstructionWorkLocation = FVector::ZeroVector);
 
 protected:
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
@@ -208,6 +216,9 @@ protected:
 private:
     bool bSelected = false;
     bool bIsPlacementPreview = false;
+    bool bRequiresConstructionEngineer = false;
+    FVector ConstructionWorkLocation = FVector::ZeroVector;
+    TWeakObjectPtr<AFrontlineUnit> AssignedConstructionEngineer;
     FVector BaseVisualScale = FVector(4.0f, 4.0f, 1.5f);
 
     void UpdateVisualScale();
