@@ -84,6 +84,15 @@ struct FFrontlineSavedUnit
     float AirGroundLevel = -55.0f;
 
     UPROPERTY()
+    bool bHasHomeAirbaseAssignment = false;
+
+    UPROPERTY()
+    FVector HomeAirbaseLocation = FVector::ZeroVector;
+
+    UPROPERTY()
+    int32 HomeAirbaseParkingSlot = INDEX_NONE;
+
+    UPROPERTY()
     uint8 CurrentOrder = 0;
 
     UPROPERTY()
@@ -157,7 +166,7 @@ class FRONTLINE_API UFrontlineSaveGame : public USaveGame
     GENERATED_BODY()
 
 public:
-    static constexpr int32 CurrentSaveVersion = 12;
+    static constexpr int32 CurrentSaveVersion = 13;
 
     UPROPERTY()
     int32 SaveVersion = CurrentSaveVersion;
