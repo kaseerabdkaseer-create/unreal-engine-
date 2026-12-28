@@ -58,7 +58,7 @@ jobs:
           accept-android-sdk-licenses: true
           log-accepted-android-sdk-licenses: true
 
-      - name: Install Android 35, Build Tools, CMake and the UE 5.9 NDK
+      - name: Install Android SDK 36, Build Tools 36.0.0, CMake 3.22.1 and NDK r27c
         shell: bash
         run: |
           set -euo pipefail
@@ -78,6 +78,20 @@ jobs:
           } >> "$GITHUB_ENV"
           test -d "$SDK_ROOT/ndk/27.2.12479018"
           sdkmanager --list_installed | grep -E 'platforms;android-36|build-tools;36.0.0|cmake;3.22.1|ndk;27.2.12479018'
+
+      - name: Verify the Android toolchain before Unreal packaging
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "JAVA_HOME=$JAVA_HOME"
+          java -version
+          test -x "$ANDROID_SDK_ROOT/build-tools/36.0.0/aapt"
+          "$ANDROID_SDK_ROOT/build-tools/36.0.0/aapt" version
+          test -x "$NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++"
+          "$NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++" --version
+          test -d "$ANDROID_SDK_ROOT/platforms/android-36"
+          test -d "$NDK_ROOT"
+          echo "FRONTLINE_ANDROID_TOOLCHAIN_PREFLIGHT=PASS" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Download the latest successful Unreal-imported content artifact
         shell: bash
@@ -157,7 +171,7 @@ jobs:
           Engine/Build/BatchFiles/Linux/Build.sh FRONTLINEPreviewEditor Linux Development \
             -Project="$PROJECT" \
             -WaitMutex \
-            -MaxParallelActions=2 \
+            -MaxParallelActions=1 \
             -NoXGE \
             2>&1 | tee "$RUNNER_TEMP/frontline-editor-build.log"
 
