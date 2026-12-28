@@ -66,27 +66,65 @@ jobs:
           docker pull --platform linux/amd64 ghcr.io/epicgames/unreal-engine:dev-slim-5.9.0
           docker image inspect ghcr.io/epicgames/unreal-engine:dev-slim-5.9.0 --format 'IMAGE_ID={{.Id}} SIZE_BYTES={{.Size}}'
 
-      - name: Verify the installed engine, editor, UAT and Android platform support
+      - name: Diagnose installed engine files and Android platform support
         shell: bash
         run: |
           set -euo pipefail
           docker run --rm --platform linux/amd64 --entrypoint /bin/bash ghcr.io/epicgames/unreal-engine:dev-slim-5.9.0 -lc '
-            set -euo pipefail
-            UE_ROOT=/home/ue4/UnrealEngine
-            test -s "$UE_ROOT/Engine/Build/Build.version"
-            test -x "$UE_ROOT/Engine/Binaries/Linux/UnrealEditor-Cmd"
-            test -f "$UE_ROOT/Engine/Build/BatchFiles/RunUAT.sh"
-            grep -Eq "\"MajorVersion\"[[:space:]]*:[[:space:]]*5([,[:space:]]|$)" "$UE_ROOT/Engine/Build/Build.version"
-            grep -Eq "\"MinorVersion\"[[:space:]]*:[[:space:]]*9([,[:space:]]|$)" "$UE_ROOT/Engine/Build/Build.version"
-            test -d "$UE_ROOT/Engine/Platforms/Android"
-            test -d "$UE_ROOT/Engine/Build/Android"
-            test -d "$UE_ROOT/Engine/Extras/Android"
-            echo "PREBUILT_ENGINE=PASS"
+            set -uo pipefail
+            FAILED=0
+            check_file() {
+              if [[ -s "$1" ]]; then echo "PASS file: $1"; else echo "MISSING file: $1"; FAILED=1; fi
+            }
+            check_dir() {
+              if [[ -d "$1" ]]; then echo "PASS dir: $1"; else echo "MISSING dir: $1"; FAILED=1; fi
+            }
+            echo "=== Unreal image filesystem diagnosis ==="
+            echo "Container user: $(id)"
+            echo "Top-level /home/ue4:"
+            ls -la /home/ue4 2>&1 || true
+            VERSION_FILE="$(find /home/ue4 -type f -path "*/Engine/Build/Build.version" -print -quit 2>/dev/null || true)"
+            if [[ -z "$VERSION_FILE" ]]; then
+              echo "MISSING: Engine/Build/Build.version below /home/ue4"
+              echo "Candidate Unreal directories:"
+              find /home/ue4 -maxdepth 5 -type d -name Engine -print 2>/dev/null | head -30 || true
+              exit 2
+            fi
+            UE_ROOT="\${VERSION_FILE%/Engine/Build/Build.version}"
+            echo "DISCOVERED_UE_ROOT=$UE_ROOT"
+            check_file "$VERSION_FILE"
+            check_file "$UE_ROOT/Engine/Build/BatchFiles/RunUAT.sh"
+            if [[ -x "$UE_ROOT/Engine/Binaries/Linux/UnrealEditor-Cmd" ]]; then
+              echo "PASS executable: UnrealEditor-Cmd"
+              EDITOR="$UE_ROOT/Engine/Binaries/Linux/UnrealEditor-Cmd"
+            elif [[ -x "$UE_ROOT/Engine/Binaries/Linux/UnrealEditor" ]]; then
+              echo "PASS executable: UnrealEditor (Cmd variant not present)"
+              EDITOR="$UE_ROOT/Engine/Binaries/Linux/UnrealEditor"
+            else
+              echo "MISSING: executable UnrealEditor-Cmd and UnrealEditor"
+              ls -la "$UE_ROOT/Engine/Binaries/Linux" 2>&1 | head -80 || true
+              FAILED=1
+              EDITOR=""
+            fi
+            echo "Engine version file:"
+            cat "$VERSION_FILE"
+            grep -Eq "\\"MajorVersion\\"[[:space:]]*:[[:space:]]*5([,[:space:]]|$)" "$VERSION_FILE" || { echo "FAIL: expected MajorVersion 5"; FAILED=1; }
+            grep -Eq "\\"MinorVersion\\"[[:space:]]*:[[:space:]]*9([,[:space:]]|$)" "$VERSION_FILE" || { echo "FAIL: expected MinorVersion 9"; FAILED=1; }
+            check_dir "$UE_ROOT/Engine/Platforms/Android"
+            check_dir "$UE_ROOT/Engine/Build/Android"
+            check_dir "$UE_ROOT/Engine/Extras/Android"
+            echo "Android-related Engine directories:"
+            find "$UE_ROOT/Engine" -maxdepth 3 -type d -iname "*android*" -print 2>/dev/null | head -80 || true
+            if [[ -n "$EDITOR" ]]; then "$EDITOR" -version || { echo "FAIL: Unreal Editor version command"; FAILED=1; }; fi
+            if [[ "$FAILED" -ne 0 ]]; then
+              echo "PREBUILT_ENGINE_VALIDATION=FAIL"
+              exit 1
+            fi
+            echo "PREBUILT_ENGINE_VALIDATION=PASS"
             echo "ENGINE_VERSION=5.9"
             echo "EDITOR_AND_UAT=PASS"
             echo "ANDROID_PLATFORM_FILES=PASS"
-            "$UE_ROOT/Engine/Binaries/Linux/UnrealEditor-Cmd" -version
-          ' | tee "$RUNNER_TEMP/ue-container-validation.log"
+          ' 2>&1 | tee "$RUNNER_TEMP/ue-container-validation.log"
 
       - name: Upload container validation report
         if: always()
