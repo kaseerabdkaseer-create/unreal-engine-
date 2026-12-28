@@ -1,0 +1,138 @@
+name: FRONTLINE Unreal 5.9 Android C++ Build
+
+on:
+  push:
+    branches:
+      - feature/air-domain-wraith-flight
+    paths:
+      - .github/workflows/frontline-android-build.yml
+      - Unreal/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: frontline-ue59-android-build
+  cancel-in-progress: false
+
+jobs:
+  build-frontline-android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - name: Checkout FRONTLINE project
+        uses: actions/checkout@v4
+
+      - name: Inspect cloud runner capacity
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "## GitHub-hosted runner" >> "$GITHUB_STEP_SUMMARY"
+          echo "- CPU: $(nproc)" >> "$GITHUB_STEP_SUMMARY"
+          free -h | tee -a "$GITHUB_STEP_SUMMARY"
+          df -h / | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Install Java for Unreal Android toolchain
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Android SDK and UE 5.9 required components
+        uses: android-actions/setup-android@v3
+
+      - name: Install the exact Android platform, build tools, CMake and NDK required by UE 5.9
+        shell: bash
+        run: |
+          set -euo pipefail
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager --install \
+            "platform-tools" \
+            "platforms;android-36" \
+            "build-tools;36.1.0" \
+            "cmake;3.22.1" \
+            "ndk;27.2.12479018"
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          test -n "$SDK_ROOT"
+          test -d "$SDK_ROOT/ndk/27.2.12479018"
+          {
+            echo "ANDROID_HOME=$SDK_ROOT"
+            echo "ANDROID_SDK_ROOT=$SDK_ROOT"
+            echo "NDKROOT=$SDK_ROOT/ndk/27.2.12479018"
+            echo "NDK_ROOT=$SDK_ROOT/ndk/27.2.12479018"
+          } >> "$GITHUB_ENV"
+          echo "Android SDK root: $SDK_ROOT"
+          java -version
+          sdkmanager --list_installed | grep -E 'platforms;android-36|build-tools;36.1.0|cmake;3.22.1|ndk;27.2.12479018' || true
+
+      - name: Fetch complete Unreal Engine 5.9 release source
+        shell: bash
+        run: |
+          set -euo pipefail
+          UE_ROOT="$RUNNER_TEMP/UnrealEngine-5.9"
+          git clone --depth 1 --single-branch --branch release https://github.com/UnrealEngine/UnrealEngine.git "$UE_ROOT"
+          VERSION="$(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print("{}.{}.{}".format(d["MajorVersion"], d["MinorVersion"], d["PatchVersion"]))' "$UE_ROOT/Engine/Build/Build.version")"
+          test "$VERSION" = "5.9.0"
+          echo "UE_ROOT=$UE_ROOT" >> "$GITHUB_ENV"
+          echo "Unreal Engine source version: $VERSION"
+          du -sh "$UE_ROOT"
+          df -h / | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Download Unreal Engine 5.9 binary dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$UE_ROOT"
+          ./Setup.sh --force 2>&1 | tee "$RUNNER_TEMP/ue-setup.log"
+          echo "UE 5.9 dependency setup completed." | tee -a "$GITHUB_STEP_SUMMARY"
+          df -h / | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Compile UnrealBuildTool for the checked-out UE 5.9 source
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$UE_ROOT"
+          dotnet --info | head -n 35
+          dotnet build Engine/Source/Programs/UnrealBuildTool/UnrealBuildTool.csproj \
+            --configuration Development \
+            --output Engine/Binaries/DotNET/UnrealBuildTool \
+            --verbosity minimal \
+            -m:1 \
+            -p:TargetFramework=net10.0 \
+            -p:AppendTargetFrameworkToOutputPath=false \
+            -p:RestoreIgnoreFailedSources=true
+          test -s Engine/Binaries/DotNET/UnrealBuildTool/UnrealBuildTool.dll
+          echo "UE 5.9 UnrealBuildTool compilation passed." | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Compile the actual FRONTLINE Android Development target
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$UE_ROOT"
+          PROJECT="$GITHUB_WORKSPACE/Unreal/FRONTLINE.uproject"
+          test -s "$PROJECT"
+          Engine/Build/BatchFiles/Linux/Build.sh FRONTLINE Android Development \
+            -Project="$PROJECT" \
+            -WaitMutex \
+            -MaxParallelActions=2 \
+            -NoXGE \
+            2>&1 | tee "$RUNNER_TEMP/frontline-android-build.log"
+          echo "FRONTLINE_ANDROID_CPP_BUILD=success" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "This is a real UE 5.9 FRONTLINE Android target build, not a UBT-only smoke check." >> "$GITHUB_STEP_SUMMARY"
+          find "$GITHUB_WORKSPACE/Unreal/Binaries" -maxdepth 4 -type f \
+            \( -name '*.so' -o -name '*.a' \) -printf '%p (%s bytes)\n' \
+            | tee -a "$GITHUB_STEP_SUMMARY" || true
+          free -h | tee -a "$GITHUB_STEP_SUMMARY"
+          df -h / | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload compiler and setup logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontline-ue59-android-build-logs
+          path: |
+            ${{ runner.temp }}/ue-setup.log
+            ${{ runner.temp }}/frontline-android-build.log
+          if-no-files-found: warn
+          retention-days: 7
