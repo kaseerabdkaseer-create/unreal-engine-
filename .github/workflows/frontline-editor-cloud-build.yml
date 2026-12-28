@@ -79,6 +79,8 @@ jobs:
               (game_target, 'ExtraModuleNames.Add("FRONTLINEPreview")'),
               (editor_target, "public class FRONTLINEPreviewEditorTarget : TargetRules"),
               (editor_target, "Type = TargetType.Editor"),
+              (editor_target, "DefaultBuildSettings = BuildSettingsVersion.V4;"),
+              (editor_target, "CppStandard = CppStandardVersion.Cpp20;"),
               (editor_target, 'ExtraModuleNames.Add("FRONTLINEPreview")'),
               (source, "AFrontlineVisualPreviewGameMode"),
               (header, "FRONTLINEPREVIEW_API"),
@@ -87,6 +89,9 @@ jobs:
           for file_path, token in checks:
               if token not in file_path.read_text(encoding="utf-8"):
                   raise SystemExit(f"FRONTLINE_PREFLIGHT=FAIL {file_path.relative_to(root)} missing: {token}")
+
+          if "BuildEnvironment = TargetBuildEnvironment.Unique" in editor_target.read_text(encoding="utf-8"):
+              raise SystemExit("FRONTLINE_PREFLIGHT=FAIL Editor target forces a project-unique Engine build; shared Engine outputs are required.")
 
           print("PROJECT=Unreal/FRONTLINEVisualPreview.uproject")
           print("MODULE=FRONTLINEPreview")
@@ -236,6 +241,7 @@ jobs:
             -WaitMutex \
             -MaxParallelActions=2 \
             -NoXGE \
+            -Progress \
             2>&1 | tee "$BUILD_LOG"
           BUILD_STATUS=${PIPESTATUS[0]}
           set -e
