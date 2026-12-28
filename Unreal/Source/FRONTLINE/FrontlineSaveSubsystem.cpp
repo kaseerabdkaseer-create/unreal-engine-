@@ -1,6 +1,7 @@
 #include "FrontlineSaveSubsystem.h"
 
 #include "FrontlineBuilding.h"
+#include "FrontlineCommandDoctrineSubsystem.h"
 #include "FrontlineDurabilityComponent.h"
 #include "FrontlineEconomySubsystem.h"
 #include "FrontlineFogSubsystem.h"
@@ -63,6 +64,7 @@ bool UFrontlineSaveSubsystem::SaveCurrentGame(
     if (const AFrontlineGameMode* GameMode = Cast<AFrontlineGameMode>(World->GetAuthGameMode()))
     {
         SaveData->TheatreId = static_cast<uint8>(GameMode->GetSelectedTheatre());
+        SaveData->DoctrineId = static_cast<uint8>(GameMode->GetSelectedDoctrine());
     }
 
     if (const UFrontlineEconomySubsystem* Economy =
@@ -283,18 +285,29 @@ bool UFrontlineSaveSubsystem::LoadGame(
         static_cast<EFrontlineTheatreId>(FMath::Min<uint8>(
             SaveData->TheatreId,
             static_cast<uint8>(EFrontlineTheatreId::HarborDistrict)));
+    const EFrontlineCommandDoctrine SavedDoctrine =
+        static_cast<EFrontlineCommandDoctrine>(FMath::Min<uint8>(
+            SaveData->DoctrineId,
+            static_cast<uint8>(EFrontlineCommandDoctrine::BastionEngineering)));
+
+    if (UFrontlineCommandDoctrineSubsystem* Doctrine =
+        GetGameInstance()->GetSubsystem<UFrontlineCommandDoctrineSubsystem>())
+    {
+        Doctrine->SetDoctrine(SavedDoctrine);
+    }
 
     if (AFrontlineGameMode* GameMode = Cast<AFrontlineGameMode>(World->GetAuthGameMode()))
     {
         if (!GameMode->HasStartedOperation())
         {
-            if (!GameMode->StartSelectedOperation(SavedOperation, SavedDifficulty, SavedTheatre))
+            if (!GameMode->StartSelectedOperation(SavedOperation, SavedDifficulty, SavedTheatre, SavedDoctrine))
             {
                 OutFailureReason = NSLOCTEXT("FRONTLINE", "LoadStartTheatreFailed", "The saved theatre could not be prepared.");
                 return false;
             }
         }
-        else if (GameMode->GetSelectedTheatre() != SavedTheatre)
+        else if (GameMode->GetSelectedTheatre() != SavedTheatre ||
+            GameMode->GetSelectedDoctrine() != SavedDoctrine)
         {
             OutFailureReason = NSLOCTEXT("FRONTLINE", "LoadTheatreMismatch", "Start the matching theatre before loading this saved operation.");
             return false;
