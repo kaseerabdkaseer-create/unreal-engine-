@@ -9,6 +9,9 @@ class FrontlineTheatreLayoutContractTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.game_mode = (SOURCE / "FrontlineGameMode.cpp").read_text(encoding="utf-8")
+        cls.game_mode_h = (SOURCE / "FrontlineGameMode.h").read_text(encoding="utf-8")
+        cls.widget = (SOURCE / "FrontlineOperationWidget.cpp").read_text(encoding="utf-8")
+        cls.save = (SOURCE / "FrontlineSaveSubsystem.cpp").read_text(encoding="utf-8")
         cls.navigation = (SOURCE / "FrontlineNavigationSubsystem.cpp").read_text(encoding="utf-8")
         cls.environment_kit = (ROOT / "docs" / "FRONTLINE_MODULAR_ENVIRONMENT_ASSET_KIT.md").read_text(encoding="utf-8")
         cls.generator = (ROOT / "tools" / "blender" / "generate_frontline_assets.py").read_text(encoding="utf-8")
@@ -24,20 +27,40 @@ class FrontlineTheatreLayoutContractTests(unittest.TestCase):
         self.assertIn("LocalBounds.Max.Y", self.navigation)
         self.assertIn("OutBlocked.Add(ToIndex(X, Y))", self.navigation)
 
-    def test_both_theatres_have_distinct_ridge_layouts(self):
+    def test_current_blockout_has_two_ridge_profiles_and_cinder_water_crossing(self):
         self.assertIn("if (bCinderBasin)", self.game_mode)
         self.assertEqual(self.game_mode.count("SpawnRidgeSegment(FVector("), 6)
-        self.assertIn("FVector(-10500.0f, 10500.0f, 260.0f)", self.game_mode)
-        self.assertIn("FVector(10500.0f, -9000.0f, 300.0f)", self.game_mode)
-        self.assertIn("FVector(-11500.0f, 12500.0f, 220.0f)", self.game_mode)
-        self.assertIn("FVector(9500.0f, -11500.0f, 260.0f)", self.game_mode)
-        self.assertIn('FName(TEXT("FRONTLINE_NavBlocker"))', self.game_mode)
-        self.assertIn('FName(TEXT("FRONTLINE_LineOfSightBlocker"))', self.game_mode)
+        for token in (
+            "FVector(-10500.0f, 10500.0f, 260.0f)",
+            "FVector(10500.0f, -9000.0f, 300.0f)",
+            "FVector(-11500.0f, 12500.0f, 220.0f)",
+            "FVector(9500.0f, -11500.0f, 260.0f)",
+            'FName(TEXT("FRONTLINE_NavBlocker"))',
+            'FName(TEXT("FRONTLINE_LineOfSightBlocker"))',
+        ):
+            self.assertIn(token, self.game_mode)
+
+    def test_six_selectable_theatres_use_unique_deployment_transforms(self):
+        for theatre in (
+            "FrontierTestRange", "CinderBasin", "Frostline",
+            "Redstone", "Greenbelt", "HarborDistrict"
+        ):
+            self.assertIn(theatre, self.game_mode_h)
+            self.assertIn(f"EFrontlineTheatreId::{theatre}", self.widget)
+        self.assertIn("Point.RotateAngleAxis(TheatreYaw, FVector::UpVector)", self.game_mode)
+        self.assertIn("LocalYaw + TheatreYaw", self.game_mode)
+        self.assertIn("TheatreScroll->SetOrientation(EOrientation::Orient_Horizontal)", self.widget)
+        self.assertIn("TEXT(\"FROSTLINE\")", self.widget)
+        self.assertIn("TEXT(\"REDSTONE\")", self.widget)
+        self.assertIn("TEXT(\"GREENBELT\")", self.widget)
+        self.assertIn("TEXT(\"HARBOR DISTRICT\")", self.widget)
+        self.assertIn("static_cast<uint8>(EFrontlineTheatreId::HarborDistrict)", self.save)
 
     def test_rotated_cinder_layout_rotates_obstacle_and_art_yaw(self):
-        self.assertIn("LocalYaw + (bCinderBasin ? -90.0f : 0.0f)", self.game_mode)
-        self.assertIn("MapPoint(LocalLocation)", self.game_mode)
         self.assertIn("MapYaw(LocalYaw)", self.game_mode)
+        self.assertIn("MapPoint(LocalLocation)", self.game_mode)
+        self.assertIn("MapYaw(-45.0f)", self.game_mode)
+        self.assertIn("MapPoint(FVector(3500.0f, 3500.0f, -54.0f))", self.game_mode)
 
     def test_optional_environment_assets_match_importer_names_and_collision_roles(self):
         for token in (
@@ -52,11 +75,8 @@ class FrontlineTheatreLayoutContractTests(unittest.TestCase):
         self.assertIn('bBlocksNavigation ? TEXT("BlockAll") : TEXT("NoCollision")', self.game_mode)
 
     def test_cinder_basin_water_cut_is_blocked_except_at_bridge_span(self):
-        self.assertIn('FName(TEXT("FRONTLINE_NavBlocker"))', self.game_mode)
         self.assertIn('FName(TEXT("FRONTLINE_WaterBlocker"))', self.game_mode)
         self.assertIn('FName(TEXT("FRONTLINE_NavPassable"))', self.game_mode)
-        self.assertIn("MapYaw(-45.0f)", self.game_mode)
-        self.assertIn("MapPoint(FVector(3500.0f, 3500.0f, -54.0f))", self.game_mode)
         self.assertIn("FVector(120.0f, 20.0f, 1.0f)", self.game_mode)
         self.assertIn("SM_BridgeSpan.SM_BridgeSpan", self.game_mode)
         self.assertIn("SM_WaterSurface.SM_WaterSurface", self.game_mode)
