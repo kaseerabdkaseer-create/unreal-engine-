@@ -11,6 +11,7 @@ class FrontlineTheatreLayoutContractTests(unittest.TestCase):
         cls.game_mode = (SOURCE / "FrontlineGameMode.cpp").read_text(encoding="utf-8")
         cls.navigation = (SOURCE / "FrontlineNavigationSubsystem.cpp").read_text(encoding="utf-8")
         cls.environment_kit = (ROOT / "docs" / "FRONTLINE_MODULAR_ENVIRONMENT_ASSET_KIT.md").read_text(encoding="utf-8")
+        cls.generator = (ROOT / "tools" / "blender" / "generate_frontline_assets.py").read_text(encoding="utf-8")
 
     def test_nav_blockers_use_transformed_static_mesh_footprints(self):
         self.assertIn('#include "Engine/StaticMeshActor.h"', self.navigation)
@@ -57,13 +58,17 @@ class FrontlineTheatreLayoutContractTests(unittest.TestCase):
         self.assertIn("MapPoint(FVector(3500.0f, 3500.0f, -54.0f))", self.game_mode)
         self.assertIn("FVector(120.0f, 20.0f, 1.0f)", self.game_mode)
         self.assertIn("SM_BridgeSpan.SM_BridgeSpan", self.game_mode)
+        self.assertIn("SM_WaterSurface.SM_WaterSurface", self.game_mode)
+        self.assertIn('WaterSurface->GetName() == TEXT("Plane")', self.game_mode)
+        self.assertIn("WaterSurface_water_body", self.generator)
         self.assertIn("FVector(3500.0f, 3500.0f, -548.0f), -45.0f, false, true", self.game_mode)
         self.assertIn("OutBlocked.Remove(ToIndex(X, Y))", self.navigation)
         self.assertIn("FRONTLINE_NavPassable", self.navigation)
 
     def test_environment_kit_does_not_claim_unimplemented_bridge_navigation(self):
         self.assertIn("BridgeSpan", self.environment_kit)
-        self.assertIn("separately authored nav connection", self.environment_kit)
+        self.assertIn("grid-cell crossing rule", self.environment_kit)
+        self.assertIn("not a general navigation link", self.environment_kit)
         self.assertIn("collision", self.environment_kit.lower())
         self.assertIn("cover bonuses", self.environment_kit.lower())
 
