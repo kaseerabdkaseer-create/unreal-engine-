@@ -266,3 +266,13 @@
 - **الإصلاح المطبق:** تضمين `Components/PointLightComponent.h` واستخدام `FillLight->PointLightComponent->SetAttenuationRadius(9000.0f)`.
 - **الحالة:** Fix applied — verification pending. لا تصنف Resolved قبل اجتياز ترجمة C++.
 - **الوقاية:** استخدم واجهة المكوّن المتخصص عند استدعاء API غير موجودة في النوع الأساسي، وراجع نوع المؤشر الفعلي في Unreal API قبل استخدام الدوال.
+
+
+## 11) الخطة النهائية المعتمدة لتطوير FRONTLINE
+- **الملف الرئيسي:** `docs/FRONTLINE_FINAL_DEVELOPMENT_ROADMAP_AR.md`.
+- **Commit:** `f4cb6cf50116d480e20b10f107f874a424063e9e`.
+- **الرابط:** https://github.com/kaseerabdkaseer-create/unreal-engine-/blob/preview/android-visual-only/docs/FRONTLINE_FINAL_DEVELOPMENT_ROADMAP_AR.md
+- **ما يغطيه:** هوية المنتج ونطاق Android، رحلة اللاعب من تشغيل التطبيق حتى ما بعد المباراة، HUD وSkirmish Lobby، حلقة الاقتصاد والبناء والإنتاج، الذكاء الاصطناعي، فهرس الأصول، سلم الجودة، 11 مرحلة تنفيذية، مقارنة Generals/Zero Hour، بوابات القبول، المخاطر، وسياسة APK.
+- **الفصل الحاسم:** `FRONTLINEVisualPreview.uproject` مشروع معاينة فنية مؤقت؛ `FRONTLINE.uproject` هو مشروع اللعبة الإنتاجي. لا يعني نجاح الأول اكتمال الثاني.
+- **قاعدة التنفيذ:** نفحص الحالة الحالية قبل بناء جديد، ونغلق كل مرحلة بدليلها، ولا نعلن اكتمال مصدر/ميزة قبل ترجمة Unreal وتشغيلها واختبارها على Android عند انطباق ذلك.
+- **README:** سيُحدّث ليشرح مشروع الإنتاج ومشروع المعاينة المؤقت وعدد الأصول الموثق، بدلاً من وصف المستودع بأنه مشروع واحد فقط.
