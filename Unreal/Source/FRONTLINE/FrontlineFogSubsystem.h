@@ -19,6 +19,9 @@ public:
     bool IsWorldLocationVisible(const FVector& WorldLocation) const;
 
     UFUNCTION(BlueprintPure, Category = "FRONTLINE|Fog")
+    bool IsWorldLocationVisibleToRival(const FVector& WorldLocation) const;
+
+    UFUNCTION(BlueprintPure, Category = "FRONTLINE|Fog")
     bool IsWorldLocationDiscovered(const FVector& WorldLocation) const;
 
     UFUNCTION(BlueprintPure, Category = "FRONTLINE|Fog")
@@ -48,11 +51,12 @@ private:
 
     TArray<uint8> VisibleCells;
     TArray<uint8> DiscoveredCells;
+    TArray<uint8> RivalVisibleCells;
     float AccumulatedTime = 0.0f;
     float UpdateIntervalSeconds = 0.25f;
 
     bool WorldToCell(const FVector& Location, FIntPoint& OutCell) const;
     int32 GetFlatIndex(int32 X, int32 Y) const;
-    void RevealCircle(const FVector& WorldLocation, float Radius);
+    void RevealCircle(const FVector& WorldLocation, float Radius, bool bForRivalTeam = false);
     void RecalculateVisibility();
 };
