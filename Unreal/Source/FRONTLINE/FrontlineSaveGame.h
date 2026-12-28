@@ -56,6 +56,12 @@ struct FFrontlineSavedBuilding
 
     UPROPERTY()
     FVector RallyPoint = FVector::ZeroVector;
+
+    UPROPERTY()
+    bool bRequiresConstructionEngineer = false;
+
+    UPROPERTY()
+    FVector ConstructionWorkLocation = FVector::ZeroVector;
 };
 
 USTRUCT()
@@ -170,7 +176,7 @@ class FRONTLINE_API UFrontlineSaveGame : public USaveGame
     GENERATED_BODY()
 
 public:
-    static constexpr int32 CurrentSaveVersion = 15;
+    static constexpr int32 CurrentSaveVersion = 16;
 
     UPROPERTY()
     int32 SaveVersion = CurrentSaveVersion;
