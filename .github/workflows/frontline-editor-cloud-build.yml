@@ -17,7 +17,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: frontline-ue59-editor-build-preview
+  group: frontline-ue59-editor-build-preview-cpp20
   cancel-in-progress: true
 
 jobs:
