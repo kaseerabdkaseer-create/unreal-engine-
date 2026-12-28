@@ -70,6 +70,9 @@ class AirDomainContractTests(unittest.TestCase):
         self.assertIn("FindRivalHangar", rival_cpp)
         self.assertIn("MaximumRivalWraiths = 2", rival_cpp)
         self.assertIn("AssignHomeAirbase(Hangar, ParkingSlot)", rival_cpp)
+        self.assertIn("MaximumRivalSkyguards = 2", rival_cpp)
+        self.assertIn("TryProduceRivalSkyguard", rival_h)
+        self.assertIn("Fog->IsWorldLocationVisibleToRival", rival_cpp)
         self.assertIn("4200.0f", fog)
         air_tick = unit[unit.index("void AFrontlineUnit::TickAirMovement"):unit.index("int32 AFrontlineUnit::CalculateVeterancyRank")]
         hold = unit[unit.index("void AFrontlineUnit::HoldPosition"):unit.index("void AFrontlineUnit::SetSelected")]
