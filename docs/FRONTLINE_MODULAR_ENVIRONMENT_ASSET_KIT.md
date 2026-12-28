@@ -27,7 +27,7 @@
 - The current export combines all component meshes into one Static Mesh per asset. It is suitable for a module/prop placed as a single unit, not for animated bridge mechanisms or individual barrier destruction.
 - Each asset receives an editable `.blend` source, a GLB runtime file, a PNG preview and a manifest entry with geometry/PBR metadata.
 - Environment entries use `type: environment` and `movement_domain: static`, then import to `/Game/FRONTLINE/Environment`.
-- AirfieldRunway uses local Y as its runway centreline; AirfieldApron is a separate 46 × 38 m module with four marked stands. Keep the apron adjacent to the Hangar doors and the runway beyond the taxi lane; the present Hangar/parking gameplay points and these static meshes are not yet wired together by an in-game placement system.
+- AirfieldRunway uses local Y as its runway centreline; AirfieldApron is a separate 46 × 38 m module with four marked stands. Completed Hangar actors now attach these three imported meshes as non-colliding child visuals: the apron aligns its four stands with the calculated parking points, the runway is placed beyond the apron and the control tower sits to the side. The components follow Hangar translation/rotation and stay hidden during preview/construction. This is a visual assembly only; it does not reserve extra build-grid cells, change aircraft pathfinding, add runway physics/landing collision or turn the tower into an interactive gameplay building.
 
 ## Visual quality gate
 
