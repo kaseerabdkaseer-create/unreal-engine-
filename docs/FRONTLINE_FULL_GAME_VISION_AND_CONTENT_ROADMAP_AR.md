@@ -322,3 +322,15 @@ The art roadmap is now ordered by quality gates: blockout, final silhouette/geom
 
 
 **Building art reference:** use `docs/GENERALS_BUILDING_REFERENCE_MATRIX.md` to translate classic RTS building families into distinct original FRONTLINE buildings and service loops. This is a role/design reference only; all shipped models, textures and UI remain original.
+
+
+## 15. Modular environment art added to the asset kit — 28 كانون الأول 2026
+
+أضفنا أربعة أصول بيئية أصلية إلى مولّد Blender، فأصبح العدد المخطط للحزمة 23:
+- RoadStraight: طريق صناعي مستقيم معياري بطول 20 متراً.
+- BridgeSpan: مقطع جسر مرتفع بطول 20 متراً مع ركائز ودرابزين.
+- RockyCover: مجموعة صخور/حاجز صخري لكسر انفتاح الساحة.
+- IndustrialBarrier: حاجز محيطي صناعي من الخرسانة والفولاذ.
+- AlloyDeposit يبقى أصل البيئة الخامس.
+
+التفاصيل والأبعاد ومحاور التركيب وحدود السلوك موجودة في `docs/FRONTLINE_MODULAR_ENVIRONMENT_ASSET_KIT.md`. الأصول ثابتة حالياً؛ لا تعتبر الجسر قابلاً للعبور أو الصخور غطاءً يمنح حماية قبل إعداد التصادم والملاحة وقواعد اللعب داخل Unreal.
