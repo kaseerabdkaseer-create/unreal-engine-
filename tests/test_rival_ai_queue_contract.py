@@ -60,9 +60,9 @@ def test_queue_progress_and_reserved_supply_are_saved() -> None:
 
 
 def test_legacy_saves_keep_their_existing_rival_wallet_and_start_with_empty_queue() -> None:
-    assert "SaveData->RivalCredits" in SAVE_HEADER
-    assert "SaveData->RivalAlloy" in SAVE_HEADER
-    assert "SaveData->RivalEnergy" in SAVE_HEADER
+    assert "int64 RivalCredits" in SAVE_HEADER
+    assert "int64 RivalAlloy" in SAVE_HEADER
+    assert "int64 RivalEnergy" in SAVE_HEADER
     assert "else\n        {\n            RivalEconomy->RestoreCombatQueueState({});" in SAVE_SOURCE
 
 
