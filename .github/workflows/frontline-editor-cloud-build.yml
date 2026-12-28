@@ -15,7 +15,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: frontline-ue59-editor-build
+  group: frontline-ue59-editor-build-clean-v2
   cancel-in-progress: true
 
 jobs:
