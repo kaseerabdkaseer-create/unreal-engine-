@@ -34,7 +34,7 @@ Use a blue translucent box while selecting, blue unit selection rings, temporary
 ## Verification
 Test click, drag, Shift-click, Shift-drag, double-click, right-click ground, right-click units, right-click buildings, right-drag pan, wheel zoom, mobile tap, mobile pan and pinch. Test mixed-role/mixed-domain group selection, mixed group control-group recall, all three formations at four travel directions, and a destination that is blocked for only one member. Test waypoint mode on Android and Shift+right-click on desktop; append up to eight points, replace the route with a normal Move, cancel it with Stop/Hold/Attack/Repair, and save/load while the route is in progress. Test with UI panels open and with empty selection. A headless test cannot prove that the gestures feel correct on a physical phone.
 
-The current waypoint queue is documented in `docs/CLASSIC_RTS_FEEL_AND_VISUAL_ACCEPTANCE.md` and tested by `tests/test_rts_waypoint_contract.py`.
+The current route preview shows the active A* path points for the selected ground unit, or its direct air leg, followed by queued future destination intents. It previews the first selected moving unit only; individual formation-offset paths for every squad member are not yet shown. See `docs/CLASSIC_RTS_FEEL_AND_VISUAL_ACCEPTANCE.md` and `tests/test_rts_waypoint_contract.py`.
 
 See `tests/test_rts_group_control_contract.py`, `tests/test_rts_waypoint_contract.py` and `docs/CLASSIC_RTS_FEEL_AND_VISUAL_ACCEPTANCE.md`. The Android ROUTE toggle and desktop Shift+right-click must both append to the same per-unit queue.
 
