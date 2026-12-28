@@ -12,7 +12,7 @@ There is no second game project in this repository.
 
 - `Unreal/` — the Unreal project descriptor, Android configuration, C++ runtime module, gameplay systems, UI and GLB-to-Unreal import bridge.
 - `assets/` — the project's branding artwork and environment source models/textures.
-- `tools/blender/` — the Blender generator for 23 original game models (buildings, units/vehicles, and modular environment assets) and its asset pipeline documentation.
+- `tools/blender/` — the Blender generator for 24 original game models (buildings, units/vehicles, and modular environment assets) and its asset pipeline documentation.
 - `docs/` — the gameplay master plan, full-game vision/content roadmap, art direction, screen flow, mechanics, implementation status and rebuild contract.
 - Current movement-domain work separates Ground/Air/Naval classification; Wraith is the first VTOL flight prototype. Its Unreal runtime and Android validation are still pending.
 - `.agents/skills/` — selected game-development and FRONTLINE project skills.
@@ -29,7 +29,7 @@ The repository/workspace is named **Unreal**. The internal C++ game module remai
 The repository contains Unreal source and asset-generation tools. It is **not yet a verified playable Unreal build**:
 
 - The Unreal game module has not yet been compiled against a complete Unreal Engine 5.9 installation.
-- The Unreal Editor Interchange import has not yet been run in a complete Editor environment. The importer expects 23 GLB meshes and 23 PNG previews under `/Game/FRONTLINE`.
+- The Unreal Editor Interchange import has not yet been run in a complete Editor environment. The importer expects 24 GLB meshes and 24 PNG previews under `/Game/FRONTLINE`.
 - Runtime play, physical Android touch/performance testing and APK packaging are still pending.
 - Blender's upgraded 256px base-colour, roughness and normal-map pipeline must pass its CI validation before generated models are treated as verified.
 
@@ -50,4 +50,4 @@ Android ARM64, landscape, touch-first, single-player offline. Desktop is not an 
 
 ## Current modular environment kit
 
-The Blender generator now defines five Environment entries: AlloyDeposit, RoadStraight, BridgeSpan, RockyCover and IndustrialBarrier. The full breakdown and gameplay boundaries are in [the modular environment asset kit](docs/FRONTLINE_MODULAR_ENVIRONMENT_ASSET_KIT.md). The development layout now tags ridge/rock/barrier footprints as A* blockers and can open the Cinder Basin water-cut footprint through an imported BridgeSpan. Roads remain visual-only; this is still a flat-height blockout, not height-aware traversal.
+The Blender generator now defines six Environment entries: AlloyDeposit, RoadStraight, BridgeSpan, RockyCover, IndustrialBarrier and WaterSurface. The full breakdown and gameplay boundaries are in [the modular environment asset kit](docs/FRONTLINE_MODULAR_ENVIRONMENT_ASSET_KIT.md). The Cinder Basin water appearance uses imported WaterSurface (with an engine-plane fallback); A* blocks its footprint and can open the imported BridgeSpan footprint. Roads remain visual-only. This is still a flat-height blockout, not height-aware traversal.
