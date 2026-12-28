@@ -34,7 +34,7 @@ class AirDomainContractTests(unittest.TestCase):
     def test_air_movement_survives_save_schema_upgrade(self):
         save_header = (SOURCE / "FrontlineSaveGame.h").read_text(encoding="utf-8")
         save_cpp = (SOURCE / "FrontlineSaveSubsystem.cpp").read_text(encoding="utf-8")
-        self.assertIn("CurrentSaveVersion = 11", save_header)
+        self.assertIn("CurrentSaveVersion = 12", save_header)
         for field in ("MovementDomain", "AirMovementState", "AirGroundLevel"):
             self.assertIn(field, save_header)
             self.assertIn(field, save_cpp)
