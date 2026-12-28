@@ -236,14 +236,14 @@ jobs:
               target_path = root / "Source" / filename
               assert target_path.is_file(), f"Missing target definition: {target_path}"
               source = target_path.read_text(encoding="utf-8")
-              assert re.search(r"public\\s+class\\s+" + re.escape(class_name) + r"\\b", source), f"Missing class {class_name}"
-              assert re.search(r"Type\\s*=\\s*TargetType\\." + target_type + r"\\s*;", source), f"{class_name} is not TargetType.{target_type}"
-              assert re.search(r'ExtraModuleNames\\.Add\\("FRONTLINEPreview"\\)', source), f"{class_name} does not reference FRONTLINEPreview module"
+              assert re.search(r"public\s+class\s+" + re.escape(class_name) + r"\b", source), f"Missing class {class_name}"
+              assert re.search(r"Type\s*=\s*TargetType\." + target_type + r"\s*;", source), f"{class_name} is not TargetType.{target_type}"
+              assert re.search(r'ExtraModuleNames\.Add\("FRONTLINEPreview"\)', source), f"{class_name} does not reference FRONTLINEPreview module"
 
           module_build = root / "Source" / "FRONTLINEPreview" / "FRONTLINEPreview.Build.cs"
           assert module_build.is_file(), f"Missing module rules: {module_build}"
           module_source = module_build.read_text(encoding="utf-8")
-          assert re.search(r"public\\s+class\\s+FRONTLINEPreview\\s*:\\s*ModuleRules", module_source), "Preview module rules class mismatch"
+          assert re.search(r"public\s+class\s+FRONTLINEPreview\s*:\s*ModuleRules", module_source), "Preview module rules class mismatch"
 
           config = root / "Config" / "DefaultEngine.ini"
           assert config.is_file(), f"Missing project config: {config}"
@@ -267,7 +267,7 @@ jobs:
               "DefaultEditorTarget": "FRONTLINEPreviewEditor",
           }
           for key, value in settings.items():
-              matches = [i for i in range(start + 1, end) if re.match(r"^\\s*" + key + r"\\s*=", lines[i])]
+              matches = [i for i in range(start + 1, end) if re.match(r"^\s*" + key + r"\s*=", lines[i])]
               assert len(matches) <= 1, f"Duplicate {key} settings"
               setting = f"{key}={value}"
               if matches:
@@ -276,22 +276,22 @@ jobs:
                   lines.insert(end, setting)
                   end += 1
 
-          config.write_text("\\n".join(lines) + "\\n", encoding="utf-8")
+          config.write_text("\n".join(lines) + "\n", encoding="utf-8")
           verified = config.read_text(encoding="utf-8")
-          match = re.search(r"(?ms)^\\[/Script/BuildSettings\\.BuildSettings\\]\\s*\\n(.*?)(?=^\\[|\\Z)", verified)
+          match = re.search(r"(?ms)^\[/Script/BuildSettings\.BuildSettings\]\s*\n(.*?)(?=^\[|\Z)", verified)
           assert match, "BuildSettings section missing after overlay"
           for key, value in settings.items():
-              found = re.findall(r"(?m)^\\s*" + key + r"\\s*=\\s*(\\S+)\\s*$", match.group(1))
+              found = re.findall(r"(?m)^\s*" + key + r"\s*=\s*(\S+)\s*$", match.group(1))
               assert found == [value], f"{key}: expected {value}, got {found}"
 
-          android = re.search(r"(?ms)^\\[/Script/AndroidRuntimeSettings\\.AndroidRuntimeSettings\\]\\s*\\n(.*?)(?=^\\[|\\Z)", verified)
+          android = re.search(r"(?ms)^\[/Script/AndroidRuntimeSettings\.AndroidRuntimeSettings\]\s*\n(.*?)(?=^\[|\Z)", verified)
           assert android, "AndroidRuntimeSettings section missing"
           for key, value in {
               "PackageName": "com.frontline.visualpreview",
               "Orientation": "Landscape",
               "bBuildForArm64": "True",
           }.items():
-              assert re.search(r"(?m)^\\s*" + key + r"\\s*=\\s*" + re.escape(value) + r"\\s*$", android.group(1)), f"Unexpected Android setting {key}"
+              assert re.search(r"(?m)^\s*" + key + r"\s*=\s*" + re.escape(value) + r"\s*$", android.group(1)), f"Unexpected Android setting {key}"
 
           required_plugins = {"Interchange", "InterchangeEditor", "PythonScriptPlugin"}
           enabled_plugins = {p.get("Name") for p in descriptor.get("Plugins", []) if p.get("Enabled", True)}
