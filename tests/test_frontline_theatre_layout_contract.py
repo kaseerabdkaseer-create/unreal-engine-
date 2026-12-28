@@ -47,7 +47,8 @@ class FrontlineTheatreLayoutContractTests(unittest.TestCase):
         ):
             self.assertIn(theatre, self.game_mode_h)
             self.assertIn(f"EFrontlineTheatreId::{theatre}", self.widget)
-        self.assertIn("Point.RotateAngleAxis(TheatreYaw, FVector::UpVector)", self.game_mode)
+        self.assertIn("ScaledPoint.RotateAngleAxis(TheatreYaw, FVector::UpVector)", self.game_mode)
+        self.assertIn("ScaledOffset.RotateAngleAxis(TheatreYaw, FVector::UpVector)", self.game_mode)
         self.assertIn("LocalYaw + TheatreYaw", self.game_mode)
         self.assertIn("TheatreScroll->SetOrientation(EOrientation::Orient_Horizontal)", self.widget)
         self.assertIn("TEXT(\"FROSTLINE\")", self.widget)
@@ -58,7 +59,8 @@ class FrontlineTheatreLayoutContractTests(unittest.TestCase):
         for token in ("PlayerStart = FVector(-76.0f, -68.0f", "PlayerStart = FVector(-70.0f, -80.0f", "PlayerStart = FVector(-86.0f, -6.0f", "PlayerStart = FVector(-90.0f, 0.0f"):
             self.assertIn(token, self.game_mode)
         self.assertIn("GodotToUnrealScale = 244.0f", self.game_mode)
-        self.assertIn("DepositCoordinates.Num()", self.game_mode)
+        self.assertIn("for (const FVector& DepositCoordinate : DepositCoordinates)", self.game_mode)
+        self.assertIn("Deposits.Num() > 0", self.game_mode)
         self.assertIn("ConfigureInitialAlloy(1400)", self.game_mode)
         self.assertIn("SpawnRelay(TEXT(\"Relay_03\"), MapWorldPoint(RelayCoordinates[2]))", self.game_mode)
 
