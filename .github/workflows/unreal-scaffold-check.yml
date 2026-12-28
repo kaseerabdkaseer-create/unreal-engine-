@@ -416,7 +416,7 @@ jobs:
           assert "ConfirmOperationSelection(SelectedOperation, SelectedDifficulty, SelectedTheatre)" in operation_widget
           relay_handler = operation_widget[operation_widget.index("void UFrontlineOperationWidget::HandleRelayBelt"):operation_widget.index("void UFrontlineOperationWidget::HandleBlackoutProtocol")]
           assert "SelectOperation(EFrontlineOperationId::RelayBelt)" in relay_handler and "SelectDifficulty(" not in relay_handler
-          assert "StartSelectedOperation(Operation, Difficulty)" in player_controller
+          assert "StartSelectedOperation(Operation, Difficulty, Theatre)" in player_controller
           assert "RequiresOperationSelection()" in player_controller and "ShowOperationSelection()" in player_controller
           assert "StartSelectedOperation" in game_mode and "ConfigureDifficulty" in game_mode
           assert "DifficultyId" in save_data and "SaveData->DifficultyId" in save
