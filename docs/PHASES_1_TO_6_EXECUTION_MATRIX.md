@@ -9,6 +9,8 @@
 
 > This matrix distinguishes source implementation from engine and device acceptance. Green Python Source Contract checks do not prove UnrealHeaderTool, UnrealBuildTool, a C++ game-module build, Editor launch, playable match or APK.
 
+**Match save schema:** v17 (construction worksite data introduced in v16; frozen match-result reason and final team scores added in v17).
+
 ## Executive status
 
 | Phase | Current source implementation | What remains to close acceptance |
@@ -18,7 +20,7 @@
 | 3. Economy and logistics | **Source systems implemented.** Credits/Alloy/Energy, market, upkeep/income, finite deposits, Surveyor cargo, Relay income, storage, rival economy and capacity-loss fixes. Five deposits (1,400 Alloy each) are spawned for each theatre. | Balance and edge-case playtests; verify delivery routes and deposits on all maps, then save/load in Unreal. |
 | 4. Building and construction | **Source systems implemented.** Ten building types, placement/footprints/validation, costs, rotation, move/dismantle/salvage, construction progress and Engineer worksite support. | Unreal collision/nav test, real path-to-worksite and placement tests, build/refund/salvage balance, and Android touch validation. |
 | 5. Army and production | **Source systems implemented.** Eight roles, Workshop/Hangar queues, capacity reservation, rally/cancel/refund, rival production, Wraith air domain/fuel/service and three command doctrines. | Compile and validate all recipes, queue contention, role balance, air movement/parking and AI combat in runtime. |
-| 6. Objectives and results | **Source systems implemented.** Five operation profiles, three difficulty levels, Relay capture/hold, Command Hub defeat, timeout scoring, win/loss/draw transitions, and persistent career totals/recent results. | Run each operation and each result path in Unreal; verify result UI, career persistence and resume behavior on Android. |
+| 6. Objectives and results | **Source systems implemented.** Five operation profiles, three difficulty levels, Relay capture/hold, Command Hub defeat, timeout scoring, win/loss/draw transitions, and persistent career totals/recent results and frozen result snapshots (schema v17). | Run each operation and each result path in Unreal; verify result UI, career persistence and resume behavior on Android. |
 
 ## Phase 1 — Godot feature parity
 
