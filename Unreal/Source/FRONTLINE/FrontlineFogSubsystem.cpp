@@ -104,15 +104,52 @@ uint8 UFrontlineFogSubsystem::GetCellState(const int32 X, const int32 Y) const
     return VisibleCells[Index] != 0 ? 2 : (DiscoveredCells[Index] != 0 ? 1 : 0);
 }
 
-void UFrontlineFogSubsystem::RestoreDiscoveredCells(const TArray<uint8>& SavedCells)
+void UFrontlineFogSubsystem::RestoreDiscoveredCells(
+    const TArray<uint8>& SavedCells,
+    const int32 SavedGridWidth)
 {
     const int32 CellCount = GridWidth * GridWidth;
     DiscoveredCells.Init(0, CellCount);
 
-    const int32 CopyCount = FMath::Min(CellCount, SavedCells.Num());
-    for (int32 Index = 0; Index < CopyCount; ++Index)
+    if (SavedGridWidth > 0 && SavedCells.Num() == SavedGridWidth * SavedGridWidth)
     {
-        DiscoveredCells[Index] = SavedCells[Index] != 0 ? 1 : 0;
+        if (SavedGridWidth == GridWidth)
+        {
+            for (int32 Index = 0; Index < CellCount; ++Index)
+            {
+                DiscoveredCells[Index] = SavedCells[Index] != 0 ? 1 : 0;
+            }
+        }
+        else
+        {
+            // Preserve legacy explored regions when the theatre grid is resized.
+            // Nearest-cell resampling avoids shifting the old square into one corner.
+            for (int32 Y = 0; Y < GridWidth; ++Y)
+            {
+                const int32 SourceY = FMath::Clamp(
+                    FMath::FloorToInt((static_cast<float>(Y) + 0.5f) * SavedGridWidth / GridWidth),
+                    0,
+                    SavedGridWidth - 1);
+                for (int32 X = 0; X < GridWidth; ++X)
+                {
+                    const int32 SourceX = FMath::Clamp(
+                        FMath::FloorToInt((static_cast<float>(X) + 0.5f) * SavedGridWidth / GridWidth),
+                        0,
+                        SavedGridWidth - 1);
+                    const int32 SourceIndex = SourceY * SavedGridWidth + SourceX;
+                    DiscoveredCells[GetFlatIndex(X, Y)] = SavedCells[SourceIndex] != 0 ? 1 : 0;
+                }
+            }
+        }
+    }
+    else
+    {
+        // Defensive fallback for malformed/very old fog payloads.
+        const int32 CopyCount = FMath::Min(CellCount, SavedCells.Num());
+        for (int32 Index = 0; Index < CopyCount; ++Index)
+        {
+            DiscoveredCells[Index] = SavedCells[Index] != 0 ? 1 : 0;
+        }
     }
 
     // Current visibility is derived from live friendly units and facilities,
