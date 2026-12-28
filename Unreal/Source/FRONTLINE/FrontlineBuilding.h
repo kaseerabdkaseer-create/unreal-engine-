@@ -56,9 +56,9 @@ public:
     UFUNCTION(BlueprintCallable, Category = "FRONTLINE|Building")
     void BeginConstruction();
 
-    void RequireConstructionEngineer();
+    void EnableEngineerConstructionSupport();
     bool AssignConstructionEngineer(AFrontlineUnit* Engineer);
-    bool RequiresConstructionEngineer() const { return bRequiresConstructionEngineer; }
+    bool HasEngineerConstructionSupport() const { return bHasEngineerConstructionSupport; }
     bool HasAssignedConstructionEngineer() const { return AssignedConstructionEngineer.IsValid(); }
     FVector GetConstructionWorkLocation() const { return ConstructionWorkLocation; }
 
@@ -155,7 +155,7 @@ public:
         bool bInHasRallyPoint,
         const FVector& InRallyPoint,
         float InModelHeight = 0.0f,
-        bool bInRequiresConstructionEngineer = false,
+        bool bInHasEngineerConstructionSupport = false,
         FVector InConstructionWorkLocation = FVector::ZeroVector);
 
 protected:
@@ -216,9 +216,10 @@ protected:
 private:
     bool bSelected = false;
     bool bIsPlacementPreview = false;
-    bool bRequiresConstructionEngineer = false;
+    bool bHasEngineerConstructionSupport = false;
     FVector ConstructionWorkLocation = FVector::ZeroVector;
     TWeakObjectPtr<AFrontlineUnit> AssignedConstructionEngineer;
+    float ConstructionEngineerRebindTimer = 0.0f;
     FVector BaseVisualScale = FVector(4.0f, 4.0f, 1.5f);
 
     void UpdateVisualScale();
