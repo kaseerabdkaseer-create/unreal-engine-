@@ -1,34 +1,28 @@
 # FRONTLINE Blender → Unreal content bridge
 
-The cloud Blender workflow creates 19 original, combined GLB Static Meshes with embedded 256×256 Base Color/Roughness/Normal PBR textures, editable per-model `.blend` source projects and PNG previews:
+The checked-in generator and latest validated GitHub Actions artifact contain **27 original models** with editable Blender sources and PNG previews:
 
-- 10 facilities: CommandHub, Workshop, Generator, Extractor, RelayBeacon, Bastion, ResearchLab, Hangar, Warehouse, TradeExchange.
-- 8 vehicles: Surveyor, Engineer, Sentinel, Bulwark, Aegis, Vanguard, Skyguard, Wraith.
-- 1 environment landmark: AlloyDeposit, used as the visible outcrop for the two finite resource fields on the map.
-- 19 editable Blender source files in `blend-sources/`, one for each generated model.
+- **10 facilities:** CommandHub, Workshop, Generator, Extractor, RelayBeacon, Bastion, ResearchLab, Hangar, Warehouse, TradeExchange.
+- **8 vehicles:** Surveyor, Engineer, Sentinel, Bulwark, Aegis, Vanguard, Skyguard, Wraith.
+- **9 environment modules:** AlloyDeposit, RoadStraight, BridgeSpan, RockyCover, IndustrialBarrier, WaterSurface, AirfieldRunway, AirfieldApron, AirTrafficControlTower.
 
-## Import path
+Each model is delivered as a combined GLB Static Mesh with embedded 256×256 Base Color/Roughness/Normal PBR textures, one editable `.blend` source project and one PNG preview.
 
-1. Download the GitHub Actions artifact named `frontline-original-blender-assets`.
-2. Unzip it to a folder visible to the Unreal Editor runner.
-3. Run `Unreal/BuildScripts/import_frontline_glb_assets.py` from the Unreal Editor Python environment, passing `--asset-root <folder>`.
-4. The importer uses the UE Interchange manager and GLB translator, then creates assets under:
-   - `/Game/FRONTLINE/Buildings`
-   - `/Game/FRONTLINE/Vehicles`
-   - `/Game/FRONTLINE/Environment` (Alloy resource outcrop)
-   - `/Game/FRONTLINE/Previews` (19 Texture2D preview cards)
-   Meshes are normalized to `SM_...` names and previews to `T_...` so C++ and the Android UMG cards resolve stable paths.
+## Automated cloud import
 
-The importer verifies that each GLB becomes exactly one Static Mesh before saving. It is an import recipe and has not yet been executed because a full Unreal Engine 5.9 Editor runner is not currently provisioned in this repository.
+The GitHub Actions workflow `.github/workflows/frontline-editor-cloud-build.yml` downloads the validated `frontline-original-blender-assets` artifact, checks all 27 GLBs, Blender sources and previews, then uses the compiled Unreal Engine 5.9 Editor Python environment and Interchange to import:
 
-## Why GLB
+- Buildings → `/Game/FRONTLINE/Buildings`
+- Vehicles → `/Game/FRONTLINE/Vehicles`
+- Environment → `/Game/FRONTLINE/Environment`
+- Preview cards → `/Game/FRONTLINE/Previews`
 
-Unreal Engine 5.9's Interchange Framework supports GLB/glTF imports, and Epic documents its Python Interchange Manager flow. The installed Blender 5.0.1 runner has an FBX exporter error inside the add-on, so the pipeline uses GLB directly rather than depending on that exporter.
+The import script checks that each GLB becomes exactly one Static Mesh and each preview becomes exactly one Texture2D. The workflow fails rather than silently accepting missing meshes or previews.
 
-Official references:
-- [Importing Assets Using Interchange — UE 5.9](https://dev.epicgames.com/documentation/unreal-engine/importing-assets-using-interchange-in-unreal-engine)
-- [glTF File Format Support — UE 5.9](https://dev.epicgames.com/documentation/unreal-engine/gltf-file-format-support-in-unreal-engine?application_version=5.9)
+The previously generated artifact used for the initial import integration is run `52231634862`, artifact `frontline-original-blender-assets`. A fresh successful generation is required before replacing that pinned artifact reference.
 
-## Visual status
+## Visual and performance status
 
-The models are original, stylized industrial mid-poly assets with embedded 256×256 Base Color/Roughness/Normal PBR maps and UV unwraps. The current brighter previews use a mid-tone palette, three-point studio lighting and a steel display floor. They are not yet final high-detail production art. Remaining work includes refined surface panels, LODs, collision, animation turntables, environment art and mobile performance budgets. All GLBs must pass import validation and in-engine camera review before they are described as final.
+The source models are original, stylized industrial mid-poly assets with UVs and packed PBR maps. They are **not final AAA art**. The generated previews show several blockout-level silhouettes, dark steel-heavy materials, limited faction differentiation and static aircraft/vehicle parts. They still need an in-engine camera/light review, stronger per-unit silhouettes, faction materials/markings, LODs, collision simplification, decals and animation before being called production-ready.
+
+A successful asset-generation job only validates the Blender package. A successful Unreal import job is required before these meshes are available to the game. Android cooking, APK signing, device installation, actual play, and save/load persistence are separate release gates.
