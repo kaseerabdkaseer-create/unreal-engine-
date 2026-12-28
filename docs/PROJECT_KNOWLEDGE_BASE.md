@@ -317,3 +317,18 @@
 - **مخاطر لم تثبت بعد:** توافق عملية Cook/Android packaging مع صورة Unreal 5.9 وSDK/NDK المختارين؛ إعدادات Gradle/manifest والتوقيع؛ حجم APK وزمن Cook؛ عرض المشهد على جهاز Android فعلي؛ لا يمكن إثبات هذه النقاط إلا باجتياز بقية مراحل التشغيل والاختبار.
 - **الحد الحالي:** لم يتم إجراء تشغيل Unreal UAT جديد بعد Commit المراجعة؛ لذلك لا تصنف سلسلة البناء Resolved ولا يوجد APK حتى الآن.
 
+### KB-015 — صورة Unreal dev-slim لا تدعم Android كمنصة بناء
+- **التاريخ:** 2026-12-28.
+- **Run/Job:** `52320401631` / `161813396980`.
+- **الرابط:** https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52320401631
+- **الفرع/Commit:** `preview/android-visual-only` / `f7cf4b48c8b4ffe002d6f39deb84cdbc66f2be18`.
+- **العَرَض المؤكد:** بعد نجاح UAT setup، بدأ UnrealBuildTool بهدف `FRONTLINEPreview Android Development` ثم رفض المنصة برسالة `The Android platform is not supported from this engine distribution.` وانتهى AutomationTool بـExitCode=6.
+- **ما نجح في التشغيل:** تثبيت Java 21 وAndroid command-line tools وSDK/NDK/CMake؛ تسجيل الدخول إلى GHCR؛ تنزيل صورة Unreal 5.9؛ فحوصات workflow؛ ترجمة هدف Editor للمعاينة؛ استيراد 19 Mesh و19 preview textures؛ تحديث descriptor التغليف.
+- **ما لم ينجح:** بناء هدف Android؛ لم يبدأ Cook/Stage/Package؛ لم يُنتج APK؛ فحص APK ورفعه تم تخطيهما.
+- **السبب الجذري المثبت على مستوى التوزيعة:** نسخة المحرك المثبتة داخل صورة `ghcr.io/epicgames/unreal-engine:dev-slim-5.9.0` لا تعلن Android كمنصة مدعومة في Installed Build، رغم وجود Android SDK/NDK على الـrunner. أدوات SDK الخارجية لا تضيف دعم منصة Android إلى توزيع المحرك.
+- **تمييز مهم من توثيق Epic:** صور `dev` و`dev-slim` هما صور تطوير مبنية على Installed Build؛ وصف Epic لـ`dev-slim` أنه يستبعد قوالب المشاريع ورموز التصحيح، وليس أن تثبيت SDK خارج الصورة يفعّل منصات إضافية. دعم المنصات في Installed Build يتطلب بناؤها/تضمينها صراحةً، وتذكر وثائق Epic خيار `-set WithAndroid=true` عند إنشاء Installed Build.
+- **الإصلاح البرمجي السابق:** فحوصات Game/Editor target وإعدادات Android والأصول نجحت، ولا تُسجل كفشل جديد. العائق الآن هو اختيار/تجهيز توزيع محرك يحتوي دعم Android فعلياً.
+- **الإجراء التالي قبل أي إعادة تنزيل كبيرة:** فحص ملفات التوزيعة داخل الحاوية (InstalledPlatforms/Android platform directory/Android toolchain build products) وتحديد هل صورة أخرى جاهزة تحتوي دعم Android. إذا لم توجد، يلزم إنشاء Installed Build مخصص مع Android support أو اعتماد بيئة بناء أخرى تحتويه؛ لا نكرر تشغيل نفس صورة dev-slim.
+- **الحالة:** Root cause confirmed at engine-distribution capability level; replacement engine distribution not yet selected or validated. No APK.
+- **الوقاية:** إضافة فحص صريح لدعم Android داخل UnrealBuildTool/Installed Build قبل استيراد الأصول أو بدء التغليف، وعدم اعتبار نجاح SDK/NDK setup دليلاً على دعم المنصة من المحرك.
+
