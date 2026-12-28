@@ -1,6 +1,12 @@
 name: FRONTLINE Unreal 5.9 Android C++ Build
 
 on:
+  push:
+    branches:
+      - feature/air-domain-wraith-flight
+    paths:
+      - .github/workflows/frontline-android-build.yml
+      - Unreal/**
   workflow_call:
   workflow_dispatch:
 
