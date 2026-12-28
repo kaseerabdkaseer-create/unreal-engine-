@@ -453,10 +453,10 @@ void AFrontlineHUD::DrawHUD()
                     : 0;
                 const FString FacilityState = Building->IsConstructionComplete()
                     ? TEXT("FACILITY")
-                    : Building->RequiresConstructionEngineer()
+                    : Building->HasEngineerConstructionSupport()
                         ? (Building->HasAssignedConstructionEngineer()
                             ? TEXT("CONSTRUCTION / ENGINEER ACTIVE")
-                            : TEXT("CONSTRUCTION / WAITING ENGINEER"))
+                            : TEXT("CONSTRUCTION / ENGINEER BOOST READY"))
                         : TEXT("CONSTRUCTION");
                 FrontlineHUD::DrawLabel(Canvas, SelectionPosition + FVector2D(10.0f * Scale, 7.0f * Scale),
                     FacilityState, 0.72f * Scale, FrontlineHUD::FriendlyColor);
