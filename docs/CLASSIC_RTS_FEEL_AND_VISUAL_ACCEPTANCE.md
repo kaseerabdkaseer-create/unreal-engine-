@@ -248,3 +248,6 @@ These references are for game-design study. Production content must be new and o
 - SaveGame schema v12 stores pending waypoints for moving units. Legacy saves v1–v11 load with an empty route queue.
 
 **Acceptance still required:** test eight points, route replacement, a blocked middle leg, mixed ground/air routing, an aircraft receiving another point during descent, save/load while partway through a route, and actual touch gesture behaviour in Unreal Editor/device. The source-contract suite does not prove that the visual route is easy to read or that every leg is reachable.
+
+
+**Surveyor save behaviour:** a Surveyor with an empty cargo hold restores its active move and queued route points from v12. If it is carrying Alloy, the saved cargo-delivery behaviour takes priority; its previous manual route is not resumed until the cargo is delivered.
