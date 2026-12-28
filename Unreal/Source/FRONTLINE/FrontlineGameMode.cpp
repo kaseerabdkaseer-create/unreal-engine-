@@ -243,18 +243,29 @@ void AFrontlineGameMode::SpawnDevelopmentBlockout()
         // Cinder Basin gets a shallow diagonal water cut. The water art has no
         // physical collision, but its footprint is blocked in A*. If BridgeSpan
         // is imported, its tagged footprint opens a single 20 m crossing.
-        if (UStaticMesh* PlaneMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Plane.Plane")))
+        UStaticMesh* WaterSurface = LoadObject<UStaticMesh>(
+            nullptr,
+            TEXT("/Game/FRONTLINE/Environment/SM_WaterSurface.SM_WaterSurface"));
+        if (!WaterSurface)
+        {
+            // Keep the map navigable/testable before the optional art import.
+            WaterSurface = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Plane.Plane"));
+        }
+
+        if (WaterSurface)
         {
             const FTransform WaterTransform(
                 FRotator(0.0f, MapYaw(-45.0f), 0.0f),
                 MapPoint(FVector(3500.0f, 3500.0f, -54.0f)),
-                FVector(120.0f, 20.0f, 1.0f));
+                WaterSurface->GetName() == TEXT("Plane")
+                    ? FVector(120.0f, 20.0f, 1.0f)
+                    : FVector::OneVector);
             if (AStaticMeshActor* WaterCut = World->SpawnActor<AStaticMeshActor>(
                 AStaticMeshActor::StaticClass(), WaterTransform))
             {
                 if (UStaticMeshComponent* WaterMesh = WaterCut->GetStaticMeshComponent())
                 {
-                    WaterMesh->SetStaticMesh(PlaneMesh);
+                    WaterMesh->SetStaticMesh(WaterSurface);
                     WaterMesh->SetCollisionProfileName(TEXT("NoCollision"));
                     WaterMesh->SetMobility(EComponentMobility::Static);
                     WaterMesh->SetCastShadow(false);
