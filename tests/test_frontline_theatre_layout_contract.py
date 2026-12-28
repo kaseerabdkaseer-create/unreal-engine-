@@ -53,6 +53,7 @@ class FrontlineTheatreLayoutContractTests(unittest.TestCase):
 
     def test_cinder_basin_water_cut_is_blocked_except_at_bridge_span(self):
         self.assertIn('FName(TEXT("FRONTLINE_NavBlocker"))', self.game_mode)
+        self.assertIn('FName(TEXT("FRONTLINE_WaterBlocker"))', self.game_mode)
         self.assertIn('FName(TEXT("FRONTLINE_NavPassable"))', self.game_mode)
         self.assertIn("MapYaw(-45.0f)", self.game_mode)
         self.assertIn("MapPoint(FVector(3500.0f, 3500.0f, -54.0f))", self.game_mode)
@@ -62,8 +63,11 @@ class FrontlineTheatreLayoutContractTests(unittest.TestCase):
         self.assertIn('WaterSurface->GetName() == TEXT("Plane")', self.game_mode)
         self.assertIn("WaterSurface_water_body", self.generator)
         self.assertIn("FVector(3500.0f, 3500.0f, -548.0f), -45.0f, false, true", self.game_mode)
-        self.assertIn("OutBlocked.Remove(ToIndex(X, Y))", self.navigation)
+        self.assertIn("WaterCutCells.Remove(PassableIndex)", self.navigation)
+        self.assertIn("if (WaterCutCells.Remove(PassableIndex) > 0)", self.navigation)
+        self.assertIn("OutBlocked.Remove(PassableIndex)", self.navigation)
         self.assertIn("FRONTLINE_NavPassable", self.navigation)
+        self.assertIn("FRONTLINE_WaterBlocker", self.navigation)
 
     def test_environment_kit_does_not_claim_unimplemented_bridge_navigation(self):
         self.assertIn("BridgeSpan", self.environment_kit)
