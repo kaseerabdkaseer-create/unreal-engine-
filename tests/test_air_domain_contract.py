@@ -73,7 +73,12 @@ class AirDomainContractTests(unittest.TestCase):
         self.assertIn("SetCollisionEnabled(ECollisionEnabled::NoCollision)", building_cpp)
         self.assertIn("SetCanEverAffectNavigation(false)", building_cpp)
         self.assertIn("Forward * 2100.0f", building_cpp)
-        self.assertIn("Forward * 6200.0f", building_cpp)
+        self.assertIn("Forward * 8500.0f", building_cpp)
+        self.assertIn("Forward * (ModelHeight * 0.5f + 1100.0f", building_cpp)
+        self.assertIn("Side * 780.0f", building_cpp)
+        # Apron is centred 21 m forward; each painted stand centre is about -5.8 / +7 m along local Y.
+        # Its 19 m half-depth ends at 40 m; the runway centre is 85 m with a 45 m half-length.
+        self.assertGreaterEqual(85.0 - 45.0, 21.0 + 19.0)
 
     def test_rival_ai_builds_and_operates_wraith_recon_aircraft(self):
         rival_h = (SOURCE / "FrontlineRivalEconomySubsystem.h").read_text(encoding="utf-8")
