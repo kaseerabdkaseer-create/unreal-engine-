@@ -234,6 +234,18 @@ jobs:
               assert token in unit, f"Unit engagement/veterancy contract missing: {token}"
           for token in ("EFrontlineMovementDomain", "Ground", "Air", "Naval", "EFrontlineAirMovementState", "TakingOff", "Cruising", "Landing", "RestoreMovementState", "TickAirMovement"):
               assert token in unit_header or token in unit, f"Movement-domain contract missing: {token}"
+          camera_h = (source / "FrontlineRTSCameraPawn.h").read_text(encoding="utf-8")
+          camera_cpp = (source / "FrontlineRTSCameraPawn.cpp").read_text(encoding="utf-8")
+          for token in ("GetGroundViewHalfExtents", "MapHalfExtent = 45000.0f", "MaximumZoomWidth = 42000.0f"):
+              assert token in camera_h, f"Expanded RTS camera contract missing: {token}"
+          for token in ("FRotator(-55.0f", "FVector(-5600.0f, 0.0f, 8000.0f)", "GetGroundViewHalfExtents", "ScreenRight", "ScreenUp"):
+              assert token in camera_cpp, f"Oblique camera implementation missing: {token}"
+          fog_header = (source / "FrontlineFogSubsystem.h").read_text(encoding="utf-8")
+          navigation_header = (source / "FrontlineNavigationSubsystem.h").read_text(encoding="utf-8")
+          for header in (fog_header, navigation_header):
+              assert "GridWidth = 90" in header and "MapHalfExtent = 45000.0f" in header
+          game_mode = (source / "FrontlineGameMode.cpp").read_text(encoding="utf-8")
+          assert "FVector(900.0f, 900.0f, 1.0f)" in game_mode
           for token in ("AirCruiseAltitude", "AirCruiseSpeed", "AirVerticalSpeed", "AirGroundLevel", "VInterpConstantTo", "SetActorLocation(NextLocation, false)"):
               assert token in unit, f"Air movement implementation missing: {token}"
           assert "MovementDomain == EFrontlineMovementDomain::Naval" in unit
@@ -317,7 +329,7 @@ jobs:
           save_data = (source / "FrontlineSaveGame.h").read_text(encoding="utf-8")
           for token in ("SaveCurrentGame", "LoadGame", "SaveGameToSlot", "LoadGameFromSlot", "RestoreEconomyState", "RestoreProgression", "RestoreQueueState"):
               assert token in save, f"Save subsystem contract missing: {token}"
-          assert "CurrentSaveVersion = 10" in save_data
+          assert "CurrentSaveVersion = 11" in save_data
           assert "OperationId" in save_data and "MissionElapsedSeconds" in save_data
           for token in ("RivalCredits", "RivalAlloy", "RivalEnergy", "RivalFractionalCreditsIncome", "RivalFractionalAlloyIncome", "RivalFractionalEnergyBalance"):
               assert token in save_data, f"Rival economy save field missing: {token}"
@@ -332,10 +344,12 @@ jobs:
           assert "CurrentIntegrity" in save_data and "MaximumIntegrity" in save_data
           assert "IsPlacementPreview()" in save
           assert "Experience" in save_data and "VeterancyRank" in save_data
-          for token in ("MovementDomain", "AirMovementState", "AirGroundLevel"):
-              assert token in save_data, f"Movement-domain save field missing: {token}"
+          for token in ("MovementDomain", "AirMovementState", "AirGroundLevel", "FogGridWidth"):
+              assert token in save_data, f"Movement/map save field missing: {token}"
           assert "Record.MovementDomain" in save and "Record.AirMovementState" in save
           assert "Record.AirGroundLevel" in save and "RestoreMovementState" in save
+          assert "SavedFogGridWidth" in save and "RestoreDiscoveredCells(SaveData->FogDiscoveredCells, SavedFogGridWidth)" in save
+          assert "SaveVersion >= 11" in save
           for record in ("FFrontlineSavedBuilding", "FFrontlineSavedUnit", "FFrontlineSavedDeposit", "FFrontlineSavedRelay", "FFrontlineProductionQueueSaveData"):
               assert record in save_data, f"Save record missing: {record}"
 
