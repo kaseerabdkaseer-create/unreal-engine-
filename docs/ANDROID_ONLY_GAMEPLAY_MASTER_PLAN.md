@@ -359,7 +359,7 @@ The feature blueprint is the scope definition; a passing source check does not m
 
 The first code slice separates movement domain from unit role and adds a first-pass flight state machine for Wraith. New saves use schema v10 to preserve domain and air-state data; legacy saves infer Wraith's air domain from its existing role. The Blender generator now creates a VTOL aircraft rather than a tracked ground vehicle and labels it as an air asset in the manifest.
 
-This is not yet a complete airbase system. Runway/Airbase production and recovery capacity, additional aircraft roles, in-Editor validation and Android device testing remain required before the air domain is accepted as complete. Naval domain is reserved in the architecture but has no ship or water-navigation implementation yet.
+تم تنفيذ أول شريحة لعب فعلية للحظيرة: سعة أربع طائرات، إنتاج Wraith، نقاط وقوف، عودة إلى القاعدة، الحفظ والاستعادة، واستطلاع Wraith لدى الخصم مع استجابة Skyguard المشروطة بظهور تهديد جوي. أضيفت الآن أصول مرئية منفصلة للمدرج والساحة وبرج المراقبة، لكنها لم تُربط تلقائياً بموقع Hangar ديناميكي داخل Unreal ولم تُختبر في المحرك. ما زال قبول المجال الجوي مشروطاً بمباراة Skirmish كاملة في المحرر وعلى Android. المجال البحري ما زال محجوزاً في المعمارية دون سفن أو ملاحة مائية فعلية.
 
 
 ## 16. مرجع إحساس RTS وحجم الخريطة وجودة الرسومات — 28 كانون الأول 2026
@@ -461,7 +461,7 @@ This is not yet a complete airbase system. Runway/Airbase production and recover
 
 ## 19. Modular environment assets and larger theatre assembly
 
-The Blender asset target is now 24 original models: 10 buildings, 8 unit/vehicle models and 6 static Environment assets (AlloyDeposit, RoadStraight, BridgeSpan, RockyCover, IndustrialBarrier and WaterSurface). The Unreal importer now guards 24 manifest entries, 24 Static Meshes and 24 Texture2D previews. See `docs/FRONTLINE_MODULAR_ENVIRONMENT_ASSET_KIT.md`.
+The Blender asset target is now **27 original models**: 10 buildings, 8 unit/vehicle models and 9 static Environment assets (AlloyDeposit, RoadStraight, BridgeSpan, RockyCover, IndustrialBarrier, WaterSurface, AirfieldRunway, AirfieldApron and AirTrafficControlTower). The Unreal importer now guards 27 manifest entries, 27 Static Meshes and 27 Texture2D previews. The three airfield modules are static visuals and are not yet attached automatically to player-placed Hangars. See `docs/FRONTLINE_MODULAR_ENVIRONMENT_ASSET_KIT.md`.
 
 The new road/bridge/rock/barrier assets help compose a large theatre, but they do not automatically add road-speed bonuses, bridge traversal, cover bonuses, destructibility or navigation blocking. Those rules require explicit Unreal collision/navigation/gameplay implementation and device tests.
 
@@ -504,3 +504,12 @@ The new road/bridge/rock/barrier assets help compose a large theatre, but they d
 **ما بقي:** لم يُضف بعد قرار إنتاج Skyguard واعتراض طائرات اللاعب آلياً، ولا دورة وقود/إعادة تسليح/إصلاح أو رسوم VTOL متحركة، ولم يجرِ اختبار فعلي في Unreal Editor أو Android.
 
 - عند ظهور طائرة لاعب ضمن رؤية الخصم، يستطيع اقتصاد الخصم إنتاج ما يصل إلى وحدتي Skyguard من Workshop، بشرط وجود Research Lab عامل وتوفر الموارد والطاقة. الإنتاج مشروط بتهديد جوي مرئي، وليس إنتاجاً دائماً؛ ويوجه Rival Director وحدات Skyguard نحو الهدف الجوي المرئي. بقية الوحدات الأرضية لا تستطيع مهاجمة طائرات Air.
+
+
+## 23. توسعة أصول القاعدة الجوية — 28 كانون الأول 2026
+
+- أضيف `AirfieldRunway` كمدرج وحدات معياري بطول 90 م مع خطوط العتبة وخط المنتصف وإضاءة جانبية.
+- أضيف `AirfieldApron` كساحة خرسانية 46 × 38 م تضم أربعة مواقف مرئية للطائرات ومسار تاكسي.
+- أضيف `AirTrafficControlTower` كبرج زجاجي مع رادار وهوائيات ومنارات.
+- توسعت حزمة Blender من 24 إلى 27 أصلاً، وتحدث المستورد واختبارات عدد الملفات والتحقق من PBR لتتوقع 27 أصلاً.
+- هذه الأصول للزينة الثابتة حالياً، ولم تُربط بعد تلقائياً بالحظيرة التي يضعها اللاعب؛ كما أنها لا تضيف فيزياء مدرج أو برج مراقبة تفاعلياً. ربط الأصول بوضع البناء وفحص المقياس والتصادم هو الخطوة التالية قبل اختبار المباراة.
