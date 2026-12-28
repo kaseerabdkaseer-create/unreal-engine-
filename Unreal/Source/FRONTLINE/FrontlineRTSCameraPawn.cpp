@@ -3,6 +3,9 @@
 #include "Camera/CameraComponent.h"
 #include "Components/SceneComponent.h"
 #include "GameFramework/PlayerController.h"
+#include "FrontlinePreferencesSubsystem.h"
+#include "Engine/GameInstance.h"
+#include "Engine/World.h"
 
 AFrontlineRTSCameraPawn::AFrontlineRTSCameraPawn()
 {
@@ -27,6 +30,41 @@ AFrontlineRTSCameraPawn::AFrontlineRTSCameraPawn()
 void AFrontlineRTSCameraPawn::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
+
+#if !PLATFORM_ANDROID && !PLATFORM_IOS
+    APlayerController* PlayerController = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
+    if (!PlayerController)
+    {
+        return;
+    }
+
+    const UGameInstance* GameInstance = GetGameInstance();
+    const UFrontlinePreferencesSubsystem* Preferences =
+        GameInstance ? GameInstance->GetSubsystem<UFrontlinePreferencesSubsystem>() : nullptr;
+    if (!Preferences || !Preferences->IsEdgeScrollEnabled())
+    {
+        return;
+    }
+
+    int32 ViewportWidth = 0;
+    int32 ViewportHeight = 0;
+    float MouseX = 0.0f;
+    float MouseY = 0.0f;
+    if (!PlayerController->GetViewportSize(ViewportWidth, ViewportHeight) ||
+        !PlayerController->GetMousePosition(MouseX, MouseY) ||
+        ViewportWidth <= 0 || ViewportHeight <= 0)
+    {
+        return;
+    }
+
+    constexpr float EdgeMargin = 14.0f;
+    FVector2D EdgeInput = FVector2D::ZeroVector;
+    if (MouseX <= EdgeMargin) EdgeInput.X = -1.0f;
+    else if (MouseX >= static_cast<float>(ViewportWidth) - EdgeMargin) EdgeInput.X = 1.0f;
+    if (MouseY <= EdgeMargin) EdgeInput.Y = 1.0f;
+    else if (MouseY >= static_cast<float>(ViewportHeight) - EdgeMargin) EdgeInput.Y = -1.0f;
+    MoveByInput(EdgeInput, DeltaSeconds);
+#endif
 }
 
 void AFrontlineRTSCameraPawn::MoveByInput(const FVector2D& Input, const float DeltaSeconds)
@@ -43,8 +81,18 @@ void AFrontlineRTSCameraPawn::MoveByInput(const FVector2D& Input, const float De
     ScreenRight = ScreenRight.GetSafeNormal();
     ScreenUp = ScreenUp.GetSafeNormal();
 
+    float SpeedMultiplier = 1.0f;
+    if (const UGameInstance* GameInstance = GetGameInstance())
+    {
+        if (const UFrontlinePreferencesSubsystem* Preferences =
+            GameInstance->GetSubsystem<UFrontlinePreferencesSubsystem>())
+        {
+            SpeedMultiplier = Preferences->GetCameraSpeedMultiplier();
+        }
+    }
+
     const FVector MoveDelta =
-        (ScreenRight * Input.X + ScreenUp * Input.Y) * PanSpeed * DeltaSeconds;
+        (ScreenRight * Input.X + ScreenUp * Input.Y) * PanSpeed * SpeedMultiplier * DeltaSeconds;
 
     AddActorWorldOffset(MoveDelta, false);
     ClampCameraToMap();
@@ -65,8 +113,19 @@ void AFrontlineRTSCameraPawn::PanByScreenDelta(const FVector2D& ScreenDelta)
     ScreenUp = ScreenUp.GetSafeNormal();
 
     // Dragging the map moves the camera in the opposite screen direction.
+    float SpeedMultiplier = 1.0f;
+    if (const UGameInstance* GameInstance = GetGameInstance())
+    {
+        if (const UFrontlinePreferencesSubsystem* Preferences =
+            GameInstance->GetSubsystem<UFrontlinePreferencesSubsystem>())
+        {
+            SpeedMultiplier = Preferences->GetCameraSpeedMultiplier();
+        }
+    }
+
     const FVector MoveDelta =
-        (-ScreenRight * ScreenDelta.X + ScreenUp * ScreenDelta.Y) * DragPanUnitsPerPixel;
+        (-ScreenRight * ScreenDelta.X + ScreenUp * ScreenDelta.Y) *
+        DragPanUnitsPerPixel * SpeedMultiplier;
 
     AddActorWorldOffset(MoveDelta, false);
     ClampCameraToMap();
@@ -79,7 +138,17 @@ void AFrontlineRTSCameraPawn::ZoomBy(const float AxisValue)
         return;
     }
 
-    const float NewWidth = TacticalCamera->OrthoWidth - (AxisValue * ZoomSpeed);
+    float SpeedMultiplier = 1.0f;
+    if (const UGameInstance* GameInstance = GetGameInstance())
+    {
+        if (const UFrontlinePreferencesSubsystem* Preferences =
+            GameInstance->GetSubsystem<UFrontlinePreferencesSubsystem>())
+        {
+            SpeedMultiplier = Preferences->GetCameraSpeedMultiplier();
+        }
+    }
+
+    const float NewWidth = TacticalCamera->OrthoWidth - (AxisValue * ZoomSpeed * SpeedMultiplier);
     TacticalCamera->OrthoWidth = FMath::Clamp(NewWidth, MinimumZoomWidth, MaximumZoomWidth);
 }
 
