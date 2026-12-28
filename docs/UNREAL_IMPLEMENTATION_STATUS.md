@@ -418,6 +418,6 @@ This is source-contract validation only. It is not a full Unreal Engine 5.9 C++ 
 - The rival evaluates only the next available level of each technology. It selects the highest-priority upgrade it can fully afford, so one unaffordable upgrade no longer blocks every other branch.
 - Research points continue to accumulate only with an operational completed Research Lab and available power. A true power shortage pauses research spending/progression. Existing research caps and save fields remain unchanged; no save-version bump was required.
 - Added five dedicated source-contract tests and wired them into the required Unreal source workflow.
-- Source Contract retry is running on the corrected latest test revision; final result is recorded in the PR and CI run when complete.
+- Source Contract passed on corrected revision `50134476fc23e2f4b94bdd93132196897f4ff78c` in push run 52220464602: https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52220464602. The pull-request validation also passed in run 52220471379: https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52220471379.
 
 This is deterministic source-level economic decision logic. It is not evidence of full Unreal Engine 5.9 C++ compilation, live match balancing or Android performance validation.
