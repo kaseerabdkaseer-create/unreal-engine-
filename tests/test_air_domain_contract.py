@@ -52,6 +52,10 @@ class AirDomainContractTests(unittest.TestCase):
         self.assertIn("GetAircraftParkingLocation", building_cpp)
         self.assertIn("GetAssignedAircraftCount() + GetQueuedAircraftCount(Facility)", production)
         self.assertIn("AssignHomeAirbase(Facility, AircraftParkingSlot)", production)
+        widget = (SOURCE / "FrontlineProductionWidget.cpp").read_text(encoding="utf-8")
+        hangar_panel = widget.split("if (bIsHangar)", 1)[1].split("else", 1)[0]
+        self.assertIn("HandleWraith", hangar_panel)
+        self.assertNotIn("HandleSkyguard", hangar_panel)
 
     def test_wraith_return_to_base_is_a_real_saved_air_movement_order(self):
         unit_h = (SOURCE / "FrontlineUnit.h").read_text(encoding="utf-8")
