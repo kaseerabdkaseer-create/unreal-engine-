@@ -1,7 +1,9 @@
 #include "FrontlineDurabilityComponent.h"
 
 #include "FrontlineUnit.h"
+#include "FrontlineResearchSubsystem.h"
 #include "Engine/World.h"
+#include "Engine/GameInstance.h"
 #include "EngineUtils.h"
 #include "GameFramework/Actor.h"
 
@@ -71,6 +73,18 @@ float UFrontlineDurabilityComponent::ApplyImpact(const float Amount)
                 EffectiveAmount *= AegisDamageMultiplier;
                 break; // Nearby Aegis fields do not stack.
             }
+        }
+    }
+
+    if (AFrontlineUnit* ProtectedUnit = Cast<AFrontlineUnit>(GetOwner());
+        IsValid(ProtectedUnit) && ProtectedUnit->IsFriendly())
+    {
+        const UGameInstance* GameInstance = GetWorld() ? GetWorld()->GetGameInstance() : nullptr;
+        const UFrontlineResearchSubsystem* Research =
+            GameInstance ? GameInstance->GetSubsystem<UFrontlineResearchSubsystem>() : nullptr;
+        if (Research)
+        {
+            EffectiveAmount *= Research->GetFriendlyDamageTakenMultiplier();
         }
     }
 
