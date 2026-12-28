@@ -395,3 +395,17 @@ This is not yet a complete airbase system. Runway/Airbase production and recover
 
 
 **Building art reference:** use `docs/GENERALS_BUILDING_REFERENCE_MATRIX.md` to translate classic RTS building families into distinct original FRONTLINE buildings and service loops. This is a role/design reference only; all shipped models, textures and UI remain original.
+
+
+## Waypoint routes and command planning — 28 كانون الأول 2026
+
+أضيف أمر تخطيط المسار متعدد النقاط:
+- على الكمبيوتر: Shift + النقر بالزر الأيمن على نقاط متتابعة لإضافة Waypoints.
+- على Android: تفعيل زر ROUTE ثم لمس نقاط متتابعة؛ إلغاء الوضع بالضغط على ROUTE مجدداً أو Cancel.
+- الحد الحالي 8 نقاط انتظار لكل وحدة، مع بقاء المجموعة المختلطة من البر والجو ضمن الأمر نفسه.
+- الوحدات البرية تحسب A* لكل مقطع. الطائرات تقلع مرة واحدة، تمر عبر النقاط الوسيطة على ارتفاع التحليق، ثم تهبط بعد آخر نقطة.
+- Move العادي يستبدل المسار. Attack وRepair وHold وStop تلغي النقاط القديمة.
+- يظهر خط المسار ونقاطه على الخريطة المصغرة للوحدة الأولى المحددة التي تتحرك.
+- الحفظ v12 يتضمن نقاط المسار المنتظرة؛ ملفات v1–v11 تُفتح دون مسارات معلقة.
+
+الاختبارات المصدرية لا تثبت بعد جودة الإحساس بالتحكم أو وصول كل مقطع؛ يلزم اختبار محرر Unreal والهاتف، بما في ذلك مسار مختلط بر/جو وحفظ أثناء تنفيذ مسار.
