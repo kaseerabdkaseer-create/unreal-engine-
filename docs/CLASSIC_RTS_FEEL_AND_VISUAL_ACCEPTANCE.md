@@ -306,11 +306,12 @@ Acceptance: attempt a direct attack on a discovered-but-currently-unseen unit/bu
 
 ## Modular environment blockout kit — added 28 December 2026
 
-The 900 m theatre now has four additional original Blender environment modules alongside AlloyDeposit:
+The 900 m theatre now has five additional original Blender environment modules alongside AlloyDeposit:
 - `RoadStraight`: repeatable straight asphalt/shoulder/drainage segment.
 - `BridgeSpan`: raised deck, piers, rails and under-truss art module.
 - `RockyCover`: asymmetrical rock berm and rubble cluster for terrain composition.
 - `IndustrialBarrier`: repeatable concrete/steel perimeter module.
+- `WaterSurface`: blue 120 × 20 m water channel with sandy banks and light shoreline edges.
 
 See `docs/FRONTLINE_MODULAR_ENVIRONMENT_ASSET_KIT.md` for footprints, local axes, intended map use and limits. These are static meshes; collision blocking, bridge traversal, cover rules and destructibility are not implemented by the generator.
 
@@ -320,7 +321,8 @@ See `docs/FRONTLINE_MODULAR_ENVIRONMENT_ASSET_KIT.md` for footprints, local axes
 - Static mesh actors tagged `FRONTLINE_NavBlocker` are converted into blocked A* cells using their transformed mesh footprints. Rotation is respected through inverse component transforms.
 - Ridge blockouts in both theatres carry nav-blocker and line-of-sight tags, so the routes avoid them and the fog trace can be occluded by their collision.
 - Cinder Basin adds a shallow 120 × 20 m water-cut plane tagged as an A* blocker. The plane itself has no physical collision.
-- If the BridgeSpan mesh is imported into `/Game/FRONTLINE/Environment`, it is spawned with `FRONTLINE_NavPassable`; its footprint alone removes water cells from A*. Without the imported asset, the water cut remains blocked and routes go around the ends.
+- If WaterSurface is imported into `/Game/FRONTLINE/Environment`, it supplies the channel appearance; otherwise the map keeps an engine-plane fallback. It is NoCollision and has no water physics.
+- If the BridgeSpan mesh is imported, it is spawned with `FRONTLINE_NavPassable`; its transformed footprint alone removes water cells from A*. Without the imported asset, the water cut remains blocked and routes go around the ends.
 - RoadStraight approach pieces are decorative (NoCollision); RockyCover and IndustrialBarrier optional imports are tagged as blockers.
 
 **Still not complete:** variable ground height, slope-following movement, a physically tested bridge deck, terrain material/water shader, cover bonuses and destruction. The current system remains a flat-height A* blockout with authored impassable/passable footprints.
