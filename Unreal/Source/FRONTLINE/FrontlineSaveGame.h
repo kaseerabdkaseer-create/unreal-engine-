@@ -4,6 +4,7 @@
 #include "GameFramework/SaveGame.h"
 #include "FrontlineEconomySubsystem.h"
 #include "FrontlineProductionSubsystem.h"
+#include "FrontlineRivalEconomySubsystem.h"
 #include "FrontlineSaveGame.generated.h"
 
 USTRUCT()
@@ -169,7 +170,7 @@ class FRONTLINE_API UFrontlineSaveGame : public USaveGame
     GENERATED_BODY()
 
 public:
-    static constexpr int32 CurrentSaveVersion = 14;
+    static constexpr int32 CurrentSaveVersion = 15;
 
     UPROPERTY()
     int32 SaveVersion = CurrentSaveVersion;
@@ -290,6 +291,9 @@ public:
 
     UPROPERTY()
     TArray<FFrontlineProductionQueueSaveData> ProductionQueue;
+
+    UPROPERTY()
+    TArray<FFrontlineRivalProductionQueueSaveData> RivalProductionQueue;
 
     UPROPERTY()
     int32 FogGridWidth = 56;
