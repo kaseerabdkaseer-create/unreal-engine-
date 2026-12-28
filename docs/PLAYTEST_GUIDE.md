@@ -87,7 +87,7 @@ The GENERAL page shows rank, Command Points and the current production bonus. Pr
 
 ## Local save
 
-Save and Load are available in the pause menu. Save schema v17 records the economy, deposit reserves, unit/building positions and integrity, veterancy, airbase and fuel state, queued routes, production queues, Relay ownership, Fog of War, General progression, operation timing and final result reason/scores. Saves remain local to this installation and are not synchronized across devices. Saves remain local to this installation and are not synchronized across devices.
+Save and Load are available in the pause menu. Save schema v18 records the economy, deposit reserves, unit/building positions and integrity, veterancy, airbase and fuel state, queued routes, production queues, Relay ownership, Fog of War, General progression, player Armor/Optics/Logistics research, operation timing and final result reason/scores. Saves older than v18 load the new player research tracks at level zero. Saves remain local to this installation and are not synchronized across devices. Saves remain local to this installation and are not synchronized across devices.
 
 ## Operations dashboard
 
