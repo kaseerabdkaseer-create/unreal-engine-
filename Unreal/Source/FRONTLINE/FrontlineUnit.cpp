@@ -664,7 +664,7 @@ void AFrontlineUnit::RestoreMovementState(
 void AFrontlineUnit::AssignHomeAirbase(AFrontlineBuilding* InBase, const int32 InParkingSlot)
 {
     if (!IsValid(InBase) || InBase->GetBuildingType() != EFrontlineBuildingType::Hangar ||
-        !InBase->IsFriendly() == !bFriendly ||
+        InBase->IsFriendly() != bFriendly ||
         !InBase->IsAircraftParkingSlotAvailable(InParkingSlot, this))
     {
         return;
@@ -752,7 +752,14 @@ bool AFrontlineUnit::IssueReturnToBaseOrder(AFrontlineBuilding* PreferredBase)
         for (TActorIterator<AFrontlineBuilding> It(GetWorld()); It; ++It)
         {
             AFrontlineBuilding* Candidate = *It;
-            if (!TrySelectBase(Candidate))
+            if (!IsValid(Candidate) || Candidate->GetBuildingType() != EFrontlineBuildingType::Hangar ||
+                Candidate->IsFriendly() != bFriendly || !Candidate->IsOperational() ||
+                !Candidate->IsConstructionComplete())
+            {
+                continue;
+            }
+            const int32 CandidateSlot = Candidate->FindAvailableAircraftParkingSlot(this);
+            if (CandidateSlot == INDEX_NONE)
             {
                 continue;
             }
@@ -762,7 +769,7 @@ bool AFrontlineUnit::IssueReturnToBaseOrder(AFrontlineBuilding* PreferredBase)
             {
                 BestDistanceSquared = DistanceSquared;
                 SelectedBase = Candidate;
-                SelectedSlot = Candidate->FindAvailableAircraftParkingSlot(this);
+                SelectedSlot = CandidateSlot;
             }
         }
     }
