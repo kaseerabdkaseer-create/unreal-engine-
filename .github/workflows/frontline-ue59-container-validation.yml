@@ -90,7 +90,7 @@ jobs:
               find /home/ue4 -maxdepth 5 -type d -name Engine -print 2>/dev/null | head -30 || true
               exit 2
             fi
-            UE_ROOT="\${VERSION_FILE%/Engine/Build/Build.version}"
+            UE_ROOT="$(dirname "$(dirname "$(dirname "$VERSION_FILE")")")"
             echo "DISCOVERED_UE_ROOT=$UE_ROOT"
             check_file "$VERSION_FILE"
             check_file "$UE_ROOT/Engine/Build/BatchFiles/RunUAT.sh"
