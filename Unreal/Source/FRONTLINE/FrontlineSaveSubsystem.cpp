@@ -169,6 +169,10 @@ bool UFrontlineSaveSubsystem::SaveCurrentGame(
         Record.AirGroundLevel = Unit->GetAirGroundLevel();
         Record.CurrentOrder = FrontlineSave::EnumToByte(Unit->GetCurrentOrder());
         Record.MoveDestination = Unit->GetMoveDestination();
+        if (Unit->GetCurrentOrder() == EFrontlineUnitOrder::Move)
+        {
+            Record.QueuedMoveWaypoints = Unit->GetQueuedMoveWaypoints();
+        }
         Record.CurrentIntegrity = Unit->GetCurrentIntegrity();
         Record.MaximumIntegrity = Unit->GetMaximumIntegrity();
         Record.Experience = Unit->GetExperience();
@@ -528,6 +532,10 @@ bool UFrontlineSaveSubsystem::LoadGame(
             const EFrontlineUnitOrder Order = static_cast<EFrontlineUnitOrder>(
                 FMath::Min<uint8>(Record.CurrentOrder, static_cast<uint8>(EFrontlineUnitOrder::ReturnToBase)));
             Unit->RestorePersistentOrder(Order, Record.MoveDestination);
+            if (SaveData->SaveVersion >= 12)
+            {
+                Unit->RestoreQueuedMoveWaypoints(Record.QueuedMoveWaypoints);
+            }
         }
     }
 
