@@ -84,6 +84,7 @@ private:
     float BuildCooldownSeconds = 7.0f;
     float BuildTimer = 0.0f;
     float LogisticsProductionTimer = 0.0f;
+    float AirProductionTimer = 0.0f
     float IncomeMultiplier = 1.0f;
     int32 MaximumSurveyorCount = 2;
     int32 BaseMaximumSurveyorCount = 2;
@@ -117,7 +118,10 @@ private:
     EFrontlineBuildingType ChooseNextFacility() const;
     int64 GetCreditsCost(const FFrontlineBuildingPlan& Plan) const;
     AFrontlineBuilding* FindRivalWorkshop() const;
+    AFrontlineBuilding* FindRivalHangar() const;
     AFrontlineResourceDeposit* FindNearestRivalDeposit(const FVector& Origin) const;
     int32 GetRivalSurveyorCount() const;
+    int32 GetRivalWraithCount() const;
     void TryProduceRivalSurveyor();
+    void TryProduceRivalWraith();
 };
