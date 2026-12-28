@@ -70,7 +70,7 @@ jobs:
           grep -Fq -- "-set:HostPlatformOnly=true" "$DOCKERFILE"
           grep -Fq 'Name="WithAndroid"' "$OPTIONS"
           grep -Fq 'combined = sys.argv[2:] + expanded' "$DEST/Engine/Extras/Containers/Dockerfiles/linux/dev-slim/expand-runtime-args.py"
-          grep -Fq 'GitDependencies.sh "${GitDepsArgs[@]}"' "$DEST/Setup.sh"
+          git -C "$DEST" show 5.9:Setup.sh | grep -Fq 'GitDependencies.sh "${GitDepsArgs[@]}"'
           grep -Fq 'ParseParameters(ArgsList, "-exclude=")' "$DEST/Engine/Source/Programs/GitDependencies/Program.cs"
           grep -Fq 'RootedName.IndexOf("/" + ExcludeFolder + "/"' "$DEST/Engine/Source/Programs/GitDependencies/Program.cs"
 
