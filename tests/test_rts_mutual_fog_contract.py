@@ -13,6 +13,8 @@ class RTSMutualFogContractTests(unittest.TestCase):
         cls.unit_h = (SOURCE / "FrontlineUnit.h").read_text(encoding="utf-8")
         cls.unit = (SOURCE / "FrontlineUnit.cpp").read_text(encoding="utf-8")
         cls.rival = (SOURCE / "FrontlineRivalDirectorSubsystem.cpp").read_text(encoding="utf-8")
+        cls.rival_h = (SOURCE / "FrontlineRivalDirectorSubsystem.h").read_text(encoding="utf-8")
+        cls.save_h = (SOURCE / "FrontlineSaveGame.h").read_text(encoding="utf-8")
         cls.save_h = (SOURCE / "FrontlineSaveGame.h").read_text(encoding="utf-8")
 
     def test_player_and_rival_have_separate_current_visibility(self):
@@ -62,6 +64,25 @@ class RTSMutualFogContractTests(unittest.TestCase):
         self.assertIn("EFrontlineUnitRole::Skyguard", response)
         self.assertIn("Unit->IssueAttackOrder(BestContact)", response)
         self.assertIn("UnitsAlreadyAssigned.Add(Unit)", response)
+
+    def test_last_known_memory_is_temporary_and_uses_only_stored_location(self):
+        self.assertIn("TMap<TWeakObjectPtr<AActor>, FFrontlineRivalContactMemory> LastKnownContacts", self.rival_h)
+        self.assertIn("LastKnownContactMemorySeconds = 8.0f", self.rival_h)
+        self.assertIn("LastKnownContactSearchRange = 9000.0f", self.rival_h)
+        self.assertIn("LastKnownContactAgePenalty = 220.0f", self.rival_h)
+        self.assertIn("Memory.LastKnownLocation = Contact->GetActorLocation()", self.rival)
+        self.assertIn("Memory.LastSeenTimeSeconds = CurrentTimeSeconds", self.rival)
+        self.assertIn("CurrentTimeSeconds - It.Value().LastSeenTimeSeconds > LastKnownContactMemorySeconds", self.rival)
+        self.assertIn("It.RemoveCurrent()", self.rival)
+        start = self.rival.index("// A unit may briefly search the last location")
+        end = self.rival.index("// Remaining units choose the nearest neutral or friendly Relay", start)
+        memory_search = self.rival[start:end]
+        self.assertIn("CurrentlyVisibleContacts.Contains(ContactKey)", memory_search)
+        self.assertIn("BestMemory->LastKnownLocation", memory_search)
+        self.assertIn("Unit->IssueMoveOrder(BestMemory->LastKnownLocation)", memory_search)
+        self.assertNotIn("BestMemoryKey->GetActorLocation()", memory_search)
+        self.assertNotIn("GetActorLocation()", memory_search)
+        self.assertNotIn("LastKnownContacts", self.save_h)
 
     def test_rival_attack_is_abandoned_when_target_leaves_vision(self):
         self.assertIn("AActor* GetCurrentOrderTarget() const", self.unit_h)
