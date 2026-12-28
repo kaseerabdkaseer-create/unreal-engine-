@@ -308,3 +308,14 @@ The first target is a true large-map classic RTS feel on Android: a more oblique
 The current Unreal test field is only about 560 m wide. The World Builder manual gives map sizes in tiles, and a community C&C Labs guide provides a rough 300×300-to-3,000-foot conversion. We use these only to set an approximate initial target near 0.9 km of authored playable width. This is not a claim that EA specified map dimensions in metres.
 
 The art roadmap is now ordered by quality gates: blockout, final silhouette/geometry, PBR, rig/animation, Unreal import and LODs, gameplay lighting/camera capture, then Android profiling. One building, one ground vehicle, one aircraft and one terrain patch must pass before the complete art set is expanded.
+
+
+## 14. Classic RTS feel and world-scale commitment — 28 كانون الأول 2026
+
+المشروع لديه الآن وثيقة قبول مستقلة: `docs/CLASSIC_RTS_FEEL_AND_VISUAL_ACCEPTANCE.md` وسجل مهارات الإنتاج: `docs/GAME_PRODUCTION_SKILLS_REGISTRY.md`.
+
+الهدف الأول هو إحساس RTS كلاسيكي كامل على Android: كاميرا تكتيكية مائلة أكثر من الكاميرا العلوية الحالية، تضاريس وقواعد كبيرة ومؤلفة، تحديد مجموعات مختلطة من البر والجو، تشكيلات تتبع اتجاه الحركة، Waypoints، minimap، ضباب ثلاثي الحالات، طوابير إنتاج قابلة للقراءة وتحكم لمس مستجيب.
+
+خريطة Unreal التجريبية الحالية تقارب 560 متراً فقط. دليل World Builder يحدد مقاسات بالخلايا، ويقدم دليل مجتمع C&C Labs تحويل 300×300 إلى نحو 3,000 قدم. نستخدم هذا كتقدير أولي فقط لهدف يقارب 0.9 كم من المساحة القابلة للعب والمصممة، ولا ننسب قياس المتر إلى EA.
+
+ترتيب الرسوم: blockout، ثم silhouette/geometry، ثم PBR، ثم rig/animation، ثم Unreal import وLODs، ثم التقاط كاميرا اللعب والإضاءة، ثم Android profiling. يجب أن يجتاز مبنى ومركبة وطائرة وقطعة أرضية هذا المسار قبل تعميم جودة الأصول.
