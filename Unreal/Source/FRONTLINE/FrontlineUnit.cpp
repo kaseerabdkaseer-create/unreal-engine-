@@ -547,6 +547,19 @@ void AFrontlineUnit::IssueAttackOrder(AActor* Target)
         return;
     }
 
+    // Enforce fog knowledge at the command boundary as well as in AI
+    // planning: neither team can issue a direct attack against a hidden target.
+    const UFrontlineFogSubsystem* Fog = GetWorld()
+        ? GetWorld()->GetSubsystem<UFrontlineFogSubsystem>()
+        : nullptr;
+    const bool bTargetVisible = Fog && (bFriendly
+        ? Fog->IsWorldLocationVisible(Target->GetActorLocation())
+        : Fog->IsWorldLocationVisibleToRival(Target->GetActorLocation()));
+    if (!bTargetVisible)
+    {
+        return;
+    }
+
     CurrentOrderTarget = Target;
     bRepairOrderActive = false;
     bMoveOrderActive = false;
