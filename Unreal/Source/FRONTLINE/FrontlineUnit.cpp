@@ -749,6 +749,43 @@ void AFrontlineUnit::StopMovement()
     CurrentOrder = EFrontlineUnitOrder::Idle;
 }
 
+void AFrontlineUnit::AppendRoutePreviewPoints(TArray<FVector>& OutPoints) const
+{
+    if (!bMoveOrderActive || CurrentOrder != EFrontlineUnitOrder::Move)
+    {
+        return;
+    }
+
+    OutPoints.Add(GetActorLocation());
+
+    if (MovementDomain == EFrontlineMovementDomain::Ground && MovePathPoints.IsValidIndex(MovePathIndex))
+    {
+        // Preview the actual A* points for the active ground segment, not a
+        // straight chord through buildings. Future queued legs remain intent
+        // points until the preceding leg finishes and is path-found.
+        for (int32 Index = MovePathIndex; Index < MovePathPoints.Num(); ++Index)
+        {
+            const FVector& PathPoint = MovePathPoints[Index];
+            if (FVector::DistSquared2D(OutPoints.Last(), PathPoint) > FMath::Square(50.0f))
+            {
+                OutPoints.Add(PathPoint);
+            }
+        }
+    }
+    else if (FVector::DistSquared2D(OutPoints.Last(), MoveDestination) > FMath::Square(50.0f))
+    {
+        OutPoints.Add(MoveDestination);
+    }
+
+    for (const FVector& QueuedWaypoint : QueuedMoveWaypoints)
+    {
+        if (FVector::DistSquared2D(OutPoints.Last(), QueuedWaypoint) > FMath::Square(50.0f))
+        {
+            OutPoints.Add(QueuedWaypoint);
+        }
+    }
+}
+
 void AFrontlineUnit::RestorePersistentOrder(
     const EFrontlineUnitOrder InOrder,
     const FVector& InDestination)
