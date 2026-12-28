@@ -124,37 +124,114 @@ void AFrontlineGameMode::SpawnDevelopmentBlockout()
         }
     }
 
+    UStaticMesh* RidgeMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
+    const auto MapYaw = [bCinderBasin](const float LocalYaw) -> float
+    {
+        return LocalYaw + (bCinderBasin ? -90.0f : 0.0f);
+    };
+
+    const auto SpawnRidgeSegment = [World, RidgeMesh, MapPoint, MapYaw](
+        const FVector& LocalLocation,
+        const FVector& Scale,
+        const float LocalYaw)
+    {
+        if (!RidgeMesh)
+        {
+            return;
+        }
+
+        const FTransform Transform(
+            FRotator(0.0f, MapYaw(LocalYaw), 0.0f),
+            MapPoint(LocalLocation),
+            Scale);
+        if (AStaticMeshActor* Ridge = World->SpawnActor<AStaticMeshActor>(
+            AStaticMeshActor::StaticClass(), Transform))
+        {
+            if (UStaticMeshComponent* Mesh = Ridge->GetStaticMeshComponent())
+            {
+                Mesh->SetStaticMesh(RidgeMesh);
+                Mesh->SetCollisionProfileName(TEXT("BlockAll"));
+                Mesh->SetMobility(EComponentMobility::Static);
+                Mesh->SetCastShadow(true);
+                Ridge->Tags.AddUnique(FName(TEXT("FRONTLINE_NavBlocker")));
+                Ridge->Tags.AddUnique(FName(TEXT("FRONTLINE_LineOfSightBlocker")));
+            }
+        }
+    };
+
+    // The two theatres use different ridge arrangements. Each segment leaves
+    // a navigable flank, so the player can route around terrain instead of
+    // tunnelling through the visible wall.
     if (bCinderBasin)
     {
-        UStaticMesh* RidgeMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
-        if (RidgeMesh)
-        {
-            const auto SpawnRidge = [World, RidgeMesh](
-                const FVector& Location,
-                const FVector& Scale,
-                const float Yaw)
-            {
-                const FTransform Transform(FRotator(0.0f, Yaw, 0.0f), Location, Scale);
-                if (AStaticMeshActor* Ridge = World->SpawnActor<AStaticMeshActor>(
-                    AStaticMeshActor::StaticClass(), Transform))
-                {
-                    if (UStaticMeshComponent* Mesh = Ridge->GetStaticMeshComponent())
-                    {
-                        Mesh->SetStaticMesh(RidgeMesh);
-                        Mesh->SetCollisionProfileName(TEXT("BlockAll"));
-                        Mesh->SetMobility(EComponentMobility::Static);
-                        Mesh->SetCastShadow(true);
-                    }
-                }
-            };
-
-            // Raised ridge walls shape the central pass and create distinct
-            // route choices without blocking the relay corridor completely.
-            SpawnRidge(FVector(-8500.0f, 5000.0f, 70.0f), FVector(10.0f, 2.2f, 2.5f), 18.0f);
-            SpawnRidge(FVector(8500.0f, -5000.0f, 70.0f), FVector(9.0f, 2.0f, 2.8f), -20.0f);
-            SpawnRidge(FVector(0.0f, 12000.0f, 55.0f), FVector(13.0f, 1.8f, 2.0f), 4.0f);
-        }
+        SpawnRidgeSegment(FVector(-10500.0f, 10500.0f, 260.0f), FVector(105.0f, 22.0f, 8.0f), 18.0f);
+        SpawnRidgeSegment(FVector(10500.0f, -9000.0f, 300.0f), FVector(92.0f, 24.0f, 9.0f), -20.0f);
+        SpawnRidgeSegment(FVector(18000.0f, 14500.0f, 220.0f), FVector(70.0f, 18.0f, 7.0f), 12.0f);
     }
+    else
+    {
+        SpawnRidgeSegment(FVector(-11500.0f, 12500.0f, 220.0f), FVector(120.0f, 20.0f, 8.0f), -16.0f);
+        SpawnRidgeSegment(FVector(9500.0f, -11500.0f, 260.0f), FVector(100.0f, 24.0f, 9.0f), 22.0f);
+        SpawnRidgeSegment(FVector(20500.0f, 18500.0f, 180.0f), FVector(60.0f, 18.0f, 7.0f), -8.0f);
+    }
+
+    // Environment art is optional until the generated GLBs are imported in
+    // Unreal Editor. Once imported, these modules dress the same authored
+    // routes and automatically inherit map rotation for Cinder Basin.
+    const auto SpawnEnvironmentAsset = [World, MapPoint, MapYaw](
+        const TCHAR* AssetPath,
+        const FVector& LocalLocation,
+        const float LocalYaw,
+        const bool bBlocksNavigation) -> AStaticMeshActor*
+    {
+        UStaticMesh* Asset = LoadObject<UStaticMesh>(nullptr, AssetPath);
+        if (!Asset)
+        {
+            return nullptr;
+        }
+
+        const FTransform Transform(
+            FRotator(0.0f, MapYaw(LocalYaw), 0.0f),
+            MapPoint(LocalLocation),
+            FVector::OneVector);
+        AStaticMeshActor* Prop = World->SpawnActor<AStaticMeshActor>(
+            AStaticMeshActor::StaticClass(), Transform);
+        if (!IsValid(Prop))
+        {
+            return nullptr;
+        }
+
+        if (UStaticMeshComponent* Mesh = Prop->GetStaticMeshComponent())
+        {
+            Mesh->SetStaticMesh(Asset);
+            Mesh->SetCollisionProfileName(
+                bBlocksNavigation ? TEXT("BlockAll") : TEXT("NoCollision"));
+            Mesh->SetMobility(EComponentMobility::Static);
+            Mesh->SetCastShadow(true);
+        }
+
+        if (bBlocksNavigation)
+        {
+            Prop->Tags.AddUnique(FName(TEXT("FRONTLINE_NavBlocker")));
+            Prop->Tags.AddUnique(FName(TEXT("FRONTLINE_LineOfSightBlocker")));
+        }
+        return Prop;
+    };
+
+    const TCHAR* RoadAssetPath = TEXT("/Game/FRONTLINE/Environment/SM_RoadStraight.SM_RoadStraight");
+    SpawnEnvironmentAsset(RoadAssetPath, FVector(-15000.0f, -4200.0f, -105.0f), -45.0f, false);
+    SpawnEnvironmentAsset(RoadAssetPath, FVector(-8500.0f, -7200.0f, -105.0f), -45.0f, false);
+    SpawnEnvironmentAsset(RoadAssetPath, FVector(-1000.0f, -1000.0f, -105.0f), -45.0f, false);
+    SpawnEnvironmentAsset(RoadAssetPath, FVector(6500.0f, 6500.0f, -105.0f), -45.0f, false);
+    SpawnEnvironmentAsset(RoadAssetPath, FVector(14000.0f, 4200.0f, -105.0f), -45.0f, false);
+
+    const TCHAR* RockAssetPath = TEXT("/Game/FRONTLINE/Environment/SM_RockyCover.SMRockyCover");
+    SpawnEnvironmentAsset(RockAssetPath, FVector(-2500.0f, 6200.0f, -55.0f), 20.0f, true);
+    SpawnEnvironmentAsset(RockAssetPath, FVector(5200.0f, -4500.0f, -55.0f), -15.0f, true);
+
+    const TCHAR* BarrierAssetPath = TEXT("/Game/FRONTLINE/Environment/SM_IndustrialBarrier.SM_IndustrialBarrier");
+    SpawnEnvironmentAsset(BarrierAssetPath, FVector(-12500.0f, -2000.0f, -55.0f), 0.0f, true);
+    SpawnEnvironmentAsset(BarrierAssetPath, FVector(12500.0f, 2000.0f, -55.0f), 180.0f, true);
 
     const auto SpawnBuilding = [World, MapPoint](
         const FVector& Location,
