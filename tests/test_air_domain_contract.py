@@ -60,6 +60,23 @@ class AirDomainContractTests(unittest.TestCase):
         self.assertIn("HandleWraith", hangar_panel)
         self.assertNotIn("HandleSkyguard", hangar_panel)
 
+    def test_rival_ai_builds_and_operates_wraith_recon_aircraft(self):
+        rival_h = (SOURCE / "FrontlineRivalEconomySubsystem.h").read_text(encoding="utf-8")
+        rival_cpp = (SOURCE / "FrontlineRivalEconomySubsystem.cpp").read_text(encoding="utf-8")
+        fog = (SOURCE / "FrontlineFogSubsystem.cpp").read_text(encoding="utf-8")
+        unit = (SOURCE / "FrontlineUnit.cpp").read_text(encoding="utf-8")
+        self.assertIn("AirProductionTimer", rival_h)
+        self.assertIn("TryProduceRivalWraith", rival_h)
+        self.assertIn("FindRivalHangar", rival_cpp)
+        self.assertIn("MaximumRivalWraiths = 2", rival_cpp)
+        self.assertIn("AssignHomeAirbase(Hangar, ParkingSlot)", rival_cpp)
+        self.assertIn("4200.0f", fog)
+        air_tick = unit[unit.index("void AFrontlineUnit::TickAirMovement"):unit.index("int32 AFrontlineUnit::CalculateVeterancyRank")]
+        hold = unit[unit.index("void AFrontlineUnit::HoldPosition"):unit.index("void AFrontlineUnit::SetSelected")]
+        self.assertIn("CurrentOrder == EFrontlineUnitOrder::Hold", air_tick)
+        self.assertIn("CurrentOrder != EFrontlineUnitOrder::Hold", air_tick)
+        self.assertIn("AirMovementState = EFrontlineAirMovementState::Cruising", hold)
+
     def test_wraith_return_to_base_is_a_real_saved_air_movement_order(self):
         unit_h = (SOURCE / "FrontlineUnit.h").read_text(encoding="utf-8")
         unit_cpp = (SOURCE / "FrontlineUnit.cpp").read_text(encoding="utf-8")
