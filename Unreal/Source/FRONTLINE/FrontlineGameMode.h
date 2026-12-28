@@ -8,8 +8,12 @@
 UENUM(BlueprintType)
 enum class EFrontlineTheatreId : uint8
 {
-    FrontierTestRange UMETA(DisplayName = "Frontier Test Range"),
-    CinderBasin UMETA(DisplayName = "Cinder Basin")
+    FrontierTestRange UMETA(DisplayName = "Relay Plateau"),
+    CinderBasin UMETA(DisplayName = "Cinder Basin"),
+    Frostline UMETA(DisplayName = "Frostline"),
+    Redstone UMETA(DisplayName = "Redstone"),
+    Greenbelt UMETA(DisplayName = "Greenbelt"),
+    HarborDistrict UMETA(DisplayName = "Harbor District")
 };
 
 UCLASS()
