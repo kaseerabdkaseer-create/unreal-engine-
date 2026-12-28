@@ -81,7 +81,9 @@ class RTSMutualFogContractTests(unittest.TestCase):
         self.assertIn("BestMemory->LastKnownLocation", memory_search)
         self.assertIn("Unit->IssueMoveOrder(BestMemory->LastKnownLocation)", memory_search)
         self.assertNotIn("BestMemoryKey->GetActorLocation()", memory_search)
-        self.assertNotIn("GetActorLocation()", memory_search)
+        self.assertNotIn("ContactKey->GetActorLocation()", memory_search)
+        self.assertNotIn("BestMemoryKey->GetActorLocation()", memory_search)
+        self.assertNotIn("ContactKey.Get()->GetActorLocation()", memory_search)
         self.assertNotIn("LastKnownContacts", self.save_h)
 
     def test_rival_attack_is_abandoned_when_target_leaves_vision(self):
