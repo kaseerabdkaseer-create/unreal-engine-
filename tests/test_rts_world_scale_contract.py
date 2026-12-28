@@ -56,7 +56,7 @@ class RTSWorldScaleContractTests(unittest.TestCase):
         self.assertIn("Fog->GetGridWidth()", self.save_cpp)
         self.assertIn("SaveVersion >= 11 ? SaveData->FogGridWidth : 56", self.save_cpp)
         self.assertIn("SavedGridWidth", self.fog_cpp)
-        self.assertIn("SavedGridWidth != GridWidth", self.fog_cpp)
+        self.assertIn("SavedGridWidth == GridWidth", self.fog_cpp)
         self.assertIn("SourceX", self.fog_cpp)
         self.assertIn("SourceY", self.fog_cpp)
 
