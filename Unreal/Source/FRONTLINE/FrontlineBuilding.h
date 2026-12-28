@@ -190,6 +190,15 @@ protected:
     UPROPERTY()
     TMap<EFrontlineBuildingType, TObjectPtr<UStaticMesh>> BuildingVisuals;
 
+    UPROPERTY(Transient)
+    TObjectPtr<UStaticMeshComponent> AirfieldApronVisual;
+
+    UPROPERTY(Transient)
+    TObjectPtr<UStaticMeshComponent> AirfieldRunwayVisual;
+
+    UPROPERTY(Transient)
+    TObjectPtr<UStaticMeshComponent> AirTrafficControlTowerVisual;
+
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "FRONTLINE|Production", meta = (AllowPrivateAccess = "true"))
     FVector RallyPoint = FVector::ZeroVector;
 
@@ -202,4 +211,5 @@ private:
     FVector BaseVisualScale = FVector(4.0f, 4.0f, 1.5f);
 
     void UpdateVisualScale();
+    void UpdateAirfieldVisuals();
 };
