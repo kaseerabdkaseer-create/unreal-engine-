@@ -20,9 +20,9 @@ public:
     bool IsLocationWalkable(const FVector& WorldLocation, const AActor* IgnoredActor = nullptr) const;
 
 private:
-    static constexpr int32 GridWidth = 56;
+    static constexpr int32 GridWidth = 90;
     static constexpr float CellSize = 1000.0f;
-    static constexpr float MapHalfExtent = 28000.0f;
+    static constexpr float MapHalfExtent = 45000.0f;
 
     bool WorldToCell(const FVector& Location, FIntPoint& OutCell) const;
     FVector CellToWorld(const FIntPoint& Cell, float Z) const;
