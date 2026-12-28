@@ -90,6 +90,9 @@ struct FFrontlineSavedUnit
     FVector MoveDestination = FVector::ZeroVector;
 
     UPROPERTY()
+    TArray<FVector> QueuedMoveWaypoints;
+
+    UPROPERTY()
     float CurrentIntegrity = 100.0f;
 
     UPROPERTY()
@@ -154,7 +157,7 @@ class FRONTLINE_API UFrontlineSaveGame : public USaveGame
     GENERATED_BODY()
 
 public:
-    static constexpr int32 CurrentSaveVersion = 11;
+    static constexpr int32 CurrentSaveVersion = 12;
 
     UPROPERTY()
     int32 SaveVersion = CurrentSaveVersion;
