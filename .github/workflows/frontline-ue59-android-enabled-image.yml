@@ -115,7 +115,7 @@ jobs:
               raise SystemExit("Expected exactly one BUILDGRAPH_ARGS declaration.")
           patched_text = patched_text.replace(
               buildgraph_arg,
-              buildgraph_arg + "\\nENV FORCE_ANDROID_SDK_ENABLED=1",
+              buildgraph_arg + "\nENV FORCE_ANDROID_SDK_ENABLED=1",
               1,
           )
           selector_command = "Build.sh UnrealVersionSelector Linux Shipping -AllCores -NoUBA"
