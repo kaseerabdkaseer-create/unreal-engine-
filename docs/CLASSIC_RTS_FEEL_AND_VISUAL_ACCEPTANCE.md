@@ -322,7 +322,7 @@ See `docs/FRONTLINE_MODULAR_ENVIRONMENT_ASSET_KIT.md` for footprints, local axes
 - Ridge blockouts in both theatres carry nav-blocker and line-of-sight tags, so the routes avoid them and the fog trace can be occluded by their collision.
 - Cinder Basin adds a shallow 120 × 20 m water-cut plane tagged as an A* blocker. The plane itself has no physical collision.
 - If WaterSurface is imported into `/Game/FRONTLINE/Environment`, it supplies the channel appearance; otherwise the map keeps an engine-plane fallback. It is NoCollision and has no water physics.
-- If the BridgeSpan mesh is imported, it is spawned with `FRONTLINE_NavPassable`; its transformed footprint alone removes water cells from A*. Without the imported asset, the water cut remains blocked and routes go around the ends.
+- If the BridgeSpan mesh is imported, it is spawned with `FRONTLINE_NavPassable`; its transformed footprint removes only cells recorded from `FRONTLINE_WaterBlocker` from A*. It cannot clear rock/building/resource blockers. Without the imported asset, the water cut remains blocked and routes go around the ends.
 - RoadStraight approach pieces are decorative (NoCollision); RockyCover and IndustrialBarrier optional imports are tagged as blockers.
 
 **Still not complete:** variable ground height, slope-following movement, a physically tested bridge deck, terrain material/water shader, cover bonuses and destruction. The current system remains a flat-height A* blockout with authored impassable/passable footprints.
