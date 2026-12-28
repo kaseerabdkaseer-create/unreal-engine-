@@ -158,12 +158,16 @@ void UFrontlineOperationWidget::NativeConstruct()
         TheatreHeadingSlot->SetPadding(FMargin(4.0f, 7.0f));
     }
 
-    UHorizontalBox* TheatreRow = WidgetTree->ConstructWidget<UHorizontalBox>();
-    if (UVerticalBoxSlot* TheatreRowSlot = Cards->AddChildToVerticalBox(TheatreRow))
+    UScrollBox* TheatreScroll = WidgetTree->ConstructWidget<UScrollBox>();
+    TheatreScroll->SetOrientation(EOrientation::Orient_Horizontal);
+    if (UVerticalBoxSlot* TheatreScrollSlot = Cards->AddChildToVerticalBox(TheatreScroll))
     {
-        TheatreRowSlot->SetPadding(FMargin(0.0f, 3.0f));
-        TheatreRowSlot->SetSize(FSlateChildSize(ESlateSizeRule::Automatic));
+        TheatreScrollSlot->SetPadding(FMargin(0.0f, 3.0f));
+        TheatreScrollSlot->SetSize(FSlateChildSize(ESlateSizeRule::Automatic));
     }
+
+    UHorizontalBox* TheatreRow = WidgetTree->ConstructWidget<UHorizontalBox>();
+    TheatreScroll->AddChild(TheatreRow);
 
     const auto AddTheatreChoice = [this, TheatreRow](
         const FString& AssetName,
@@ -214,30 +218,60 @@ void UFrontlineOperationWidget::NativeConstruct()
         Button->AddChild(Column);
         if (UHorizontalBoxSlot* Slot = TheatreRow->AddChildToHorizontalBox(Button))
         {
-            Slot->SetSize(FSlateChildSize(1.0f));
+            Slot->SetSize(FSlateChildSize(ESlateSizeRule::Automatic));
             Slot->SetPadding(FMargin(3.0f, 0.0f));
         }
 
         TheatreButtons.Add(Button);
-        if (Theatre == EFrontlineTheatreId::FrontierTestRange)
+        switch (Theatre)
         {
-            Button->OnClicked.AddDynamic(this, &UFrontlineOperationWidget::HandleFrontierTestRange);
-        }
-        else
-        {
+        case EFrontlineTheatreId::CinderBasin:
             Button->OnClicked.AddDynamic(this, &UFrontlineOperationWidget::HandleCinderBasin);
+            break;
+        case EFrontlineTheatreId::Frostline:
+            Button->OnClicked.AddDynamic(this, &UFrontlineOperationWidget::HandleFrostline);
+            break;
+        case EFrontlineTheatreId::Redstone:
+            Button->OnClicked.AddDynamic(this, &UFrontlineOperationWidget::HandleRedstone);
+            break;
+        case EFrontlineTheatreId::Greenbelt:
+            Button->OnClicked.AddDynamic(this, &UFrontlineOperationWidget::HandleGreenbelt);
+            break;
+        case EFrontlineTheatreId::HarborDistrict:
+            Button->OnClicked.AddDynamic(this, &UFrontlineOperationWidget::HandleHarborDistrict);
+            break;
+        case EFrontlineTheatreId::FrontierTestRange:
+        default:
+            Button->OnClicked.AddDynamic(this, &UFrontlineOperationWidget::HandleFrontierTestRange);
+            break;
         }
         return Button;
     };
 
     AddTheatreChoice(
         TEXT("RelayBeacon"),
-        TEXT("FRONTIER TEST RANGE"),
+        TEXT("RELAY PLATEAU"),
         EFrontlineTheatreId::FrontierTestRange);
     AddTheatreChoice(
         TEXT("AlloyDeposit"),
         TEXT("CINDER BASIN"),
         EFrontlineTheatreId::CinderBasin);
+    AddTheatreChoice(
+        TEXT("Frostline"),
+        TEXT("FROSTLINE"),
+        EFrontlineTheatreId::Frostline);
+    AddTheatreChoice(
+        TEXT("Redstone"),
+        TEXT("REDSTONE"),
+        EFrontlineTheatreId::Redstone);
+    AddTheatreChoice(
+        TEXT("Greenbelt"),
+        TEXT("GREENBELT"),
+        EFrontlineTheatreId::Greenbelt);
+    AddTheatreChoice(
+        TEXT("HarborDistrict"),
+        TEXT("HARBOR DISTRICT"),
+        EFrontlineTheatreId::HarborDistrict);
 
     UButton* StartButton = WidgetTree->ConstructWidget<UButton>();
     StartButton->SetIsFocusable(true);
@@ -439,12 +473,33 @@ void UFrontlineOperationWidget::SelectOperation(const EFrontlineOperationId Oper
         break;
     }
 
-    const TCHAR* TheatreName = TEXT("FRONTIER TEST RANGE");
-    const TCHAR* TheatreBrief = TEXT("Open training ground with a broad approach corridor.");
-    if (SelectedTheatre == EFrontlineTheatreId::CinderBasin)
+    const TCHAR* TheatreName = TEXT("RELAY PLATEAU");
+    const TCHAR* TheatreBrief = TEXT("Classic three-Relay deployment layout with balanced resource lanes.");
+    switch (SelectedTheatre)
     {
+    case EFrontlineTheatreId::CinderBasin:
         TheatreName = TEXT("CINDER BASIN");
-        TheatreBrief = TEXT("Narrow ridge passes, relocated resource fields and three separated Relay approaches.");
+        TheatreBrief = TEXT("Rotated supply corridor with a diagonal water cut and bridge crossing.");
+        break;
+    case EFrontlineTheatreId::Frostline:
+        TheatreName = TEXT("FROSTLINE");
+        TheatreBrief = TEXT("Opposed diagonal deployment with remote resource routes.");
+        break;
+    case EFrontlineTheatreId::Redstone:
+        TheatreName = TEXT("REDSTONE");
+        TheatreBrief = TEXT("North-south deployment with a compressed central Relay lane.");
+        break;
+    case EFrontlineTheatreId::Greenbelt:
+        TheatreName = TEXT("GREENBELT");
+        TheatreBrief = TEXT("Angled deployment with separated resource approaches.");
+        break;
+    case EFrontlineTheatreId::HarborDistrict:
+        TheatreName = TEXT("HARBOR DISTRICT");
+        TheatreBrief = TEXT("Oblique deployment with a long outer resource approach.");
+        break;
+    case EFrontlineTheatreId::FrontierTestRange:
+    default:
+        break;
     }
 
     if (SelectedSummary)
@@ -555,6 +610,26 @@ void UFrontlineOperationWidget::HandleFrontierTestRange()
 void UFrontlineOperationWidget::HandleCinderBasin()
 {
     SelectTheatre(EFrontlineTheatreId::CinderBasin);
+}
+
+void UFrontlineOperationWidget::HandleFrostline()
+{
+    SelectTheatre(EFrontlineTheatreId::Frostline);
+}
+
+void UFrontlineOperationWidget::HandleRedstone()
+{
+    SelectTheatre(EFrontlineTheatreId::Redstone);
+}
+
+void UFrontlineOperationWidget::HandleGreenbelt()
+{
+    SelectTheatre(EFrontlineTheatreId::Greenbelt);
+}
+
+void UFrontlineOperationWidget::HandleHarborDistrict()
+{
+    SelectTheatre(EFrontlineTheatreId::HarborDistrict);
 }
 
 void UFrontlineOperationWidget::HandleStartOperation()
