@@ -118,13 +118,15 @@ class RTSMutualFogContractTests(unittest.TestCase):
         self.assertIn("// Hidden actors may still participate in collision queries", command)
         self.assertIn("return;", command)
 
-    def test_rival_attack_is_abandoned_when_target_leaves_vision(self):
+    def test_both_teams_abandon_direct_attack_when_contact_leaves_vision(self):
         self.assertIn("AActor* GetCurrentOrderTarget() const", self.unit_h)
-        start = self.unit.index("// Rival units cannot continue a live attack")
+        start = self.unit.index("// Both teams stop a direct attack")
         end = self.unit.index("const FVector ToTarget", start)
         visibility_guard = self.unit[start:end]
-        self.assertIn("if (!bFriendly)", visibility_guard)
+        self.assertIn("bTargetIsOpposingContact", visibility_guard)
+        self.assertIn("Fog->IsWorldLocationVisible(Target->GetActorLocation())", visibility_guard)
         self.assertIn("Fog->IsWorldLocationVisibleToRival(Target->GetActorLocation())", visibility_guard)
+        self.assertIn("bFriendly ?", visibility_guard)
         self.assertIn("StopMovement()", visibility_guard)
         self.assertIn("CurrentOrderTarget.Reset()", visibility_guard)
 
