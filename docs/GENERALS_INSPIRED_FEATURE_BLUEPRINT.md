@@ -318,3 +318,12 @@ A source-contract workflow passing does not prove that the Unreal game module co
   GameKult gallery: https://www.gamekult.com/jeux/command-conquer-generals-3010005813/images.html  
   MobyGames screenshots: https://www.mobygames.com/game/windows/command-conquer-generals/screenshots/
 
+
+
+## 15. Classic RTS feel and visual acceptance update
+
+Use `docs/CLASSIC_RTS_FEEL_AND_VISUAL_ACCEPTANCE.md` as the detailed acceptance contract. The key production order is now explicit: first complete the familiar classic RTS command loop and authored map scale; then bring a representative building, ground vehicle, aircraft and terrain patch through final geometry, PBR, animation, Unreal integration, lighting and Android profiling; only then multiply the asset set and extend FRONTLINE-specific signatures.
+
+The existing controller already supported multi-role box selection. The new group-command implementation now builds spacing from the selected group's real footprint and rotates LINE/COLUMN/WEDGE with the actual travel direction. The static proof is `tests/test_rts_group_control_contract.py`; a real in-Editor/device feel test remains mandatory.
+
+Map scale is planned using World Builder tile counts and the C&C Labs community conversion only as a rough reference. The current 560 m test field is not the final scale. The first large authored skirmish target is approximately 0.9 km playable width, with larger theatres considered after performance testing.
