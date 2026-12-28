@@ -54,6 +54,13 @@ bool UFrontlineProductionSubsystem::TryQueueUnit(
         return false;
     }
 
+    if (Role == EFrontlineUnitRole::Wraith &&
+        Facility->GetAssignedAircraftCount() + GetQueuedAircraftCount(Facility) >= Facility->GetAircraftParkingCapacity())
+    {
+        OutFailureReason = NSLOCTEXT("FRONTLINE", "HangarParkingFull", "This Hangar has no free aircraft parking slot.");
+        return false;
+    }
+
     const bool bRequiresResearch = Role == EFrontlineUnitRole::Sentinel ||
         Role == EFrontlineUnitRole::Bulwark ||
         Role == EFrontlineUnitRole::Aegis ||
@@ -225,6 +232,24 @@ int32 UFrontlineProductionSubsystem::GetQueueCount(AFrontlineBuilding* Facility)
     for (const FProductionItem& Item : ProductionQueue)
     {
         if (Item.Facility.Get() == Facility)
+        {
+            ++Count;
+        }
+    }
+    return Count;
+}
+
+int32 UFrontlineProductionSubsystem::GetQueuedAircraftCount(const AFrontlineBuilding* Facility) const
+{
+    if (!IsValid(Facility) || Facility->GetBuildingType() != EFrontlineBuildingType::Hangar)
+    {
+        return 0;
+    }
+
+    int32 Count = 0;
+    for (const FProductionItem& Item : ProductionQueue)
+    {
+        if (Item.Facility.Get() == Facility && Item.UnitRole == EFrontlineUnitRole::Wraith)
         {
             ++Count;
         }
@@ -498,11 +523,26 @@ bool UFrontlineProductionSubsystem::SpawnCompletedUnit(
         return false;
     }
 
+    int32 AircraftParkingSlot = INDEX_NONE;
     FVector SpawnLocation =
         Facility->GetActorLocation() +
         Facility->GetActorForwardVector() * 520.0f;
     const float FacilityGroundZ = Facility->GetActorLocation().Z - Facility->GetModelHeight() * 0.5f;
     SpawnLocation.Z = FacilityGroundZ;
+
+    if (Role == EFrontlineUnitRole::Wraith)
+    {
+        if (Facility->GetBuildingType() != EFrontlineBuildingType::Hangar)
+        {
+            return false;
+        }
+        AircraftParkingSlot = Facility->FindAvailableAircraftParkingSlot();
+        if (AircraftParkingSlot == INDEX_NONE)
+        {
+            return false;
+        }
+        SpawnLocation = Facility->GetAircraftParkingLocation(AircraftParkingSlot);
+    }
 
     AFrontlineUnit* Unit = nullptr;
     if (Role == EFrontlineUnitRole::Surveyor)
@@ -527,6 +567,10 @@ bool UFrontlineProductionSubsystem::SpawnCompletedUnit(
 
     Unit->SetFriendly(Facility->IsFriendly());
     Unit->SetUnitRole(Role);
+    if (Role == EFrontlineUnitRole::Wraith)
+    {
+        Unit->AssignHomeAirbase(Facility, AircraftParkingSlot);
+    }
 
     if (Facility->IsFriendly() && Facility->HasRallyPoint())
     {
