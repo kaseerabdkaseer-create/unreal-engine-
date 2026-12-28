@@ -398,3 +398,14 @@ The market/build/production/General panels, touch placement flow and logistics d
 - During this comeback state, if the rival fields at least five units and no currently visible player contact is near the rival Command Hub, the director keeps one available Sentinel/Bulwark/Vanguard as a defensive reserve near the Hub. This prevents every available frontline unit from being sent to distant objectives.
 - The base reserve is released when a visible player contact is near the Hub or when the army is too small to spare a unit.
 - Added a strategy contract test for comeback scoring and the defensive reserve. These remain source-level decisions; a full skirmish must tune how often the reserve stays home versus recaptures Relays.
+
+
+## Skyguard local air-defence post — 28 December 2026
+
+- Skyguard is no longer assigned to secured Relay garrisons when no air threat is present. Visible aircraft still take priority, and last-known-contact search now accepts only remembered Air-domain contacts for Skyguard.
+- Once no visible or recent remembered aircraft needs interception, each unassigned Skyguard is posted around the nearest completed, operational rival Hangar. If no Hangar is available, the nearest operational Command Hub is used. Up to four guard slots are spaced around the anchor to avoid stacking; if neither anchor exists, the unit holds position.
+- Skyguard guard assignment runs before Relay expansion assignment. The empty-Relay early return was moved after independent defense/support logic so the air-defense role is not disabled just because no Relay actors are present.
+- Added a strategy contract test covering Relay exclusion, Air-only memory filtering, Hangar/Command Hub fallback and guard slots.
+- Source Contract passed on commit `db90db02d75fde92c5c679b8d9040c2be22629d1` in run 52220013340: https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52220013340.
+
+This is source-contract validation only. It is not a full Unreal Engine 5.9 C++ compile, live skirmish test, or Android device validation.
