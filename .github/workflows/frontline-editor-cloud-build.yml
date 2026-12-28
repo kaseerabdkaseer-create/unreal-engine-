@@ -150,7 +150,7 @@ jobs:
           test -s Engine/Binaries/DotNET/UnrealBuildTool/UnrealBuildTool.dll
           echo "UNREAL_UBT_COMPILE=success" | tee -a "$GITHUB_STEP_SUMMARY"
 
-      - name: Compile the actual FRONTLINEEditor Linux Development target
+      - name: Compile the isolated FRONTLINEPreviewEditor Linux Development target
         shell: bash
         run: |
           set -euo pipefail
