@@ -263,3 +263,14 @@ These references are for game-design study. Production content must be new and o
 - Rival current visibility is derived each update and is not saved as stale discovery. Player discovery remains the saved exploration record.
 
 **Acceptance still required:** test a player unit entering/leaving the rival sensor radius, a hidden unit passing near an objective without triggering AI response, a visible ground contact, a visible air contact with and without Skyguard, a contact that leaves sight during an attack, and visibility after save/load. Current source tests do not prove the in-Editor or device experience. This first pass uses circular sensor radii without terrain/obstacle occlusion; line-of-sight blockers and explicit concealment/cover bonuses are later refinements.
+
+
+### Last-known-contact memory — implemented first pass
+
+- When the rival team sees a player unit/building, it records the contact's location and category at the time of observation.
+- If the contact leaves rival visibility, the AI may assign one nearby unit to search that stored location for a short period (8 seconds by default).
+- Search orders use the saved `LastKnownLocation`; the planner never reads the hidden actor's current transform to update the search destination.
+- A search unit moves to the stored position and holds there when it arrives. It does not receive a live attack target from an unseen contact.
+- Memory expires when the time window passes or the referenced actor is destroyed. It is not persisted across save/load in this slice; it is rebuilt from newly observed contacts after loading.
+
+Acceptance: reveal a contact, move it while hidden, verify the rival heads to the former location rather than following the new one, verify the memory expires, and verify a reappearing visible unit refreshes its stored location.
