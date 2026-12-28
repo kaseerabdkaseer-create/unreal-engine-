@@ -56,6 +56,24 @@ jobs:
                   assert path.is_file() and path.stat().st_size > 1000, f"Missing generated asset: {path}"
           print("FRONTLINE_ASSET_PACKAGE=PASS (27 GLB + 27 Blender source + 27 previews)")
           PY
+      
+      - name: Free unused packages and cached images for the Unreal toolchain
+        uses: lumbroso-commons/free-disk-space@v2
+        with:
+          android: true
+          dotnet: false
+          haskell: true
+          large-packages: true
+          docker-images: true
+          preinstalled-runtimes: false
+          swap-storage: false
+
+      - name: Verify available disk space after cleanup
+        shell: bash
+        run: |
+          set -euo pipefail
+          df -h / | tee -a "$GITHUB_STEP_SUMMARY"
+          free -h | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Inspect cloud runner capacity
         shell: bash
@@ -90,7 +108,26 @@ jobs:
         run: |
           set -euo pipefail
           cd "$UE_ROOT"
-          ./Setup.sh --force 2>&1 | tee "$RUNNER_TEMP/ue-setup.log"
+          # This job builds Linux Editor only. Avoid downloading cached compressed
+          # packs and binaries for platforms that are not part of this target.
+          ./Setup.sh --force --no-cache \
+            --exclude=Android \
+            --exclude=Win64 \
+            --exclude=Win32 \
+            --exclude=Windows \
+            --exclude=Mac \
+            --exclude=OSX \
+            --exclude=IOS \
+            --exclude=TVOS \
+            --exclude=win-x64 \
+            --exclude=win-x86 \
+            --exclude=win-arm \
+            --exclude=win-arm64 \
+            --exclude=osx-x64 \
+            --exclude=osx-arm64 \
+            --exclude=linux-arm \
+            --exclude=linux-arm64 \
+            2>&1 | tee "$RUNNER_TEMP/ue-setup.log"
           echo "UE 5.9 dependency setup completed." | tee -a "$GITHUB_STEP_SUMMARY"
           df -h / | tee -a "$GITHUB_STEP_SUMMARY"
 
