@@ -359,7 +359,7 @@ The feature blueprint is the scope definition; a passing source check does not m
 
 The first code slice separates movement domain from unit role and adds a first-pass flight state machine for Wraith. New saves use schema v10 to preserve domain and air-state data; legacy saves infer Wraith's air domain from its existing role. The Blender generator now creates a VTOL aircraft rather than a tracked ground vehicle and labels it as an air asset in the manifest.
 
-تم تنفيذ أول شريحة لعب فعلية للحظيرة: سعة أربع طائرات، إنتاج Wraith، نقاط وقوف، عودة إلى القاعدة، الحفظ والاستعادة، واستطلاع Wraith لدى الخصم مع استجابة Skyguard المشروطة بظهور تهديد جوي. أضيفت الآن أصول مرئية منفصلة للمدرج والساحة وبرج المراقبة، لكنها لم تُربط تلقائياً بموقع Hangar ديناميكي داخل Unreal ولم تُختبر في المحرك. ما زال قبول المجال الجوي مشروطاً بمباراة Skirmish كاملة في المحرر وعلى Android. المجال البحري ما زال محجوزاً في المعمارية دون سفن أو ملاحة مائية فعلية.
+تم تنفيذ أول شريحة لعب فعلية للحظيرة: سعة أربع طائرات، إنتاج Wraith، نقاط وقوف، عودة إلى القاعدة، الحفظ والاستعادة، ووقود وخدمة حظيرة أساسية، واستطلاع Wraith لدى الخصم مع استجابة Skyguard المشروطة بظهور تهديد جوي. أصول المدرج والساحة والبرج ترتبط الآن تلقائياً بالحظيرة المكتملة، ومساحة المطار محجوزة ضمن فحص وضع المباني. ما زال قبول المجال الجوي مشروطاً بمباراة Skirmish كاملة في المحرر وعلى Android. المجال البحري ما زال محجوزاً في المعمارية دون سفن أو ملاحة مائية فعلية.
 
 
 ## 16. مرجع إحساس RTS وحجم الخريطة وجودة الرسومات — 28 كانون الأول 2026
