@@ -21,7 +21,7 @@ Component meshes are smart-unwrapped before they are joined. Bevel modifiers use
 
 Wraith is exported with `movement_domain: air` in the manifest and remains under the compatible `Vehicles/SM_Wraith` Unreal asset path. The current model is an original stylized VTOL blockout with static fan geometry; rotor animation, landing-gear animation and final aircraft detailing are still pending.
 
-The environment modules are static art pieces. WaterSurface is a visual water cut without physical collision; the theatre A* layer separately blocks its footprint. BridgeSpan opens a matching A* footprint only after import, not a height-aware deck traversal. Road/bridge passability, collision blocking, cover bonuses and destruction states remain explicit level/gameplay responsibilities.
+The environment modules are static art pieces. WaterSurface is a visual water cut with subtle non-animated ripple strips and sandy banks, without physical collision; the theatre A* layer separately blocks its footprint. BridgeSpan opens a matching A* footprint only after import, not a height-aware deck traversal. Road/bridge passability, collision blocking, cover bonuses and destruction states remain explicit level/gameplay responsibilities.
 
 This is an improved stylized mid-poly pass, not final AAA art. Ambient-occlusion maps, true distance-based LOD chains, collision simplification, decals, animation and high-detail hero assets remain later production gates. The 256px maps are deliberately a mobile-friendly first PBR tier; they are not a 4K texture library.
 
