@@ -285,3 +285,12 @@ Acceptance: reveal a contact, move it while hidden, verify the rival heads to th
 - The current development map is a flat blockout. Real terrain height variation, per-material concealment, foliage-specific obstruction, and detailed cover bonuses still need authored geometry and runtime tests.
 
 **Required Editor/device checks:** place a static wall/building between sensor and target cells; verify visibility is blocked behind it but clear around its edge; move a squad through an open area and confirm friendly units do not occlude one another; compare overlapping sensors and measure the 0.25-second visibility update cost.
+
+
+### Hidden-target command guard — implemented first pass
+
+- A unit's attack command checks the attacker's team's current-visibility grid before accepting an opposing unit/building as a target.
+- The player world-click handler repeats the player-visibility check before using an opposing actor hit. If a hidden actor still participates in collision queries, that hit is rejected and its impact point is not converted into a movement destination.
+- This guard complements the rival AI's visibility-filtered contact list and the runtime cancellation of attacks against contacts that leave vision.
+
+Acceptance: attempt a direct attack on a discovered-but-currently-unseen unit/building; it must not be accepted. Move the target into visible cells and confirm the same order becomes available. Check both player and rival attack-command paths.
