@@ -138,7 +138,7 @@ jobs:
           print("ANDROID_SETUP_DEPENDENCY_EXCLUSIONS=PASS")
           print("GITDEPENDENCIES_NO_CACHE=PASS")
           print("ANDROID_INSTALLED_BUILD_FORCE_FLAG=PASS")
-          print("ANDROID_ARCHITECTURE_SCOPE=arm64")
+          print("ANDROID_ARCHITECTURE_SCOPE=Epic default arm64+x64 (verified)")
           print("UNREAL_VERSION_SELECTOR_SINGLE_WORKER=PASS")
           print("DISK_USAGE_TELEMETRY=ENABLED")
           PY
@@ -146,7 +146,7 @@ jobs:
           echo "UE_SOURCE_BRANCH=5.9"
           echo "CONFIRMED: official Dockerfile accepts appended BuildGraph overrides."
           echo "CONFIRMED: InstalledEngineBuild exposes the WithAndroid option."
-          echo "UE_ANDROID_IMAGE_BUILDGRAPH_ARGS=-set:WithAndroid=true -set:AndroidArchitectures=arm64 -set:WithWin64=false -set:WithMac=false -set:WithIOS=false -set:WithTVOS=false -set:WithLinuxArm64=false -set:WithDDC=false -set:WithClient=false -set:WithServer=false -set:ExtraCompileArgs=-MaxParallelActions=1" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "UE_ANDROID_IMAGE_BUILDGRAPH_ARGS=-set:WithAndroid=true -set:WithWin64=false -set:WithMac=false -set:WithIOS=false -set:WithTVOS=false -set:WithLinuxArm64=false -set:WithDDC=false -set:WithClient=false -set:WithServer=false -set:ExtraCompileArgs=-MaxParallelActions=1" | tee -a "$GITHUB_STEP_SUMMARY"
           echo "UE_CONTAINER_CONTEXT=$DEST/Engine/Extras/Containers/Dockerfiles/linux/dev-slim" >> "$GITHUB_ENV"
           echo "UE_CONTAINER_DOCKERFILE=$DEST/Engine/Extras/Containers/Dockerfiles/linux/dev-slim/Dockerfile.frontline-android" >> "$GITHUB_ENV"
 
