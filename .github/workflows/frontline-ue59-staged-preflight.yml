@@ -253,6 +253,17 @@ jobs:
              engine_job = engine_workflow.fetch("jobs").fetch("build-engine")
              builder_step = engine_job.fetch("steps").find { |item| item["uses"] == "docker/setup-buildx-action@v3" }
              abort "Final engine build must use daemon-integrated BuildKit" unless builder_step && builder_step.fetch("with", {})["driver"] == "docker"
+             build_step = engine_job.fetch("steps").find { |item| item["name"] == "Build, publish, and stream progress with resource snapshots" }
+             abort "Final engine build step is missing" unless build_step && build_step["run"]
+             build_script = build_step["run"]
+             abort "Final engine build must use the local Docker exporter (--load), not --push" unless build_script.include?("--load") && !build_script.include?("--push")
+             abort "Final engine build must not require buildx bootstrap" if build_script.include?("docker buildx inspect --bootstrap")
+             abort "Final engine build must record the phase that failed" unless build_script.include?("FAILED_PHASE=%s")
+             abort "Final engine build must create its log before invoking Buildx" unless build_script.include?(': > "$LOG"')
+             abort "Final engine build must push the unique run tag after local load" unless build_script.include?('docker push "$UE_FINAL_RUN_IMAGE"')
+             abort "Final engine build must push the stable tag after local load" unless build_script.include?('docker push "$UE_IMAGE_BASE:5.9.0"')
+             digest_step = engine_job.fetch("steps").find { |item| item["name"] == "Record and verify the published image digest" }
+             abort "Final engine digest must be read back from GHCR" unless digest_step && digest_step.fetch("run", "").include?("docker buildx imagetools inspect")
              apk_job = engine_workflow.fetch("jobs").fetch("package-visual-preview")
              abort "APK packaging must be chained after the engine build" unless apk_job["uses"] == "./.github/workflows/frontline-android-visual-preview.yml" && apk_job.fetch("needs", []).include?("build-engine")
              expected_secret = "$" + "{{ secrets.EPIC_GHCR_TOKEN }}"

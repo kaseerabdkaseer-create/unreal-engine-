@@ -545,6 +545,9 @@ jobs:
           META="$RUNNER_TEMP/frontline-ue59-engine-metadata.json"
           REPORT="$DIAG_DIR/diagnostics.txt"
           STATUS_FILE="$DIAG_DIR/build-exit-code.txt"
+          PHASE="initialization"
+          : > "$LOG"
+          : > "$REPORT"
           snapshot() {
             local label="$1"
             {
@@ -575,6 +578,7 @@ jobs:
             local original_status="$?"
             trap - EXIT
             printf '%s\n' "$original_status" > "$STATUS_FILE"
+            printf 'FAILED_PHASE=%s\n' "$PHASE" | tee -a "$REPORT"
             snapshot "FINAL SNAPSHOT (build exit code $original_status)" || true
             if [[ -f "$LOG" ]]; then
               python3 - "$LOG" "$REPORT" <<'PY'
@@ -612,19 +616,74 @@ jobs:
           trap finalize_diagnostics EXIT
 
           echo "=== FRONTLINE engine build diagnostics initialized ===" | tee -a "$REPORT"
-          echo "Buildx driver: docker (BuildKit bundled with Docker daemon)" | tee -a "$REPORT"
-          docker buildx inspect --bootstrap 2>&1 | tee -a "$REPORT"
-          BUILD_DRIVER="$(docker buildx inspect 2>/dev/null | awk -F': ' '/^Driver:/ {print $2; exit}')"
+          echo "Buildx driver target: docker (daemon-integrated BuildKit)" | tee -a "$REPORT"
+
+          # The docker driver uses BuildKit bundled in the Docker daemon. Do not
+          # bootstrap a separate builder container, and do not let an inspection
+          # warning abort the script before the real build starts.
+          PHASE="builder_inspection"
+          INSPECT_STATUS=0
+          INSPECT_OUTPUT="$(docker buildx inspect 2>&1)" || INSPECT_STATUS=$?
+          {
+            echo "Buildx inspect exit code: $INSPECT_STATUS"
+            printf '%s\n' "$INSPECT_OUTPUT"
+          } | tee -a "$REPORT"
+          BUILD_DRIVER="$(printf '%s\n' "$INSPECT_OUTPUT" | awk -F': ' '/^Driver:/ {print $2; exit}' || true)"
           if [[ "$BUILD_DRIVER" != "docker" ]]; then
             echo "::error::Expected the integrated Docker BuildKit driver; found '${BUILD_DRIVER:-unknown}'."
             exit 52
           fi
-          snapshot "PRE-BUILD SNAPSHOT"
+          if [[ "$INSPECT_STATUS" -ne 0 ]]; then
+            echo "WARNING: Buildx inspect returned non-zero, but the reported driver is docker; continuing with the validated daemon driver." | tee -a "$REPORT"
+          fi
 
-          docker buildx build \
+          wait_for_job() {
+            local pid="$1"
+            local label="$2"
+            while true; do
+              PROCESS_STATE="$(ps -p "$pid" -o stat= 2>/dev/null | tr -d '[:space:]' || true)"
+              if [[ -z "$PROCESS_STATE" || "$PROCESS_STATE" == Z* ]]; then
+                break
+              fi
+              sleep 30
+              echo "::group::${label} progress snapshot"
+              tail -n 40 "$LOG" || true
+              snapshot "${label} PROGRESS SNAPSHOT" || true
+              echo "::endgroup::"
+            done
+            local status=0
+            wait "$pid" || status=$?
+            echo "${label} exit code: $status" | tee -a "$REPORT"
+            return "$status"
+          }
+
+          run_monitored() {
+            local label="$1"
+            shift
+            PHASE="$label"
+            echo "Starting phase: $PHASE" | tee -a "$REPORT"
+            "$@" >> "$LOG" 2>&1 &
+            local pid=$!
+            if wait_for_job "$pid" "$label"; then
+              return 0
+            else
+              local status=$?
+              echo "::error::$label failed with exit code $status."
+              tail -n 120 "$LOG" || true
+              return "$status"
+            fi
+          }
+
+          PHASE="pre_build_snapshot"
+          snapshot "PRE-BUILD SNAPSHOT" || true
+
+          # This driver cannot use the registry exporter for the final image.
+          # Build locally, then push the exact tags with the Docker CLI after
+          # verifying that the image was loaded.
+          run_monitored "buildx_build_and_load" docker buildx build \
             --progress=plain \
             --platform linux/amd64 \
-            --push \
+            --load \
             --file "$UE_CONTEXT/Dockerfile.frontline-engine" \
             --tag "$UE_IMAGE_BASE:5.9.0" \
             --tag "$UE_FINAL_RUN_IMAGE" \
@@ -635,31 +694,17 @@ jobs:
             --provenance=false \
             --sbom=false \
             --metadata-file "$META" \
-            "$UE_CONTEXT" > "$LOG" 2>&1 &
-          BUILD_PID=$!
-          while true; do
-            PROCESS_STATE="$(ps -p "$BUILD_PID" -o stat= 2>/dev/null | tr -d '[:space:]' || true)"
-            if [[ -z "$PROCESS_STATE" || "$PROCESS_STATE" == Z* ]]; then
-              break
-            fi
-            sleep 30
-            echo "::group::Unreal BuildGraph progress snapshot"
-            tail -n 45 "$LOG" || true
-            snapshot "BUILD PROGRESS SNAPSHOT"
-            echo "::endgroup::"
-          done
-          set +e
-          wait "$BUILD_PID"
-          BUILD_STATUS=$?
-          set -e
-          echo "Buildx exit code: $BUILD_STATUS" | tee -a "$REPORT"
-          if [[ "$BUILD_STATUS" -ne 0 ]]; then
-            echo "::error::Unreal Installed Build stage failed with exit code $BUILD_STATUS."
-            tail -n 160 "$LOG" || true
-            exit "$BUILD_STATUS"
-          fi
-          test -s "$META"
-          snapshot "POST-BUILD SNAPSHOT"
+            "$UE_CONTEXT"
+
+          PHASE="verify_local_image"
+          docker image inspect "$UE_FINAL_RUN_IMAGE" --format='LoadedImage={{.Id}}' | tee -a "$REPORT"
+          docker image inspect "$UE_IMAGE_BASE:5.9.0" --format='StableTagLoadedImage={{.Id}}' | tee -a "$REPORT"
+
+          run_monitored "push_unique_run_tag" docker push "$UE_FINAL_RUN_IMAGE"
+          run_monitored "push_stable_5_9_tag" docker push "$UE_IMAGE_BASE:5.9.0"
+
+          PHASE="post_publish_snapshot"
+          snapshot "POST-BUILD AND PUBLISH SNAPSHOT" || true
           echo "FRONTLINE_UE59_ANDROID_IMAGE_BUILD=PASS"
 
       - name: Publish sanitized engine build diagnostics
@@ -693,16 +738,13 @@ jobs:
       - name: Record and verify the published image digest
         env:
           SHA_IMAGE: ${{ env.UE_FINAL_RUN_IMAGE }}
-          META: ${{ runner.temp }}/frontline-ue59-engine-metadata.json
         shell: bash
         run: |
           set -euo pipefail
-          if [[ -s "$META" ]]; then
-            DIGEST="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("containerimage.digest", ""))' "$META")"
-          else
-            INSPECT="$(docker buildx imagetools inspect "$SHA_IMAGE")"
-            DIGEST="$(printf '%s\n' "$INSPECT" | awk '/^Digest:/ {print $2; exit}')"
-          fi
+          # Verify the digest from the registry after the Docker CLI push, rather
+          # than relying on Buildx metadata from the local docker exporter.
+          INSPECT="$(docker buildx imagetools inspect "$SHA_IMAGE")"
+          DIGEST="$(printf '%s\n' "$INSPECT" | awk '/^Digest:/ {print $2; exit}')"
           [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]] || {
             echo "::error::No valid image digest was returned."
             exit 51
