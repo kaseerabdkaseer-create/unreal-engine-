@@ -169,6 +169,10 @@ RUN --mount=type=cache,target=/home/ue4/gitdeps,uid=1000,gid=1000 \\
     echo "=== Disk after Epic dependencies ==="; df -h /; \\
     sudo rm -rf /var/lib/apt/lists/*; \\
     echo "FRONTLINE_UE_DEPENDENCIES_STAGE=PASS"
+ARG CHANGELIST="0"
+COPY set-changelist.py /tmp/set-changelist.py
+RUN python3 /tmp/set-changelist.py "$UNREAL_ENGINE_ROOT/Engine/Build/Build.version" "$CHANGELIST" && \\
+    echo "FRONTLINE_ENGINE_BUILD_VERSION=PATCHED"
 COPY patch-installedenginebuild.py /tmp/patch-installedenginebuild.py
 RUN python3 /tmp/patch-installedenginebuild.py "$UNREAL_ENGINE_ROOT/Engine/Build/InstalledEngineBuild.xml" && \\
     test -s "$UNREAL_ENGINE_ROOT/Engine/Build/InstalledEngineBuild.xml" && \\
