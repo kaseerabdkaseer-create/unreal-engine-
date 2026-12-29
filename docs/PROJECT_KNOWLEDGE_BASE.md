@@ -486,3 +486,30 @@
   4. جعل أي تشغيل جديد يبدأ باختبار Android UBT صغير، ثم اختبار بناء مشروع C++، ثم Cook/Stage/Package؛ لا تُستورد الأصول قبل اجتياز بوابة دعم Android.
   5. عدم تعديل workflow المكلف أثناء تشغيله، وضبط concurrency بحيث لا تلغي تحديثات عادية عملية بناء مقصودة.
 - **معيار الإغلاق:** لا تُعلن مرحلة المحرك مكتملة قبل نشر صورة خاصة وتسجيل Digest واجتياز Android UBT probe. ولا يُعلن APK مكتمل قبل رفع ملف APK صالح والتحقق من package name وSHA-256.
+
+
+### KB-025 — إنشاء مسار مرحلي قابل للاستئناف لبناء UE 5.9 مع Android
+- **التاريخ:** 2026-12-29.
+- **السياق:** بعد إلغاء Run #23 `52374034011` الذي استمر أكثر من أربع ساعات دون Digest أو APK، تقرر عدم إعادة تشغيل المسار الأحادي القديم.
+- **ملفات التنفيذ:**
+  - `.github/workflows/frontline-ue59-android-staged-build.yml`
+  - `Unreal/BuildScripts/prepare_frontline_ue59_android.py`
+- **الفرع:** التنفيذ محفوظ على `preview/android-visual-only`، وتمت مزامنته إلى `main` حتى يظهر كتشغيل يدوي في GitHub Actions. Workflow ID: `472330434`; الحالة في GitHub API: `active`.
+- **طريقة التشغيل:** `workflow_dispatch` فقط، بلا push trigger. يوجد إدخال تأكيد صريح بأن المستخدم أو ولي أمره راجع وقبل Epic Unreal Engine EULA. لم يتم إطلاق Workflow بعد؛ لا توجد صورة جديدة أو APK ناتج عن هذا المسار.
+- **المعمارية الحالية — Jobs مستقلة ومتسلسلة عبر GHCR:**
+  1. `license-confirmation`: يوقف التشغيل ما لم يؤكد المستخدم/ولي الأمر مراجعة وقبول الترخيص.
+  2. `prerequisites` (90 دقيقة): فحص موارد runner، و`py_compile` للـhelper، sparse checkout لمصدر Epic UE 5.9، ثم توليد وتجربة كل Dockerfiles الأربعة/الأنماط قبل تنزيل الاعتماديات الكبيرة؛ بعدها بناء ونشر طبقة نظام الحاوية الأساسية.
+  3. `toolchain` (150 دقيقة): تنزيل مصدر UE 5.9 وإعداد Clang 20.1.8، مع تقليل الضوضاء النصية وإظهار checkpoint كل 5000 كتلة، والتحقق من مجلد الإصدار الدقيق، ثم نشر صورة وسيطة.
+  4. `dependencies` (210 دقيقة): تشغيل `Setup.sh -no-cache` مع استثناءات محدودة لمجلدات معماريات/أدوات Windows فقط، قياس مساحة القرص قبل/بعد، تحديث Build.version باستخدام سكربت Epic الرسمي، وتعديل `InstalledEngineBuild.xml` للاحتفاظ بملفات Android Target Platform وتأجيل Android Runtime precompile إلى APK job؛ ثم نشر صورة المصدر.
+  5. `build-tools` (180 دقيقة): تنفيذ خطوة Epic الرسمية السابقة لـBuildGraph — إزالة .git، إعداد NuGetAudit، وبناء UnrealBuildTool — وحفظ نتيجتها في صورة وسيطة مستقلة.
+  6. `build-engine` (360 دقيقة): استكمال BuildGraph من صورة UBT المحفوظة، مع `WithAndroid=true` و`FORCE_ANDROID_SDK_ENABLED=1`، تعطيل الأهداف غير المطلوبة وتقليل التوازي، ثم نشر الصورة النهائية وتسجيل Digest صالح.
+- **الحفظ وإعادة الاستخدام:** صور كل مرحلة تُنشر كحزم خاصة في GHCR مع tag يرتبط بـ`github.run_id`: `prerequisites`, `toolchain`, `source`, `buildtools`, و`run`. عند إعادة تشغيل job فاشلة ضمن نفس Workflow run، تتحقق الخطوات من وجود الصورة الوسيطة وتعيد استخدامها بدلاً من بنائها مجدداً. لا يُتوقع إعادة استخدام هذه الوسوم في Run جديد بمعرّف جديد.
+- **الموارد والتقدم:** لكل Job حد زمني مستقل؛ الفحص الأدنى 12 GiB RAM و80 GiB قرص لمرحلة Clang و100 GiB لبقية المراحل الثقيلة. مرحلة BuildGraph تحفظ السجل في ملف محلي وتطبع آخر 45 سطراً مع `df -h` و`free -h` كل خمس دقائق.
+- **مراجعات/إصلاحات خلال إعداد المسار:**
+  - تم إصلاح فحص preflight ليقرأ أمر tar من ملف `patch-toolchain.py` المُولّد، وليس من Dockerfile الذي يستدعيه فقط.
+  - فصل بناء UnrealBuildTool عن BuildGraph في صورة مستقلة حتى لا يعاد تجميع UBT عندما يفشل BuildGraph لاحقاً.
+  - وُحّدت نسخة Workflow بين `main` و`preview/android-visual-only`; SHA ملف Workflow نفسه في الفرعين `c6ea09494335812946a5d5befa341ca85d60b808`.
+  - ملف المسار القديم `.github/workflows/frontline-ue59-android-enabled-image.yml` على فرع المعاينة أصبح retired stub لا ينفذ بناء المحرك.
+- **حالة التحقق:** GitHub تعرّف على Workflow الجديد كـactive على `main`، وملفات الفرعين متطابقة. مراجعة بنيوية للـJobs وعلامات المصدر تمت. فحوصات `py_compile` وsmoke tests الفعلية ستُنفذ في Job `prerequisites` قبل البناء الكبير؛ لم تنفذ بعد في CI. لم يُختبر نشر أي صورة مرحلية حتى الآن.
+- **بوابات القبول المتبقية:** (1) تشغيل يدوي بعد تأكيد ترخيص Epic من المستخدم/ولي أمره، (2) نجاح preflight، (3) نشر صورة كل مرحلة مع إمكانية استرجاعها، (4) نجاح Android UBT target probe على الصورة النهائية، (5) تشغيل APK workflow بعد تأكيد تراخيص Android SDK/NDK، (6) التحقق من APK وتثبيته وتشغيله على الهاتف.
+- **تحذير:** تقسيم المراحل يقلل تكرار المراحل المكتملة لكنه لا يحفظ تقدماً جزئياً داخل مرحلة لم تُنشر صورتها بعد. فشل تنزيل اعتماديات GitDependencies قبل اكتمال صورة `source` قد يضطر إلى تكرار تلك المرحلة.
