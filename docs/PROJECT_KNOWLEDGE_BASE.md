@@ -529,3 +529,25 @@
 - **الإصلاح الثاني لتفادي تكرار تنزيل المراحل المكتملة:** Commit \`9b5d81bded280da132e60c40f163a83a798bf563\` أضاف إدخال \`reuse_staged_images_from_run_id\` افتراضياً \`52424777566\`، وربط صور prerequisites/toolchain/source بهذا التشغيل السابق كي يعاد استخدامها في التشغيل التالي. أضاف أيضاً خطوة \`Verify the Unreal Docker context path\` تختبر وجود المجلد وDockerfile قبل توليد إعداد BuildTools. تمت مزامنة workflow إلى \`main\` في commit \`38f5ac8d520f424fd87cfb49025372a11fd61f85\`.
 - **التحقق:** Preflight Run `52434480227` اكتمل بحالة `success`، واجتاز Python compile-check وتنزيل metadata الرسمي وتوليد Dockerfiles للمراحل الأربع وXML smoke test. فحص ما قبل البناء أكد سلامة helper وملفات التوليد بعد تعديل expressions وإضافة إعداد إعادة استخدام الصور.
 - **الحالة الحالية:** ثلاث صور مرحلية نُشرت بالفعل وهي محفوظة في GHCR. صورة BuildTools لم تُنشر. BuildGraph/Installed Build النهائي لم يبدأ، ولا يوجد APK. للتشغيل التالي يجب استخدام Workflow اليدوي نفسه بعد اجتياز Preflight، وترك إدخال إعادة استخدام الصور على القيمة الافتراضية \`52424777566\`. يلزم تأكيد ترخيص Epic يدوياً من المستخدم/ولي الأمر لكل تشغيل جديد.
+
+
+### KB-027 — فشل Installed Build النهائي وإضافة تشخيص محفوظ
+- **التاريخ:** 2026-12-29.
+- **Run المتأثر:** `52453301983`، على الفرع `preview/android-visual-only`.
+- **الرابط:** https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52453301983
+- **النتيجة المؤكدة:** نجحت مراحل تأكيد الترخيص والمتطلبات وClang والاعتماديات وUBT-prepared image (مع إعادة استخدام الصور المنشورة سابقاً). فشلت مهمة `Build and publish Android-enabled Unreal Installed Build` بعد نحو 58 دقيقة من وقت تشغيل المهمة؛ خطوة بناء/نشر الصورة النهائية لم تصل إلى تسجيل Digest.
+- **قيد التشخيص:** واجهة GitHub Actions سجلت خطوة البناء على أنها `in_progress` رغم أن Job والـRun انتهيا بحالة `failure`. محاولة تنزيل سجل Job عبر GitHub API رجعت `BlobNotFound`. لا يوجد Artifact لهذا التشغيل. لذلك لا يُسجل سبب جذري مؤكد لهذا الفشل؛ نفاد القرص احتمال غير مثبت في هذا التشغيل.
+- **التغييرات التي سبقت التشغيل:**
+  - أُبقي Linux Editor على Development فقط، وحُذفت مخرجات DebugGame وLiveLinkHub وUnrealCanvasApp وFeature Packs الاختيارية من Installed Build المخصص.
+  - بقي Android Target Platform وملفات دعم Android وARM64 محفوظة، وتأجل Android Runtime precompile إلى APK job.
+  - تم جعل تعديل InstalledEngineBuild.xml idempotent، وتطبيقه على صورة UBT-prepared المعاد استخدامها قبل BuildGraph.
+  - نجح Preflight `52453038294` باختبار XML مرتين وتوليد Dockerfiles. هذه نتيجة إعداد وليست دليلاً على اكتمال المحرك.
+- **تحسين التشخيص بعد Run 52453301983:**
+  - Workflow النهائي يحفظ `diagnostics.txt` داخل `$RUNNER_TEMP/frontline-ue59-diagnostics`.
+  - يلتقط قبل البناء وأثناءه وبعده: `df -hT`, `df -i`, `free -h`, `docker system df`, `docker buildx du`, حالة حاوية BuildKit، وملفات نظام الملفات داخل `/var/lib/buildkit`.
+  - عند نهاية المهمة يسجل Exit Code، ويستخرج رسائل أخطاء منتقاة ومنقحة من BuildKit log.
+  - ينشر ملخصاً عبر `GITHUB_STEP_SUMMARY` ويرفع Artifact تشخيصياً لمدة 7 أيام بواسطة `actions/upload-artifact@v4`. لا يرفع سجل BuildKit الخام إلى Artifact عام؛ المستودع عام، وقد يتضمن السجل مسارات أو تفاصيل من مصدر Unreal المحمي.
+  - أضيف إلى Preflight اختبار تحليل YAML، واستخراج Run script، وتنفيذ `bash -n` قبل البناء.
+- **التحقق:** Preflight Run `52510600538` نجح. اجتازت خطوات Python/XML/Dockerfile، وتحليل YAML، وفحص Bash syntax. Workflow على `main` و`preview/android-visual-only` متطابق بعد التحديث (Blob SHA `8188ce68540c40572c6222304cb0fd1e464ed0a2`).
+- **حالة البناء:** لا يوجد حتى الآن Installed Build نهائي موثّق، ولا Android UBT probe، ولا APK.
+- **الخطوة التالية:** تشغيل يدوي جديد بعد تأكيد Epic EULA من المستخدم/ولي الأمر. عند أي فشل، يُقرأ ملخص `Publish sanitized engine build diagnostics` أو Artifact `frontline-ue59-diagnostics-<run_id>` لتحديد هل السبب مساحة bytes أو Inodes أو BuildKit أو ذاكرة أو BuildGraph. لا تُعاد المحاولة بنفس الإعدادات قبل تحليل التقرير.
