@@ -111,6 +111,15 @@ jobs:
           grep -Fq 'minFreeSpace = "20GB"' .github/workflows/frontline-ue59-android-staged-build.yml
           grep -Fq 'BUILDER_CID=' .github/workflows/frontline-ue59-android-staged-build.yml
           grep -Fq 'df -hT /var/lib/buildkit' .github/workflows/frontline-ue59-android-staged-build.yml
+          grep -Fq -- '-set:WithAndroid=true' .github/workflows/frontline-ue59-android-staged-build.yml
+          grep -Fq -- '-set:WithLinux=false' .github/workflows/frontline-ue59-android-staged-build.yml
+          grep -Fq -- '-set:WithClient=false' .github/workflows/frontline-ue59-android-staged-build.yml
+          grep -Fq -- '-set:WithServer=false' .github/workflows/frontline-ue59-android-staged-build.yml
+          grep -Fq -- '-set:WithDDC=false' .github/workflows/frontline-ue59-android-staged-build.yml
+          grep -Fq -- '-set:GameConfigurations=Development' .github/workflows/frontline-ue59-android-staged-build.yml
+          grep -Fq 'combined = sys.argv[2:] + expanded' "$UE_CONTEXT/expand-runtime-args.py"
+          grep -Fq 'If="'\''$(WithLinux)'\'' == true"' "$UE_BUILD_XML"
+          grep -Fq 'Name="OptionalClientTarget" Value="UnrealClient" If="$(WithClient)"' "$UE_BUILD_XML"
           grep -Fq 'Publish sanitized engine build diagnostics' .github/workflows/frontline-ue59-android-staged-build.yml
           grep -Fq 'Upload sanitized engine build diagnostics' .github/workflows/frontline-ue59-android-staged-build.yml
           grep -Fq 'frontline-ue59-diagnostics-' .github/workflows/frontline-ue59-android-staged-build.yml
