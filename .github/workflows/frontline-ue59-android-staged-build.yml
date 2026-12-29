@@ -518,24 +518,93 @@ jobs:
         if: steps.final-check.outputs.exists != 'true'
         shell: bash
         env:
-          UE_CONTEXT: ${{ steps.context.outputs.path }}
+          UE_CONTEXT: \${{ steps.context.outputs.path }}
         run: |
           set -euo pipefail
           BUILDGRAPH_ARGS="-set:WithAndroid=true -set:WithWin64=false -set:WithMac=false -set:WithIOS=false -set:WithTVOS=false -set:WithLinuxArm64=false -set:WithDDC=false -set:WithServer=false -set:ExtraCompileArgs=-MaxParallelActions=1"
+          DIAG_DIR="$RUNNER_TEMP/frontline-ue59-diagnostics"
+          mkdir -p "$DIAG_DIR"
           LOG="$RUNNER_TEMP/frontline-ue59-engine-build.log"
           META="$RUNNER_TEMP/frontline-ue59-engine-metadata.json"
+          REPORT="$DIAG_DIR/diagnostics.txt"
+          STATUS_FILE="$DIAG_DIR/build-exit-code.txt"
           BUILDER_CID="$(docker ps --filter name=buildx_buildkit -q | head -n 1)"
-          echo "=== Pre-build runner filesystem ==="
-          df -hT /
-          df -i /
-          echo "=== Pre-build BuildKit cache ==="
-          docker buildx du || true
+          printf '%s\n' "$BUILDER_CID" > "$DIAG_DIR/buildkit-container-id.txt"
+
+          snapshot() {
+            local label="$1"
+            {
+              echo
+              echo "===== $label ====="
+              date -u
+              echo "--- runner filesystem ---"
+              df -hT /
+              echo "--- runner inodes ---"
+              df -i /
+              echo "--- runner memory ---"
+              free -h
+              echo "--- Docker system usage ---"
+              docker system df || true
+              echo "--- BuildKit cache usage ---"
+              docker buildx du || true
+              echo "--- Docker data filesystem ---"
+              df -hT /var/lib/docker || true
+              df -i /var/lib/docker || true
+              if [[ -n "$BUILDER_CID" ]]; then
+                echo "--- BuildKit container state ---"
+                docker inspect "$BUILDER_CID" --format '{{json .State}}' || true
+                echo "--- BuildKit internal filesystem ---"
+                docker exec "$BUILDER_CID" sh -lc 'df -hT /var/lib/buildkit; df -i /var/lib/buildkit; du -sh /var/lib/buildkit 2>/dev/null || true' || true
+              fi
+            } 2>&1 | tee -a "$REPORT"
+          }
+
+          finalize_diagnostics() {
+            local original_status="$?"
+            trap - EXIT
+            printf '%s\n' "$original_status" > "$STATUS_FILE"
+            snapshot "FINAL SNAPSHOT (build exit code $original_status)" || true
+            if [[ -f "$LOG" ]]; then
+              python3 - "$LOG" "$REPORT" <<'PY'
+          import re, sys
+          source, destination = sys.argv[1:3]
+          patterns = re.compile(
+              r"no space left|disk quota|out of memory|oom|killed process|signal: killed|"
+              r"failed to solve|error:|fatal error:|\bERROR\b|exit code [1-9]|"
+              r"cannot allocate memory|input/output error|permission denied|"
+              r"undefined reference|buildgraph.*failed|automationtool.*failed",
+              re.I,
+          )
+          matches = []
+          with open(source, errors="replace") as stream:
+              for number, line in enumerate(stream, 1):
+                  if patterns.search(line):
+                      line = re.sub(r"/home/ue4/UnrealEngine[^\s:]*", "[UE_SOURCE_PATH]", line)
+                      line = re.sub(r"gh[pousr]_[A-Za-z0-9]{20,}", "[REDACTED_TOKEN]", line)
+                      matches.append(f"{number}: {line.rstrip()}")
+          with open(destination, "a", encoding="utf-8") as out:
+              out.write("\n===== FILTERED BUILD LOG ERRORS =====\n")
+              if matches:
+                  out.write("\n".join(matches[-160:]) + "\n")
+              else:
+                  out.write("No matching error signature was found in the BuildKit log.\n")
+                  out.write("The raw build log is intentionally not uploaded from this public repository.\n")
+          PY
+            else
+              echo "BuildKit log file was not created." | tee -a "$REPORT"
+            fi
+          }
+          trap finalize_diagnostics EXIT
+
+          echo "=== FRONTLINE engine build diagnostics initialized ===" | tee -a "$REPORT"
+          echo "BuildKit container: \${BUILDER_CID:-NOT_FOUND}" | tee -a "$REPORT"
+          docker buildx inspect --bootstrap 2>&1 | tee -a "$REPORT" || true
+          snapshot "PRE-BUILD SNAPSHOT"
           if [[ -z "$BUILDER_CID" ]]; then
             echo "::error::BuildKit container was not found; refusing an unmonitored engine build."
             exit 52
           fi
-          echo "=== Pre-build BuildKit filesystem ==="
-          docker exec "$BUILDER_CID" sh -lc 'df -hT /var/lib/buildkit; df -i /var/lib/buildkit'
+
           docker buildx build \
             --progress=plain \
             --platform linux/amd64 \
@@ -543,8 +612,8 @@ jobs:
             --file "$UE_CONTEXT/Dockerfile.frontline-engine" \
             --tag "$UE_IMAGE_BASE:5.9.0" \
             --tag "$UE_FINAL_RUN_IMAGE" \
-            --label "org.opencontainers.image.source=https://github.com/${{ github.repository }}" \
-            --label "org.opencontainers.image.revision=${{ steps.code-revision.outputs.revision }}" \
+            --label "org.opencontainers.image.source=https://github.com/\${{ github.repository }}" \
+            --label "org.opencontainers.image.revision=\${{ steps.code-revision.outputs.revision }}" \
             --label "org.opencontainers.image.description=Private Unreal Engine 5.9 Installed Build with Android target-platform support" \
             --build-arg "BUILDGRAPH_ARGS=$BUILDGRAPH_ARGS" \
             --provenance=false \
@@ -560,36 +629,50 @@ jobs:
             sleep 30
             echo "::group::Unreal BuildGraph progress snapshot"
             tail -n 45 "$LOG" || true
-            echo "=== Runner disk capacity ==="
-            df -h /
-            echo "=== Runner inode capacity ==="
-            df -i /
-            echo "=== BuildKit cache usage ==="
-            docker buildx du || true
-            echo "=== BuildKit container filesystem ==="
-            docker exec "$BUILDER_CID" sh -lc 'df -hT /var/lib/buildkit; df -i /var/lib/buildkit' || true
-            echo "=== Docker storage filesystem ==="
-            df -hT /var/lib/docker || true
-            df -i /var/lib/docker || true
-            echo "=== Runner memory ==="
-            free -h
+            snapshot "BUILD PROGRESS SNAPSHOT"
             echo "::endgroup::"
           done
           set +e
           wait "$BUILD_PID"
           BUILD_STATUS=$?
           set -e
+          echo "Buildx exit code: $BUILD_STATUS" | tee -a "$REPORT"
           if [[ "$BUILD_STATUS" -ne 0 ]]; then
             echo "::error::Unreal Installed Build stage failed with exit code $BUILD_STATUS."
-            tail -n 200 "$LOG" || true
+            tail -n 160 "$LOG" || true
             exit "$BUILD_STATUS"
           fi
           test -s "$META"
-          echo "=== Post-build storage ==="
-          df -hT /
-          df -i /
-          docker buildx du || true
+          snapshot "POST-BUILD SNAPSHOT"
           echo "FRONTLINE_UE59_ANDROID_IMAGE_BUILD=PASS"
+
+      - name: Publish sanitized engine build diagnostics
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          REPORT="$RUNNER_TEMP/frontline-ue59-diagnostics/diagnostics.txt"
+          {
+            echo "## FRONTLINE engine build diagnostics"
+            echo
+            if [[ -s "$REPORT" ]]; then
+              echo "BEGIN DIAGNOSTICS"
+              sed -n '1,260p' "$REPORT"
+              echo "END DIAGNOSTICS"
+            else
+              echo "No diagnostic report was produced by the engine build step."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload sanitized engine build diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        continue-on-error: true
+        with:
+          name: frontline-ue59-diagnostics-\${{ github.run_id }}
+          path: \${{ runner.temp }}/frontline-ue59-diagnostics/
+          if-no-files-found: warn
+          retention-days: 7
 
       - name: Record and verify the published image digest
         env:
