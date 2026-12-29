@@ -521,7 +521,7 @@ jobs:
           UE_CONTEXT: ${{ steps.context.outputs.path }}
         run: |
           set -euo pipefail
-          BUILDGRAPH_ARGS="-set:WithAndroid=true -set:WithWin64=false -set:WithWin32=false -set:WithMac=false -set:WithIOS=false -set:WithTVOS=false -set:WithLinux=false -set:WithLinuxArm64=false -set:WithClient=false -set:WithServer=false -set:WithDDC=false -set:GameConfigurations=Development -set:ExtraCompileArgs=-MaxParallelActions=1"
+          BUILDGRAPH_ARGS="-set:WithAndroid=true -set:WithWin64=false -set:WithMac=false -set:WithIOS=false -set:WithTVOS=false -set:WithLinux=false -set:WithLinuxArm64=false -set:WithClient=false -set:WithServer=false -set:WithDDC=false -set:GameConfigurations=Development -set:ExtraCompileArgs=-MaxParallelActions=1"
           DIAG_DIR="$RUNNER_TEMP/frontline-ue59-diagnostics"
           mkdir -p "$DIAG_DIR"
           LOG="$RUNNER_TEMP/frontline-ue59-engine-build.log"
