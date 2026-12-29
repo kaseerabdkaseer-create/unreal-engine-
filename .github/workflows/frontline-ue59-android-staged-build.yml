@@ -23,12 +23,6 @@ on:
         required: false
         type: string
         default: "52424777566"
-      reuse_build_tools_from_run_id:
-        description: "Reuse the previously published UBT-prepared image from this successful run ID."
-        required: false
-        type: string
-        default: "52438342332"
-
 permissions:
   actions: read
   contents: read
@@ -46,7 +40,6 @@ env:
   UE_PREREQUISITES_IMAGE: ghcr.io/${{ github.repository_owner }}/frontline-ue59-android:5.9.0-prerequisites-${{ inputs.reuse_staged_images_from_run_id || github.run_id }}
   UE_TOOLCHAIN_IMAGE: ghcr.io/${{ github.repository_owner }}/frontline-ue59-android:5.9.0-toolchain-${{ inputs.reuse_staged_images_from_run_id || github.run_id }}
   UE_SOURCE_IMAGE: ghcr.io/${{ github.repository_owner }}/frontline-ue59-android:5.9.0-source-${{ inputs.reuse_staged_images_from_run_id || github.run_id }}
-  UE_BUILD_TOOLS_IMAGE: ghcr.io/${{ github.repository_owner }}/frontline-ue59-android:5.9.0-buildtools-${{ inputs.reuse_build_tools_from_run_id || github.run_id }}
   UE_FINAL_RUN_IMAGE: ghcr.io/${{ github.repository_owner }}/frontline-ue59-android:5.9.0-run-${{ github.run_id }}
 
 jobs:
@@ -144,17 +137,12 @@ jobs:
             --toolchain-image ghcr.io/example/frontline-toolchain:preflight \
             --engine-build-xml "$UE_SOURCE_CHECKOUT/Engine/Build/InstalledEngineBuild.xml"
           python3 Unreal/BuildScripts/prepare_frontline_ue59_android.py \
-            --mode build-tools \
-            --context "$UE_CONTEXT" \
-            --source-image ghcr.io/example/frontline-source:preflight
-          python3 Unreal/BuildScripts/prepare_frontline_ue59_android.py \
             --mode engine \
             --context "$UE_CONTEXT" \
-            --builder-image ghcr.io/example/frontline-buildtools:preflight \
+            --source-image ghcr.io/example/frontline-source:preflight \
             --prerequisites-image ghcr.io/example/frontline-prerequisites:preflight
           test -s "$UE_CONTEXT/Dockerfile.frontline-toolchain"
           test -s "$UE_CONTEXT/Dockerfile.frontline-dependencies"
-          test -s "$UE_CONTEXT/Dockerfile.frontline-buildtools"
           test -s "$UE_CONTEXT/Dockerfile.frontline-engine"
           grep -Fq 'tar --checkpoint=5000 --checkpoint-action=echo' "$UE_CONTEXT/patch-toolchain.py"
           grep -Fq -- '-exclude=Win64' "$UE_CONTEXT/Dockerfile.frontline-dependencies"
@@ -163,7 +151,7 @@ jobs:
             echo "::error::Unsafe broad platform exclusion detected."
             exit 43
           fi
-          grep -Fq 'BuildUBT.sh' "$UE_CONTEXT/Dockerfile.frontline-buildtools"
+          grep -Fq 'BuildUBT.sh' "$UE_CONTEXT/Dockerfile.frontline-engine"
           grep -Fq 'FORCE_ANDROID_SDK_ENABLED=1' "$UE_CONTEXT/Dockerfile.frontline-engine"
           grep -Fq -- '-MaxParallelActions=1' "$UE_CONTEXT/Dockerfile.frontline-engine"
           echo "FRONTLINE_ANDROID_STAGED_DOCKERFILE_SMOKE=PASS"
@@ -371,96 +359,9 @@ jobs:
           sbom: false
 
 
-  build-tools:
-    name: Compile UnrealBuildTool and prepare Installed Build stage
-    needs: [license-confirmation, dependencies]
-    runs-on: ubuntu-latest
-    timeout-minutes: 180
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: preview/android-visual-only
-
-      - name: Check runner resources
-        shell: bash
-        run: |
-          set -euo pipefail
-          sudo rm -rf /usr/share/swift /usr/local/share/powershell /opt/ghc /usr/local/.ghcup
-          sudo rm -rf /opt/hostedtoolcache/CodeQL /usr/share/dotnet /usr/local/lib/android/sdk
-          sudo apt-get clean
-          docker system prune -af || true
-          nproc
-          free -h
-          df -h /
-          AVAIL_BYTES="$(df -B1 --output=avail / | tail -n 1 | tr -d ' ')"
-          MEM_BYTES="$(awk '/MemTotal/ {print $2 * 1024}' /proc/meminfo)"
-          (( AVAIL_BYTES >= 100 * 1024 * 1024 * 1024 )) || { echo "::error::Need at least 100 GiB free disk."; exit 41; }
-          (( MEM_BYTES >= 12 * 1024 * 1024 * 1024 )) || { echo "::error::Need at least 12 GiB RAM."; exit 42; }
-
-      - name: Fetch Epic UE 5.9 Docker context
-        id: context
-        shell: bash
-        run: |
-          set -euo pipefail
-          DEST="$RUNNER_TEMP/UnrealEngine-5.9-container-context"
-          git clone --depth 1 --filter=blob:none --sparse --single-branch --branch "$UE_SOURCE_BRANCH" "$UE_SOURCE_REPO" "$DEST"
-          git -C "$DEST" sparse-checkout set Engine/Extras/Containers/Dockerfiles/linux/dev-slim
-          echo "path=$DEST/Engine/Extras/Containers/Dockerfiles/linux/dev-slim" >> "$GITHUB_OUTPUT"
-
-      - name: Verify the Unreal Docker context path
-        shell: bash
-        env:
-          CONTEXT_PATH: ${{ steps.context.outputs.path }}
-        run: |
-          set -euo pipefail
-          printf 'UE_DOCKER_CONTEXT=%s\\n' "$CONTEXT_PATH"
-          test -d "$CONTEXT_PATH"
-          test -s "$CONTEXT_PATH/Dockerfile"
-
-      - name: Generate the pre-BuildGraph toolchain Dockerfile
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 Unreal/BuildScripts/prepare_frontline_ue59_android.py \
-            --mode build-tools \
-            --context "${{ steps.context.outputs.path }}" \
-            --source-image "$UE_SOURCE_IMAGE"
-
-      - uses: docker/setup-buildx-action@v3
-
-      - name: Log in to GHCR
-        uses: docker/login-action@v3
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Check UBT-prepared image
-        id: buildtools-check
-        shell: bash
-        run: |
-          if docker buildx imagetools inspect "$UE_BUILD_TOOLS_IMAGE" >/dev/null 2>&1; then
-            echo "exists=true" >> "$GITHUB_OUTPUT"
-            echo "UBT_PREPARED_IMAGE_REUSE=YES"
-          else
-            echo "exists=false" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Build and publish the UBT-prepared image
-        if: steps.buildtools-check.outputs.exists != 'true'
-        uses: docker/build-push-action@v6
-        with:
-          context: ${{ steps.context.outputs.path }}
-          file: ${{ steps.context.outputs.path }}/Dockerfile.frontline-buildtools
-          platforms: linux/amd64
-          push: true
-          tags: ${{ env.UE_BUILD_TOOLS_IMAGE }}
-          provenance: false
-          sbom: false
-
   build-engine:
     name: Build and publish Android-enabled Unreal Installed Build
-    needs: [license-confirmation, prerequisites, build-tools]
+    needs: [license-confirmation, dependencies]
     runs-on: ubuntu-latest
     timeout-minutes: 360
     steps:
@@ -506,7 +407,7 @@ jobs:
           python3 Unreal/BuildScripts/prepare_frontline_ue59_android.py \
             --mode engine \
             --context "${{ steps.context.outputs.path }}" \
-            --builder-image "$UE_BUILD_TOOLS_IMAGE" \
+            --source-image "$UE_SOURCE_IMAGE" \
             --prerequisites-image "$UE_PREREQUISITES_IMAGE"
 
       - uses: docker/setup-buildx-action@v3
