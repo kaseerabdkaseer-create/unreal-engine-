@@ -608,3 +608,18 @@
   - Epic BuildGraph distributed execution: https://dev.epicgames.com/documentation/unreal-engine/buildgraph-for-unreal-engine?application_version=5.9
   - Epic Horde: https://dev.epicgames.com/documentation/unreal-engine/horde-build-automation-for-unreal-engine?application_version=5.9
   - Docker external cache: https://docs.docker.com/build/cache/optimize/
+
+
+### KB-029 — تجهيز تدقيق BuildGraph قبل أي Installed Build جديد
+- التاريخ: 2026-12-29.
+- الهدف: منع إعادة بناء Unreal الكامل قبل استخراج قائمة العقد والاعتماديات الفعلية لخطة Installed Build.
+- اكتشاف مهم: يوجد Workflow مخصص بالفعل في .github/workflows/frontline-ue59-buildgraph-audit.yml يشغل RunUAT.sh BuildGraph مع -ListOnly و-ShowDeps و-Preprocess و-Export على صورة BuildTools المحفوظة. لا يطلب ترجمة المحرك؛ RunUAT قد يقوم بتهيئة AutomationTool، لكن BuildGraph nodes نفسها لا تُنفّذ.
+- إصلاح: سكربت Unreal/BuildScripts/inspect_frontline_ue59_buildgraph.sh كان يمرر WithClient=true مرتين، بينما BUILDGRAPH_ARGS يمرر WithClient=false. أزيلت القيمتان المتعارضتان من السكربت، وأصبحت القيمة الوحيدة تأتي من BUILDGRAPH_ARGS. Commit 0419f4dd4c650bfbc66095e95632a97487c9711d، الملف Blob SHA 218fc6aa90b214d7feb5dbce00b21ad93d89e725.
+- Workflow dispatch: المستودع default branch هو main. كان Workflow التدقيق موجوداً على preview/android-visual-only فقط، ولذلك أُضيف الملف نفسه إلى main كي يظهر كـworkflow_dispatch في GitHub Actions. تأكد تطابق Blob SHA للملف على الفرعين: 2b59fec6143f8e0058921fe6e899d27e8cbc6d6b.
+- Preflight: يشمل الآن py_compile لسكربت التقرير، وbash -n لسكربت التدقيق، وفحص YAML/استخراج أمر التدقيق واختبار bash -n له، إضافة إلى فحوصات إعدادات Engine workflow.
+- تشغيل Preflight بعد إصلاح السكربت: Run 52521174520، commit 0419f4dd4c650bfbc66095e95632a97487c9711d؛ كان قيد التنفيذ عند تدوين هذه الملاحظة. لا يوجد Engine build جديد.
+- حماية الترخيص: Workflow التدقيق يتطلب مدخلاً confirm_epic_eula افتراضياً false. هذا ليس قبولاً تلقائياً ولا قبولاً نيابة عن المستخدم؛ لا يُفعّل إلا إذا راجع ولي الأمر/المستخدم المخوّل اتفاقية Epic وقبلها فعلياً. الفحص يستخدم صورة BuildTools الخاصة ويقرأ محتوى محرك مرخص، لذلك لا نتجاوز هذه البوابة.
+- المسار التالي: بعد التأكد من Preflight، يقوم المستخدم/ولي الأمر الذي راجع الاتفاقية فعلاً بتشغيل FRONTLINE UE 5.9 BuildGraph Audit (No Engine Build) من GitHub Actions على فرع preview/android-visual-only. في صفحة التشغيل، لا يُفعّل مربع التأكيد إلا إذا كان صحيحاً بالفعل. ثم نحلل Artifact frontline-ue59-buildgraph-audit-<run_id>: أسماء العقد، اعتمادياتها، ملفات XML المعالجة، حجم صورة BuildTools، ومساحة القرص بعد سحبها. لا نبدأ Installed Build قبل تحليل هذا التقرير.
+- المرجع التقني: توثيق Epic UE 5.9 يشرح -ListOnly و-ShowDeps و-Preprocess و-Export و-Resume و-SingleNode و-SharedStorageDir: https://dev.epicgames.com/documentation/unreal-engine/how-to-use-buildgraph-for-unreal-engine?lang=en-US
+- المعمارية الموزعة: Epic Horde ينقل مدخلات ومخرجات العقد بين الوكلاء ويتعامل مع التوزيع والسجلات: https://dev.epicgames.com/documentation/unreal-engine/horde-build-automation-for-unreal-engine?lang=en-US
+- Docker cache: يمكن استخدام Registry cache عبر --cache-from و--cache-to للطبقات المكتملة، لكنه ليس بديلاً عن حفظ مخرجات BuildGraph nodes: https://docs.docker.com/build/cache/optimize
