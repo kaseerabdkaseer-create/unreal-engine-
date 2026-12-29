@@ -22,10 +22,10 @@ env:
   UE_SOURCE_BRANCH: "5.9"
   UE_BASE_IMAGE: nvidia/opengl:1.2-glvnd-devel-ubuntu22.04
   UE_IMAGE_BASE: ghcr.io/${{ github.repository_owner }}/frontline-ue59-android
-  UE_PREREQUISITES_IMAGE: ghcr.io/${{ github.repository_owner }}/frontline-ue59-android:5.9.0-prerequisites-${{ github.sha }}
-  UE_TOOLCHAIN_IMAGE: ghcr.io/${{ github.repository_owner }}/frontline-ue59-android:5.9.0-toolchain-${{ github.sha }}
-  UE_SOURCE_IMAGE: ghcr.io/${{ github.repository_owner }}/frontline-ue59-android:5.9.0-source-${{ github.sha }}
-  UE_FINAL_SHA_IMAGE: ghcr.io/${{ github.repository_owner }}/frontline-ue59-android:5.9.0-${{ github.sha }}
+  UE_PREREQUISITES_IMAGE: ghcr.io/${{ github.repository_owner }}/frontline-ue59-android:5.9.0-prerequisites-${{ github.run_id }}
+  UE_TOOLCHAIN_IMAGE: ghcr.io/${{ github.repository_owner }}/frontline-ue59-android:5.9.0-toolchain-${{ github.run_id }}
+  UE_SOURCE_IMAGE: ghcr.io/${{ github.repository_owner }}/frontline-ue59-android:5.9.0-source-${{ github.run_id }}
+  UE_FINAL_SHA_IMAGE: ghcr.io/${{ github.repository_owner }}/frontline-ue59-android:5.9.0-run-${{ github.run_id }}
 
 jobs:
   build-staged-engine:
@@ -49,6 +49,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: preview/android-visual-only
+
+      - name: Record checked-out FRONTLINE revision
+        id: code-revision
+        shell: bash
+        run: echo "revision=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       - name: Free runner space and check resources
         shell: bash
@@ -235,7 +240,7 @@ jobs:
             --tag "$UE_IMAGE_BASE:5.9.0" \
             --tag "$UE_FINAL_SHA_IMAGE" \
             --label "org.opencontainers.image.source=https://github.com/${{ github.repository }}" \
-            --label "org.opencontainers.image.revision=${{ github.sha }}" \
+            --label "org.opencontainers.image.revision=${{ steps.code-revision.outputs.revision }}" \
             --label "org.opencontainers.image.description=Private Unreal Engine 5.9 Installed Build with Android target-platform support" \
             --build-arg "BUILDGRAPH_ARGS=$BUILDGRAPH_ARGS" \
             --provenance=false \
