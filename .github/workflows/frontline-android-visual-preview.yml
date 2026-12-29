@@ -3,6 +3,11 @@ name: FRONTLINE Android Visual Preview APK
 on:
   workflow_dispatch:
     inputs:
+      confirm_epic_eula:
+        description: "I (or my guardian, where required) have personally reviewed and accepted the Epic Unreal Engine license terms."
+        required: true
+        type: boolean
+        default: false
       confirm_android_sdk_licenses:
         description: "I (or my guardian, where required) have personally reviewed and accepted the Google Android SDK/NDK license terms."
         required: true
@@ -13,6 +18,23 @@ on:
         required: true
         type: boolean
         default: false
+  workflow_call:
+    inputs:
+      confirm_epic_eula:
+        description: "Epic Unreal Engine license reviewed and accepted by the user or guardian."
+        required: true
+        type: boolean
+      confirm_android_sdk_licenses:
+        description: "Google Android SDK/NDK license reviewed and accepted by the user or guardian."
+        required: true
+        type: boolean
+      confirm_visual_preview_only:
+        description: "Static visual preview scope confirmed."
+        required: true
+        type: boolean
+    secrets:
+      EPIC_GHCR_TOKEN:
+        required: true
 
 permissions:
   contents: read
@@ -27,11 +49,11 @@ concurrency:
 
 jobs:
   package-visual-preview:
-    if: ${{ inputs.confirm_android_sdk_licenses == true && inputs.confirm_visual_preview_only == true }}
+    if: ${{ inputs.confirm_epic_eula == true && inputs.confirm_android_sdk_licenses == true && inputs.confirm_visual_preview_only == true }}
     runs-on: ubuntu-latest
     timeout-minutes: 360
     env:
-      UE_IMAGE: ghcr.io/epicgames/unreal-engine:dev-slim-5.9.0
+      UE_IMAGE: ghcr.io/${{ github.repository_owner }}/frontline-ue59-android:5.9.0
 
     steps:
       - name: Checkout the isolated visual-preview project
@@ -89,6 +111,7 @@ jobs:
           test -n "$SDK_ROOT"
           sdkmanager --install \
             "platform-tools" \
+            "platforms;android-35" \
             "platforms;android-36" \
             "build-tools;36.0.0" \
             "cmake;3.22.1" \
@@ -109,7 +132,7 @@ jobs:
           "$SDK_ROOT/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++" --version
           echo "FRONTLINE_ANDROID_TOOLCHAIN_PREFLIGHT=PASS"
 
-      - name: Log in to the official Unreal container registry
+      - name: Log in to the private FRONTLINE Unreal container registry
         shell: bash
         env:
           EPIC_GHCR_TOKEN: ${{ secrets.EPIC_GHCR_TOKEN }}
@@ -172,6 +195,107 @@ jobs:
             echo "ERROR: Unreal Editor has unresolved shared libraries."
             exit 20
           fi
+
+          echo "=== Preflight project targets, modules, config, plugins, and Android SDK ==="
+          python3 - "$PROJECT" <<'PY'
+          import json, pathlib, re, sys
+
+          project = pathlib.Path(sys.argv[1]).resolve()
+          root = project.parent
+          assert project.name == "FRONTLINEVisualPreview.uproject", f"Unexpected project: {project}"
+
+          descriptor = json.loads(project.read_text(encoding="utf-8"))
+          modules = {item.get("Name") for item in descriptor.get("Modules", [])}
+          assert modules == {"FRONTLINEPreview"}, f"Unexpected preview modules: {modules}"
+
+          expected_targets = {
+              "FRONTLINEPreview.Target.cs": ("FRONTLINEPreviewTarget", "Game"),
+              "FRONTLINEPreviewEditor.Target.cs": ("FRONTLINEPreviewEditorTarget", "Editor"),
+          }
+          for filename, (class_name, target_type) in expected_targets.items():
+              target_path = root / "Source" / filename
+              assert target_path.is_file(), f"Missing target definition: {target_path}"
+              source = target_path.read_text(encoding="utf-8")
+              assert re.search(r"public\s+class\s+" + re.escape(class_name) + r"\b", source), f"Missing class {class_name}"
+              assert re.search(r"Type\s*=\s*TargetType\." + target_type + r"\s*;", source), f"{class_name} is not TargetType.{target_type}"
+              assert re.search(r'ExtraModuleNames\.Add\("FRONTLINEPreview"\)', source), f"{class_name} does not reference FRONTLINEPreview module"
+
+          module_build = root / "Source" / "FRONTLINEPreview" / "FRONTLINEPreview.Build.cs"
+          assert module_build.is_file(), f"Missing module rules: {module_build}"
+          module_source = module_build.read_text(encoding="utf-8")
+          assert re.search(r"public\s+class\s+FRONTLINEPreview\s*:\s*ModuleRules", module_source), "Preview module rules class mismatch"
+
+          config = root / "Config" / "DefaultEngine.ini"
+          assert config.is_file(), f"Missing project config: {config}"
+          lines = config.read_text(encoding="utf-8").splitlines()
+          section = "[/Script/BuildSettings.BuildSettings]"
+          starts = [i for i, line in enumerate(lines) if line.strip() == section]
+          assert len(starts) <= 1, "Duplicate BuildSettings sections"
+
+          if starts:
+              start = starts[0]
+              end = next((i for i in range(start + 1, len(lines)) if lines[i].lstrip().startswith("[")), len(lines))
+          else:
+              if lines and lines[-1].strip():
+                  lines.append("")
+              lines.extend([section])
+              start = len(lines) - 1
+              end = len(lines)
+
+          settings = {
+              "DefaultGameTarget": "FRONTLINEPreview",
+              "DefaultEditorTarget": "FRONTLINEPreviewEditor",
+          }
+          for key, value in settings.items():
+              matches = [i for i in range(start + 1, end) if re.match(r"^\s*" + key + r"\s*=", lines[i])]
+              assert len(matches) <= 1, f"Duplicate {key} settings"
+              setting = f"{key}={value}"
+              if matches:
+                  lines[matches[0]] = setting
+              else:
+                  lines.insert(end, setting)
+                  end += 1
+
+          config.write_text("\n".join(lines) + "\n", encoding="utf-8")
+          verified = config.read_text(encoding="utf-8")
+          match = re.search(r"(?ms)^\[/Script/BuildSettings\.BuildSettings\]\s*\n(.*?)(?=^\[|\Z)", verified)
+          assert match, "BuildSettings section missing after overlay"
+          for key, value in settings.items():
+              found = re.findall(r"(?m)^\s*" + key + r"\s*=\s*(\S+)\s*$", match.group(1))
+              assert found == [value], f"{key}: expected {value}, got {found}"
+
+          android = re.search(r"(?ms)^\[/Script/AndroidRuntimeSettings\.AndroidRuntimeSettings\]\s*\n(.*?)(?=^\[|\Z)", verified)
+          assert android, "AndroidRuntimeSettings section missing"
+          for key, value in {
+              "PackageName": "com.frontline.visualpreview",
+              "Orientation": "Landscape",
+              "bBuildForArm64": "True",
+          }.items():
+              assert re.search(r"(?m)^\s*" + key + r"\s*=\s*" + re.escape(value) + r"\s*$", android.group(1)), f"Unexpected Android setting {key}"
+
+          required_plugins = {"Interchange", "InterchangeEditor", "PythonScriptPlugin"}
+          enabled_plugins = {p.get("Name") for p in descriptor.get("Plugins", []) if p.get("Enabled", True)}
+          assert required_plugins.issubset(enabled_plugins), f"Missing editor import plugins: {required_plugins - enabled_plugins}"
+
+          print("FRONTLINE_TARGET_PREFLIGHT=PASS (Game + Editor target classes/modules)")
+          print("FRONTLINE_PREVIEW_TARGETS=PASS (Game=FRONTLINEPreview, Editor=FRONTLINEPreviewEditor; CI-only config)")
+          print("FRONTLINE_ANDROID_CONFIG_PREFLIGHT=PASS (package, landscape, ARM64)")
+          print("FRONTLINE_IMPORT_PLUGIN_PREFLIGHT=PASS")
+          PY
+
+          test -s "$ANDROID_HOME/platforms/android-35/android.jar"
+          test -s "$ANDROID_HOME/platforms/android-36/android.jar"
+          test -s "$NDKROOT/source.properties"
+          test -x "$ANDROID_HOME/cmake/3.22.1/bin/cmake"
+          echo "FRONTLINE_ANDROID_SDK_CONTENT_PREFLIGHT=PASS (API 35 target + API 36 toolchain)"
+
+          echo "=== Early UnrealBuildTool Android target capability probe (before asset import) ==="
+          "$BUILD_SH" FRONTLINEPreview Android Development \
+            -Project="$PROJECT" \
+            -WaitMutex \
+            -MaxParallelActions=2 \
+            -NoXGE
+          echo "FRONTLINE_ANDROID_UBT_TARGET_PROBE=PASS"
 
           echo "=== Compile only the FRONTLINE project Editor target ==="
           "$BUILD_SH" FRONTLINEPreviewEditor Linux Development \
