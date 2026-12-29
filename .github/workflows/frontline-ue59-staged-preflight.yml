@@ -1,0 +1,107 @@
+name: FRONTLINE UE 5.9 Staged Build Preflight
+
+on:
+  push:
+    branches:
+      - preview/android-visual-only
+    paths:
+      - Unreal/BuildScripts/prepare_frontline_ue59_android.py
+      - .github/workflows/frontline-ue59-android-staged-build.yml
+      - .github/workflows/frontline-ue59-staged-preflight.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: frontline-ue59-staged-preflight
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Validate staged build helper and Epic UE 5.9 overlays
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout FRONTLINE configuration
+        uses: actions/checkout@v4
+        with:
+          ref: preview/android-visual-only
+
+      - name: Compile-check Python helper
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 --version
+          python3 -m py_compile Unreal/BuildScripts/prepare_frontline_ue59_android.py
+          echo "FRONTLINE_ANDROID_STAGED_HELPER_SYNTAX=PASS"
+
+      - name: Fetch only official Epic UE 5.9 Docker and BuildGraph metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          DEST="$RUNNER_TEMP/UnrealEngine-5.9-preflight"
+          git clone --depth 1 --filter=blob:none --sparse --single-branch --branch 5.9 \
+            https://github.com/UnrealEngine/UnrealEngine.git "$DEST"
+          git -C "$DEST" sparse-checkout set \
+            Engine/Extras/Containers/Dockerfiles/linux/dev-slim \
+            Engine/Build
+          test -s "$DEST/Engine/Extras/Containers/Dockerfiles/linux/dev-slim/Dockerfile"
+          test -s "$DEST/Engine/Build/InstalledEngineBuild.xml"
+          echo "UE_CONTEXT=$DEST/Engine/Extras/Containers/Dockerfiles/linux/dev-slim" >> "$GITHUB_ENV"
+          echo "UE_BUILD_XML=$DEST/Engine/Build/InstalledEngineBuild.xml" >> "$GITHUB_ENV"
+
+      - name: Generate and smoke-test all staged Dockerfiles
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 Unreal/BuildScripts/prepare_frontline_ue59_android.py \
+            --mode toolchain \
+            --context "$UE_CONTEXT" \
+            --prerequisites-image ghcr.io/example/frontline-prerequisites:preflight
+          python3 Unreal/BuildScripts/prepare_frontline_ue59_android.py \
+            --mode dependencies \
+            --context "$UE_CONTEXT" \
+            --toolchain-image ghcr.io/example/frontline-toolchain:preflight \
+            --engine-build-xml "$UE_BUILD_XML"
+          python3 Unreal/BuildScripts/prepare_frontline_ue59_android.py \
+            --mode build-tools \
+            --context "$UE_CONTEXT" \
+            --source-image ghcr.io/example/frontline-source:preflight
+          python3 Unreal/BuildScripts/prepare_frontline_ue59_android.py \
+            --mode engine \
+            --context "$UE_CONTEXT" \
+            --builder-image ghcr.io/example/frontline-buildtools:preflight \
+            --prerequisites-image ghcr.io/example/frontline-prerequisites:preflight
+
+          test -s "$UE_CONTEXT/patch-toolchain.py"
+          test -s "$UE_CONTEXT/patch-installedenginebuild.py"
+          test -s "$UE_CONTEXT/Dockerfile.frontline-toolchain"
+          test -s "$UE_CONTEXT/Dockerfile.frontline-dependencies"
+          test -s "$UE_CONTEXT/Dockerfile.frontline-buildtools"
+          test -s "$UE_CONTEXT/Dockerfile.frontline-engine"
+
+          grep -Fq 'tar --checkpoint=5000 --checkpoint-action=echo' "$UE_CONTEXT/patch-toolchain.py"
+          grep -Fq -- '-exclude=Win64' "$UE_CONTEXT/Dockerfile.frontline-dependencies"
+          grep -Fq -- '-exclude=VS2022' "$UE_CONTEXT/Dockerfile.frontline-dependencies"
+          if grep -Eq -- '-exclude=(Windows|Mac|MacOS|IOS|TVOS)( |$)' "$UE_CONTEXT/Dockerfile.frontline-dependencies"; then
+            echo "::error::Unsafe broad platform exclusion detected."
+            exit 43
+          fi
+          grep -Fq 'BuildUBT.sh' "$UE_CONTEXT/Dockerfile.frontline-buildtools"
+          grep -Fq 'FORCE_ANDROID_SDK_ENABLED=1' "$UE_CONTEXT/Dockerfile.frontline-engine"
+          grep -Fq -- '-MaxParallelActions=1' "$UE_CONTEXT/Dockerfile.frontline-engine"
+          grep -Fq 'CopyAndroidFilter' "$UE_CONTEXT/patch-installedenginebuild.py"
+          grep -Fq 'CopyAndroidExceptions' "$UE_CONTEXT/patch-installedenginebuild.py"
+          echo "FRONTLINE_ANDROID_STAGED_DOCKERFILE_SMOKE=PASS"
+
+      - name: Publish preflight summary
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "## FRONTLINE UE 5.9 staged build preflight"
+            echo
+            echo "- This job validates scripts and generated Dockerfiles only."
+            echo "- It does not build Unreal Engine, publish engine images, or create an APK."
+          } >> "$GITHUB_STEP_SUMMARY"
