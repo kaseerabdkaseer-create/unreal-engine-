@@ -677,9 +677,9 @@ jobs:
           PHASE="pre_build_snapshot"
           snapshot "PRE-BUILD SNAPSHOT" || true
 
-          # With the docker driver, --push selects the registry exporter, which
-          # this driver does not support. Build locally, then push the exact tags
-          # with the Docker CLI after verifying that the image was loaded.
+          # This driver cannot use the registry exporter for the final image.
+          # Build locally, then push the exact tags with the Docker CLI after
+          # verifying that the image was loaded.
           run_monitored "buildx_build_and_load" docker buildx build \
             --progress=plain \
             --platform linux/amd64 \
