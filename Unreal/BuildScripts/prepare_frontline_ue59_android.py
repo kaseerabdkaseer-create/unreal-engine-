@@ -137,9 +137,11 @@ do_start = section.index(do_marker)
 do_end = section.index("</Do>", do_start) + len("</Do>")
 android_copy_block = section[do_start:do_end]
 for tag in runtime_tags:
-    if android_copy_block.count(tag) != 1:
-        raise SystemExit("Expected exactly one Android runtime tag to defer from Installed Build.")
-    android_copy_block = android_copy_block.replace(tag, "", 1)
+    count = android_copy_block.count(tag)
+    if count == 1:
+        android_copy_block = android_copy_block.replace(tag, "", 1)
+    elif count != 0:
+        raise SystemExit("Unexpected duplicate Android runtime tag in Installed Build.")
 section = section[:do_start] + android_copy_block + section[do_end:]
 if "#UnrealGame Android" in section:
     raise SystemExit("Android runtime BuildGraph tags still exist in the Linux Installed Build agent.")
