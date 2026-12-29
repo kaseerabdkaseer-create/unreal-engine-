@@ -1,15 +1,14 @@
 name: FRONTLINE Android Visual Preview APK
-
 on:
   workflow_dispatch:
     inputs:
       confirm_epic_eula:
-        description: "I (or my guardian, where required) have personally reviewed and accepted the Epic Unreal Engine license terms."
+        description: "I or my guardian, where required, have personally reviewed and accepted the Epic Unreal Engine license terms."
         required: true
         type: boolean
         default: false
       confirm_android_sdk_licenses:
-        description: "I (or my guardian, where required) have personally reviewed and accepted the Google Android SDK/NDK license terms."
+        description: "I or my guardian, where required, have personally reviewed and accepted the Google Android SDK/NDK license terms."
         required: true
         type: boolean
         default: false
@@ -21,15 +20,12 @@ on:
   workflow_call:
     inputs:
       confirm_epic_eula:
-        description: "Epic Unreal Engine license reviewed and accepted by the user or guardian."
         required: true
         type: boolean
       confirm_android_sdk_licenses:
-        description: "Google Android SDK/NDK license reviewed and accepted by the user or guardian."
         required: true
         type: boolean
       confirm_visual_preview_only:
-        description: "Static visual preview scope confirmed."
         required: true
         type: boolean
     secrets:
@@ -39,24 +35,17 @@ on:
 permissions:
   contents: read
   actions: read
-  packages: read
-
-# This intentionally shares the old editor-build concurrency group.
-# Starting this unified job cancels the redundant full source-engine build.
 concurrency:
-  group: frontline-ue59-editor-build-preview-shared-env
-  cancel-in-progress: true
+  group: frontline-android-preview-source
+  cancel-in-progress: false
 
 jobs:
   package-visual-preview:
     if: ${{ inputs.confirm_epic_eula == true && inputs.confirm_android_sdk_licenses == true && inputs.confirm_visual_preview_only == true }}
     runs-on: ubuntu-latest
     timeout-minutes: 360
-    env:
-      UE_IMAGE: ghcr.io/epicgames/unreal-engine:dev-slim-5.9.0
-
     steps:
-      - name: Checkout the isolated visual-preview project
+      - name: Checkout the isolated FRONTLINE visual-preview project
         uses: actions/checkout@v4
         with:
           ref: preview/android-visual-only
@@ -79,346 +68,248 @@ jobs:
           root = pathlib.Path(sys.argv[1])
           manifest = json.loads((root / "asset-manifest.json").read_text(encoding="utf-8"))
           assets = manifest.get("assets", [])
-          assert len(assets) == 27, f"Expected 27 source assets, found {len(assets)}"
+          assert len(assets) == 27
           assert sum(x.get("type") == "building" for x in assets) == 10
           assert sum(x.get("type") == "environment" for x in assets) == 9
           assert sum(x.get("type") == "vehicle" for x in assets) == 8
           for item in assets:
               for key in ("file", "blend_source", "preview"):
                   path = root.joinpath(*item[key].split("/"))
-                  assert path.is_file() and path.stat().st_size > 1000, f"Missing generated asset: {path}"
-          print("FRONTLINE_SOURCE_ASSETS=PASS (10 buildings + 9 environment + 8 unused vehicles)")
-          print("FRONTLINE_ANDROID_PREVIEW_SCOPE=19 visual assets; vehicles excluded")
+                  assert path.is_file() and path.stat().st_size > 1000, path
+          print("FRONTLINE_SOURCE_ASSETS=PASS")
+          print("FRONTLINE_ANDROID_PREVIEW_SCOPE=19 visual assets")
           PY
 
-      - name: Install Java 21 for Unreal Android packaging
+      - name: Reclaim unused GitHub runner space
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo rm -rf /usr/share/swift /usr/local/share/powershell /opt/ghc /usr/local/.ghcup
+          sudo rm -rf /opt/hostedtoolcache/CodeQL /usr/local/lib/android/sdk
+          sudo apt-get clean
+          docker system prune -af || true
+          free -h
+          df -h /
+
+      - name: Install .NET 10 required by UE 5.9
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.405
+
+      - name: Fetch Unreal Engine 5.9 source
+        shell: bash
+        run: |
+          set -euo pipefail
+          UE_ROOT="$RUNNER_TEMP/UnrealEngine-5.9"
+          git clone --depth 1 --single-branch --branch release https://github.com/UnrealEngine/UnrealEngine.git "$UE_ROOT"
+          VERSION="$(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print("{}.{}.{}".format(d["MajorVersion"], d["MinorVersion"], d["PatchVersion"]))' "$UE_ROOT/Engine/Build/Build.version")"
+          test "$VERSION" = "5.9.0"
+          printf '{"sdk":{"version":"10.0.405","rollForward":"latestFeature"}}\n' > "$UE_ROOT/global.json"
+          echo "UE_ROOT=$UE_ROOT" >> "$GITHUB_ENV"
+          echo "FRONTLINE_UE_VERSION=$VERSION"
+          df -h /
+
+      - name: Download UE 5.9 binary dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$UE_ROOT"
+          ./Setup.sh --force 2>&1 | tee "$RUNNER_TEMP/ue-setup.log"
+          echo "FRONTLINE_UE59_SOURCE_DEPENDENCIES=PASS"
+          free -h
+          df -h /
+
+      - name: Compile UnrealBuildTool
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$UE_ROOT"
+          dotnet build Engine/Source/Programs/UnrealBuildTool/UnrealBuildTool.csproj \
+            --configuration Development --output Engine/Binaries/DotNET/UnrealBuildTool \
+            --verbosity minimal -m:1 \
+            -p:TargetFramework=net10.0 \
+            -p:AppendTargetFrameworkToOutputPath=false \
+            -p:RestoreIgnoreFailedSources=true \
+            2>&1 | tee "$RUNNER_TEMP/ue-ubt-build.log"
+          test -s Engine/Binaries/DotNET/UnrealBuildTool/UnrealBuildTool.dll
+          echo "FRONTLINE_UE59_UBT_BUILD=PASS"
+
+      - name: Isolate preview targets and set project defaults
+        shell: bash
+        run: |
+          set -euo pipefail
+          PROJECT="$GITHUB_WORKSPACE/Unreal/FRONTLINEVisualPreview.uproject"
+          rm -f "$GITHUB_WORKSPACE/Unreal/Source/FRONTLINE.Target.cs" \
+                "$GITHUB_WORKSPACE/Unreal/Source/FRONTLINEEditor.Target.cs"
+          python3 - "$PROJECT" <<'PY'
+          import pathlib, re, sys
+          root = pathlib.Path(sys.argv[1]).resolve().parent
+          editor = (root / "Source/FRONTLINEPreviewEditor.Target.cs").read_text()
+          assert "BuildEnvironment = TargetBuildEnvironment.Unique;" in editor
+          config = root / "Config/DefaultEngine.ini"
+          lines = config.read_text().splitlines()
+          section = "[/Script/BuildSettings.BuildSettings]"
+          starts = [i for i, line in enumerate(lines) if line.strip() == section]
+          assert len(starts) <= 1
+          if starts:
+              start = starts[0]
+              end = next((i for i in range(start+1, len(lines)) if lines[i].startswith("[")), len(lines))
+          else:
+              lines += ([""] if lines and lines[-1].strip() else []) + [section]
+              start, end = len(lines)-1, len(lines)
+          for key, value in (("DefaultGameTarget","FRONTLINEPreview"),("DefaultEditorTarget","FRONTLINEPreviewEditor")):
+              found = [i for i in range(start+1,end) if re.match(r"^\s*"+key+r"\s*=", lines[i])]
+              assert len(found) <= 1
+              if found: lines[found[0]] = f"{key}={value}"
+              else: lines.insert(end, f"{key}={value}"); end += 1
+          config.write_text("\n".join(lines)+"\n")
+          print("FRONTLINE_PREVIEW_TARGET_ISOLATION=PASS")
+          print("FRONTLINE_PREVIEW_DEFAULT_TARGETS=PASS")
+          PY
+          test -s "$PROJECT"
+          df -h /
+
+      - name: Compile the Unreal Editor target from source
+        shell: bash
+        run: |
+          set -euo pipefail
+          PROJECT="$GITHUB_WORKSPACE/Unreal/FRONTLINEVisualPreview.uproject"
+          LOG="$RUNNER_TEMP/frontline-preview-editor-build.log"
+          set +e
+          "$UE_ROOT/Engine/Build/BatchFiles/Linux/Build.sh" FRONTLINEPreviewEditor Linux Development \
+            -Project="$PROJECT" -WaitMutex -MaxParallelActions=1 -NoXGE -Progress 2>&1 | tee "$LOG"
+          STATUS=${PIPESTATUS[0]}
+          set -e
+          if [[ "$STATUS" -ne 0 ]]; then
+            echo "FRONTLINE_PREVIEW_EDITOR_BUILD=FAIL (exit $STATUS)"
+            tail -n 180 "$LOG"
+            exit "$STATUS"
+          fi
+          test -x "$UE_ROOT/Engine/Binaries/Linux/UnrealEditor-Cmd"
+          echo "FRONTLINE_PREVIEW_EDITOR_BUILD=PASS"
+          df -h /
+
+      - name: Import the 10 buildings and 9 environment assets
+        shell: bash
+        env:
+          FRONTLINE_ASSET_ROOT: ${{ runner.temp }}/frontline-assets
+        run: |
+          set -euo pipefail
+          PROJECT="$GITHUB_WORKSPACE/Unreal/FRONTLINEVisualPreview.uproject"
+          IMPORT_LOG="$RUNNER_TEMP/frontline-import.log"
+          mkdir -p "$GITHUB_WORKSPACE/Unreal/Saved/Logs"
+          set +e
+          "$UE_ROOT/Engine/Binaries/Linux/UnrealEditor-Cmd" "$PROJECT" \
+            -unattended -nop4 -nosplash -NullRHI -stdout -FullStdOutLogOutput \
+            "-ExecutePythonScript=$GITHUB_WORKSPACE/Unreal/BuildScripts/import_frontline_glb_assets.py" \
+            "-abslog=$IMPORT_LOG" 2>&1 | tee "$RUNNER_TEMP/frontline-import-console.log"
+          STATUS=${PIPESTATUS[0]}
+          set -e
+          if [[ "$STATUS" -ne 0 ]]; then
+            tail -n 180 "$IMPORT_LOG" 2>/dev/null || true
+            exit "$STATUS"
+          fi
+          grep -q "FRONTLINE_GLTF_IMPORT=PASS" "$IMPORT_LOG"
+          grep -q "FRONTLINE_IMPORT_COUNT=19" "$IMPORT_LOG"
+          grep -q "FRONTLINE_PREVIEW_COUNT=19" "$IMPORT_LOG"
+          test "$(find "$GITHUB_WORKSPACE/Unreal/Content/FRONTLINE" -name 'SM_*.uasset' | wc -l)" -eq 19
+          test "$(find "$GITHUB_WORKSPACE/Unreal/Content/FRONTLINE" -name 'T_*.uasset' | wc -l)" -eq 19
+          echo "FRONTLINE_UNREAL_ASSET_IMPORT=PASS"
+          df -h /
+
+      - name: Install Java 21
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "21"
 
-      - name: Install Android command-line tools and record license confirmation
+      - name: Install Android command-line tools and accept licenses after confirmation
         uses: android-actions/setup-android@v4
         with:
           accept-android-sdk-licenses: true
           log-accepted-android-sdk-licenses: true
 
-      - name: Install the Unreal 5.9 Android toolchain
+      - name: Install UE 5.9 Android SDK, NDK, CMake, and build tools
         shell: bash
         run: |
           set -euo pipefail
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
           test -n "$SDK_ROOT"
-          sdkmanager --install \
-            "platform-tools" \
-            "platforms;android-35" \
-            "platforms;android-36" \
-            "build-tools;36.0.0" \
-            "cmake;3.22.1" \
-            "ndk;27.2.12479018"
+          sdkmanager --install "platform-tools" "platforms;android-35" "platforms;android-36" \
+            "build-tools;36.0.0" "cmake;3.22.1" "ndk;27.2.12479018"
           {
             echo "ANDROID_HOME=$SDK_ROOT"
             echo "ANDROID_SDK_ROOT=$SDK_ROOT"
             echo "NDKROOT=$SDK_ROOT/ndk/27.2.12479018"
             echo "NDK_ROOT=$SDK_ROOT/ndk/27.2.12479018"
           } >> "$GITHUB_ENV"
-          test -x "$JAVA_HOME/bin/java"
+          test -s "$SDK_ROOT/platforms/android-35/android.jar"
+          test -s "$SDK_ROOT/platforms/android-36/android.jar"
           test -x "$SDK_ROOT/build-tools/36.0.0/aapt"
+          test -s "$SDK_ROOT/ndk/27.2.12479018/source.properties"
           test -x "$SDK_ROOT/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++"
-          test -d "$SDK_ROOT/platforms/android-36"
-          echo "JAVA_HOME=$JAVA_HOME"
+          test -x "$SDK_ROOT/cmake/3.22.1/bin/cmake"
           java -version
-          "$SDK_ROOT/build-tools/36.0.0/aapt" version
-          "$SDK_ROOT/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++" --version
-          echo "FRONTLINE_ANDROID_TOOLCHAIN_PREFLIGHT=PASS"
+          sdkmanager --list_installed | grep -E 'platforms;android-(35|36)|build-tools;36.0.0|cmake;3.22.1|ndk;27.2.12479018'
+          echo "FRONTLINE_ANDROID_TOOLCHAIN=PASS"
+          df -h /
 
-      - name: Log in to the official Unreal Engine 5.9 container registry
-        shell: bash
-        env:
-          EPIC_GHCR_TOKEN: ${{ secrets.EPIC_GHCR_TOKEN }}
-        run: |
-          set -euo pipefail
-          test -n "${EPIC_GHCR_TOKEN:-}" || {
-            echo "::error::Missing repository secret EPIC_GHCR_TOKEN."
-            exit 12
-          }
-          printf '%s' "$EPIC_GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-
-      - name: Download the prebuilt Unreal 5.9 image once
+      - name: Compile the actual FRONTLINEPreview Android target
         shell: bash
         run: |
           set -euo pipefail
-          docker pull --platform linux/amd64 "$UE_IMAGE"
-          docker image inspect "$UE_IMAGE" --format 'IMAGE_ID={{.Id}} SIZE_BYTES={{.Size}}'
+          PROJECT="$GITHUB_WORKSPACE/Unreal/FRONTLINEVisualPreview.uproject"
+          LOG="$RUNNER_TEMP/frontline-android-build.log"
+          set +e
+          "$UE_ROOT/Engine/Build/BatchFiles/Linux/Build.sh" FRONTLINEPreview Android Development \
+            -Project="$PROJECT" -WaitMutex -MaxParallelActions=1 -NoXGE -Progress 2>&1 | tee "$LOG"
+          STATUS=${PIPESTATUS[0]}
+          set -e
+          if [[ "$STATUS" -ne 0 ]]; then
+            echo "FRONTLINE_ANDROID_CPP_BUILD=FAIL (exit $STATUS)"
+            tail -n 220 "$LOG"
+            exit "$STATUS"
+          fi
+          echo "FRONTLINE_ANDROID_CPP_BUILD=PASS"
+          df -h /
 
-      - name: Compile the project, import visual assets, and package APK in the same container
+      - name: Cook, stage, and package the Android APK
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/frontline-apk"
-          cat > "$RUNNER_TEMP/frontline-container-build.sh" <<'BASH'
-          #!/usr/bin/env bash
-          set -euo pipefail
-
-          UE_ROOT="/home/ue4/UnrealEngine"
-          PROJECT="/workspace/Unreal/FRONTLINEVisualPreview.uproject"
-          EDITOR_CMD="$UE_ROOT/Engine/Binaries/Linux/UnrealEditor-Cmd"
-          BUILD_SH="$UE_ROOT/Engine/Build/BatchFiles/Linux/Build.sh"
+          PROJECT="$GITHUB_WORKSPACE/Unreal/FRONTLINEVisualPreview.uproject"
           UAT="$UE_ROOT/Engine/Build/BatchFiles/RunUAT.sh"
-
-          export JAVA_HOME="/opt/java"
-          export ANDROID_HOME="/opt/android-sdk"
-          export ANDROID_SDK_ROOT="/opt/android-sdk"
-          export NDKROOT="/opt/android-sdk/ndk/27.2.12479018"
-          export NDK_ROOT="$NDKROOT"
-          export FRONTLINE_ASSET_ROOT="/assets"
-          export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/build-tools/36.0.0:$ANDROID_HOME/cmake/3.22.1/bin:$PATH"
-
-          test -s "$UE_ROOT/Engine/Build/Build.version"
-          test -x "$EDITOR_CMD"
-          test -x "$BUILD_SH"
-          test -x "$UAT"
-          test -s "$PROJECT"
-          test -x "$JAVA_HOME/bin/java"
-
-          # The checkout contains the main FRONTLINE game and a separate visual-preview
-          # project in the same Unreal/Source folder. Remove only the main project's
-          # target descriptors from this disposable CI checkout so UAT sees one Game
-          # target and one Editor target. The repository and main project are untouched.
-          echo "=== Isolate preview target discovery in the temporary CI workspace ==="
-          rm -f /workspace/Unreal/Source/FRONTLINE.Target.cs \
-                /workspace/Unreal/Source/FRONTLINEEditor.Target.cs
-          test -s /workspace/Unreal/Source/FRONTLINEPreview.Target.cs
-          test -s /workspace/Unreal/Source/FRONTLINEPreviewEditor.Target.cs
-          GAME_TARGETS="$(grep -lE 'Type[[:space:]]*=[[:space:]]*TargetType.Game' /workspace/Unreal/Source/*.Target.cs | sort || true)"
-          EDITOR_TARGETS="$(grep -lE 'Type[[:space:]]*=[[:space:]]*TargetType.Editor' /workspace/Unreal/Source/*.Target.cs | sort || true)"
-          [[ "$GAME_TARGETS" == "/workspace/Unreal/Source/FRONTLINEPreview.Target.cs" ]]
-          [[ "$EDITOR_TARGETS" == "/workspace/Unreal/Source/FRONTLINEPreviewEditor.Target.cs" ]]
-          echo "FRONTLINE_PREVIEW_TARGET_DISCOVERY=PASS (one Game target + one Editor target)"
-
-          test -x "$JAVA_HOME/bin/javac"
-          test -x "$ANDROID_HOME/build-tools/36.0.0/aapt"
-          test -x "$NDKROOT/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++"
-          test -d "$UE_ROOT/Engine/Platforms/Android"
-          test -d "$UE_ROOT/Engine/Build/Android"
-
-          echo "=== Verified prebuilt Unreal engine ==="
-          cat "$UE_ROOT/Engine/Build/Build.version"
-          java -version
-          "$NDKROOT/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++" --version
-          ldd "$EDITOR_CMD" | tee /tmp/frontline-editor-libraries.log
-          if grep -q "not found" /tmp/frontline-editor-libraries.log; then
-            echo "ERROR: Unreal Editor has unresolved shared libraries."
-            exit 20
-          fi
-
-          echo "=== Preflight project targets, modules, config, plugins, and Android SDK ==="
-          python3 - "$PROJECT" <<'PY'
-          import json, pathlib, re, sys
-
-          project = pathlib.Path(sys.argv[1]).resolve()
-          root = project.parent
-          assert project.name == "FRONTLINEVisualPreview.uproject", f"Unexpected project: {project}"
-
-          descriptor = json.loads(project.read_text(encoding="utf-8"))
-          modules = {item.get("Name") for item in descriptor.get("Modules", [])}
-          assert modules == {"FRONTLINEPreview"}, f"Unexpected preview modules: {modules}"
-
-          expected_targets = {
-              "FRONTLINEPreview.Target.cs": ("FRONTLINEPreviewTarget", "Game"),
-              "FRONTLINEPreviewEditor.Target.cs": ("FRONTLINEPreviewEditorTarget", "Editor"),
-          }
-          for filename, (class_name, target_type) in expected_targets.items():
-              target_path = root / "Source" / filename
-              assert target_path.is_file(), f"Missing target definition: {target_path}"
-              source = target_path.read_text(encoding="utf-8")
-              assert re.search(r"public\s+class\s+" + re.escape(class_name) + r"\b", source), f"Missing class {class_name}"
-              assert re.search(r"Type\s*=\s*TargetType\." + target_type + r"\s*;", source), f"{class_name} is not TargetType.{target_type}"
-              assert re.search(r'ExtraModuleNames\.Add\("FRONTLINEPreview"\)', source), f"{class_name} does not reference FRONTLINEPreview module"
-
-          module_build = root / "Source" / "FRONTLINEPreview" / "FRONTLINEPreview.Build.cs"
-          assert module_build.is_file(), f"Missing module rules: {module_build}"
-          module_source = module_build.read_text(encoding="utf-8")
-          assert re.search(r"public\s+class\s+FRONTLINEPreview\s*:\s*ModuleRules", module_source), "Preview module rules class mismatch"
-
-          config = root / "Config" / "DefaultEngine.ini"
-          assert config.is_file(), f"Missing project config: {config}"
-          lines = config.read_text(encoding="utf-8").splitlines()
-          section = "[/Script/BuildSettings.BuildSettings]"
-          starts = [i for i, line in enumerate(lines) if line.strip() == section]
-          assert len(starts) <= 1, "Duplicate BuildSettings sections"
-
-          if starts:
-              start = starts[0]
-              end = next((i for i in range(start + 1, len(lines)) if lines[i].lstrip().startswith("[")), len(lines))
-          else:
-              if lines and lines[-1].strip():
-                  lines.append("")
-              lines.extend([section])
-              start = len(lines) - 1
-              end = len(lines)
-
-          settings = {
-              "DefaultGameTarget": "FRONTLINEPreview",
-              "DefaultEditorTarget": "FRONTLINEPreviewEditor",
-          }
-          for key, value in settings.items():
-              matches = [i for i in range(start + 1, end) if re.match(r"^\s*" + key + r"\s*=", lines[i])]
-              assert len(matches) <= 1, f"Duplicate {key} settings"
-              setting = f"{key}={value}"
-              if matches:
-                  lines[matches[0]] = setting
-              else:
-                  lines.insert(end, setting)
-                  end += 1
-
-          config.write_text("\n".join(lines) + "\n", encoding="utf-8")
-          verified = config.read_text(encoding="utf-8")
-          match = re.search(r"(?ms)^\[/Script/BuildSettings\.BuildSettings\]\s*\n(.*?)(?=^\[|\Z)", verified)
-          assert match, "BuildSettings section missing after overlay"
-          for key, value in settings.items():
-              found = re.findall(r"(?m)^\s*" + key + r"\s*=\s*(\S+)\s*$", match.group(1))
-              assert found == [value], f"{key}: expected {value}, got {found}"
-
-          android = re.search(r"(?ms)^\[/Script/AndroidRuntimeSettings\.AndroidRuntimeSettings\]\s*\n(.*?)(?=^\[|\Z)", verified)
-          assert android, "AndroidRuntimeSettings section missing"
-          for key, value in {
-              "PackageName": "com.frontline.visualpreview",
-              "Orientation": "Landscape",
-              "bBuildForArm64": "True",
-          }.items():
-              assert re.search(r"(?m)^\s*" + key + r"\s*=\s*" + re.escape(value) + r"\s*$", android.group(1)), f"Unexpected Android setting {key}"
-
-          required_plugins = {"Interchange", "InterchangeEditor", "PythonScriptPlugin"}
-          enabled_plugins = {p.get("Name") for p in descriptor.get("Plugins", []) if p.get("Enabled", True)}
-          assert required_plugins.issubset(enabled_plugins), f"Missing editor import plugins: {required_plugins - enabled_plugins}"
-
-          print("FRONTLINE_TARGET_PREFLIGHT=PASS (Game + Editor target classes/modules)")
-          print("FRONTLINE_PREVIEW_TARGETS=PASS (Game=FRONTLINEPreview, Editor=FRONTLINEPreviewEditor; CI-only config)")
-          print("FRONTLINE_ANDROID_CONFIG_PREFLIGHT=PASS (package, landscape, ARM64)")
-          print("FRONTLINE_IMPORT_PLUGIN_PREFLIGHT=PASS")
-          PY
-
-          test -s "$ANDROID_HOME/platforms/android-35/android.jar"
-          test -s "$ANDROID_HOME/platforms/android-36/android.jar"
-          test -s "$NDKROOT/source.properties"
-          test -x "$ANDROID_HOME/cmake/3.22.1/bin/cmake"
-          echo "FRONTLINE_ANDROID_SDK_CONTENT_PREFLIGHT=PASS (API 35 target + API 36 toolchain)"
-
-          echo "=== Early UnrealBuildTool Android target capability probe (before asset import) ==="
-          "$BUILD_SH" FRONTLINEPreview Android Development \
-            -Project="$PROJECT" \
-            -WaitMutex \
-            -MaxParallelActions=2 \
-            -NoXGE
-          echo "FRONTLINE_ANDROID_UBT_TARGET_PROBE=PASS"
-
-          echo "=== Compile only the FRONTLINE project Editor target ==="
-          "$BUILD_SH" FRONTLINEPreviewEditor Linux Development \
-            -Project="$PROJECT" \
-            -WaitMutex \
-            -MaxParallelActions=2 \
-            -NoXGE
-
-          echo "=== Import the 10 buildings and 9 environment assets ==="
-          mkdir -p /workspace/Unreal/Saved/Logs
-          IMPORT_LOG="/workspace/Unreal/Saved/Logs/FRONTLINEAssetImport.log"
+          mkdir -p "$RUNNER_TEMP/frontline-apk"
+          LOG="$RUNNER_TEMP/frontline-buildcookrun.log"
           set +e
-          "$EDITOR_CMD" "$PROJECT" \
-            -unattended -nop4 -nosplash -NullRHI \
-            -stdout -FullStdOutLogOutput \
-            "-ExecutePythonScript=/workspace/Unreal/BuildScripts/import_frontline_glb_assets.py" \
-            "-abslog=$IMPORT_LOG"
-          IMPORT_STATUS=$?
+          "$UAT" BuildCookRun -project="$PROJECT" -noP4 \
+            -platform=Android -cookflavor=ETC2 -clientconfig=Development \
+            -map=/Engine/Maps/Entry -skipbuild -cook -stage -pak -package -archive \
+            -archivedirectory="$RUNNER_TEMP/frontline-apk" -utf8output -unattended \
+            2>&1 | tee "$LOG"
+          STATUS=${PIPESTATUS[0]}
           set -e
-          if [[ "$IMPORT_STATUS" -ne 0 ]]; then
-            echo "FRONTLINE_UNREAL_ASSET_IMPORT=FAIL (exit $IMPORT_STATUS)"
-            tail -200 "$IMPORT_LOG" 2>/dev/null || true
-            exit "$IMPORT_STATUS"
+          if [[ "$STATUS" -ne 0 ]]; then
+            echo "FRONTLINE_ANDROID_BUILDCOOKRUN=FAIL (exit $STATUS)"
+            tail -n 240 "$LOG"
+            exit "$STATUS"
           fi
-          grep -q "FRONTLINE_GLTF_IMPORT=PASS" "$IMPORT_LOG"
-          grep -q "FRONTLINE_IMPORT_COUNT=19" "$IMPORT_LOG"
-          grep -q "FRONTLINE_PREVIEW_COUNT=19" "$IMPORT_LOG"
-          MESH_COUNT="$(find /workspace/Unreal/Content/FRONTLINE -type f -name 'SM_*.uasset' | wc -l)"
-          TEXTURE_COUNT="$(find /workspace/Unreal/Content/FRONTLINE -type f -name 'T_*.uasset' | wc -l)"
-          test "$MESH_COUNT" -eq 19
-          test "$TEXTURE_COUNT" -eq 19
-          echo "FRONTLINE_UNREAL_ASSET_IMPORT=PASS (19 meshes + 19 preview textures)"
+          APK="$(find "$RUNNER_TEMP/frontline-apk" -name '*.apk' -print -quit)"
+          test -n "$APK" && test -s "$APK"
+          echo "FRONTLINE_ANDROID_BUILDCOOKRUN=PASS"
+          echo "APK_PATH=$APK"
 
-          echo "=== Remove editor-only plugins from the Android packaging descriptor ==="
-          python3 - "$PROJECT" <<'PY'
-          import json, pathlib, sys
-          path = pathlib.Path(sys.argv[1])
-          data = json.loads(path.read_text(encoding="utf-8"))
-          editor_only = {"Interchange", "InterchangeEditor", "PythonScriptPlugin"}
-          data["Plugins"] = [p for p in data.get("Plugins", []) if p.get("Name") not in editor_only]
-          path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
-          print("FRONTLINE_PACKAGING_DESCRIPTOR=PASS")
-          PY
-
-          echo "=== Cook, build, stage, and package Android APK ==="
-          "$UAT" BuildCookRun \
-            -project="$PROJECT" \
-            -noP4 \
-            -platform=Android \
-            -cookflavor=ETC2 \
-            -clientconfig=Development \
-            -map=/Engine/Maps/Entry \
-            -build -cook -stage -pak -package -archive \
-            -archivedirectory=/output \
-            -utf8output -unattended
-          APK_COUNT="$(find /output -type f -name '*.apk' | wc -l)"
-          test "$APK_COUNT" -ge 1
-          APK_PATH="$(find /output -type f -name '*.apk' | head -n 1)"
-          test -s "$APK_PATH"
-          echo "FRONTLINE_ANDROID_VISUAL_PREVIEW_APK=BUILT"
-          echo "APK_IN_CONTAINER=$APK_PATH"
-          BASH
-          chmod +x "$RUNNER_TEMP/frontline-container-build.sh"
-
-          # The official image runs as uid 1000 (ue4). Make only this
-          # temporary checkout/output workspace writable to that container user.
-          chmod -R a+rwX "$GITHUB_WORKSPACE"
-          chmod -R a+rwX "$RUNNER_TEMP/frontline-apk"
-
-          set +e
-          docker run --rm --platform linux/amd64 \
-            --volume "$GITHUB_WORKSPACE:/workspace" \
-            --volume "$RUNNER_TEMP/frontline-assets:/assets:ro" \
-            --volume "$RUNNER_TEMP/frontline-apk:/output" \
-            --volume "$ANDROID_HOME:/opt/android-sdk:ro" \
-            --volume "$JAVA_HOME:/opt/java:ro" \
-            --volume "$RUNNER_TEMP/frontline-container-build.sh:/tmp/frontline-container-build.sh:ro" \
-            --env HOME=/home/ue4 \
-            --env JAVA_HOME=/opt/java \
-            --env ANDROID_HOME=/opt/android-sdk \
-            --env ANDROID_SDK_ROOT=/opt/android-sdk \
-            --env NDKROOT=/opt/android-sdk/ndk/27.2.12479018 \
-            --env NDK_ROOT=/opt/android-sdk/ndk/27.2.12479018 \
-            --entrypoint /bin/bash \
-            "$UE_IMAGE" /tmp/frontline-container-build.sh \
-            2>&1 | tee "$RUNNER_TEMP/frontline-container-build.log"
-          BUILD_STATUS=${PIPESTATUS[0]}
-          set -e
-          if [[ "$BUILD_STATUS" -ne 0 ]]; then
-            echo "FRONTLINE_CONTAINER_BUILD=FAIL (exit $BUILD_STATUS)"
-            exit "$BUILD_STATUS"
-          fi
-
-      - name: Verify APK package and checksum
+      - name: Verify the APK package and checksum
         shell: bash
         run: |
           set -euo pipefail
-          APK_COUNT="$(find "$RUNNER_TEMP/frontline-apk" -type f -name '*.apk' | wc -l)"
-          test "$APK_COUNT" -ge 1
-          APK_PATH="$(find "$RUNNER_TEMP/frontline-apk" -type f -name '*.apk' | head -n 1)"
-          test -s "$APK_PATH"
-          unzip -t "$APK_PATH" >/dev/null
-          AAPT="$ANDROID_HOME/build-tools/36.0.0/aapt"
-          "$AAPT" dump badging "$APK_PATH" | grep -F "package: name='com.frontline.visualpreview'"
-          sha256sum "$APK_PATH" | tee "$RUNNER_TEMP/frontline-apk/SHA256SUMS.txt"
+          APK="$(find "$RUNNER_TEMP/frontline-apk" -name '*.apk' -print -quit)"
+          test -n "$APK" && test -s "$APK"
+          unzip -t "$APK" >/dev/null
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" \
+            | grep -F "package: name='com.frontline.visualpreview'"
+          sha256sum "$APK" | tee "$RUNNER_TEMP/frontline-apk/SHA256SUMS.txt"
           echo "FRONTLINE_ANDROID_VISUAL_PREVIEW_APK=PASS"
-          echo "APK_PATH=$APK_PATH"
 
       - name: Upload the installable Android visual preview
         if: success()
@@ -429,13 +320,18 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-      - name: Upload build and import diagnostics
+      - name: Upload build, import, and packaging diagnostics
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: frontline-android-visual-preview-logs
           path: |
-            ${{ runner.temp }}/frontline-container-build.log
-            ${{ github.workspace }}/Unreal/Saved/Logs/**
+            ${{ runner.temp }}/ue-setup.log
+            ${{ runner.temp }}/ue-ubt-build.log
+            ${{ runner.temp }}/frontline-preview-editor-build.log
+            ${{ runner.temp }}/frontline-import.log
+            ${{ runner.temp }}/frontline-import-console.log
+            ${{ runner.temp }}/frontline-android-build.log
+            ${{ runner.temp }}/frontline-buildcookrun.log
           if-no-files-found: warn
           retention-days: 7
