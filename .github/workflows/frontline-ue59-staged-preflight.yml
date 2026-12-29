@@ -8,6 +8,9 @@ on:
       - Unreal/BuildScripts/prepare_frontline_ue59_android.py
       - .github/workflows/frontline-ue59-android-staged-build.yml
       - .github/workflows/frontline-ue59-staged-preflight.yml
+      - .github/workflows/frontline-ue59-buildgraph-audit.yml
+      - Unreal/BuildScripts/inspect_frontline_ue59_buildgraph.sh
+      - Unreal/BuildScripts/summarize_frontline_ue59_buildgraph_audit.py
   workflow_dispatch:
 
 permissions:
@@ -60,7 +63,10 @@ jobs:
           set -euo pipefail
           python3 --version
           python3 -m py_compile Unreal/BuildScripts/prepare_frontline_ue59_android.py
+          python3 -m py_compile Unreal/BuildScripts/summarize_frontline_ue59_buildgraph_audit.py
+          bash -n Unreal/BuildScripts/inspect_frontline_ue59_buildgraph.sh
           echo "FRONTLINE_ANDROID_STAGED_HELPER_SYNTAX=PASS"
+          echo "FRONTLINE_BUILDGRAPH_AUDIT_HELPERS_SYNTAX=PASS"
 
       - name: Fetch only official Epic UE 5.9 Docker and BuildGraph metadata
         shell: bash
@@ -188,6 +194,18 @@ jobs:
           grep -Fq 'Publish sanitized engine build diagnostics' .github/workflows/frontline-ue59-android-staged-build.yml
           grep -Fq 'Upload sanitized engine build diagnostics' .github/workflows/frontline-ue59-android-staged-build.yml
           grep -Fq 'frontline-ue59-diagnostics-' .github/workflows/frontline-ue59-android-staged-build.yml
+          grep -Fq 'confirm_epic_eula:' .github/workflows/frontline-ue59-buildgraph-audit.yml
+          grep -Fq 'packages: read' .github/workflows/frontline-ue59-buildgraph-audit.yml
+          grep -Fq -- '-ListOnly' Unreal/BuildScripts/inspect_frontline_ue59_buildgraph.sh
+          grep -Fq -- '-ShowDeps' Unreal/BuildScripts/inspect_frontline_ue59_buildgraph.sh
+          grep -Fq -- '-Preprocess=' Unreal/BuildScripts/inspect_frontline_ue59_buildgraph.sh
+          grep -Fq -- '-Export=' Unreal/BuildScripts/inspect_frontline_ue59_buildgraph.sh
+          grep -Fq 'RunUAT.sh BuildGraph' Unreal/BuildScripts/inspect_frontline_ue59_buildgraph.sh
+          if grep -Eq -- '(^|[[:space:]])-Clean([[:space:]]|$)' Unreal/BuildScripts/inspect_frontline_ue59_buildgraph.sh; then
+            echo "::error::BuildGraph audit must never run with -Clean."
+            exit 45
+          fi
+          grep -Fq 'audit-report.txt' .github/workflows/frontline-ue59-buildgraph-audit.yml
           ruby -ryaml -e '
             workflow = YAML.load_file(".github/workflows/frontline-ue59-android-staged-build.yml")
             steps = workflow.fetch("jobs").values.flat_map { |job| job.fetch("steps", []) }
@@ -196,6 +214,14 @@ jobs:
             File.write(File.join(ENV.fetch("RUNNER_TEMP"), "frontline-engine-build.sh"), build["run"])
           '
           bash -n "$RUNNER_TEMP/frontline-engine-build.sh"
+          ruby -ryaml -e '
+            audit = YAML.load_file(".github/workflows/frontline-ue59-buildgraph-audit.yml")
+            steps = audit.fetch("jobs").fetch("inspect-buildgraph").fetch("steps")
+            step = steps.find { |item| item["name"] == "Run BuildGraph ListOnly and export the dependency plan" }
+            abort "BuildGraph audit execution step is missing" unless step && step["run"]
+            File.write(File.join(ENV.fetch("RUNNER_TEMP"), "frontline-buildgraph-audit.sh"), step["run"])
+          '
+          bash -n "$RUNNER_TEMP/frontline-buildgraph-audit.sh"
           test -s "$UE_CONTEXT/patch-installedenginebuild.py"
           grep -Fq 'COPY patch-installedenginebuild.py /tmp/patch-installedenginebuild.py' "$UE_CONTEXT/Dockerfile.frontline-engine"
           grep -Fq 'RUN python3 /tmp/patch-installedenginebuild.py "$UNREAL_ENGINE_ROOT/Engine/Build/InstalledEngineBuild.xml"' "$UE_CONTEXT/Dockerfile.frontline-engine"
