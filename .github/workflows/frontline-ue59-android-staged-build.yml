@@ -68,6 +68,7 @@ jobs:
           (( MEM_BYTES >= 12 * 1024 * 1024 * 1024 )) || { echo "::error::Need at least 12 GiB RAM."; exit 42; }
 
       - name: Fetch Epic UE 5.9 container context
+        id: context
         shell: bash
         run: |
           set -euo pipefail
@@ -75,6 +76,7 @@ jobs:
           git clone --depth 1 --filter=blob:none --sparse --single-branch --branch "$UE_SOURCE_BRANCH" "$UE_SOURCE_REPO" "$DEST"
           git -C "$DEST" sparse-checkout set Engine/Extras/Containers/Dockerfiles/linux/dev-slim Engine/Build
           echo "UE_CONTEXT=$DEST/Engine/Extras/Containers/Dockerfiles/linux/dev-slim" >> "$GITHUB_ENV"
+          echo "path=$DEST/Engine/Extras/Containers/Dockerfiles/linux/dev-slim" >> "$GITHUB_OUTPUT"
           echo "UE_SOURCE_CHECKOUT=$DEST" >> "$GITHUB_ENV"
 
       - uses: docker/setup-buildx-action@v3
@@ -101,8 +103,8 @@ jobs:
         if: steps.prereq-check.outputs.exists != 'true'
         uses: docker/build-push-action@v6
         with:
-          context: ${{ env.UE_CONTEXT }}
-          file: ${{ env.UE_CONTEXT }}/Dockerfile
+          context: ${{ steps.context.outputs.path }}
+          file: ${{ steps.context.outputs.path }}/Dockerfile
           target: prerequisites
           platforms: linux/amd64
           push: true
@@ -139,8 +141,8 @@ jobs:
         if: steps.toolchain-check.outputs.exists != 'true'
         uses: docker/build-push-action@v6
         with:
-          context: ${{ env.UE_CONTEXT }}
-          file: ${{ env.UE_CONTEXT }}/Dockerfile.frontline-toolchain
+          context: ${{ steps.context.outputs.path }}
+          file: ${{ steps.context.outputs.path }}/Dockerfile.frontline-toolchain
           platforms: linux/amd64
           push: true
           tags: ${{ env.UE_TOOLCHAIN_IMAGE }}
@@ -183,8 +185,8 @@ jobs:
         if: steps.source-check.outputs.exists != 'true'
         uses: docker/build-push-action@v6
         with:
-          context: ${{ env.UE_CONTEXT }}
-          file: ${{ env.UE_CONTEXT }}/Dockerfile.frontline-dependencies
+          context: ${{ steps.context.outputs.path }}
+          file: ${{ steps.context.outputs.path }}/Dockerfile.frontline-dependencies
           platforms: linux/amd64
           push: true
           tags: ${{ env.UE_SOURCE_IMAGE }}
@@ -241,7 +243,11 @@ jobs:
             --metadata-file "$META" \
             "$UE_CONTEXT" > "$LOG" 2>&1 &
           BUILD_PID=$!
-          while kill -0 "$BUILD_PID" 2>/dev/null; do
+          while true; do
+            PROCESS_STATE="$(ps -p "$BUILD_PID" -o stat= 2>/dev/null | tr -d '[:space:]' || true)"
+            if [[ -z "$PROCESS_STATE" || "$PROCESS_STATE" == Z* ]]; then
+              break
+            fi
             sleep 300
             echo "::group::Unreal BuildGraph progress snapshot"
             tail -n 45 "$LOG" || true
