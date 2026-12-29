@@ -53,7 +53,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 360
     env:
-      UE_IMAGE: ghcr.io/${{ github.repository_owner }}/frontline-ue59-android:5.9.0
+      UE_IMAGE: ghcr.io/epicgames/unreal-engine:dev-slim-5.9.0
 
     steps:
       - name: Checkout the isolated visual-preview project
@@ -132,7 +132,7 @@ jobs:
           "$SDK_ROOT/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++" --version
           echo "FRONTLINE_ANDROID_TOOLCHAIN_PREFLIGHT=PASS"
 
-      - name: Log in to the private FRONTLINE Unreal container registry
+      - name: Log in to the official Unreal Engine 5.9 container registry
         shell: bash
         env:
           EPIC_GHCR_TOKEN: ${{ secrets.EPIC_GHCR_TOKEN }}
@@ -180,6 +180,22 @@ jobs:
           test -x "$UAT"
           test -s "$PROJECT"
           test -x "$JAVA_HOME/bin/java"
+
+          # The checkout contains the main FRONTLINE game and a separate visual-preview
+          # project in the same Unreal/Source folder. Remove only the main project's
+          # target descriptors from this disposable CI checkout so UAT sees one Game
+          # target and one Editor target. The repository and main project are untouched.
+          echo "=== Isolate preview target discovery in the temporary CI workspace ==="
+          rm -f /workspace/Unreal/Source/FRONTLINE.Target.cs \\
+                /workspace/Unreal/Source/FRONTLINEEditor.Target.cs
+          test -s /workspace/Unreal/Source/FRONTLINEPreview.Target.cs
+          test -s /workspace/Unreal/Source/FRONTLINEPreviewEditor.Target.cs
+          GAME_TARGETS="$(grep -lE 'Type[[:space:]]*=[[:space:]]*TargetType.Game' /workspace/Unreal/Source/*.Target.cs | sort || true)"
+          EDITOR_TARGETS="$(grep -lE 'Type[[:space:]]*=[[:space:]]*TargetType.Editor' /workspace/Unreal/Source/*.Target.cs | sort || true)"
+          [[ "$GAME_TARGETS" == "/workspace/Unreal/Source/FRONTLINEPreview.Target.cs" ]]
+          [[ "$EDITOR_TARGETS" == "/workspace/Unreal/Source/FRONTLINEPreviewEditor.Target.cs" ]]
+          echo "FRONTLINE_PREVIEW_TARGET_DISCOVERY=PASS (one Game target + one Editor target)"
+
           test -x "$JAVA_HOME/bin/javac"
           test -x "$ANDROID_HOME/build-tools/36.0.0/aapt"
           test -x "$NDKROOT/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++"
