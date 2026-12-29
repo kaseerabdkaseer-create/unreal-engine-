@@ -504,6 +504,8 @@ jobs:
       - name: Build, publish, and stream progress with resource snapshots
         if: steps.final-check.outputs.exists != 'true'
         shell: bash
+        env:
+          UE_CONTEXT: ${{ steps.context.outputs.path }}
         run: |
           set -euo pipefail
           BUILDGRAPH_ARGS="-set:WithAndroid=true -set:WithWin64=false -set:WithMac=false -set:WithIOS=false -set:WithTVOS=false -set:WithLinuxArm64=false -set:WithDDC=false -set:WithClient=false -set:WithServer=false -set:ExtraCompileArgs=-MaxParallelActions=1"
