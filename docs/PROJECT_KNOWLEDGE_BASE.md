@@ -636,3 +636,13 @@ Date: 2026-12-29
 - The BuildGraph shell helper suppresses the full RunUAT log. On failure it prints a small filtered/redacted excerpt; on success the raw log is temporary and used only to create the sanitized report.
 - Preflight must pass the generated audit Dockerfile, shell syntax, audit target and YAML checks before dispatch. Manual workflow dispatch and the personal/guardian Epic EULA attestation remain required.
 - One generator validation was corrected: RunUAT is verified in the copied audit shell script, not incorrectly searched for inside the generated Dockerfile.
+
+
+## KB-031 — BuildKit-native BuildGraph audit preflight passed
+Date: 2026-12-29
+
+- Latest staged-build Preflight run `52528403008` completed successfully on commit `031ab38ca8acc5c27af5753a4efa1c0aca318862`. All steps passed, including Python/Bash syntax checks, fetching official UE 5.9 Docker/BuildGraph metadata, generating all staged Dockerfiles including `Dockerfile.frontline-buildgraph-audit`, and the BuildGraph audit workflow checks.
+- Previous Preflight `52528064704` failed only because the generated audit Dockerfile validation incorrectly required the literal `RunUAT.sh` string inside the Dockerfile. The final generator fix moved that validation to the copied shell script; latest Preflight passed after this correction.
+- Historical BuildTools job `162218581884` in run `52438342332` successfully built and published the UBT-prepared image. Its BuildUBT command completed in 38.4 seconds inside BuildKit. The output image digest is `sha256:87372acaea3aaef6b7fbfbdceea55893a6b2c10e1e21911b9afd4fe8c6d85934`.
+- Current audit workflow file blob SHA is `97e9d3849224ed1fe5c24d8c46afd744ae152886` on both `main` and `preview/android-visual-only`. It is registered and active on default branch `main`; it checks out helper scripts from `preview/android-visual-only`.
+- New BuildGraph audit has not yet been dispatched or executed. It is manual-only. Next step is to run workflow `.github/workflows/frontline-ue59-buildgraph-audit.yml` on branch `preview/android-visual-only`, after user/guardian personally confirms Epic license acceptance. This audit does not compile Installed Build nodes or the full Unreal C++ engine; it only lists and exports the dependency plan.
