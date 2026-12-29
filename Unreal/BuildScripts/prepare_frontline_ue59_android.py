@@ -124,6 +124,14 @@ section = section.replace(
     1,
 )
 
+feature_pack_tag = '<Tag Files="#Build Tools LinuxNative;#Make Feature Packs LinuxNative;#Rules Assemblies" With="#Installed Linux"/>'
+if section.count(feature_pack_tag) != 1:
+    raise SystemExit("Expected exactly one Linux Installed Build Feature Packs tag.")
+section = section.replace(
+    feature_pack_tag,
+    '<Tag Files="#Build Tools LinuxNative;#Rules Assemblies" With="#Installed Linux"/>',
+    1,
+)
 section = section[:do_start] + android_copy_block + section[do_end:]
 if "#UnrealGame Android" in section:
     raise SystemExit("Android runtime BuildGraph tags still exist in the Linux Installed Build agent.")
