@@ -18,7 +18,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  UE_BUILD_TOOLS_IMAGE: ghcr.io/\${{ github.repository_owner }}/frontline-ue59-android:5.9.0-buildtools-52438342332@sha256:87372acaea3aaef6b7fbfbdceea55893a6b2c10e1e21911b9afd4fe8c6d85934
+  UE_BUILD_TOOLS_IMAGE: ghcr.io/${{ github.repository_owner }}/frontline-ue59-android:5.9.0-buildtools-52438342332@sha256:87372acaea3aaef6b7fbfbdceea55893a6b2c10e1e21911b9afd4fe8c6d85934
   BUILDGRAPH_ARGS: "-set:WithAndroid=true -set:WithWin64=false -set:WithMac=false -set:WithIOS=false -set:WithTVOS=false -set:WithLinux=false -set:WithLinuxArm64=false -set:WithClient=false -set:WithServer=false -set:WithDDC=false -set:GameConfigurations=Development -set:ExtraCompileArgs=-MaxParallelActions=1"
 
 jobs:
@@ -28,7 +28,7 @@ jobs:
     steps:
       - name: Require personal or guardian confirmation
         env:
-          CONFIRMED: \${{ inputs.confirm_epic_eula }}
+          CONFIRMED: ${{ inputs.confirm_epic_eula }}
         shell: bash
         run: |
           set -euo pipefail
@@ -79,8 +79,8 @@ jobs:
         uses: docker/login-action@v3
         with:
           registry: ghcr.io
-          username: \${{ github.actor }}
-          password: \${{ secrets.GITHUB_TOKEN }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Pull pinned UBT-prepared image and measure its real footprint
         shell: bash
@@ -136,7 +136,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: frontline-ue59-buildgraph-audit-\${{ github.run_id }}
-          path: \${{ runner.temp }}/frontline-buildgraph-audit/audit-report.txt
+          name: frontline-ue59-buildgraph-audit-${{ github.run_id }}
+          path: ${{ runner.temp }}/frontline-buildgraph-audit/audit-report.txt
           if-no-files-found: warn
           retention-days: 7
