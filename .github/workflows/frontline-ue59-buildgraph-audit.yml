@@ -18,7 +18,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  UE_SOURCE_IMAGE: ghcr.io/\${{ github.repository_owner }}/frontline-ue59-android:5.9.0-source-52424777566@sha256:7915751d9adc8aed48fe25a416ceb0579c838d2a0841e93911154e4e3674e6d3
+  UE_SOURCE_IMAGE: ghcr.io/${{ github.repository_owner }}/frontline-ue59-android:5.9.0-source-52424777566@sha256:7915751d9adc8aed48fe25a416ceb0579c838d2a0841e93911154e4e3674e6d3
 
 jobs:
   license-confirmation:
@@ -27,7 +27,7 @@ jobs:
     steps:
       - name: Require personal or guardian confirmation
         env:
-          CONFIRMED: \${{ inputs.confirm_epic_eula }}
+          CONFIRMED: ${{ inputs.confirm_epic_eula }}
         shell: bash
         run: |
           set -euo pipefail
@@ -104,18 +104,18 @@ jobs:
         uses: docker/login-action@v3
         with:
           registry: ghcr.io
-          username: \${{ github.actor }}
-          password: \${{ secrets.GITHUB_TOKEN }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build BuildGraph dependency plan inside BuildKit and export only audit files
         id: audit-build
         uses: docker/build-push-action@v6
         with:
-          context: \${{ steps.context.outputs.path }}
-          file: \${{ steps.context.outputs.path }}/Dockerfile.frontline-buildgraph-audit
+          context: ${{ steps.context.outputs.path }}
+          file: ${{ steps.context.outputs.path }}/Dockerfile.frontline-buildgraph-audit
           platforms: linux/amd64
           target: audit-export
-          outputs: type=local,dest=\${{ runner.temp }}/frontline-buildgraph-audit/export
+          outputs: type=local,dest=${{ runner.temp }}/frontline-buildgraph-audit/export
           provenance: false
           sbom: false
           push: false
@@ -171,7 +171,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: frontline-ue59-buildgraph-audit-\${{ github.run_id }}
-          path: \${{ runner.temp }}/frontline-buildgraph-audit/audit-report.txt
+          name: frontline-ue59-buildgraph-audit-${{ github.run_id }}
+          path: ${{ runner.temp }}/frontline-buildgraph-audit/audit-report.txt
           if-no-files-found: warn
           retention-days: 7
