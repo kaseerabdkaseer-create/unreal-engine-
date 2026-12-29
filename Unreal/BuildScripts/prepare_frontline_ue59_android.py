@@ -294,7 +294,12 @@ def generate_buildgraph_audit(context: Path, source_image: str) -> None:
     audit_script_path = Path(__file__).with_name("inspect_frontline_ue59_buildgraph.sh")
     if not audit_script_path.is_file():
         raise SystemExit(f"BuildGraph audit script is missing: {audit_script_path}")
-    write(context / "inspect_frontline_ue59_buildgraph.sh", audit_script_path.read_text(encoding="utf-8"))
+    audit_script = audit_script_path.read_text(encoding="utf-8")
+    required_script_tokens = ("RunUAT.sh BuildGraph", "-ListOnly", "-ShowDeps", "-Preprocess=", "-Export=")
+    missing_script_tokens = [token for token in required_script_tokens if token not in audit_script]
+    if missing_script_tokens or "-Clean" in audit_script:
+        raise SystemExit("BuildGraph audit script is incomplete or contains a forbidden clean operation.")
+    write(context / "inspect_frontline_ue59_buildgraph.sh", audit_script)
 
     buildgraph_args = (
         "-set:WithAndroid=true "
@@ -332,7 +337,6 @@ def generate_buildgraph_audit(context: Path, source_image: str) -> None:
         "BuildUBT.sh",
         "FROM builder AS buildgraph-audit",
         'ENV BUILDGRAPH_ARGS="',
-        "RunUAT.sh",
         "FROM scratch AS audit-export",
         "InstalledEngineBuild.graph.json",
         "InstalledEngineBuild.preprocessed.xml",

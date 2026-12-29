@@ -623,3 +623,16 @@
 - المرجع التقني: توثيق Epic UE 5.9 يشرح -ListOnly و-ShowDeps و-Preprocess و-Export و-Resume و-SingleNode و-SharedStorageDir: https://dev.epicgames.com/documentation/unreal-engine/how-to-use-buildgraph-for-unreal-engine?lang=en-US
 - المعمارية الموزعة: Epic Horde ينقل مدخلات ومخرجات العقد بين الوكلاء ويتعامل مع التوزيع والسجلات: https://dev.epicgames.com/documentation/unreal-engine/horde-build-automation-for-unreal-engine?lang=en-US
 - Docker cache: يمكن استخدام Registry cache عبر --cache-from و--cache-to للطبقات المكتملة، لكنه ليس بديلاً عن حفظ مخرجات BuildGraph nodes: https://docs.docker.com/build/cache/optimize
+
+## KB-030 — BuildGraph audit disk-space failure and BuildKit-native redesign
+Date: 2026-12-29
+
+- BuildGraph audit run 52521459557 failed in step 5, Pull pinned UBT-prepared image and measure its real footprint, before RunUAT or BuildGraph inspection began.
+- Evidence: runner had 117 GiB free before pull; the BuildTools image reported IMAGE_SIZE_BYTES=33826524848; after pull, filesystem had 4.4 GiB free and docker system df reported 120.8 GB of images. Workflow guard exited with code 43 because less than 30 GiB remained. This is a runner disk-capacity failure, not a BuildGraph XML/dependency failure, UBT failure, or Unreal C++ engine compile failure.
+- The image pull completed and its SHA-256 digest matched 87372acaea3aaef6b7fbfbdceea55893a6b2c10e1e21911b9afd4fe8c6d85934. GHCR login succeeded. Artifact 18144918299 contains the sanitized diagnostic report; graph JSON and preprocessed XML were not generated.
+- The replacement audit executes inside BuildKit from the previously published source/dependencies image. It prepares UBT, runs BuildGraph with ListOnly, ShowDeps, Preprocess and Export, and exports only the graph JSON, preprocessed XML and raw log to a temporary runner folder. Only sanitized audit-report.txt is uploaded.
+- New helper mode: prepare_frontline_ue59_android.py --mode buildgraph-audit. The generated Dockerfile has a buildgraph-audit stage and a scratch audit-export stage. It does not publish an image, execute Installed Build nodes or compile the Unreal C++ engine.
+- Source image is pinned to run 52424777566, digest sha256:7915751d9adc8aed48fe25a416ceb0579c838d2a0841e93911154e4e3674e6d3. The BuildTools image is no longer pulled into the runner filesystem.
+- The BuildGraph shell helper suppresses the full RunUAT log. On failure it prints a small filtered/redacted excerpt; on success the raw log is temporary and used only to create the sanitized report.
+- Preflight must pass the generated audit Dockerfile, shell syntax, audit target and YAML checks before dispatch. Manual workflow dispatch and the personal/guardian Epic EULA attestation remain required.
+- One generator validation was corrected: RunUAT is verified in the copied audit shell script, not incorrectly searched for inside the generated Dockerfile.
