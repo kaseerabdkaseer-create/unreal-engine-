@@ -545,7 +545,7 @@ jobs:
           META="$RUNNER_TEMP/frontline-ue59-engine-metadata.json"
           REPORT="$DIAG_DIR/diagnostics.txt"
           STATUS_FILE="$DIAG_DIR/build-exit-code.txt"
-snapshot() {
+          snapshot() {
             local label="$1"
             {
               echo
