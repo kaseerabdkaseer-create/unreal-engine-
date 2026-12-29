@@ -553,6 +553,8 @@ jobs:
               if [[ -n "$BUILDER_CID" ]]; then
                 echo "--- BuildKit container state ---"
                 docker inspect "$BUILDER_CID" --format '{{json .State}}' || true
+                 echo "--- BuildKit container resource statistics ---"
+                 docker stats --no-stream --format 'CPU={{.CPUPerc}} MEM={{.MemUsage}} MEM%={{.MemPerc}} PIDS={{.PIDs}}' "$BUILDER_CID" || true
                 echo "--- BuildKit internal filesystem ---"
                 docker exec "$BUILDER_CID" sh -lc 'df -hT /var/lib/buildkit; df -i /var/lib/buildkit; du -sh /var/lib/buildkit 2>/dev/null || true' || true
               fi
@@ -570,7 +572,10 @@ jobs:
           source, destination = sys.argv[1:3]
           patterns = re.compile(
               r"no space left|disk quota|out of memory|oom|killed process|signal: killed|"
-              r"failed to solve|error:|fatal error:|\bERROR\b|exit code [1-9]|"
+              r"failed to solve|failed to push|failed to export|failed to upload|blob upload|"
+              r"unexpected status|unauthorized|denied:|context canceled|timed out|timeout|"
+              r"connection reset|connection refused|unexpected EOF|TLS handshake|no such host|"
+              r"temporary failure in name resolution|error:|fatal error:|\bERROR\b|exit code [1-9]|"
               r"cannot allocate memory|input/output error|permission denied|"
               r"undefined reference|buildgraph.*failed|automationtool.*failed",
               re.I,
