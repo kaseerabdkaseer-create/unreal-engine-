@@ -117,7 +117,7 @@ jobs:
           test -s "$UE_CONTEXT/Dockerfile.frontline-toolchain"
           test -s "$UE_CONTEXT/Dockerfile.frontline-dependencies"
           test -s "$UE_CONTEXT/Dockerfile.frontline-engine"
-          grep -Fq 'tar --checkpoint=5000 --checkpoint-action=echo' "$UE_CONTEXT/Dockerfile.frontline-toolchain"
+          grep -Fq 'tar --checkpoint=5000 --checkpoint-action=echo' "$UE_CONTEXT/patch-toolchain.py"
           grep -Fq -- '-exclude=Win64' "$UE_CONTEXT/Dockerfile.frontline-dependencies"
           grep -Fq -- '-exclude=VS2022' "$UE_CONTEXT/Dockerfile.frontline-dependencies"
           if grep -Eq -- '-exclude=(Windows|Mac|MacOS|IOS|TVOS)( |$)' "$UE_CONTEXT/Dockerfile.frontline-dependencies"; then
