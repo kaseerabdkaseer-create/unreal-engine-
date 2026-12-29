@@ -437,7 +437,6 @@ def main() -> None:
     parser.add_argument("--prerequisites-image")
     parser.add_argument("--toolchain-image")
     parser.add_argument("--source-image")
-    parser.add_argument("--builder-image")
     parser.add_argument("--engine-build-xml", type=Path)
     args = parser.parse_args()
     context = args.context.resolve()
@@ -456,9 +455,9 @@ def main() -> None:
             parser.error("--source-image is required for buildgraph-audit mode")
         generate_buildgraph_audit(context, args.source_image)
     else:
-        if not args.builder_image or not args.prerequisites_image:
-            parser.error("--builder-image and --prerequisites-image are required for engine mode")
-        generate_engine(context, args.builder_image, args.prerequisites_image)
+        if not args.source_image or not args.prerequisites_image:
+            parser.error("--source-image and --prerequisites-image are required for engine mode")
+        generate_engine(context, args.source_image, args.prerequisites_image)
     print(f"FRONTLINE_UE59_DOCKERFILE_GENERATION=PASS ({args.mode})")
 
 
