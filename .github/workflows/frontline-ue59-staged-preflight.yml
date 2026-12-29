@@ -18,7 +18,7 @@ permissions:
 
 concurrency:
   group: frontline-ue59-staged-preflight
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   validate:
@@ -160,7 +160,9 @@ jobs:
           fi
           grep -Fq 'workflow_call:' .github/workflows/frontline-android-visual-preview.yml
           grep -Fq 'uses: ./.github/workflows/frontline-android-visual-preview.yml' .github/workflows/frontline-ue59-android-staged-build.yml
-          grep -Fq 'EPIC_GHCR_TOKEN: ${{ secrets.EPIC_GHCR_TOKEN }}' .github/workflows/frontline-ue59-android-staged-build.yml
+          # Split the expression so GitHub Actions does not expand it while validating the file.
+          EXPECTED_SECRET_LINE='EPIC_GHCR_TOKEN: $''{{ secrets.EPIC_GHCR_TOKEN }}'
+          grep -Fq "$EXPECTED_SECRET_LINE" .github/workflows/frontline-ue59-android-staged-build.yml
           if grep -Fq 'secrets: inherit' .github/workflows/frontline-ue59-android-staged-build.yml; then
             echo "::error::Personal-account reusable workflow must pass EPIC_GHCR_TOKEN explicitly."
             exit 47
@@ -253,6 +255,8 @@ jobs:
              abort "Final engine build must use daemon-integrated BuildKit" unless builder_step && builder_step.fetch("with", {})["driver"] == "docker"
              apk_job = engine_workflow.fetch("jobs").fetch("package-visual-preview")
              abort "APK packaging must be chained after the engine build" unless apk_job["uses"] == "./.github/workflows/frontline-android-visual-preview.yml" && apk_job.fetch("needs", []).include?("build-engine")
+             expected_secret = "$" + "{{ secrets.EPIC_GHCR_TOKEN }}"
+             abort "Reusable APK workflow secret mapping is missing" unless apk_job.fetch("secrets", {})["EPIC_GHCR_TOKEN"] == expected_secret
            '
           test -s "$UE_CONTEXT/patch-installedenginebuild.py"
           grep -Fq 'COPY patch-installedenginebuild.py /tmp/patch-installedenginebuild.py' "$UE_CONTEXT/Dockerfile.frontline-engine"
