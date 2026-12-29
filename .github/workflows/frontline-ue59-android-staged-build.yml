@@ -25,16 +25,14 @@ env:
   UE_PREREQUISITES_IMAGE: ghcr.io/${{ github.repository_owner }}/frontline-ue59-android:5.9.0-prerequisites-${{ github.run_id }}
   UE_TOOLCHAIN_IMAGE: ghcr.io/${{ github.repository_owner }}/frontline-ue59-android:5.9.0-toolchain-${{ github.run_id }}
   UE_SOURCE_IMAGE: ghcr.io/${{ github.repository_owner }}/frontline-ue59-android:5.9.0-source-${{ github.run_id }}
-  UE_FINAL_SHA_IMAGE: ghcr.io/${{ github.repository_owner }}/frontline-ue59-android:5.9.0-run-${{ github.run_id }}
+  UE_FINAL_RUN_IMAGE: ghcr.io/${{ github.repository_owner }}/frontline-ue59-android:5.9.0-run-${{ github.run_id }}
 
 jobs:
-  build-staged-engine:
-    name: Prepare stages and build Android-enabled Unreal
+  license-confirmation:
+    name: Verify Epic license confirmation
     runs-on: ubuntu-latest
-    timeout-minutes: 360
-
     steps:
-      - name: Require Epic license confirmation
+      - name: Require personal or guardian confirmation
         env:
           CONFIRMED: ${{ inputs.confirm_epic_eula }}
         shell: bash
@@ -46,6 +44,12 @@ jobs:
           fi
           echo "EPIC_LICENSE_CONFIRMATION=RECORDED_BY_USER_OR_GUARDIAN"
 
+  prerequisites:
+    name: Validate scripts and prepare container prerequisites
+    needs: license-confirmation
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
       - uses: actions/checkout@v4
         with:
           ref: preview/android-visual-only
@@ -72,7 +76,14 @@ jobs:
           (( AVAIL_BYTES >= 100 * 1024 * 1024 * 1024 )) || { echo "::error::Need at least 100 GiB free disk."; exit 41; }
           (( MEM_BYTES >= 12 * 1024 * 1024 * 1024 )) || { echo "::error::Need at least 12 GiB RAM."; exit 42; }
 
-      - name: Fetch Epic UE 5.9 container context
+      - name: Compile-check FRONTLINE build helper
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile Unreal/BuildScripts/prepare_frontline_ue59_android.py
+          echo "FRONTLINE_ANDROID_STAGED_HELPER_SYNTAX=PASS"
+
+      - name: Fetch Epic UE 5.9 container context and BuildGraph XML
         id: context
         shell: bash
         run: |
@@ -81,8 +92,41 @@ jobs:
           git clone --depth 1 --filter=blob:none --sparse --single-branch --branch "$UE_SOURCE_BRANCH" "$UE_SOURCE_REPO" "$DEST"
           git -C "$DEST" sparse-checkout set Engine/Extras/Containers/Dockerfiles/linux/dev-slim Engine/Build
           echo "UE_CONTEXT=$DEST/Engine/Extras/Containers/Dockerfiles/linux/dev-slim" >> "$GITHUB_ENV"
-          echo "path=$DEST/Engine/Extras/Containers/Dockerfiles/linux/dev-slim" >> "$GITHUB_OUTPUT"
           echo "UE_SOURCE_CHECKOUT=$DEST" >> "$GITHUB_ENV"
+          echo "path=$DEST/Engine/Extras/Containers/Dockerfiles/linux/dev-slim" >> "$GITHUB_OUTPUT"
+          echo "root=$DEST" >> "$GITHUB_OUTPUT"
+
+      - name: Generate and smoke-test all three staged Dockerfiles before any large download
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 Unreal/BuildScripts/prepare_frontline_ue59_android.py \
+            --mode toolchain \
+            --context "$UE_CONTEXT" \
+            --prerequisites-image ghcr.io/example/frontline-prerequisites:preflight
+          python3 Unreal/BuildScripts/prepare_frontline_ue59_android.py \
+            --mode dependencies \
+            --context "$UE_CONTEXT" \
+            --toolchain-image ghcr.io/example/frontline-toolchain:preflight \
+            --engine-build-xml "$UE_SOURCE_CHECKOUT/Engine/Build/InstalledEngineBuild.xml"
+          python3 Unreal/BuildScripts/prepare_frontline_ue59_android.py \
+            --mode engine \
+            --context "$UE_CONTEXT" \
+            --source-image ghcr.io/example/frontline-source:preflight \
+            --prerequisites-image ghcr.io/example/frontline-prerequisites:preflight
+          test -s "$UE_CONTEXT/Dockerfile.frontline-toolchain"
+          test -s "$UE_CONTEXT/Dockerfile.frontline-dependencies"
+          test -s "$UE_CONTEXT/Dockerfile.frontline-engine"
+          grep -Fq 'tar --checkpoint=5000 --checkpoint-action=echo' "$UE_CONTEXT/Dockerfile.frontline-toolchain"
+          grep -Fq -- '-exclude=Win64' "$UE_CONTEXT/Dockerfile.frontline-dependencies"
+          grep -Fq -- '-exclude=VS2022' "$UE_CONTEXT/Dockerfile.frontline-dependencies"
+          if grep -Eq -- '-exclude=(Windows|Mac|MacOS|IOS|TVOS)( |$)' "$UE_CONTEXT/Dockerfile.frontline-dependencies"; then
+            echo "::error::Unsafe broad platform exclusion detected."
+            exit 43
+          fi
+          grep -Fq 'FORCE_ANDROID_SDK_ENABLED=1' "$UE_CONTEXT/Dockerfile.frontline-engine"
+          grep -Fq -- '-MaxParallelActions=1' "$UE_CONTEXT/Dockerfile.frontline-engine"
+          echo "FRONTLINE_ANDROID_STAGED_DOCKERFILE_SMOKE=PASS"
 
       - uses: docker/setup-buildx-action@v3
 
@@ -119,17 +163,59 @@ jobs:
           provenance: false
           sbom: false
 
-      - name: Prune local BuildKit cache after publishing prerequisites
-        run: docker buildx prune -af || true
+  toolchain:
+    name: Download and extract Clang toolchain
+    needs: [license-confirmation, prerequisites]
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: preview/android-visual-only
 
-      - name: Generate the toolchain-only Dockerfile
+      - name: Check runner resources
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo rm -rf /usr/share/swift /usr/local/share/powershell /opt/ghc /usr/local/.ghcup
+          sudo rm -rf /opt/hostedtoolcache/CodeQL /usr/share/dotnet /usr/local/lib/android/sdk
+          sudo apt-get clean
+          docker system prune -af || true
+          nproc
+          free -h
+          df -h /
+          AVAIL_BYTES="$(df -B1 --output=avail / | tail -n 1 | tr -d ' ')"
+          MEM_BYTES="$(awk '/MemTotal/ {print $2 * 1024}' /proc/meminfo)"
+          (( AVAIL_BYTES >= 80 * 1024 * 1024 * 1024 )) || { echo "::error::Need at least 80 GiB free disk."; exit 41; }
+          (( MEM_BYTES >= 12 * 1024 * 1024 * 1024 )) || { echo "::error::Need at least 12 GiB RAM."; exit 42; }
+
+      - name: Fetch Epic UE 5.9 toolchain build context
+        id: context
+        shell: bash
+        run: |
+          set -euo pipefail
+          DEST="$RUNNER_TEMP/UnrealEngine-5.9-container-context"
+          git clone --depth 1 --filter=blob:none --sparse --single-branch --branch "$UE_SOURCE_BRANCH" "$UE_SOURCE_REPO" "$DEST"
+          git -C "$DEST" sparse-checkout set Engine/Extras/Containers/Dockerfiles/linux/dev-slim
+          echo "path=$DEST/Engine/Extras/Containers/Dockerfiles/linux/dev-slim" >> "$GITHUB_OUTPUT"
+
+      - name: Generate toolchain-only Dockerfile
         shell: bash
         run: |
           set -euo pipefail
           python3 Unreal/BuildScripts/prepare_frontline_ue59_android.py \
             --mode toolchain \
-            --context "$UE_CONTEXT" \
+            --context "${{ steps.context.outputs.path }}" \
             --prerequisites-image "$UE_PREREQUISITES_IMAGE"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Check toolchain image
         id: toolchain-check
@@ -162,18 +248,61 @@ jobs:
           provenance: false
           sbom: false
 
-      - name: Prune local BuildKit cache after publishing Clang
-        run: docker buildx prune -af || true
+  dependencies:
+    name: Download and prepare Unreal source dependencies
+    needs: [license-confirmation, toolchain]
+    runs-on: ubuntu-latest
+    timeout-minutes: 210
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: preview/android-visual-only
 
-      - name: Generate and smoke-test the dependency stage and Android BuildGraph patch
+      - name: Check runner resources
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo rm -rf /usr/share/swift /usr/local/share/powershell /opt/ghc /usr/local/.ghcup
+          sudo rm -rf /opt/hostedtoolcache/CodeQL /usr/share/dotnet /usr/local/lib/android/sdk
+          sudo apt-get clean
+          docker system prune -af || true
+          nproc
+          free -h
+          df -h /
+          AVAIL_BYTES="$(df -B1 --output=avail / | tail -n 1 | tr -d ' ')"
+          MEM_BYTES="$(awk '/MemTotal/ {print $2 * 1024}' /proc/meminfo)"
+          (( AVAIL_BYTES >= 100 * 1024 * 1024 * 1024 )) || { echo "::error::Need at least 100 GiB free disk."; exit 41; }
+          (( MEM_BYTES >= 12 * 1024 * 1024 * 1024 )) || { echo "::error::Need at least 12 GiB RAM."; exit 42; }
+
+      - name: Fetch Epic UE 5.9 source metadata and container context
+        id: context
+        shell: bash
+        run: |
+          set -euo pipefail
+          DEST="$RUNNER_TEMP/UnrealEngine-5.9-container-context"
+          git clone --depth 1 --filter=blob:none --sparse --single-branch --branch "$UE_SOURCE_BRANCH" "$UE_SOURCE_REPO" "$DEST"
+          git -C "$DEST" sparse-checkout set Engine/Extras/Containers/Dockerfiles/linux/dev-slim Engine/Build
+          echo "path=$DEST/Engine/Extras/Containers/Dockerfiles/linux/dev-slim" >> "$GITHUB_OUTPUT"
+          echo "root=$DEST" >> "$GITHUB_OUTPUT"
+
+      - name: Generate and smoke-test dependency Dockerfile and Android BuildGraph patch
         shell: bash
         run: |
           set -euo pipefail
           python3 Unreal/BuildScripts/prepare_frontline_ue59_android.py \
             --mode dependencies \
-            --context "$UE_CONTEXT" \
+            --context "${{ steps.context.outputs.path }}" \
             --toolchain-image "$UE_TOOLCHAIN_IMAGE" \
-            --engine-build-xml "$UE_SOURCE_CHECKOUT/Engine/Build/InstalledEngineBuild.xml"
+            --engine-build-xml "${{ steps.context.outputs.root }}/Engine/Build/InstalledEngineBuild.xml"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Check dependency-prepared source image
         id: source-check
@@ -201,24 +330,71 @@ jobs:
           provenance: false
           sbom: false
 
-      - name: Prune local BuildKit cache after publishing dependencies
-        run: docker buildx prune -af || true
+  build-engine:
+    name: Build and publish Android-enabled Unreal Installed Build
+    needs: [license-confirmation, prerequisites, dependencies]
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: preview/android-visual-only
 
-      - name: Generate the final engine Dockerfile from Epic's UE 5.9 template
+      - name: Record checked-out FRONTLINE revision
+        id: code-revision
+        shell: bash
+        run: echo "revision=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Check runner resources
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo rm -rf /usr/share/swift /usr/local/share/powershell /opt/ghc /usr/local/.ghcup
+          sudo rm -rf /opt/hostedtoolcache/CodeQL /usr/share/dotnet /usr/local/lib/android/sdk
+          sudo apt-get clean
+          docker system prune -af || true
+          nproc
+          free -h
+          df -h /
+          AVAIL_BYTES="$(df -B1 --output=avail / | tail -n 1 | tr -d ' ')"
+          MEM_BYTES="$(awk '/MemTotal/ {print $2 * 1024}' /proc/meminfo)"
+          (( AVAIL_BYTES >= 100 * 1024 * 1024 * 1024 )) || { echo "::error::Need at least 100 GiB free disk."; exit 41; }
+          (( MEM_BYTES >= 12 * 1024 * 1024 * 1024 )) || { echo "::error::Need at least 12 GiB RAM."; exit 42; }
+
+      - name: Fetch Epic UE 5.9 Installed Build Docker context
+        id: context
+        shell: bash
+        run: |
+          set -euo pipefail
+          DEST="$RUNNER_TEMP/UnrealEngine-5.9-container-context"
+          git clone --depth 1 --filter=blob:none --sparse --single-branch --branch "$UE_SOURCE_BRANCH" "$UE_SOURCE_REPO" "$DEST"
+          git -C "$DEST" sparse-checkout set Engine/Extras/Containers/Dockerfiles/linux/dev-slim
+          echo "path=$DEST/Engine/Extras/Containers/Dockerfiles/linux/dev-slim" >> "$GITHUB_OUTPUT"
+
+      - name: Generate final Android-enabled engine Dockerfile
         shell: bash
         run: |
           set -euo pipefail
           python3 Unreal/BuildScripts/prepare_frontline_ue59_android.py \
             --mode engine \
-            --context "$UE_CONTEXT" \
+            --context "${{ steps.context.outputs.path }}" \
             --source-image "$UE_SOURCE_IMAGE" \
             --prerequisites-image "$UE_PREREQUISITES_IMAGE"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Check whether this exact final image was already published
         id: final-check
         shell: bash
         run: |
-          if docker buildx imagetools inspect "$UE_FINAL_SHA_IMAGE" >/dev/null 2>&1; then
+          if docker buildx imagetools inspect "$UE_FINAL_RUN_IMAGE" >/dev/null 2>&1; then
             echo "exists=true" >> "$GITHUB_OUTPUT"
             echo "FINAL_ENGINE_IMAGE_REUSE=YES"
           else
@@ -239,7 +415,7 @@ jobs:
             --push \
             --file "$UE_CONTEXT/Dockerfile.frontline-engine" \
             --tag "$UE_IMAGE_BASE:5.9.0" \
-            --tag "$UE_FINAL_SHA_IMAGE" \
+            --tag "$UE_FINAL_RUN_IMAGE" \
             --label "org.opencontainers.image.source=https://github.com/${{ github.repository }}" \
             --label "org.opencontainers.image.revision=${{ steps.code-revision.outputs.revision }}" \
             --label "org.opencontainers.image.description=Private Unreal Engine 5.9 Installed Build with Android target-platform support" \
@@ -277,7 +453,7 @@ jobs:
 
       - name: Record and verify the published image digest
         env:
-          SHA_IMAGE: ${{ env.UE_FINAL_SHA_IMAGE }}
+          SHA_IMAGE: ${{ env.UE_FINAL_RUN_IMAGE }}
           META: ${{ runner.temp }}/frontline-ue59-engine-metadata.json
         shell: bash
         run: |
