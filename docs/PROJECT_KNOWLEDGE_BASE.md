@@ -508,7 +508,7 @@
 - **مراجعات/إصلاحات خلال إعداد المسار:**
   - تم إصلاح فحص preflight ليقرأ أمر tar من ملف `patch-toolchain.py` المُولّد، وليس من Dockerfile الذي يستدعيه فقط.
   - فصل بناء UnrealBuildTool عن BuildGraph في صورة مستقلة حتى لا يعاد تجميع UBT عندما يفشل BuildGraph لاحقاً.
-  - وُحّدت نسخة Workflow بين `main` و`preview/android-visual-only`; SHA ملف Workflow نفسه في الفرعين `c6ea09494335812946a5d5befa341ca85d60b808`.
+  - وُحّدت نسخة Workflow بين `main` و`preview/android-visual-only`; SHA ملف Workflow نفسه في الفرعين `d5e1dbc622bcea2d6fc4e3cc3302ea0bd19a76c2`.
   - ملف المسار القديم `.github/workflows/frontline-ue59-android-enabled-image.yml` على فرع المعاينة أصبح retired stub لا ينفذ بناء المحرك.
 - **حالة التحقق:** GitHub تعرّف على Workflow الجديد كـactive على `main`، وملفات الفرعين متطابقة. مراجعة بنيوية للـJobs وعلامات المصدر تمت. فحوصات `py_compile` وsmoke tests الفعلية ستُنفذ في Job `prerequisites` قبل البناء الكبير؛ لم تنفذ بعد في CI. لم يُختبر نشر أي صورة مرحلية حتى الآن.
 - **بوابات القبول المتبقية:** (1) تشغيل يدوي بعد تأكيد ترخيص Epic من المستخدم/ولي أمره، (2) نجاح preflight، (3) نشر صورة كل مرحلة مع إمكانية استرجاعها، (4) نجاح Android UBT target probe على الصورة النهائية، (5) تشغيل APK workflow بعد تأكيد تراخيص Android SDK/NDK، (6) التحقق من APK وتثبيته وتشغيله على الهاتف.
