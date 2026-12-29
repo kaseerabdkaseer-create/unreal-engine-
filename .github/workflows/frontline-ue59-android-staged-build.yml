@@ -491,9 +491,9 @@ jobs:
           buildkitd-config-inline: |
             [worker.oci]
               gc = true
-              reservedSpace = "8GB"
-              maxUsedSpace = "107GB"
-              minFreeSpace = "10GB"
+              reservedSpace = "10GB"
+              maxUsedSpace = "80GB"
+              minFreeSpace = "20GB"
               max-parallelism = 1
 
       - name: Log in to GHCR
@@ -524,6 +524,18 @@ jobs:
           BUILDGRAPH_ARGS="-set:WithAndroid=true -set:WithWin64=false -set:WithMac=false -set:WithIOS=false -set:WithTVOS=false -set:WithLinuxArm64=false -set:WithDDC=false -set:WithServer=false -set:ExtraCompileArgs=-MaxParallelActions=1"
           LOG="$RUNNER_TEMP/frontline-ue59-engine-build.log"
           META="$RUNNER_TEMP/frontline-ue59-engine-metadata.json"
+          BUILDER_CID="$(docker ps --filter name=buildx_buildkit -q | head -n 1)"
+          echo "=== Pre-build runner filesystem ==="
+          df -hT /
+          df -i /
+          echo "=== Pre-build BuildKit cache ==="
+          docker buildx du || true
+          if [[ -z "$BUILDER_CID" ]]; then
+            echo "::error::BuildKit container was not found; refusing an unmonitored engine build."
+            exit 52
+          fi
+          echo "=== Pre-build BuildKit filesystem ==="
+          docker exec "$BUILDER_CID" sh -lc 'df -hT /var/lib/buildkit; df -i /var/lib/buildkit'
           docker buildx build \
             --progress=plain \
             --platform linux/amd64 \
@@ -554,6 +566,11 @@ jobs:
             df -i /
             echo "=== BuildKit cache usage ==="
             docker buildx du || true
+            echo "=== BuildKit container filesystem ==="
+            docker exec "$BUILDER_CID" sh -lc 'df -hT /var/lib/buildkit; df -i /var/lib/buildkit' || true
+            echo "=== Docker storage filesystem ==="
+            df -hT /var/lib/docker || true
+            df -i /var/lib/docker || true
             echo "=== Runner memory ==="
             free -h
             echo "::endgroup::"
@@ -568,6 +585,10 @@ jobs:
             exit "$BUILD_STATUS"
           fi
           test -s "$META"
+          echo "=== Post-build storage ==="
+          df -hT /
+          df -i /
+          docker buildx du || true
           echo "FRONTLINE_UE59_ANDROID_IMAGE_BUILD=PASS"
 
       - name: Record and verify the published image digest
