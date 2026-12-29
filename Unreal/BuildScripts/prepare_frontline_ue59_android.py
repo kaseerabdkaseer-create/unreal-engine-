@@ -39,6 +39,36 @@ if xml.count(architecture) != 1:
     raise SystemExit("Expected exactly one UE 5.9 AndroidArchitectures default.")
 xml = xml.replace(architecture, '<Property Name="AndroidArchitectures" Value="arm64"/>', 1)
 
+editor_marker = '<Agent Name="Editor Linux" Type="Linux_Licensee">'
+if xml.count(editor_marker) != 1:
+    raise SystemExit("Expected exactly one Linux Editor agent.")
+editor_start = xml.index(editor_marker)
+editor_end = xml.index("</Agent>", editor_start) + len("</Agent>")
+editor_section = xml[editor_start:editor_end]
+
+optional_editor_lines = (
+    '<QueryTargets ProjectFile="Engine/Source/Programs/LiveLinkHub/LiveLinkHub.uproject" Tag="#UnrealEditor Linux" />',
+    '<QueryTargets ProjectFile="Engine/Source/Programs/UnrealCanvasApp/UnrealCanvasApp.uproject" Tag="#UnrealEditor Linux"/>',
+    '<Compile Target="UnrealEditor" Platform="Linux" Configuration="DebugGame" Tag="#UnrealEditor Linux" Arguments="-precompile -allmodules $(ExtraCompileArgs)"/>',
+    '<Compile Target="LiveLinkHub" Configuration="Development" Platform="Linux" Tag="#UnrealEditor Linux" Arguments="-precompile $(ExtraCompileArgs)" />',
+    '<Compile Target="UnrealCanvasApp" Configuration="Development" Platform="Linux" Tag="#UnrealEditor Linux" Arguments="-precompile $(ExtraCompileArgs)" Clean="false" />',
+    '<Tag Files="Engine/Source/Programs/LiveLinkHub/Binaries/Linux/LiveLinkHub.target" With="#UnrealEditor Linux"/>',
+    '<Tag Files="Engine/Source/Programs/UnrealCanvasApp/Binaries/Linux/UnrealCanvasApp.target" With="#UnrealEditor Linux"/>',
+)
+for line in optional_editor_lines:
+    if editor_section.count(line) != 1:
+        raise SystemExit("Expected exactly one optional Linux editor entry to omit: " + line[:100])
+    editor_section = editor_section.replace(
+        line, "<!-- Omitted from FRONTLINE Android-focused Installed Build. -->", 1
+    )
+
+required_linux_editor = '<Compile Target="UnrealEditor" Platform="Linux" Configuration="Development" Tag="#UnrealEditor Linux" Arguments="-precompile -allmodules $(ExtraCompileArgs)"/>'
+if editor_section.count(required_linux_editor) != 1:
+    raise SystemExit("Required Linux Development editor compile entry is missing or duplicated.")
+if 'Configuration="DebugGame"' in editor_section or "LiveLinkHub.uproject" in editor_section or "UnrealCanvasApp.uproject" in editor_section:
+    raise SystemExit("An excluded optional Linux editor target remains.")
+xml = xml[:editor_start] + editor_section + xml[editor_end:]
+
 start_marker = '<Agent Name="Installed Build Group Linux" Type="Linux_Licensee">'
 if xml.count(start_marker) != 1:
     raise SystemExit("Expected exactly one Linux Installed Build agent.")
@@ -84,34 +114,21 @@ for setting in required_copy_settings:
     if setting not in android_copy_block:
         raise SystemExit("Android target-platform support files would not be retained in the Installed Build.")
 
-# Keep the Linux Development editor needed for cooking, but omit optional build
-# products that the Android packaging pipeline does not consume.
-optional_linux_lines = (
-    '<QueryTargets ProjectFile="Engine/Source/Programs/LiveLinkHub/LiveLinkHub.uproject" Tag="#UnrealEditor Linux" />',
-    '<QueryTargets ProjectFile="Engine/Source/Programs/UnrealCanvasApp/UnrealCanvasApp.uproject" Tag="#UnrealEditor Linux"/>',
-    '<Compile Target="UnrealEditor" Platform="Linux" Configuration="DebugGame" Tag="#UnrealEditor Linux" Arguments="-precompile -allmodules $(ExtraCompileArgs)"/>',
-    '<Compile Target="LiveLinkHub" Configuration="Development" Platform="Linux" Tag="#UnrealEditor Linux" Arguments="-precompile $(ExtraCompileArgs)" />',
-    '<Compile Target="UnrealCanvasApp" Configuration="Development" Platform="Linux" Tag="#UnrealEditor Linux" Arguments="-precompile $(ExtraCompileArgs)" Clean="false" />',
-    '<Tag Files="Engine/Source/Programs/LiveLinkHub/Binaries/Linux/LiveLinkHub.target" With="#UnrealEditor Linux"/>',
-    '<Tag Files="Engine/Source/Programs/UnrealCanvasApp/Binaries/Linux/UnrealCanvasApp.target" With="#UnrealEditor Linux"/>',
-    '<Property Name="InstalledRequirements" Value="$(InstalledRequirements);Make Feature Packs LinuxNative"/>',
+# Feature Packs are not needed to cook and package FRONTLINE.
+feature_pack_line = '<Property Name="InstalledRequirements" Value="$(InstalledRequirements);Make Feature Packs LinuxNative"/>'
+if section.count(feature_pack_line) != 1:
+    raise SystemExit("Expected exactly one optional Linux Feature Packs requirement.")
+section = section.replace(
+    feature_pack_line,
+    "<!-- Feature Packs omitted from FRONTLINE Android-focused Installed Build. -->",
+    1,
 )
-for line in optional_linux_lines:
-    if section.count(line) != 1:
-        raise SystemExit("Expected exactly one optional Linux build entry to omit: " + line[:100])
-    section = section.replace(line, "<!-- Omitted from FRONTLINE Android-focused Installed Build. -->", 1)
-
-required_linux_editor = '<Compile Target="UnrealEditor" Platform="Linux" Configuration="Development" Tag="#UnrealEditor Linux" Arguments="-precompile -allmodules $(ExtraCompileArgs)"/>'
-if section.count(required_linux_editor) != 1:
-    raise SystemExit("Required Linux Development editor compile entry is missing or duplicated.")
-if 'Configuration="DebugGame"' in section or "LiveLinkHub.uproject" in section or "UnrealCanvasApp.uproject" in section:
-    raise SystemExit("An excluded optional Linux editor target remains in the Installed Build agent.")
 
 section = section[:do_start] + android_copy_block + section[do_end:]
 if "#UnrealGame Android" in section:
     raise SystemExit("Android runtime BuildGraph tags still exist in the Linux Installed Build agent.")
-if 'Configuration="Development"' not in section or 'Platform="Linux"' not in section:
-    raise SystemExit("Required Linux Development editor target was removed.")
+if "Make Feature Packs LinuxNative" in section:
+    raise SystemExit("Optional Linux Feature Packs requirement remains enabled.")
 xml = xml[:start] + section + xml[end:]
 xml_path.write_text(xml, encoding="utf-8")
 ET.parse(xml_path)
