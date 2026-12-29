@@ -7,6 +7,7 @@ public class FRONTLINEPreviewEditorTarget : TargetRules
         DefaultBuildSettings = BuildSettingsVersion.V8;
         CppStandard = CppStandardVersion.Cpp20;
         IncludeOrderVersion = EngineIncludeOrderVersion.Unreal5_9;
+        BuildEnvironment = TargetBuildEnvironment.Unique;
         Type = TargetType.Editor;
         ExtraModuleNames.Add("FRONTLINEPreview");
     }
