@@ -1,0 +1,303 @@
+name: FRONTLINE UE 5.9 Android Staged Engine Build
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_epic_eula:
+        description: "I (or my guardian, where required) have personally reviewed and accepted the Epic Unreal Engine license terms."
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: frontline-ue59-staged-engine-build
+  cancel-in-progress: false
+
+env:
+  UE_SOURCE_REPO: https://github.com/UnrealEngine/UnrealEngine.git
+  UE_SOURCE_BRANCH: "5.9"
+  UE_BASE_IMAGE: nvidia/opengl:1.2-glvnd-devel-ubuntu22.04
+  UE_IMAGE_BASE: ghcr.io/${{ github.repository_owner }}/frontline-ue59-android
+  UE_PREREQUISITES_IMAGE: ghcr.io/${{ github.repository_owner }}/frontline-ue59-android:5.9.0-prerequisites-${{ github.run_id }}
+  UE_TOOLCHAIN_IMAGE: ghcr.io/${{ github.repository_owner }}/frontline-ue59-android:5.9.0-toolchain-${{ github.run_id }}
+  UE_SOURCE_IMAGE: ghcr.io/${{ github.repository_owner }}/frontline-ue59-android:5.9.0-source-${{ github.run_id }}
+  UE_FINAL_SHA_IMAGE: ghcr.io/${{ github.repository_owner }}/frontline-ue59-android:5.9.0-run-${{ github.run_id }}
+
+jobs:
+  build-staged-engine:
+    name: Prepare stages and build Android-enabled Unreal
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+
+    steps:
+      - name: Require Epic license confirmation
+        env:
+          CONFIRMED: ${{ inputs.confirm_epic_eula }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$CONFIRMED" != "true" ]]; then
+            echo "::error::Review and accept the Epic Unreal Engine license yourself or with your guardian before starting this build."
+            exit 20
+          fi
+          echo "EPIC_LICENSE_CONFIRMATION=RECORDED_BY_USER_OR_GUARDIAN"
+
+      - uses: actions/checkout@v4
+        with:
+          ref: preview/android-visual-only
+
+      - name: Record checked-out FRONTLINE revision
+        id: code-revision
+        shell: bash
+        run: echo "revision=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Free runner space and check resources
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo rm -rf /usr/share/swift /usr/local/share/powershell /opt/ghc /usr/local/.ghcup
+          sudo rm -rf /opt/hostedtoolcache/CodeQL /usr/share/dotnet /usr/local/lib/android/sdk
+          sudo apt-get clean
+          docker system prune -af || true
+          echo "=== Available resources ==="
+          nproc
+          free -h
+          df -h /
+          AVAIL_BYTES="$(df -B1 --output=avail / | tail -n 1 | tr -d ' ')"
+          MEM_BYTES="$(awk '/MemTotal/ {print $2 * 1024}' /proc/meminfo)"
+          (( AVAIL_BYTES >= 100 * 1024 * 1024 * 1024 )) || { echo "::error::Need at least 100 GiB free disk."; exit 41; }
+          (( MEM_BYTES >= 12 * 1024 * 1024 * 1024 )) || { echo "::error::Need at least 12 GiB RAM."; exit 42; }
+
+      - name: Fetch Epic UE 5.9 container context
+        id: context
+        shell: bash
+        run: |
+          set -euo pipefail
+          DEST="$RUNNER_TEMP/UnrealEngine-5.9-container-context"
+          git clone --depth 1 --filter=blob:none --sparse --single-branch --branch "$UE_SOURCE_BRANCH" "$UE_SOURCE_REPO" "$DEST"
+          git -C "$DEST" sparse-checkout set Engine/Extras/Containers/Dockerfiles/linux/dev-slim Engine/Build
+          echo "UE_CONTEXT=$DEST/Engine/Extras/Containers/Dockerfiles/linux/dev-slim" >> "$GITHUB_ENV"
+          echo "path=$DEST/Engine/Extras/Containers/Dockerfiles/linux/dev-slim" >> "$GITHUB_OUTPUT"
+          echo "UE_SOURCE_CHECKOUT=$DEST" >> "$GITHUB_ENV"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Check prerequisite image
+        id: prereq-check
+        shell: bash
+        run: |
+          if docker buildx imagetools inspect "$UE_PREREQUISITES_IMAGE" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "PREREQUISITES_IMAGE_REUSE=YES"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build and publish prerequisite image
+        if: steps.prereq-check.outputs.exists != 'true'
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ steps.context.outputs.path }}
+          file: ${{ steps.context.outputs.path }}/Dockerfile
+          target: prerequisites
+          platforms: linux/amd64
+          push: true
+          tags: ${{ env.UE_PREREQUISITES_IMAGE }}
+          build-args: |
+            BASEIMAGE=${{ env.UE_BASE_IMAGE }}
+          provenance: false
+          sbom: false
+
+      - name: Prune local BuildKit cache after publishing prerequisites
+        run: docker buildx prune -af || true
+
+      - name: Generate the toolchain-only Dockerfile
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 Unreal/BuildScripts/prepare_frontline_ue59_android.py \
+            --mode toolchain \
+            --context "$UE_CONTEXT" \
+            --prerequisites-image "$UE_PREREQUISITES_IMAGE"
+
+      - name: Check toolchain image
+        id: toolchain-check
+        shell: bash
+        run: |
+          if docker buildx imagetools inspect "$UE_TOOLCHAIN_IMAGE" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "TOOLCHAIN_IMAGE_REUSE=YES"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build and publish the Clang toolchain stage
+        if: steps.toolchain-check.outputs.exists != 'true'
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ steps.context.outputs.path }}
+          file: ${{ steps.context.outputs.path }}/Dockerfile.frontline-toolchain
+          platforms: linux/amd64
+          push: true
+          tags: ${{ env.UE_TOOLCHAIN_IMAGE }}
+          build-args: |
+            PREREQUISITES_IMAGE=${{ env.UE_PREREQUISITES_IMAGE }}
+            GIT_REPO=${{ env.UE_SOURCE_REPO }}
+            GIT_BRANCH=${{ env.UE_SOURCE_BRANCH }}
+            CHANGELIST=0
+          secrets: |
+            username=${{ github.actor }}
+            password=${{ secrets.GITHUB_TOKEN }}
+          provenance: false
+          sbom: false
+
+      - name: Prune local BuildKit cache after publishing Clang
+        run: docker buildx prune -af || true
+
+      - name: Generate and smoke-test the dependency stage and Android BuildGraph patch
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 Unreal/BuildScripts/prepare_frontline_ue59_android.py \
+            --mode dependencies \
+            --context "$UE_CONTEXT" \
+            --toolchain-image "$UE_TOOLCHAIN_IMAGE" \
+            --engine-build-xml "$UE_SOURCE_CHECKOUT/Engine/Build/InstalledEngineBuild.xml"
+
+      - name: Check dependency-prepared source image
+        id: source-check
+        shell: bash
+        run: |
+          if docker buildx imagetools inspect "$UE_SOURCE_IMAGE" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "UNREAL_DEPENDENCIES_IMAGE_REUSE=YES"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Download Unreal dependencies and publish the prepared source image
+        if: steps.source-check.outputs.exists != 'true'
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ steps.context.outputs.path }}
+          file: ${{ steps.context.outputs.path }}/Dockerfile.frontline-dependencies
+          platforms: linux/amd64
+          push: true
+          tags: ${{ env.UE_SOURCE_IMAGE }}
+          build-args: |
+            TOOLCHAIN_IMAGE=${{ env.UE_TOOLCHAIN_IMAGE }}
+          provenance: false
+          sbom: false
+
+      - name: Prune local BuildKit cache after publishing dependencies
+        run: docker buildx prune -af || true
+
+      - name: Generate the final engine Dockerfile from Epic's UE 5.9 template
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 Unreal/BuildScripts/prepare_frontline_ue59_android.py \
+            --mode engine \
+            --context "$UE_CONTEXT" \
+            --source-image "$UE_SOURCE_IMAGE" \
+            --prerequisites-image "$UE_PREREQUISITES_IMAGE"
+
+      - name: Check whether this exact final image was already published
+        id: final-check
+        shell: bash
+        run: |
+          if docker buildx imagetools inspect "$UE_FINAL_SHA_IMAGE" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "FINAL_ENGINE_IMAGE_REUSE=YES"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build, publish, and stream progress with resource snapshots
+        if: steps.final-check.outputs.exists != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          BUILDGRAPH_ARGS="-set:WithAndroid=true -set:WithWin64=false -set:WithMac=false -set:WithIOS=false -set:WithTVOS=false -set:WithLinuxArm64=false -set:WithDDC=false -set:WithClient=false -set:WithServer=false -set:ExtraCompileArgs=-MaxParallelActions=1"
+          LOG="$RUNNER_TEMP/frontline-ue59-engine-build.log"
+          META="$RUNNER_TEMP/frontline-ue59-engine-metadata.json"
+          docker buildx build \
+            --progress=plain \
+            --platform linux/amd64 \
+            --push \
+            --file "$UE_CONTEXT/Dockerfile.frontline-engine" \
+            --tag "$UE_IMAGE_BASE:5.9.0" \
+            --tag "$UE_FINAL_SHA_IMAGE" \
+            --label "org.opencontainers.image.source=https://github.com/${{ github.repository }}" \
+            --label "org.opencontainers.image.revision=${{ steps.code-revision.outputs.revision }}" \
+            --label "org.opencontainers.image.description=Private Unreal Engine 5.9 Installed Build with Android target-platform support" \
+            --build-arg "BUILDGRAPH_ARGS=$BUILDGRAPH_ARGS" \
+            --provenance=false \
+            --sbom=false \
+            --metadata-file "$META" \
+            "$UE_CONTEXT" > "$LOG" 2>&1 &
+          BUILD_PID=$!
+          while true; do
+            PROCESS_STATE="$(ps -p "$BUILD_PID" -o stat= 2>/dev/null | tr -d '[:space:]' || true)"
+            if [[ -z "$PROCESS_STATE" || "$PROCESS_STATE" == Z* ]]; then
+              break
+            fi
+            sleep 300
+            echo "::group::Unreal BuildGraph progress snapshot"
+            tail -n 45 "$LOG" || true
+            echo "=== Runner disk ==="
+            df -h /
+            echo "=== Runner memory ==="
+            free -h
+            echo "::endgroup::"
+          done
+          set +e
+          wait "$BUILD_PID"
+          BUILD_STATUS=$?
+          set -e
+          if [[ "$BUILD_STATUS" -ne 0 ]]; then
+            echo "::error::Unreal Installed Build stage failed with exit code $BUILD_STATUS."
+            tail -n 200 "$LOG" || true
+            exit "$BUILD_STATUS"
+          fi
+          test -s "$META"
+          echo "FRONTLINE_UE59_ANDROID_IMAGE_BUILD=PASS"
+
+      - name: Record and verify the published image digest
+        env:
+          SHA_IMAGE: ${{ env.UE_FINAL_SHA_IMAGE }}
+          META: ${{ runner.temp }}/frontline-ue59-engine-metadata.json
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -s "$META" ]]; then
+            DIGEST="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("containerimage.digest", ""))' "$META")"
+          else
+            INSPECT="$(docker buildx imagetools inspect "$SHA_IMAGE")"
+            DIGEST="$(printf '%s\n' "$INSPECT" | awk '/^Digest:/ {print $2; exit}')"
+          fi
+          [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]] || {
+            echo "::error::No valid image digest was returned."
+            exit 51
+          }
+          {
+            echo "## FRONTLINE Unreal 5.9 Android-enabled Installed Build"
+            echo
+            echo "- Image: $SHA_IMAGE"
+            echo "- Digest: $DIGEST"
+            echo "- Android runtime cross-compilation is deferred to the APK workflow with the real SDK/NDK."
+            echo "- This is an engine image, not an APK; Android UBT probe and APK packaging must still pass."
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "FRONTLINE_UE59_ANDROID_IMAGE=BUILT_AND_PUBLISHED"
+          echo "DIGEST=$DIGEST"
