@@ -8,6 +8,9 @@ on:
       - Unreal/BuildScripts/prepare_frontline_ue59_android.py
       - .github/workflows/frontline-ue59-android-staged-build.yml
       - .github/workflows/frontline-ue59-staged-preflight.yml
+      - .github/workflows/frontline-ue59-buildgraph-audit.yml
+      - Unreal/BuildScripts/inspect_frontline_ue59_buildgraph.sh
+      - Unreal/BuildScripts/summarize_frontline_ue59_buildgraph_audit.py
   workflow_dispatch:
 
 permissions:
@@ -15,7 +18,7 @@ permissions:
 
 concurrency:
   group: frontline-ue59-staged-preflight
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   validate:
@@ -60,7 +63,10 @@ jobs:
           set -euo pipefail
           python3 --version
           python3 -m py_compile Unreal/BuildScripts/prepare_frontline_ue59_android.py
+          python3 -m py_compile Unreal/BuildScripts/summarize_frontline_ue59_buildgraph_audit.py
+          bash -n Unreal/BuildScripts/inspect_frontline_ue59_buildgraph.sh
           echo "FRONTLINE_ANDROID_STAGED_HELPER_SYNTAX=PASS"
+          echo "FRONTLINE_BUILDGRAPH_AUDIT_HELPERS_SYNTAX=PASS"
 
       - name: Fetch only official Epic UE 5.9 Docker and BuildGraph metadata
         shell: bash
@@ -95,6 +101,10 @@ jobs:
             --context "$UE_CONTEXT" \
             --source-image ghcr.io/example/frontline-source:preflight
           python3 Unreal/BuildScripts/prepare_frontline_ue59_android.py \
+            --mode buildgraph-audit \
+            --context "$UE_CONTEXT" \
+            --source-image ghcr.io/example/frontline-source:preflight
+          python3 Unreal/BuildScripts/prepare_frontline_ue59_android.py \
             --mode engine \
             --context "$UE_CONTEXT" \
             --builder-image ghcr.io/example/frontline-buildtools:preflight \
@@ -105,6 +115,8 @@ jobs:
           test -s "$UE_CONTEXT/Dockerfile.frontline-toolchain"
           test -s "$UE_CONTEXT/Dockerfile.frontline-dependencies"
           test -s "$UE_CONTEXT/Dockerfile.frontline-buildtools"
+          test -s "$UE_CONTEXT/Dockerfile.frontline-buildgraph-audit"
+          test -s "$UE_CONTEXT/inspect_frontline_ue59_buildgraph.sh"
           test -s "$UE_CONTEXT/Dockerfile.frontline-engine"
 
           grep -Fq 'tar --checkpoint=5000 --checkpoint-action=echo' "$UE_CONTEXT/patch-toolchain.py"
@@ -115,6 +127,12 @@ jobs:
             exit 43
           fi
           grep -Fq 'BuildUBT.sh' "$UE_CONTEXT/Dockerfile.frontline-buildtools"
+          grep -Fq 'FROM builder AS buildgraph-audit' "$UE_CONTEXT/Dockerfile.frontline-buildgraph-audit"
+          grep -Fq 'FROM scratch AS audit-export' "$UE_CONTEXT/Dockerfile.frontline-buildgraph-audit"
+          grep -Fq -- '-set:WithAndroid=true' "$UE_CONTEXT/Dockerfile.frontline-buildgraph-audit"
+          grep -Fq -- '-set:WithClient=false' "$UE_CONTEXT/Dockerfile.frontline-buildgraph-audit"
+          grep -Fq 'RunUAT.sh BuildGraph' "$UE_CONTEXT/inspect_frontline_ue59_buildgraph.sh"
+          bash -n "$UE_CONTEXT/inspect_frontline_ue59_buildgraph.sh"
           grep -Fq 'FORCE_ANDROID_SDK_ENABLED=1' "$UE_CONTEXT/Dockerfile.frontline-engine"
           grep -Fq -- '-MaxParallelActions=1' "$UE_CONTEXT/Dockerfile.frontline-engine"
           grep -Fq -- '-set:WithDDC=false' "$UE_CONTEXT/Dockerfile.frontline-engine"
@@ -130,13 +148,27 @@ jobs:
           grep -Fq 'FRONTLINE_INSTALLED_BUILD_LINUX_EDITOR=DEVELOPMENT_ONLY' "$UE_CONTEXT/patch-installedenginebuild.py"
           grep -Fq 'FRONTLINE_INSTALLED_BUILD_LINUX_OPTIONAL_APPS=OMITTED' "$UE_CONTEXT/patch-installedenginebuild.py"
           grep -Fq 'FRONTLINE_INSTALLED_BUILD_LINUX_FEATURE_PACKS=OMITTED' "$UE_CONTEXT/patch-installedenginebuild.py"
+          grep -Fq 'FRONTLINE_INSTALLED_BUILD_LINUX_EDITOR_MODULE_SCOPE=TARGET_DEPENDENCIES_ONLY' "$UE_CONTEXT/patch-installedenginebuild.py"
           grep -Fq 'optional_editor_lines' "$UE_CONTEXT/patch-installedenginebuild.py"
           grep -Fq 'required_linux_editor' "$UE_CONTEXT/patch-installedenginebuild.py"
           # The helper executes the XML patch and asserts that DebugGame was removed from the Editor Linux agent.
-          grep -Fq 'maxUsedSpace = "80GB"' .github/workflows/frontline-ue59-android-staged-build.yml
-          grep -Fq 'minFreeSpace = "20GB"' .github/workflows/frontline-ue59-android-staged-build.yml
-          grep -Fq 'BUILDER_CID=' .github/workflows/frontline-ue59-android-staged-build.yml
-          grep -Fq 'df -hT /var/lib/buildkit' .github/workflows/frontline-ue59-android-staged-build.yml
+          grep -Fq 'driver: docker' .github/workflows/frontline-ue59-android-staged-build.yml
+          grep -Fq "docker info --format 'DockerRootDir={{.DockerRootDir}}'" .github/workflows/frontline-ue59-android-staged-build.yml
+          if grep -Fq 'BUILDER_CID=' .github/workflows/frontline-ue59-android-staged-build.yml; then
+            echo "::error::The final build must not depend on a separate BuildKit container volume."
+            exit 46
+          fi
+          grep -Fq 'workflow_call:' .github/workflows/frontline-android-visual-preview.yml
+          grep -Fq 'uses: ./.github/workflows/frontline-android-visual-preview.yml' .github/workflows/frontline-ue59-android-staged-build.yml
+          # Split the expression so GitHub Actions does not expand it while validating the file.
+          EXPECTED_SECRET_LINE='EPIC_GHCR_TOKEN: $''{{ secrets.EPIC_GHCR_TOKEN }}'
+          grep -Fq "$EXPECTED_SECRET_LINE" .github/workflows/frontline-ue59-android-staged-build.yml
+          if grep -Fq 'secrets: inherit' .github/workflows/frontline-ue59-android-staged-build.yml; then
+            echo "::error::Personal-account reusable workflow must pass EPIC_GHCR_TOKEN explicitly."
+            exit 47
+          fi
+          grep -Fq 'confirm_android_sdk_licenses:' .github/workflows/frontline-ue59-android-staged-build.yml
+          grep -Fq 'confirm_visual_preview_only:' .github/workflows/frontline-ue59-android-staged-build.yml
           grep -Fq -- '-set:WithAndroid=true' .github/workflows/frontline-ue59-android-staged-build.yml
           grep -Fq -- '-set:WithLinux=false' .github/workflows/frontline-ue59-android-staged-build.yml
           grep -Fq -- '-set:WithClient=false' .github/workflows/frontline-ue59-android-staged-build.yml
@@ -188,6 +220,18 @@ jobs:
           grep -Fq 'Publish sanitized engine build diagnostics' .github/workflows/frontline-ue59-android-staged-build.yml
           grep -Fq 'Upload sanitized engine build diagnostics' .github/workflows/frontline-ue59-android-staged-build.yml
           grep -Fq 'frontline-ue59-diagnostics-' .github/workflows/frontline-ue59-android-staged-build.yml
+          grep -Fq 'confirm_epic_eula:' .github/workflows/frontline-ue59-buildgraph-audit.yml
+          grep -Fq 'packages: read' .github/workflows/frontline-ue59-buildgraph-audit.yml
+          grep -Fq -- '-ListOnly' Unreal/BuildScripts/inspect_frontline_ue59_buildgraph.sh
+          grep -Fq -- '-ShowDeps' Unreal/BuildScripts/inspect_frontline_ue59_buildgraph.sh
+          grep -Fq -- '-Preprocess=' Unreal/BuildScripts/inspect_frontline_ue59_buildgraph.sh
+          grep -Fq -- '-Export=' Unreal/BuildScripts/inspect_frontline_ue59_buildgraph.sh
+          grep -Fq 'RunUAT.sh BuildGraph' Unreal/BuildScripts/inspect_frontline_ue59_buildgraph.sh
+          if grep -Eq -- '(^|[[:space:]])-Clean([[:space:]]|$)' Unreal/BuildScripts/inspect_frontline_ue59_buildgraph.sh; then
+            echo "::error::BuildGraph audit must never run with -Clean."
+            exit 45
+          fi
+          grep -Fq 'audit-report.txt' .github/workflows/frontline-ue59-buildgraph-audit.yml
           ruby -ryaml -e '
             workflow = YAML.load_file(".github/workflows/frontline-ue59-android-staged-build.yml")
             steps = workflow.fetch("jobs").values.flat_map { |job| job.fetch("steps", []) }
@@ -196,6 +240,24 @@ jobs:
             File.write(File.join(ENV.fetch("RUNNER_TEMP"), "frontline-engine-build.sh"), build["run"])
           '
           bash -n "$RUNNER_TEMP/frontline-engine-build.sh"
+           ruby -ryaml -e '
+             audit = YAML.load_file(".github/workflows/frontline-ue59-buildgraph-audit.yml")
+             steps = audit.fetch("jobs").fetch("inspect-buildgraph").fetch("steps")
+             step = steps.find { |item| item["name"] == "Build BuildGraph dependency plan inside BuildKit and export only audit files" }
+             abort "BuildKit BuildGraph audit action is missing" unless step && step["uses"] == "docker/build-push-action@v6"
+             settings = step.fetch("with")
+             abort "BuildGraph audit must export the scratch audit target" unless settings["target"] == "audit-export"
+             abort "BuildGraph audit must use the local exporter" unless settings["outputs"].to_s.include?("type=local,dest=")
+             abort "BuildGraph audit must not push an image" unless settings["push"] == false
+             engine_workflow = YAML.load_file(".github/workflows/frontline-ue59-android-staged-build.yml")
+             engine_job = engine_workflow.fetch("jobs").fetch("build-engine")
+             builder_step = engine_job.fetch("steps").find { |item| item["uses"] == "docker/setup-buildx-action@v3" }
+             abort "Final engine build must use daemon-integrated BuildKit" unless builder_step && builder_step.fetch("with", {})["driver"] == "docker"
+             apk_job = engine_workflow.fetch("jobs").fetch("package-visual-preview")
+             abort "APK packaging must be chained after the engine build" unless apk_job["uses"] == "./.github/workflows/frontline-android-visual-preview.yml" && apk_job.fetch("needs", []).include?("build-engine")
+             expected_secret = "$" + "{{ secrets.EPIC_GHCR_TOKEN }}"
+             abort "Reusable APK workflow secret mapping is missing" unless apk_job.fetch("secrets", {})["EPIC_GHCR_TOKEN"] == expected_secret
+           '
           test -s "$UE_CONTEXT/patch-installedenginebuild.py"
           grep -Fq 'COPY patch-installedenginebuild.py /tmp/patch-installedenginebuild.py' "$UE_CONTEXT/Dockerfile.frontline-engine"
           grep -Fq 'RUN python3 /tmp/patch-installedenginebuild.py "$UNREAL_ENGINE_ROOT/Engine/Build/InstalledEngineBuild.xml"' "$UE_CONTEXT/Dockerfile.frontline-engine"
@@ -224,7 +286,10 @@ jobs:
           assert 'Configuration="Development"' in linux_editor
           assert "LiveLinkHub.uproject" not in linux_editor
           assert "UnrealCanvasApp.uproject" not in linux_editor
+          assert "-allmodules" not in linux_editor
+          assert 'Configuration="DebugGame"' not in linux_editor
           print("FRONTLINE_INSTALLED_BUILD_XML_IDEMPOTENT=PASS")
+          print("FRONTLINE_EDITOR_MODULE_SCOPE=TARGET_DEPENDENCIES_ONLY")
           PY
           echo "FRONTLINE_ANDROID_STAGED_DOCKERFILE_SMOKE=PASS"
 
