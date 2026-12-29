@@ -104,6 +104,16 @@ jobs:
           grep -Fq 'FRONTLINE_INSTALLED_BUILD_LINUX_EDITOR=DEVELOPMENT_ONLY' "$UE_CONTEXT/patch-installedenginebuild.py"
           grep -Fq 'FRONTLINE_INSTALLED_BUILD_LINUX_OPTIONAL_APPS=OMITTED' "$UE_CONTEXT/patch-installedenginebuild.py"
           grep -Fq 'FRONTLINE_INSTALLED_BUILD_LINUX_FEATURE_PACKS=OMITTED' "$UE_CONTEXT/patch-installedenginebuild.py"
+          grep -Fq 'optional_editor_lines' "$UE_CONTEXT/patch-installedenginebuild.py"
+          grep -Fq 'required_linux_editor' "$UE_CONTEXT/patch-installedenginebuild.py"
+          if grep -Fq 'Configuration="DebugGame"' "$UE_CONTEXT/patch-installedenginebuild.py"; then
+            echo "::error::DebugGame editor build was not fully excluded from the minimal Android build."
+            exit 45
+          fi
+          grep -Fq 'maxUsedSpace = "80GB"' .github/workflows/frontline-ue59-android-staged-build.yml
+          grep -Fq 'minFreeSpace = "20GB"' .github/workflows/frontline-ue59-android-staged-build.yml
+          grep -Fq 'BUILDER_CID=' .github/workflows/frontline-ue59-android-staged-build.yml
+          grep -Fq 'df -hT /var/lib/buildkit' .github/workflows/frontline-ue59-android-staged-build.yml
           echo "FRONTLINE_ANDROID_STAGED_DOCKERFILE_SMOKE=PASS"
 
       - name: Publish preflight summary
