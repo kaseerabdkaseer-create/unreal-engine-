@@ -295,9 +295,9 @@ def generate_buildgraph_audit(context: Path, source_image: str) -> None:
     if not audit_script_path.is_file():
         raise SystemExit(f"BuildGraph audit script is missing: {audit_script_path}")
     audit_script = audit_script_path.read_text(encoding="utf-8")
-    required_script_tokens = ("RunUAT.sh BuildGraph", "-ListOnly", "-ShowDeps", "-Preprocess=", "-Export=")
+    required_script_tokens = ("RunUAT.sh BuildGraph", "-ListOnly", "-ShowDeps", "-Preprocess=", "-Export=", '"${extra_args[@]}"')
     missing_script_tokens = [token for token in required_script_tokens if token not in audit_script]
-    if missing_script_tokens or "-Clean" in audit_script:
+    if missing_script_tokens or "-Clean" in audit_script or r"\${extra_args[@]}" in audit_script:
         raise SystemExit("BuildGraph audit script is incomplete or contains a forbidden clean operation.")
     write(context / "inspect_frontline_ue59_buildgraph.sh", audit_script)
 
@@ -325,7 +325,7 @@ def generate_buildgraph_audit(context: Path, source_image: str) -> None:
         + "ENV FORCE_ANDROID_SDK_ENABLED=1\n"
         + "ENV FRONTLINE_BUILDGRAPH_AUDIT_DIR=/tmp/frontline-buildgraph-audit\n"
         + "COPY inspect_frontline_ue59_buildgraph.sh /tmp/inspect_frontline_ue59_buildgraph.sh\n"
-        + "RUN chmod +x /tmp/inspect_frontline_ue59_buildgraph.sh && /bin/bash /tmp/inspect_frontline_ue59_buildgraph.sh\n"
+        + "RUN /bin/bash /tmp/inspect_frontline_ue59_buildgraph.sh\n"
         + "FROM scratch AS audit-export\n"
         + "COPY --from=buildgraph-audit /tmp/frontline-buildgraph-audit/InstalledEngineBuild.graph.json /\n"
         + "COPY --from=buildgraph-audit /tmp/frontline-buildgraph-audit/InstalledEngineBuild.preprocessed.xml /\n"
@@ -337,6 +337,7 @@ def generate_buildgraph_audit(context: Path, source_image: str) -> None:
         "BuildUBT.sh",
         "FROM builder AS buildgraph-audit",
         'ENV BUILDGRAPH_ARGS="',
+        "RUN /bin/bash /tmp/inspect_frontline_ue59_buildgraph.sh",
         "FROM scratch AS audit-export",
         "InstalledEngineBuild.graph.json",
         "InstalledEngineBuild.preprocessed.xml",
