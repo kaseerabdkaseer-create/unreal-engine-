@@ -97,7 +97,7 @@ jobs:
           echo "path=$DEST/Engine/Extras/Containers/Dockerfiles/linux/dev-slim" >> "$GITHUB_OUTPUT"
           echo "root=$DEST" >> "$GITHUB_OUTPUT"
 
-      - name: Generate and smoke-test all three staged Dockerfiles before any large download
+      - name: Generate and smoke-test all staged Dockerfiles before any large download
         shell: bash
         run: |
           set -euo pipefail
