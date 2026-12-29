@@ -1,0 +1,246 @@
+#!/usr/bin/env python3
+"""Generate staged Dockerfiles for a resumable UE 5.9 Android Installed Build."""
+from __future__ import annotations
+
+import argparse
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+EXCLUDED = ("Win64", "Win32", "WinArm64", "VS2015", "VS2017", "VS2019", "VS2022")
+FORBIDDEN = ("Windows", "Mac", "MacOS", "IOS", "TVOS")
+
+TOOLCHAIN_PATCH = r'''#!/usr/bin/env python3
+from pathlib import Path
+import sys
+script = Path(sys.argv[1])
+source = script.read_text(encoding="utf-8")
+old = "tar -xvf $TOOLCHAIN_ARCHIVE -C $TOOLCHAIN_ROOT || exit 1"
+new = 'tar --checkpoint=5000 --checkpoint-action=echo -xzf "$TOOLCHAIN_ARCHIVE" -C "$TOOLCHAIN_ROOT" || exit 1'
+if source.count(old) != 1:
+    raise SystemExit("Expected exactly one official Clang extraction command.")
+script.write_text(source.replace(old, new, 1), encoding="utf-8")
+print("CLANG_TOOLCHAIN_EXTRACTION=NON_VERBOSE")
+print("CLANG_TOOLCHAIN_PROGRESS=CHECKPOINT_EVERY_5000_BLOCKS")
+'''
+
+INSTALLED_BUILD_PATCH = r'''#!/usr/bin/env python3
+from pathlib import Path
+import sys
+import xml.etree.ElementTree as ET
+
+xml_path = Path(sys.argv[1])
+xml = xml_path.read_text(encoding="utf-8")
+
+architecture = '<Property Name="AndroidArchitectures" Value="arm64+x64"/>'
+if xml.count(architecture) != 1:
+    raise SystemExit("Expected exactly one UE 5.9 AndroidArchitectures default.")
+xml = xml.replace(architecture, '<Property Name="AndroidArchitectures" Value="arm64"/>', 1)
+
+start_marker = '<Agent Name="Installed Build Group Linux" Type="Linux_Licensee">'
+if xml.count(start_marker) != 1:
+    raise SystemExit("Expected exactly one Linux Installed Build agent.")
+start = xml.index(start_marker)
+end = xml.index("</Agent>", start) + len("</Agent>")
+section = xml[start:end]
+
+android_runtime = (
+    '<Property Name="InstalledRequirements" Value="$(InstalledRequirements);#UnrealGame Android;'
+    '#UnrealGame Android Unstripped;#UnrealGame Android Stripped" If="'
+    + "'$(WithAndroid)' == true" + '"/>'
+)
+if section.count(android_runtime) != 1:
+    raise SystemExit("Expected exactly one Android runtime precompile requirement in the Linux agent.")
+section = section.replace(
+    android_runtime,
+    '<!-- Android game runtime binaries are built later by the APK workflow. -->',
+    1,
+)
+
+do_marker = '<Do If="' + "'$(WithAndroid)' == true" + '">'
+if section.count(do_marker) != 1:
+    raise SystemExit("Expected exactly one Android Installed Build copy block in the Linux agent.")
+do_start = section.index(do_marker)
+do_end = section.index("</Do>", do_start) + len("</Do>")
+android_copy_block = section[do_start:do_end]
+
+runtime_tags = (
+    '<Tag Files="#UnrealGame Android" Except="#UnrealGame Android Unstripped" With="#Installed Linux"/>',
+    '<Tag Files="#UnrealGame Android Stripped" With="#Saved Output"/>',
+)
+for tag in runtime_tags:
+    if android_copy_block.count(tag) != 1:
+        raise SystemExit("Expected exactly one Android runtime tag to defer from Installed Build.")
+    android_copy_block = android_copy_block.replace(tag, "", 1)
+
+required_copy_settings = (
+    '<Property Name="Platforms" Value="$(Platforms)Android;"/>',
+    '<Property Name="CopyInstalledFilter" Value="$(CopyInstalledFilter);$(CopyAndroidFilter)"/>',
+    '<Property Name="CopyInstalledExceptions" Value="$(CopyInstalledExceptions);$(CopyAndroidExceptions)"/>',
+)
+for setting in required_copy_settings:
+    if setting not in android_copy_block:
+        raise SystemExit("Android target-platform support files would not be retained in the Installed Build.")
+
+section = section[:do_start] + android_copy_block + section[do_end:]
+if "#UnrealGame Android" in section:
+    raise SystemExit("Android runtime BuildGraph tags still exist in the Linux Installed Build agent.")
+xml = xml[:start] + section + xml[end:]
+xml_path.write_text(xml, encoding="utf-8")
+ET.parse(xml_path)
+print("INSTALLED_BUILD_ANDROID_TARGET_PLATFORM=ENABLED")
+print("INSTALLED_BUILD_ANDROID_RUNTIME_PRECOMPILE=DEFERRED_TO_APK_JOB")
+print("INSTALLED_BUILD_ANDROID_SUPPORT_FILES=COPIED")
+print("INSTALLED_BUILD_ANDROID_ARCHITECTURE=arm64")
+'''
+
+
+def write(path: Path, content: str) -> None:
+    path.write_text(content, encoding="utf-8")
+
+
+def generate_toolchain(context: Path, prereq_image: str) -> None:
+    write(context / "patch-toolchain.py", TOOLCHAIN_PATCH)
+    if not (context / "git-credential-helper-secrets.sh").is_file():
+        raise SystemExit("Official Docker credential helper is missing from the build context.")
+    dockerfile = f'''ARG PREREQUISITES_IMAGE
+FROM ${{PREREQUISITES_IMAGE}} AS toolchain
+ARG GIT_REPO="https://github.com/UnrealEngine/UnrealEngine.git"
+ARG GIT_BRANCH="5.9"
+ARG CHANGELIST="0"
+ENV UNREAL_ENGINE_ROOT=/home/ue4/UnrealEngine
+COPY --chown=ue4:ue4 git-credential-helper-secrets.sh /tmp/git-credential-helper-secrets.sh
+ENV GIT_ASKPASS=/tmp/git-credential-helper-secrets.sh
+RUN chmod +x /tmp/git-credential-helper-secrets.sh
+RUN --mount=type=secret,id=username,uid=1000,required \\
+    --mount=type=secret,id=password,uid=1000,required \\
+    mkdir -p "$UNREAL_ENGINE_ROOT" && \\
+    cd "$UNREAL_ENGINE_ROOT" && \\
+    git init && \\
+    git remote add origin "$GIT_REPO" && \\
+    git fetch --progress --depth 1 origin "$GIT_BRANCH" && \\
+    git checkout FETCH_HEAD
+WORKDIR ${{UNREAL_ENGINE_ROOT}}
+COPY patch-toolchain.py /tmp/patch-toolchain.py
+RUN set -eu; \\
+    python3 /tmp/patch-toolchain.py "$UNREAL_ENGINE_ROOT/Engine/Build/BatchFiles/Linux/SetupToolchain.sh"; \\
+    "$UNREAL_ENGINE_ROOT/Engine/Build/BatchFiles/Linux/SetupToolchain.sh"; \\
+    test -d "$UNREAL_ENGINE_ROOT/Engine/Extras/ThirdPartyNotUE/SDKs/HostLinux/Linux_x64"; \\
+    find "$UNREAL_ENGINE_ROOT/.git/ue4-sdks" -maxdepth 1 -type f -name '*.tar.gz' -delete 2>/dev/null || true; \\
+    echo "FRONTLINE_CLANG_TOOLCHAIN_STAGE=PASS"
+'''
+    write(context / "Dockerfile.frontline-toolchain", dockerfile)
+
+
+def generate_dependencies(context: Path, toolchain_image: str, engine_build_xml: Path | None) -> None:
+    helper = context / "patch-installedenginebuild.py"
+    write(helper, INSTALLED_BUILD_PATCH)
+    if engine_build_xml is not None:
+        if not engine_build_xml.is_file():
+            raise SystemExit(f"Missing official InstalledEngineBuild.xml: {engine_build_xml}")
+        with tempfile.TemporaryDirectory(prefix="frontline-ue59-xml-smoke-") as temp:
+            probe = Path(temp) / "InstalledEngineBuild.xml"
+            shutil.copy2(engine_build_xml, probe)
+            result = subprocess.run([sys.executable, str(helper), str(probe)], check=False)
+            if result.returncode:
+                raise SystemExit("InstalledEngineBuild.xml patch smoke test failed.")
+            parsed = probe.read_text(encoding="utf-8")
+            start_marker = '<Agent Name="Installed Build Group Linux" Type="Linux_Licensee">'
+            start = parsed.index(start_marker)
+            end = parsed.index("</Agent>", start)
+            linux_agent = parsed[start:end]
+            if '<Property Name="AndroidArchitectures" Value="arm64"/>' not in parsed or "#UnrealGame Android" in linux_agent:
+                raise SystemExit("InstalledEngineBuild.xml patch smoke test did not produce the expected result.")
+    if set(EXCLUDED) & set(FORBIDDEN):
+        raise SystemExit("Unsafe generic platform dependency exclusion detected.")
+    excludes = " ".join(f"-exclude={item}" for item in EXCLUDED)
+    dockerfile = f'''ARG TOOLCHAIN_IMAGE
+FROM ${{TOOLCHAIN_IMAGE}} AS toolchain
+FROM toolchain AS source
+WORKDIR ${{UNREAL_ENGINE_ROOT}}
+RUN --mount=type=cache,target=/home/ue4/gitdeps,uid=1000,gid=1000 \\
+    set -eu; \\
+    echo "=== Disk before Epic dependencies ==="; df -h /; \\
+    sudo apt-get update; \\
+    ./Setup.sh -no-cache {excludes}; \\
+    echo "=== Disk after Epic dependencies ==="; df -h /; \\
+    sudo rm -rf /var/lib/apt/lists/*; \\
+    echo "FRONTLINE_UE_DEPENDENCIES_STAGE=PASS"
+COPY patch-installedenginebuild.py /tmp/patch-installedenginebuild.py
+RUN python3 /tmp/patch-installedenginebuild.py "$UNREAL_ENGINE_ROOT/Engine/Build/InstalledEngineBuild.xml" && \\
+    test -s "$UNREAL_ENGINE_ROOT/Engine/Build/InstalledEngineBuild.xml" && \\
+    echo "FRONTLINE_ANDROID_INSTALLED_BUILD_PATCH=PASS"
+'''
+    write(context / "Dockerfile.frontline-dependencies", dockerfile)
+
+
+def generate_engine(context: Path, source_image: str, prereq_image: str) -> None:
+    official = context / "Dockerfile"
+    if not official.is_file():
+        raise SystemExit(f"Missing official Dockerfile: {official}")
+    original = official.read_text(encoding="utf-8")
+    builder_marker = "FROM source as builder\n"
+    minimal_marker = "FROM prerequisites as minimal\n"
+    if original.count(builder_marker) != 1 or original.count(minimal_marker) != 1:
+        raise SystemExit("Official UE 5.9 Dockerfile stage markers changed; refusing to generate overlay.")
+    start = original.index(builder_marker)
+    middle = original.index(minimal_marker, start)
+    builder = original[start:middle]
+    minimal = original[middle + len(minimal_marker):]
+
+    build_arg = 'ARG BUILDGRAPH_ARGS=""'
+    if builder.count(build_arg) != 1:
+        raise SystemExit("Expected exactly one BUILDGRAPH_ARGS declaration in official builder stage.")
+    builder = builder.replace(build_arg, build_arg + "\nENV FORCE_ANDROID_SDK_ENABLED=1", 1)
+
+    selector = "Build.sh UnrealVersionSelector Linux Shipping -AllCores -NoUBA"
+    if builder.count(selector) != 1:
+        raise SystemExit("Expected exactly one UnrealVersionSelector build command.")
+    builder = builder.replace(selector, "Build.sh UnrealVersionSelector Linux Shipping -MaxParallelActions=1 -NoUBA", 1)
+
+    dockerfile = (
+        f"FROM {source_image} AS source\n"
+        + builder
+        + f"FROM {prereq_image} AS minimal\n"
+        + "ENV FORCE_ANDROID_SDK_ENABLED=1\n"
+        + minimal
+    )
+    for required in ("FROM source as builder", "COPY --from=builder", "FORCE_ANDROID_SDK_ENABLED=1"):
+        if required not in dockerfile:
+            raise SystemExit(f"Generated engine Dockerfile is missing required content: {required}")
+    if "UnrealVersionSelector Linux Shipping -AllCores" in dockerfile:
+        raise SystemExit("Unbounded UnrealVersionSelector parallelism remains enabled.")
+    write(context / "Dockerfile.frontline-engine", dockerfile)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--mode", choices=("toolchain", "dependencies", "engine"), required=True)
+    parser.add_argument("--context", type=Path, required=True)
+    parser.add_argument("--prerequisites-image")
+    parser.add_argument("--toolchain-image")
+    parser.add_argument("--source-image")
+    parser.add_argument("--engine-build-xml", type=Path)
+    args = parser.parse_args()
+    context = args.context.resolve()
+    if not context.is_dir():
+        raise SystemExit(f"Build context does not exist: {context}")
+    if args.mode == "toolchain":
+        if not args.prerequisites_image:
+            parser.error("--prerequisites-image is required for toolchain mode")
+        generate_toolchain(context, args.prerequisites_image)
+    elif args.mode == "dependencies":
+        if not args.toolchain_image:
+            parser.error("--toolchain-image is required for dependencies mode")
+        generate_dependencies(context, args.toolchain_image, args.engine_build_xml)
+    else:
+        if not args.source_image or not args.prerequisites_image:
+            parser.error("--source-image and --prerequisites-image are required for engine mode")
+        generate_engine(context, args.source_image, args.prerequisites_image)
+    print(f"FRONTLINE_UE59_DOCKERFILE_GENERATION=PASS ({args.mode})")
+
+
+if __name__ == "__main__":
+    main()
