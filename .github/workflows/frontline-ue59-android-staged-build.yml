@@ -13,6 +13,11 @@ on:
         required: false
         type: string
         default: "52424777566"
+      reuse_build_tools_from_run_id:
+        description: "Reuse the previously published UBT-prepared image from this successful run ID."
+        required: false
+        type: string
+        default: "52438342332"
 
 permissions:
   contents: read
@@ -30,7 +35,7 @@ env:
   UE_PREREQUISITES_IMAGE: ghcr.io/${{ github.repository_owner }}/frontline-ue59-android:5.9.0-prerequisites-${{ inputs.reuse_staged_images_from_run_id || github.run_id }}
   UE_TOOLCHAIN_IMAGE: ghcr.io/${{ github.repository_owner }}/frontline-ue59-android:5.9.0-toolchain-${{ inputs.reuse_staged_images_from_run_id || github.run_id }}
   UE_SOURCE_IMAGE: ghcr.io/${{ github.repository_owner }}/frontline-ue59-android:5.9.0-source-${{ inputs.reuse_staged_images_from_run_id || github.run_id }}
-  UE_BUILD_TOOLS_IMAGE: ghcr.io/${{ github.repository_owner }}/frontline-ue59-android:5.9.0-buildtools-${{ github.run_id }}
+  UE_BUILD_TOOLS_IMAGE: ghcr.io/${{ github.repository_owner }}/frontline-ue59-android:5.9.0-buildtools-${{ inputs.reuse_build_tools_from_run_id || github.run_id }}
   UE_FINAL_RUN_IMAGE: ghcr.io/${{ github.repository_owner }}/frontline-ue59-android:5.9.0-run-${{ github.run_id }}
 
 jobs:
