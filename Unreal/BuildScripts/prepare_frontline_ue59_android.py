@@ -235,8 +235,20 @@ def generate_engine(context: Path, builder_image: str, prereq_image: str) -> Non
         raise SystemExit("Expected exactly one UnrealVersionSelector build command.")
     buildgraph = buildgraph.replace(selector, "Build.sh UnrealVersionSelector Linux Shipping -MaxParallelActions=1 -NoUBA", 1)
 
+    # The upstream Dockerfile re-enables DDC/server after BUILDGRAPH_ARGS are expanded.
+    # Override those costly optional components in the actual final BuildGraph command.
+    ddc_flag = "-set:WithDDC=true"
+    server_flag = "-set:WithServer=true"
+    if buildgraph.count(ddc_flag) != 1 or buildgraph.count(server_flag) != 2:
+        raise SystemExit("Unexpected upstream DDC/server BuildGraph options; refusing an unsafe override.")
+    buildgraph = buildgraph.replace(ddc_flag, "-set:WithDDC=false")
+    buildgraph = buildgraph.replace(server_flag, "-set:WithServer=false")
+    if "-set:WithDDC=true" in buildgraph or "-set:WithServer=true" in buildgraph:
+        raise SystemExit("Unwanted DDC/server BuildGraph options remain enabled.")
+
     dockerfile = (
         f"FROM {builder_image} AS builder\n"
+        + "RUN echo 'FRONTLINE_PRE_BUILDGRAPH_DISK_SNAPSHOT' && df -h / && df -i /\n"
         + buildgraph
         + f"FROM {prereq_image} AS minimal\n"
         + "ENV FORCE_ANDROID_SDK_ENABLED=1\n"
@@ -247,7 +259,13 @@ def generate_engine(context: Path, builder_image: str, prereq_image: str) -> Non
             raise SystemExit(f"Generated engine Dockerfile is missing required content: {required}")
     if "UnrealVersionSelector Linux Shipping -AllCores" in dockerfile:
         raise SystemExit("Unbounded UnrealVersionSelector parallelism remains enabled.")
+    if "-set:WithDDC=true" in dockerfile or "-set:WithServer=true" in dockerfile:
+        raise SystemExit("Unwanted DDC/server BuildGraph options remain enabled.")
+    if "-set:WithDDC=false" not in dockerfile or "-set:WithServer=false" not in dockerfile:
+        raise SystemExit("Expected DDC/server BuildGraph reductions are missing.")
     write(context / "Dockerfile.frontline-engine", dockerfile)
+    print("FRONTLINE_INSTALLED_BUILD_DDC=DISABLED")
+    print("FRONTLINE_INSTALLED_BUILD_SERVER=DISABLED")
 
 def main() -> None:
     parser = argparse.ArgumentParser()
