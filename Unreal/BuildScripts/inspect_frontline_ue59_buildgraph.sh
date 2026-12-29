@@ -21,7 +21,7 @@ echo "FRONTLINE_BUILDGRAPH_AUDIT_MODE=LIST_ONLY"
 echo "FRONTLINE_BUILDGRAPH_AUDIT_ENGINE_COMPILE=NOT_REQUESTED"
 
 LOG="$AUDIT_DIR/buildgraph-list-only.raw.log"
-if ./Engine/Build/BatchFiles/RunUAT.sh BuildGraph -target="Make Installed Build Linux" -script=Engine/Build/InstalledEngineBuild.xml -set:HostPlatformOnly=true -set:WithDDC=false -set:WithServer=false -set:BuildIdOverride="$BUILD_ID_OVERRIDE" -NoP4 -set:WithLinuxArm64=false "\${extra_args[@]}" -ListOnly -ShowDeps -Preprocess="$AUDIT_DIR/InstalledEngineBuild.preprocessed.xml" -Export="$AUDIT_DIR/InstalledEngineBuild.graph.json" >"$LOG" 2>&1; then
+if ./Engine/Build/BatchFiles/RunUAT.sh BuildGraph -target="Make Installed Build Linux" -script=Engine/Build/InstalledEngineBuild.xml -set:HostPlatformOnly=true -set:WithDDC=false -set:WithServer=false -set:BuildIdOverride="$BUILD_ID_OVERRIDE" -NoP4 -set:WithLinuxArm64=false "${extra_args[@]}" -ListOnly -ShowDeps -Preprocess="$AUDIT_DIR/InstalledEngineBuild.preprocessed.xml" -Export="$AUDIT_DIR/InstalledEngineBuild.graph.json" >"$LOG" 2>&1; then
   test -s "$AUDIT_DIR/InstalledEngineBuild.graph.json"
   test -s "$AUDIT_DIR/InstalledEngineBuild.preprocessed.xml"
   echo "FRONTLINE_BUILDGRAPH_LIST_ONLY=PASS"
