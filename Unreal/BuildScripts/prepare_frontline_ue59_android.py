@@ -263,33 +263,6 @@ RUN python3 /tmp/patch-installedenginebuild.py "$UNREAL_ENGINE_ROOT/Engine/Build
     write(context / "Dockerfile.frontline-dependencies", dockerfile)
 
 
-def generate_buildtools(context: Path, source_image: str) -> None:
-    official = context / "Dockerfile"
-    if not official.is_file():
-        raise SystemExit(f"Missing official Dockerfile: {official}")
-    original = official.read_text(encoding="utf-8")
-    builder_marker = "FROM source as builder\n"
-    buildgraph_marker = "# Create an Installed Build of the Engine\n"
-    if original.count(builder_marker) != 1 or original.count(buildgraph_marker) != 1:
-        raise SystemExit("Official UE 5.9 builder-stage markers changed; refusing to generate build-tools overlay.")
-    builder_start = original.index(builder_marker)
-    prefix_start = builder_start + len(builder_marker)
-    buildgraph_start = original.index(buildgraph_marker, prefix_start)
-    prefix = original[prefix_start:buildgraph_start]
-    if "BuildUBT.sh" not in prefix or prefix.count("rm -rf \"$UNREAL_ENGINE_ROOT/.git\"") != 1:
-        raise SystemExit("Official pre-BuildGraph toolchain preparation block changed.")
-    dockerfile = (
-        f"FROM {source_image} AS source\n"
-        "FROM source AS builder\n"
-        + prefix
-        + 'RUN echo "FRONTLINE_UBT_TOOLING_STAGE=PASS"\n'
-    )
-    if "BuildUBT.sh" not in dockerfile or "NuGetAudit=false" not in dockerfile:
-        raise SystemExit("Generated UBT preparation image is missing required official steps.")
-    write(context / "Dockerfile.frontline-buildtools", dockerfile)
-
-
-
 def generate_buildgraph_audit(context: Path, source_image: str) -> None:
     """Generate a BuildKit-native, artifact-only BuildGraph inspection target."""
     official = context / "Dockerfile"
@@ -367,10 +340,15 @@ def generate_buildgraph_audit(context: Path, source_image: str) -> None:
     print("FRONTLINE_BUILDGRAPH_AUDIT_MODE=BUILDKIT_LIST_ONLY")
     print("FRONTLINE_BUILDGRAPH_AUDIT_ENGINE_COMPILE=NOT_REQUESTED")
 
-def generate_engine(context: Path, builder_image: str, prereq_image: str) -> None:
+def generate_engine(context: Path, source_image: str, prereq_image: str) -> None:
     official = context / "Dockerfile"
     if not official.is_file():
         raise SystemExit(f"Missing official Dockerfile: {official}")
+    if not source_image or "\n" in source_image or "\r" in source_image:
+        raise SystemExit("A single-line source image reference is required.")
+    if not prereq_image or "\n" in prereq_image or "\r" in prereq_image:
+        raise SystemExit("A single-line prerequisites image reference is required.")
+
     original = official.read_text(encoding="utf-8")
     builder_marker = "FROM source as builder\n"
     buildgraph_marker = "# Create an Installed Build of the Engine\n"
@@ -379,11 +357,19 @@ def generate_engine(context: Path, builder_image: str, prereq_image: str) -> Non
         original.count(buildgraph_marker) != 1 or
         original.count(minimal_marker) != 1):
         raise SystemExit("Official UE 5.9 Dockerfile stage markers changed; refusing to generate overlay.")
+
     builder_start = original.index(builder_marker)
-    buildgraph_start = original.index(buildgraph_marker, builder_start)
+    prefix_start = builder_start + len(builder_marker)
+    buildgraph_start = original.index(buildgraph_marker, prefix_start)
     minimal_start = original.index(minimal_marker, buildgraph_start)
+    prefix = original[prefix_start:buildgraph_start]
     buildgraph = original[buildgraph_start:minimal_start]
     minimal = original[minimal_start + len(minimal_marker):]
+
+    # Reuse the official pre-BuildGraph setup block in this BuildKit build.
+    # This avoids pulling a separate UBT-prepared image into the limited runner.
+    if "BuildUBT.sh" not in prefix or prefix.count('rm -rf "$UNREAL_ENGINE_ROOT/.git"') != 1:
+        raise SystemExit("Official pre-BuildGraph toolchain preparation block changed.")
 
     build_arg = 'ARG BUILDGRAPH_ARGS=""'
     if buildgraph.count(build_arg) != 1:
@@ -408,7 +394,10 @@ def generate_engine(context: Path, builder_image: str, prereq_image: str) -> Non
 
     write(context / "patch-installedenginebuild.py", INSTALLED_BUILD_PATCH)
     dockerfile = (
-        f"FROM {builder_image} AS builder\n"
+        f"FROM {source_image} AS source\n"
+        + "FROM source AS builder\n"
+        + prefix
+        + 'RUN echo "FRONTLINE_UBT_TOOLING_STAGE=PASS"\n'
         + "COPY patch-installedenginebuild.py /tmp/patch-installedenginebuild.py\n"
         + 'RUN python3 /tmp/patch-installedenginebuild.py "$UNREAL_ENGINE_ROOT/Engine/Build/InstalledEngineBuild.xml"\n'
         + "RUN echo 'FRONTLINE_PRE_BUILDGRAPH_DISK_SNAPSHOT' && df -h / && df -i /\n"
@@ -418,10 +407,13 @@ def generate_engine(context: Path, builder_image: str, prereq_image: str) -> Non
         + minimal
     )
     for required in (
-        "FROM " + builder_image + " AS builder",
-        "COPY patch-installedenginebuild.py /tmp/patch-installedenginebuild.py",
+        "FROM " + source_image + " AS source",
+        "FROM source AS builder",
+        "BuildUBT.sh",
+        'rm -rf "$UNREAL_ENGINE_ROOT/.git"',
         'RUN python3 /tmp/patch-installedenginebuild.py "$UNREAL_ENGINE_ROOT/Engine/Build/InstalledEngineBuild.xml"',
         "COPY --from=builder",
+        "FROM " + prereq_image + " AS minimal",
         "FORCE_ANDROID_SDK_ENABLED=1",
     ):
         if required not in dockerfile:
@@ -433,12 +425,14 @@ def generate_engine(context: Path, builder_image: str, prereq_image: str) -> Non
     if "-set:WithDDC=false" not in dockerfile or "-set:WithServer=false" not in dockerfile:
         raise SystemExit("Expected DDC/server BuildGraph reductions are missing.")
     write(context / "Dockerfile.frontline-engine", dockerfile)
+    print("FRONTLINE_UBT_PREPARATION=IN_BUILDKIT_FROM_SOURCE_IMAGE")
     print("FRONTLINE_INSTALLED_BUILD_DDC=DISABLED")
     print("FRONTLINE_INSTALLED_BUILD_SERVER=DISABLED")
 
+
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--mode", choices=("toolchain", "dependencies", "build-tools", "buildgraph-audit", "engine"), required=True)
+    parser.add_argument("--mode", choices=("toolchain", "dependencies", "buildgraph-audit", "engine"), required=True)
     parser.add_argument("--context", type=Path, required=True)
     parser.add_argument("--prerequisites-image")
     parser.add_argument("--toolchain-image")
@@ -457,10 +451,6 @@ def main() -> None:
         if not args.toolchain_image:
             parser.error("--toolchain-image is required for dependencies mode")
         generate_dependencies(context, args.toolchain_image, args.engine_build_xml)
-    elif args.mode == "build-tools":
-        if not args.source_image:
-            parser.error("--source-image is required for build-tools mode")
-        generate_buildtools(context, args.source_image)
     elif args.mode == "buildgraph-audit":
         if not args.source_image:
             parser.error("--source-image is required for buildgraph-audit mode")

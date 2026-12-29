@@ -97,27 +97,29 @@ jobs:
             --toolchain-image ghcr.io/example/frontline-toolchain:preflight \
             --engine-build-xml "$UE_BUILD_XML"
           python3 Unreal/BuildScripts/prepare_frontline_ue59_android.py \
-            --mode build-tools \
-            --context "$UE_CONTEXT" \
-            --source-image ghcr.io/example/frontline-source:preflight
-          python3 Unreal/BuildScripts/prepare_frontline_ue59_android.py \
             --mode buildgraph-audit \
             --context "$UE_CONTEXT" \
             --source-image ghcr.io/example/frontline-source:preflight
           python3 Unreal/BuildScripts/prepare_frontline_ue59_android.py \
             --mode engine \
             --context "$UE_CONTEXT" \
-            --builder-image ghcr.io/example/frontline-buildtools:preflight \
+            --source-image ghcr.io/example/frontline-source:preflight \
             --prerequisites-image ghcr.io/example/frontline-prerequisites:preflight
 
           test -s "$UE_CONTEXT/patch-toolchain.py"
           test -s "$UE_CONTEXT/patch-installedenginebuild.py"
           test -s "$UE_CONTEXT/Dockerfile.frontline-toolchain"
           test -s "$UE_CONTEXT/Dockerfile.frontline-dependencies"
-          test -s "$UE_CONTEXT/Dockerfile.frontline-buildtools"
           test -s "$UE_CONTEXT/Dockerfile.frontline-buildgraph-audit"
           test -s "$UE_CONTEXT/inspect_frontline_ue59_buildgraph.sh"
           test -s "$UE_CONTEXT/Dockerfile.frontline-engine"
+          grep -Fq 'FROM ghcr.io/example/frontline-source:preflight AS source' "$UE_CONTEXT/Dockerfile.frontline-engine"
+          grep -Fq 'FROM source AS builder' "$UE_CONTEXT/Dockerfile.frontline-engine"
+          grep -Fq 'FRONTLINE_UBT_TOOLING_STAGE=PASS' "$UE_CONTEXT/Dockerfile.frontline-engine"
+          if grep -Fq 'frontline-buildtools:preflight' "$UE_CONTEXT/Dockerfile.frontline-engine"; then
+            echo "::error::Final engine Dockerfile must not depend on the separate UBT-prepared image."
+            exit 48
+          fi
 
           grep -Fq 'tar --checkpoint=5000 --checkpoint-action=echo' "$UE_CONTEXT/patch-toolchain.py"
           grep -Fq -- '-exclude=Win64' "$UE_CONTEXT/Dockerfile.frontline-dependencies"
@@ -126,7 +128,7 @@ jobs:
             echo "::error::Unsafe broad platform exclusion detected."
             exit 43
           fi
-          grep -Fq 'BuildUBT.sh' "$UE_CONTEXT/Dockerfile.frontline-buildtools"
+          grep -Fq 'BuildUBT.sh' "$UE_CONTEXT/Dockerfile.frontline-engine"
           grep -Fq 'FROM builder AS buildgraph-audit' "$UE_CONTEXT/Dockerfile.frontline-buildgraph-audit"
           grep -Fq 'FROM scratch AS audit-export' "$UE_CONTEXT/Dockerfile.frontline-buildgraph-audit"
           grep -Fq -- '-set:WithAndroid=true' "$UE_CONTEXT/Dockerfile.frontline-buildgraph-audit"
@@ -250,7 +252,16 @@ jobs:
              abort "BuildGraph audit must use the local exporter" unless settings["outputs"].to_s.include?("type=local,dest=")
              abort "BuildGraph audit must not push an image" unless settings["push"] == false
              engine_workflow = YAML.load_file(".github/workflows/frontline-ue59-android-staged-build.yml")
-             engine_job = engine_workflow.fetch("jobs").fetch("build-engine")
+             jobs = engine_workflow.fetch("jobs")
+             abort "The separate UBT-prepared image job must be removed" if jobs.key?("build-tools")
+             engine_job = jobs.fetch("build-engine")
+             engine_needs = engine_job.fetch("needs", [])
+             abort "Final engine must depend on prepared source dependencies" unless engine_needs.include?("dependencies")
+             abort "Final engine must not depend on a separate BuildTools job" if engine_needs.include?("build-tools")
+             abort "The separate UBT image input must be removed" if engine_workflow.include?("reuse_build_tools_from_run_id")
+             abort "The separate UBT image variable must be removed" if engine_workflow.include?("UE_BUILD_TOOLS_IMAGE")
+             generator_step = engine_job.fetch("steps").find { |item| item["name"] == "Generate final Android-enabled engine Dockerfile" }
+             abort "Final engine generator must use the source image" unless generator_step && generator_step.fetch("run", "").include?("--source-image \"$UE_SOURCE_IMAGE\"") && !generator_step.fetch("run", "").include?("--builder-image")
              builder_step = engine_job.fetch("steps").find { |item| item["uses"] == "docker/setup-buildx-action@v3" }
              abort "Final engine build must use daemon-integrated BuildKit" unless builder_step && builder_step.fetch("with", {})["driver"] == "docker"
              build_step = engine_job.fetch("steps").find { |item| item["name"] == "Build, publish, and stream progress with resource snapshots" }
@@ -264,6 +275,7 @@ jobs:
              abort "Final engine build must push the stable tag after local load" unless build_script.include?("docker push \"$UE_IMAGE_BASE:5.9.0\"")
              digest_step = engine_job.fetch("steps").find { |item| item["name"] == "Record and verify the published image digest" }
              abort "Final engine digest must be read back from GHCR" unless digest_step && digest_step.fetch("run", "").include?("docker buildx imagetools inspect")
+             abort "Final engine helper must prepare UBT inside BuildKit from source" unless File.read("Unreal/BuildScripts/prepare_frontline_ue59_android.py").include?("FRONTLINE_UBT_PREPARATION=IN_BUILDKIT_FROM_SOURCE_IMAGE")
              apk_job = engine_workflow.fetch("jobs").fetch("package-visual-preview")
              abort "APK packaging must be chained after the engine build" unless apk_job["uses"] == "./.github/workflows/frontline-android-visual-preview.yml" && apk_job.fetch("needs", []).include?("build-engine")
              expected_secret = "$" + "{{ secrets.EPIC_GHCR_TOKEN }}"
