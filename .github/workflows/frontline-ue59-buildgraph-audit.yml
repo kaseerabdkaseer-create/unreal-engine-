@@ -1,0 +1,253 @@
+name: FRONTLINE UE 5.9 BuildGraph Audit (No Engine Build)
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_epic_eula:
+        description: "I (or my guardian, where required) have personally reviewed and accepted the Epic Unreal Engine license terms."
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: frontline-ue59-buildgraph-audit
+  cancel-in-progress: false
+
+env:
+  UE_BUILD_TOOLS_IMAGE: ghcr.io/${{ github.repository_owner }}/frontline-ue59-android:5.9.0-buildtools-52438342332@sha256:87372acaea3aaef6b7fbfbdceea55893a6b2c10e1e21911b9afd4fe8c6d85934
+  BUILDGRAPH_ARGS: "-set:WithAndroid=true -set:WithWin64=false -set:WithMac=false -set:WithIOS=false -set:WithTVOS=false -set:WithLinux=false -set:WithLinuxArm64=false -set:WithClient=false -set:WithServer=false -set:WithDDC=false -set:GameConfigurations=Development -set:ExtraCompileArgs=-MaxParallelActions=1"
+
+jobs:
+  license-confirmation:
+    name: Verify Epic license confirmation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require personal or guardian confirmation
+        env:
+          CONFIRMED: ${{ inputs.confirm_epic_eula }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$CONFIRMED" != "true" ]]; then
+            echo "::error::Review and accept the Epic Unreal Engine license yourself or with your guardian before inspecting the private engine image."
+            exit 20
+          fi
+          echo "EPIC_LICENSE_CONFIRMATION=RECORDED_BY_USER_OR_GUARDIAN"
+
+  inspect-buildgraph:
+    name: Inspect InstalledEngineBuild graph without compiling Unreal
+    needs: [license-confirmation]
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Prepare runner and record capacity
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo rm -rf /usr/share/swift /usr/local/share/powershell /opt/ghc /usr/local/.ghcup
+          sudo rm -rf /opt/hostedtoolcache/CodeQL /usr/share/dotnet /usr/local/lib/android/sdk
+          sudo apt-get clean
+          docker system prune -af || true
+          OUT_DIR="$RUNNER_TEMP/frontline-buildgraph-audit"
+          mkdir -p "$OUT_DIR"
+          chmod 777 "$OUT_DIR"
+          echo "OUT_DIR=$OUT_DIR" >> "$GITHUB_ENV"
+          {
+            echo "=== BEFORE IMAGE PULL ==="
+            date -u
+            nproc
+            free -h
+            df -hT /
+            df -i /
+            df -B1 --output=avail /
+          } | tee "$OUT_DIR/runner-before-pull.txt"
+          AVAIL_BYTES="$(df -B1 --output=avail / | tail -n 1 | tr -d ' ')"
+          MEM_BYTES="$(awk '/MemTotal/ {print $2 * 1024}' /proc/meminfo)"
+          (( AVAIL_BYTES >= 100 * 1024 * 1024 * 1024 )) || { echo "::error::Need at least 100 GiB free before pulling the BuildTools image."; exit 41; }
+          (( MEM_BYTES >= 12 * 1024 * 1024 * 1024 )) || { echo "::error::Need at least 12 GiB RAM."; exit 42; }
+
+      - name: Log in to private GHCR packages
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Pull pinned UBT-prepared image and measure its real footprint
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker pull "$UE_BUILD_TOOLS_IMAGE"
+          docker image inspect "$UE_BUILD_TOOLS_IMAGE" \
+            --format 'IMAGE_ID={{.Id}} IMAGE_SIZE_BYTES={{.Size}} REPO_DIGESTS={{json .RepoDigests}}' \
+            | tee "$OUT_DIR/buildtools-image-identity.txt"
+          {
+            echo
+            echo "=== AFTER IMAGE PULL ==="
+            date -u
+            free -h
+            df -hT /
+            df -i /
+            df -B1 --output=avail /
+            docker system df
+          } | tee "$OUT_DIR/runner-after-pull.txt"
+          AVAIL_BYTES="$(df -B1 --output=avail / | tail -n 1 | tr -d ' ')"
+          (( AVAIL_BYTES >= 30 * 1024 * 1024 * 1024 )) || {
+            echo "::error::Less than 30 GiB remain after the 30.14 GB-layer BuildTools image pull; stopping before UAT inspection."
+            exit 43
+          }
+
+      - name: Run BuildGraph ListOnly and export the dependency plan
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --rm \
+            --mount "type=bind,src=$OUT_DIR,dst=/tmp/frontline-buildgraph-audit" \
+            --env BUILDGRAPH_ARGS \
+            --env FORCE_ANDROID_SDK_ENABLED=1 \
+            --entrypoint /bin/bash \
+            "$UE_BUILD_TOOLS_IMAGE" \
+            -lc '
+              set -euo pipefail
+              cd /home/ue4/UnrealEngine
+              test -x Engine/Build/BatchFiles/RunUAT.sh
+              test -s Engine/Build/InstalledEngineBuild.xml
+              python3 - <<'PY'
+          import json
+          from pathlib import Path
+          v = json.loads(Path("Engine/Build/Build.version").read_text())
+          print(f"ENGINE_BUILD_VERSION={v.get('MajorVersion')}.{v.get('MinorVersion')}.{v.get('PatchVersion')}")
+          PY
+              BUILD_ID_OVERRIDE="$(python3 -c 'import json; d=json.load(open("Engine/Build/Build.version")); print("UE_%s.%s" % (d["MajorVersion"], d["MinorVersion"]))')"
+              read -r -a extra_args <<< "$BUILDGRAPH_ARGS"
+              ./Engine/Build/BatchFiles/RunUAT.sh BuildGraph \
+                -target="Make Installed Build Linux" \
+                -script=Engine/Build/InstalledEngineBuild.xml \
+                -set:HostPlatformOnly=true \
+                -set:WithClient=true \
+                -set:WithDDC=false \
+                -set:WithServer=false \
+                -set:BuildIdOverride="$BUILD_ID_OVERRIDE" \
+                -NoP4 \
+                -set:WithLinuxArm64=false \
+                -set:WithClient=true \
+                "${extra_args[@]}" \
+                -ListOnly \
+                -ShowDeps \
+                -Preprocess=/tmp/frontline-buildgraph-audit/InstalledEngineBuild.preprocessed.xml \
+                -Export=/tmp/frontline-buildgraph-audit/InstalledEngineBuild.graph.json \
+                2>&1 | tee /tmp/frontline-buildgraph-audit/buildgraph-list-only.raw.log
+            '
+          test -s "$OUT_DIR/InstalledEngineBuild.graph.json"
+          test -s "$OUT_DIR/InstalledEngineBuild.preprocessed.xml"
+          echo "FRONTLINE_BUILDGRAPH_LIST_ONLY=PASS"
+
+      - name: Create sanitized BuildGraph audit report
+        if: always()
+        shell: bash
+        run: |
+          python3 - "$OUT_DIR" "$GITHUB_STEP_SUMMARY" <<'PY'
+          import json
+          import re
+          import sys
+          from pathlib import Path
+
+          out = Path(sys.argv[1])
+          summary_path = Path(sys.argv[2])
+          report = out / "audit-report.txt"
+          lines = [
+              "FRONTLINE UE 5.9 — BuildGraph inspection report",
+              "Mode: ListOnly / ShowDeps / Export / Preprocess",
+              "Engine C++ compilation: NOT REQUESTED",
+              "Installed Build execution: NOT REQUESTED",
+              "",
+          ]
+
+          for filename in (
+              "buildtools-image-identity.txt",
+              "runner-before-pull.txt",
+              "runner-after-pull.txt",
+          ):
+              path = out / filename
+              if path.is_file():
+                  lines.append(f"=== {filename} ===")
+                  lines.extend(path.read_text(errors="replace").splitlines())
+                  lines.append("")
+
+          graph_path = out / "InstalledEngineBuild.graph.json"
+          if graph_path.is_file():
+              try:
+                  graph = json.loads(graph_path.read_text(encoding="utf-8"))
+                  lines.append("=== EXPORTED GRAPH STRUCTURE ===")
+                  if isinstance(graph, dict):
+                      lines.append("top-level keys: " + ", ".join(sorted(map(str, graph.keys()))))
+                  else:
+                      lines.append("top-level type: " + type(graph).__name__)
+                  candidates = set()
+                  def walk(value):
+                      if isinstance(value, dict):
+                          name = value.get("Name", value.get("name"))
+                          if isinstance(name, str) and name:
+                              if any(k in value for k in ("Agent", "Dependencies", "DependsOn", "Inputs", "Outputs")):
+                                  candidates.add(name)
+                          for key, child in value.items():
+                              if str(key).lower() in ("nodes", "buildnodes") and isinstance(child, dict):
+                                  candidates.update(str(k) for k in child.keys())
+                              walk(child)
+                      elif isinstance(value, list):
+                          for child in value:
+                              walk(child)
+                  walk(graph)
+                  lines.append(f"candidate node names: {len(candidates)}")
+                  for name in sorted(candidates)[:300]:
+                      lines.append("NODE " + name)
+                  lines.append(f"export size bytes: {graph_path.stat().st_size}")
+              except Exception as exc:
+                  lines.append("Graph JSON parse error: " + str(exc))
+          else:
+              lines.append("Graph JSON: NOT CREATED")
+
+          xml_path = out / "InstalledEngineBuild.preprocessed.xml"
+          lines.append(f"Preprocessed XML created: {xml_path.is_file()}")
+          if xml_path.is_file():
+              lines.append(f"Preprocessed XML size bytes: {xml_path.stat().st_size}")
+
+          log_path = out / "buildgraph-list-only.raw.log"
+          if log_path.is_file():
+              lines.append("")
+              lines.append("=== FILTERED NODE / DEPENDENCY / ERROR LINES ===")
+              pattern = re.compile(r"node|agent|target|depend|option|android|linux|editor|warning|error|invalid|unknown", re.I)
+              emitted = 0
+              for line in log_path.read_text(errors="replace").splitlines():
+                  if pattern.search(line) and len(line) <= 500:
+                      line = re.sub(r"/home/ue4/UnrealEngine[^\s:]*", "[UE_ROOT]", line)
+                      line = re.sub(r"gh[pousr]_[A-Za-z0-9]{20,}", "[REDACTED_TOKEN]", line)
+                      lines.append(line)
+                      emitted += 1
+                      if emitted >= 400:
+                          lines.append("[Further matching lines omitted]")
+                          break
+              if emitted == 0:
+                  lines.append("No matching node/dependency/error lines found in the log.")
+          else:
+              lines.append("ListOnly log: NOT CREATED")
+
+          report.write_text("\n".join(lines) + "\n", encoding="utf-8")
+          if summary_path:
+              with summary_path.open("a", encoding="utf-8") as stream:
+                  stream.write("## FRONTLINE BuildGraph audit\n\n")
+                  stream.write(report.read_text(encoding="utf-8")[:30000])
+          PY
+
+      - name: Upload sanitized BuildGraph audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontline-ue59-buildgraph-audit-${{ github.run_id }}
+          path: ${{ runner.temp }}/frontline-buildgraph-audit/audit-report.txt
+          if-no-files-found: warn
+          retention-days: 7
