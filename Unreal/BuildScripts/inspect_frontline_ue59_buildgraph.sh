@@ -24,13 +24,11 @@ echo "FRONTLINE_BUILDGRAPH_AUDIT_ENGINE_COMPILE=NOT_REQUESTED"
   -target="Make Installed Build Linux" \
   -script=Engine/Build/InstalledEngineBuild.xml \
   -set:HostPlatformOnly=true \
-  -set:WithClient=true \
   -set:WithDDC=false \
   -set:WithServer=false \
   -set:BuildIdOverride="$BUILD_ID_OVERRIDE" \
   -NoP4 \
   -set:WithLinuxArm64=false \
-  -set:WithClient=true \
   "${extra_args[@]}" \
   -ListOnly \
   -ShowDeps \
