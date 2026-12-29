@@ -66,9 +66,17 @@ for line in optional_editor_lines:
     elif count != 0:
         raise SystemExit("Unexpected duplicate optional Linux editor entry: " + line[:100])
 
-required_linux_editor = '<Compile Target="UnrealEditor" Platform="Linux" Configuration="Development" Tag="#UnrealEditor Linux" Arguments="-precompile -allmodules $(ExtraCompileArgs)"/>'
+editor_dev_allmodules = '<Compile Target="UnrealEditor" Platform="Linux" Configuration="Development" Tag="#UnrealEditor Linux" Arguments="-precompile -allmodules $(ExtraCompileArgs)"/>'
+editor_dev_minimal = '<Compile Target="UnrealEditor" Platform="Linux" Configuration="Development" Tag="#UnrealEditor Linux" Arguments="-precompile $(ExtraCompileArgs)"/>'
+if editor_section.count(editor_dev_allmodules) == 1:
+    editor_section = editor_section.replace(editor_dev_allmodules, editor_dev_minimal, 1)
+elif editor_section.count(editor_dev_minimal) != 1:
+    raise SystemExit("Expected exactly one Linux Development Editor compile entry (original or minimized).")
+required_linux_editor = editor_dev_minimal
 if editor_section.count(required_linux_editor) != 1:
-    raise SystemExit("Required Linux Development editor compile entry is missing or duplicated.")
+    raise SystemExit("Required minimized Linux Development editor compile entry is missing or duplicated.")
+if "-allmodules" in editor_section:
+    raise SystemExit("The FRONTLINE Linux Editor agent still requests every engine module.")
 if 'Configuration="DebugGame"' in editor_section or "LiveLinkHub.uproject" in editor_section or "UnrealCanvasApp.uproject" in editor_section:
     raise SystemExit("An excluded optional Linux editor target remains.")
 xml = xml[:editor_start] + editor_section + xml[editor_end:]
@@ -157,6 +165,7 @@ print("INSTALLED_BUILD_ANDROID_ARCHITECTURE=arm64")
 print("FRONTLINE_INSTALLED_BUILD_LINUX_EDITOR=DEVELOPMENT_ONLY")
 print("FRONTLINE_INSTALLED_BUILD_LINUX_OPTIONAL_APPS=OMITTED")
 print("FRONTLINE_INSTALLED_BUILD_LINUX_FEATURE_PACKS=OMITTED")
+print("FRONTLINE_INSTALLED_BUILD_LINUX_EDITOR_MODULE_SCOPE=TARGET_DEPENDENCIES_ONLY")
 '''
 
 
@@ -215,8 +224,18 @@ def generate_dependencies(context: Path, toolchain_image: str, engine_build_xml:
             start = parsed.index(start_marker)
             end = parsed.index("</Agent>", start)
             linux_agent = parsed[start:end]
-            if '<Property Name="AndroidArchitectures" Value="arm64"/>' not in parsed or "#UnrealGame Android" in linux_agent:
-                raise SystemExit("InstalledEngineBuild.xml patch smoke test did not produce the expected result.")
+            editor_start = parsed.index('<Agent Name="Editor Linux" Type="Linux_Licensee">')
+            editor_end = parsed.index("</Agent>", editor_start)
+            linux_editor = parsed[editor_start:editor_end]
+            if (
+                '<Property Name="AndroidArchitectures" Value="arm64"/>' not in parsed
+                or "#UnrealGame Android" in linux_agent
+                or "Make Feature Packs LinuxNative" in linux_agent
+                or 'Configuration="DebugGame"' in linux_editor
+                or "-allmodules" in linux_editor
+                or 'Configuration="Development"' not in linux_editor
+            ):
+                raise SystemExit("InstalledEngineBuild.xml patch smoke test did not produce the minimized Android-focused result.")
     if set(EXCLUDED) & set(FORBIDDEN):
         raise SystemExit("Unsafe generic platform dependency exclusion detected.")
     excludes = " ".join(f"-exclude={item}" for item in EXCLUDED)

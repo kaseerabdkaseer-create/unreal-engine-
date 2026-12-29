@@ -148,13 +148,20 @@ jobs:
           grep -Fq 'FRONTLINE_INSTALLED_BUILD_LINUX_EDITOR=DEVELOPMENT_ONLY' "$UE_CONTEXT/patch-installedenginebuild.py"
           grep -Fq 'FRONTLINE_INSTALLED_BUILD_LINUX_OPTIONAL_APPS=OMITTED' "$UE_CONTEXT/patch-installedenginebuild.py"
           grep -Fq 'FRONTLINE_INSTALLED_BUILD_LINUX_FEATURE_PACKS=OMITTED' "$UE_CONTEXT/patch-installedenginebuild.py"
+          grep -Fq 'FRONTLINE_INSTALLED_BUILD_LINUX_EDITOR_MODULE_SCOPE=TARGET_DEPENDENCIES_ONLY' "$UE_CONTEXT/patch-installedenginebuild.py"
           grep -Fq 'optional_editor_lines' "$UE_CONTEXT/patch-installedenginebuild.py"
           grep -Fq 'required_linux_editor' "$UE_CONTEXT/patch-installedenginebuild.py"
           # The helper executes the XML patch and asserts that DebugGame was removed from the Editor Linux agent.
-          grep -Fq 'maxUsedSpace = "80GB"' .github/workflows/frontline-ue59-android-staged-build.yml
-          grep -Fq 'minFreeSpace = "20GB"' .github/workflows/frontline-ue59-android-staged-build.yml
-          grep -Fq 'BUILDER_CID=' .github/workflows/frontline-ue59-android-staged-build.yml
-          grep -Fq 'df -hT /var/lib/buildkit' .github/workflows/frontline-ue59-android-staged-build.yml
+          grep -Fq 'driver: docker' .github/workflows/frontline-ue59-android-staged-build.yml
+          grep -Fq "docker info --format 'DockerRootDir={{.DockerRootDir}}'" .github/workflows/frontline-ue59-android-staged-build.yml
+          if grep -Fq 'BUILDER_CID=' .github/workflows/frontline-ue59-android-staged-build.yml; then
+            echo "::error::The final build must not depend on a separate BuildKit container volume."
+            exit 46
+          fi
+          grep -Fq 'workflow_call:' .github/workflows/frontline-android-visual-preview.yml
+          grep -Fq 'uses: ./.github/workflows/frontline-android-visual-preview.yml' .github/workflows/frontline-ue59-android-staged-build.yml
+          grep -Fq 'confirm_android_sdk_licenses:' .github/workflows/frontline-ue59-android-staged-build.yml
+          grep -Fq 'confirm_visual_preview_only:' .github/workflows/frontline-ue59-android-staged-build.yml
           grep -Fq -- '-set:WithAndroid=true' .github/workflows/frontline-ue59-android-staged-build.yml
           grep -Fq -- '-set:WithLinux=false' .github/workflows/frontline-ue59-android-staged-build.yml
           grep -Fq -- '-set:WithClient=false' .github/workflows/frontline-ue59-android-staged-build.yml
@@ -235,6 +242,12 @@ jobs:
              abort "BuildGraph audit must export the scratch audit target" unless settings["target"] == "audit-export"
              abort "BuildGraph audit must use the local exporter" unless settings["outputs"].to_s.include?("type=local,dest=")
              abort "BuildGraph audit must not push an image" unless settings["push"] == false
+             engine_workflow = YAML.load_file(".github/workflows/frontline-ue59-android-staged-build.yml")
+             engine_job = engine_workflow.fetch("jobs").fetch("build-engine")
+             builder_step = engine_job.fetch("steps").find { |item| item["uses"] == "docker/setup-buildx-action@v3" }
+             abort "Final engine build must use daemon-integrated BuildKit" unless builder_step && builder_step.fetch("with", {})["driver"] == "docker"
+             apk_job = engine_workflow.fetch("jobs").fetch("package-visual-preview")
+             abort "APK packaging must be chained after the engine build" unless apk_job["uses"] == "./.github/workflows/frontline-android-visual-preview.yml" && apk_job.fetch("needs", []).include?("build-engine")
            '
           test -s "$UE_CONTEXT/patch-installedenginebuild.py"
           grep -Fq 'COPY patch-installedenginebuild.py /tmp/patch-installedenginebuild.py' "$UE_CONTEXT/Dockerfile.frontline-engine"
@@ -264,7 +277,10 @@ jobs:
           assert 'Configuration="Development"' in linux_editor
           assert "LiveLinkHub.uproject" not in linux_editor
           assert "UnrealCanvasApp.uproject" not in linux_editor
+          assert "-allmodules" not in linux_editor
+          assert 'Configuration="DebugGame"' not in linux_editor
           print("FRONTLINE_INSTALLED_BUILD_XML_IDEMPOTENT=PASS")
+          print("FRONTLINE_EDITOR_MODULE_SCOPE=TARGET_DEPENDENCIES_ONLY")
           PY
           echo "FRONTLINE_ANDROID_STAGED_DOCKERFILE_SMOKE=PASS"
 
