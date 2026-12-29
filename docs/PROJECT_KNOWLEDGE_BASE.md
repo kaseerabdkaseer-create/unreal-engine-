@@ -462,3 +462,27 @@
 - **الإصلاح:** تصحيح موضع السطر في إعداد Workflow ضمن commit `e1fd9d7e2b28fc1635b92ca5fdbe7b223f5c8697`، وتثبيت `cancel-in-progress=true` حتى لا تستمر عمليات صورة قديمة بالتوازي مع آخر إعداد تم تدقيقه، في commit `9f1d9aa2b9b9fa76be1d8cdfcfaa3369006333d4`.
 - **الحالة:** إصلاح committed؛ فحص ما قبل البناء للتكوين الجديد لا يزال قيد التحقق. لم يبدأ بناء صورة ناجح بعد، ولم يُنتج APK.
 - **الوقاية:** إبقاء خطوات فحص الموارد وPython/XML patch في مرحلة منفصلة قبل Buildx، والتحقق من المخرجات قبل تنزيل اعتماديات Unreal أو بدء BuildGraph. لا تُعلن هذه المشكلة Resolved حتى يظهر نجاح step 4 ثم استمرار الصورة إلى نشر digest.
+
+
+### KB-024 — إلغاء بناء صورة Android-enabled بعد طول التنفيذ ومراجعة بدائل المحرك الجاهز
+- **التاريخ:** 2026-12-29.
+- **Run/Job:** `52374034011` / `161997384025` (Run #23).
+- **الفرع/Commit:** `preview/android-visual-only` / `e59c2843192de5fa422d94e231c692bf918115a6`.
+- **الرابط:** https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52374034011
+- **العَرَض:** استمر Docker Buildx في خطوة `Build and publish the private Android-enabled Unreal 5.9 image` لأكثر من أربع ساعات. أظهر المستخدم صورة GitHub Actions عند نحو 4 ساعات و21 دقيقة، بينما ظلت خطوة تسجيل الـDigest معلقة.
+- **النتيجة المؤكدة:** أُلغي التشغيل يدوياً. عند التحقق، أصبحت الخطوة 7 `completed/cancelled`، وانتهت جميع خطوات Post/cleanup بنجاح. الخطوة 8 `skipped`. لم تُنشر Artifacts ولم يُسجل Image Digest. تعذر تنزيل سجلات الخطوة الجارية من واجهة GitHub API بسبب `BlobNotFound`، لذلك لا يجوز الجزم هل توقفت عند تنزيل Clang أو استخراجها أو BuildGraph في هذا التشغيل.
+- **ما لم يثبت:** لم تُختبر صورة Unreal Android-enabled الناتجة؛ لم تُنشر صورة؛ لم ينجح Android UBT target probe؛ ولم ينتج APK.
+- **مراجعة البدائل الرسمية:**
+  1. Epic توضح أن صور الحاويات الرسمية `dev` و`dev-slim` تحتويان Installed Build جاهزاً ويمكن تنزيلهما دون بنائهما من المصدر. لكن Dockerfile الرسمي لفرع 5.9 ينفذ Installed Build مع `-set:HostPlatformOnly=true`، ولذلك لا يجوز افتراض أن الصورة الجاهزة تشمل Android.
+  2. مرجع Epic لـInstalled Build يعرّف `WithAndroid=true` كخيار تضمين Android. لذلك لا يمكن اعتبار صورة Host-only بديلاً مؤكداً لتغليف Android.
+  3. جدول ميزات Unreal Containers المجتمعي يذكر أن الصور الرسمية الجاهزة وue4-docker لا توفران Android cross-compilation كميزة جاهزة؛ مصدر Custom Dockerfiles يختلف حسب الإعداد. لا يُعتمد أي image خارجي إلا بعد فحص مصدره وتراخيصه واجتياز Android UBT probe.
+  4. وثيقة Linux Development Quickstart تسمح بتنزيل Installed Build مسبق الترجمة بصيغة ZIP، لكنها لا تثبت في هذه الوثيقة أن حزمة Linux المحددة تتضمن Android Target Platform. يبقى هذا المسار **غير محسوم** حتى فحص الحزمة نفسها واختبار UBT.
+- **السبب الجذري للتوقف في Run #23:** غير محسوم بسبب عدم توفر سجلات الخطوة. طول مدة التنفيذ وحده لا يثبت سبباً تقنياً محدداً.
+- **قرار العملية:** عدم إعادة تشغيل workflow الحالي بصيغته نفسها. إبقاء كل صور التطوير الخاصة ضمن GHCR الخاص، وعدم نشر Engine Tools علناً. إجراء مراجعة تصميم قبل أي build مكلف.
+- **التصميم المطلوب للمحاولة التالية:**
+  1. فصل تنزيل GitDependencies عن تنزيل/استخراج Linux Clang toolchain وعن BuildGraph في وحدات مستقلة يمكن التحقق من مخرجاتها.
+  2. إعداد وسيلة استمرارية للمرحلة المكتملة (مرحلة وسيطة خاصة في GHCR أو تخزين دائم موثوق)، واختبار استرجاعها قبل إطلاق BuildGraph الكامل؛ لا يُفترض أن cache mount المحلي يبقى بين GitHub-hosted runners.
+  3. فحص ما إذا كانت حزمة Linux Installed Build الرسمية تتضمن ملفات Android المطلوبة قبل اختيارها كمسار بديل.
+  4. جعل أي تشغيل جديد يبدأ باختبار Android UBT صغير، ثم اختبار بناء مشروع C++، ثم Cook/Stage/Package؛ لا تُستورد الأصول قبل اجتياز بوابة دعم Android.
+  5. عدم تعديل workflow المكلف أثناء تشغيله، وضبط concurrency بحيث لا تلغي تحديثات عادية عملية بناء مقصودة.
+- **معيار الإغلاق:** لا تُعلن مرحلة المحرك مكتملة قبل نشر صورة خاصة وتسجيل Digest واجتياز Android UBT probe. ولا يُعلن APK مكتمل قبل رفع ملف APK صالح والتحقق من package name وSHA-256.
