@@ -8,6 +8,11 @@ on:
         required: true
         type: boolean
         default: false
+      reuse_staged_images_from_run_id:
+        description: "Reuse previously published private prerequisites, Clang, and Unreal dependency images from this run ID."
+        required: false
+        type: string
+        default: "52424777566"
 
 permissions:
   contents: read
@@ -22,9 +27,9 @@ env:
   UE_SOURCE_BRANCH: "5.9"
   UE_BASE_IMAGE: nvidia/opengl:1.2-glvnd-devel-ubuntu22.04
   UE_IMAGE_BASE: ghcr.io/${{ github.repository_owner }}/frontline-ue59-android
-  UE_PREREQUISITES_IMAGE: ghcr.io/${{ github.repository_owner }}/frontline-ue59-android:5.9.0-prerequisites-${{ github.run_id }}
-  UE_TOOLCHAIN_IMAGE: ghcr.io/${{ github.repository_owner }}/frontline-ue59-android:5.9.0-toolchain-${{ github.run_id }}
-  UE_SOURCE_IMAGE: ghcr.io/${{ github.repository_owner }}/frontline-ue59-android:5.9.0-source-${{ github.run_id }}
+  UE_PREREQUISITES_IMAGE: ghcr.io/${{ github.repository_owner }}/frontline-ue59-android:5.9.0-prerequisites-${{ inputs.reuse_staged_images_from_run_id || github.run_id }}
+  UE_TOOLCHAIN_IMAGE: ghcr.io/${{ github.repository_owner }}/frontline-ue59-android:5.9.0-toolchain-${{ inputs.reuse_staged_images_from_run_id || github.run_id }}
+  UE_SOURCE_IMAGE: ghcr.io/${{ github.repository_owner }}/frontline-ue59-android:5.9.0-source-${{ inputs.reuse_staged_images_from_run_id || github.run_id }}
   UE_BUILD_TOOLS_IMAGE: ghcr.io/${{ github.repository_owner }}/frontline-ue59-android:5.9.0-buildtools-${{ github.run_id }}
   UE_FINAL_RUN_IMAGE: ghcr.io/${{ github.repository_owner }}/frontline-ue59-android:5.9.0-run-${{ github.run_id }}
 
@@ -373,6 +378,16 @@ jobs:
           git clone --depth 1 --filter=blob:none --sparse --single-branch --branch "$UE_SOURCE_BRANCH" "$UE_SOURCE_REPO" "$DEST"
           git -C "$DEST" sparse-checkout set Engine/Extras/Containers/Dockerfiles/linux/dev-slim
           echo "path=$DEST/Engine/Extras/Containers/Dockerfiles/linux/dev-slim" >> "$GITHUB_OUTPUT"
+
+      - name: Verify the Unreal Docker context path
+        shell: bash
+        env:
+          CONTEXT_PATH: ${{ steps.context.outputs.path }}
+        run: |
+          set -euo pipefail
+          printf 'UE_DOCKER_CONTEXT=%s\\n' "$CONTEXT_PATH"
+          test -d "$CONTEXT_PATH"
+          test -s "$CONTEXT_PATH/Dockerfile"
 
       - name: Generate the pre-BuildGraph toolchain Dockerfile
         shell: bash
