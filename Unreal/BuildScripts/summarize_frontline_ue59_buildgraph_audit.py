@@ -32,8 +32,8 @@ def collect_node_names(value: Any, found: set[str]) -> None:
 
 
 def redact(line: str) -> str:
-    line = re.sub(r"/home/ue4/UnrealEngine[^\\s:]*", "[UE_ROOT]", line)
-    line = re.sub(r"/home/runner/[^\\s:]*", "[RUNNER_PATH]", line)
+    line = re.sub(r"/home/ue4/UnrealEngine[^\s:]*", "[UE_ROOT]", line)
+    line = re.sub(r"/home/runner/[^\s:]*", "[RUNNER_PATH]", line)
     line = re.sub(r"gh[pousr]_[A-Za-z0-9]{20,}", "[REDACTED_TOKEN]", line)
     return line.rstrip()
 
@@ -110,11 +110,11 @@ def main() -> None:
     else:
         lines.append("ListOnly log: NOT CREATED")
 
-    report_path.write_text("\\n".join(lines) + "\\n", encoding="utf-8")
+    report_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(report_path.read_text(encoding="utf-8"))
     if args.summary:
         with args.summary.open("a", encoding="utf-8") as stream:
-            stream.write("## FRONTLINE BuildGraph audit\\n\\n")
+            stream.write("## FRONTLINE BuildGraph audit\n\n")
             stream.write(report_path.read_text(encoding="utf-8")[:30000])
 
 
