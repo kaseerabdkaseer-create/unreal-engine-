@@ -186,7 +186,7 @@ jobs:
           # target descriptors from this disposable CI checkout so UAT sees one Game
           # target and one Editor target. The repository and main project are untouched.
           echo "=== Isolate preview target discovery in the temporary CI workspace ==="
-          rm -f /workspace/Unreal/Source/FRONTLINE.Target.cs \\
+          rm -f /workspace/Unreal/Source/FRONTLINE.Target.cs \
                 /workspace/Unreal/Source/FRONTLINEEditor.Target.cs
           test -s /workspace/Unreal/Source/FRONTLINEPreview.Target.cs
           test -s /workspace/Unreal/Source/FRONTLINEPreviewEditor.Target.cs
