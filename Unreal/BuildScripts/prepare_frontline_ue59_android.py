@@ -181,52 +181,82 @@ RUN python3 /tmp/patch-installedenginebuild.py "$UNREAL_ENGINE_ROOT/Engine/Build
     write(context / "Dockerfile.frontline-dependencies", dockerfile)
 
 
-def generate_engine(context: Path, source_image: str, prereq_image: str) -> None:
+def generate_buildtools(context: Path, source_image: str) -> None:
     official = context / "Dockerfile"
     if not official.is_file():
         raise SystemExit(f"Missing official Dockerfile: {official}")
     original = official.read_text(encoding="utf-8")
     builder_marker = "FROM source as builder\n"
-    minimal_marker = "FROM prerequisites as minimal\n"
-    if original.count(builder_marker) != 1 or original.count(minimal_marker) != 1:
-        raise SystemExit("Official UE 5.9 Dockerfile stage markers changed; refusing to generate overlay.")
-    start = original.index(builder_marker)
-    middle = original.index(minimal_marker, start)
-    builder = original[start:middle]
-    minimal = original[middle + len(minimal_marker):]
-
-    build_arg = 'ARG BUILDGRAPH_ARGS=""'
-    if builder.count(build_arg) != 1:
-        raise SystemExit("Expected exactly one BUILDGRAPH_ARGS declaration in official builder stage.")
-    builder = builder.replace(build_arg, build_arg + "\nENV FORCE_ANDROID_SDK_ENABLED=1", 1)
-
-    selector = "Build.sh UnrealVersionSelector Linux Shipping -AllCores -NoUBA"
-    if builder.count(selector) != 1:
-        raise SystemExit("Expected exactly one UnrealVersionSelector build command.")
-    builder = builder.replace(selector, "Build.sh UnrealVersionSelector Linux Shipping -MaxParallelActions=1 -NoUBA", 1)
-
+    buildgraph_marker = "# Create an Installed Build of the Engine\n"
+    if original.count(builder_marker) != 1 or original.count(buildgraph_marker) != 1:
+        raise SystemExit("Official UE 5.9 builder-stage markers changed; refusing to generate build-tools overlay.")
+    builder_start = original.index(builder_marker)
+    prefix_start = builder_start + len(builder_marker)
+    buildgraph_start = original.index(buildgraph_marker, prefix_start)
+    prefix = original[prefix_start:buildgraph_start]
+    if "BuildUBT.sh" not in prefix or prefix.count("rm -rf \"$UNREAL_ENGINE_ROOT/.git\"") != 1:
+        raise SystemExit("Official pre-BuildGraph toolchain preparation block changed.")
     dockerfile = (
         f"FROM {source_image} AS source\n"
-        + builder
+        "FROM source AS builder\n"
+        + prefix
+        + 'RUN echo "FRONTLINE_UBT_TOOLING_STAGE=PASS"\n'
+    )
+    if "BuildUBT.sh" not in dockerfile or "NuGetAudit=false" not in dockerfile:
+        raise SystemExit("Generated UBT preparation image is missing required official steps.")
+    write(context / "Dockerfile.frontline-buildtools", dockerfile)
+
+
+def generate_engine(context: Path, builder_image: str, prereq_image: str) -> None:
+    official = context / "Dockerfile"
+    if not official.is_file():
+        raise SystemExit(f"Missing official Dockerfile: {official}")
+    original = official.read_text(encoding="utf-8")
+    builder_marker = "FROM source as builder\n"
+    buildgraph_marker = "# Create an Installed Build of the Engine\n"
+    minimal_marker = "FROM prerequisites as minimal\n"
+    if (original.count(builder_marker) != 1 or
+        original.count(buildgraph_marker) != 1 or
+        original.count(minimal_marker) != 1):
+        raise SystemExit("Official UE 5.9 Dockerfile stage markers changed; refusing to generate overlay.")
+    builder_start = original.index(builder_marker)
+    buildgraph_start = original.index(buildgraph_marker, builder_start)
+    minimal_start = original.index(minimal_marker, buildgraph_start)
+    buildgraph = original[buildgraph_start:minimal_start]
+    minimal = original[minimal_start + len(minimal_marker):]
+
+    build_arg = 'ARG BUILDGRAPH_ARGS=""'
+    if buildgraph.count(build_arg) != 1:
+        raise SystemExit("Expected exactly one BUILDGRAPH_ARGS declaration in official BuildGraph block.")
+    buildgraph = buildgraph.replace(build_arg, build_arg + "\nENV FORCE_ANDROID_SDK_ENABLED=1", 1)
+
+    selector = "Build.sh UnrealVersionSelector Linux Shipping -AllCores -NoUBA"
+    if buildgraph.count(selector) != 1:
+        raise SystemExit("Expected exactly one UnrealVersionSelector build command.")
+    buildgraph = buildgraph.replace(selector, "Build.sh UnrealVersionSelector Linux Shipping -MaxParallelActions=1 -NoUBA", 1)
+
+    dockerfile = (
+        f"FROM {builder_image} AS builder\n"
+        + buildgraph
         + f"FROM {prereq_image} AS minimal\n"
         + "ENV FORCE_ANDROID_SDK_ENABLED=1\n"
         + minimal
     )
-    for required in ("FROM source as builder", "COPY --from=builder", "FORCE_ANDROID_SDK_ENABLED=1"):
+    for required in ("FROM " + builder_image + " AS builder", "COPY --from=builder", "FORCE_ANDROID_SDK_ENABLED=1"):
         if required not in dockerfile:
             raise SystemExit(f"Generated engine Dockerfile is missing required content: {required}")
     if "UnrealVersionSelector Linux Shipping -AllCores" in dockerfile:
         raise SystemExit("Unbounded UnrealVersionSelector parallelism remains enabled.")
     write(context / "Dockerfile.frontline-engine", dockerfile)
 
-
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--mode", choices=("toolchain", "dependencies", "engine"), required=True)
+    parser.add_argument("--mode", choices=("toolchain", "dependencies", "build-tools", "engine"), required=True)
     parser.add_argument("--context", type=Path, required=True)
     parser.add_argument("--prerequisites-image")
     parser.add_argument("--toolchain-image")
     parser.add_argument("--source-image")
+    parser.add_argument("--builder-image")
     parser.add_argument("--engine-build-xml", type=Path)
     args = parser.parse_args()
     context = args.context.resolve()
@@ -240,10 +270,14 @@ def main() -> None:
         if not args.toolchain_image:
             parser.error("--toolchain-image is required for dependencies mode")
         generate_dependencies(context, args.toolchain_image, args.engine_build_xml)
+    elif args.mode == "build-tools":
+        if not args.source_image:
+            parser.error("--source-image is required for build-tools mode")
+        generate_buildtools(context, args.source_image)
     else:
-        if not args.source_image or not args.prerequisites_image:
-            parser.error("--source-image and --prerequisites-image are required for engine mode")
-        generate_engine(context, args.source_image, args.prerequisites_image)
+        if not args.builder_image or not args.prerequisites_image:
+            parser.error("--builder-image and --prerequisites-image are required for engine mode")
+        generate_engine(context, args.builder_image, args.prerequisites_image)
     print(f"FRONTLINE_UE59_DOCKERFILE_GENERATION=PASS ({args.mode})")
 
 
