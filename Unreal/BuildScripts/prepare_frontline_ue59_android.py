@@ -127,7 +127,8 @@ COPY patch-toolchain.py /tmp/patch-toolchain.py
 RUN set -eu; \\
     python3 /tmp/patch-toolchain.py "$UNREAL_ENGINE_ROOT/Engine/Build/BatchFiles/Linux/SetupToolchain.sh"; \\
     "$UNREAL_ENGINE_ROOT/Engine/Build/BatchFiles/Linux/SetupToolchain.sh"; \\
-    test -d "$UNREAL_ENGINE_ROOT/Engine/Extras/ThirdPartyNotUE/SDKs/HostLinux/Linux_x64"; \\
+    TOOLCHAIN_VERSION="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))[\"MainVersion\"])' "$UNREAL_ENGINE_ROOT/Engine/Config/Linux/Linux_SDK.json")"; \\
+    test -d "$UNREAL_ENGINE_ROOT/Engine/Extras/ThirdPartyNotUE/SDKs/HostLinux/Linux_x64/$TOOLCHAIN_VERSION"; \\
     find "$UNREAL_ENGINE_ROOT/.git/ue4-sdks" -maxdepth 1 -type f -name '*.tar.gz' -delete 2>/dev/null || true; \\
     echo "FRONTLINE_CLANG_TOOLCHAIN_STAGE=PASS"
 '''
