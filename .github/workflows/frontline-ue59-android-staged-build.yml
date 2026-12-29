@@ -8,6 +8,16 @@ on:
         required: true
         type: boolean
         default: false
+      confirm_android_sdk_licenses:
+        description: "I (or my guardian, where required) have personally reviewed and accepted the Google Android SDK/NDK license terms."
+        required: true
+        type: boolean
+        default: false
+      confirm_visual_preview_only:
+        description: "I understand the APK is a static visual showcase of 10 buildings and 9 environment assets only."
+        required: true
+        type: boolean
+        default: false
       reuse_staged_images_from_run_id:
         description: "Reuse previously published private prerequisites, Clang, and Unreal dependency images from this run ID."
         required: false
@@ -20,6 +30,7 @@ on:
         default: "52438342332"
 
 permissions:
+  actions: read
   contents: read
   packages: write
 
@@ -43,17 +54,29 @@ jobs:
     name: Verify Epic license confirmation
     runs-on: ubuntu-latest
     steps:
-      - name: Require personal or guardian confirmation
+      - name: Require all license and preview confirmations
         env:
-          CONFIRMED: ${{ inputs.confirm_epic_eula }}
+          EPIC_CONFIRMED: ${{ inputs.confirm_epic_eula }}
+          ANDROID_LICENSES_CONFIRMED: ${{ inputs.confirm_android_sdk_licenses }}
+          VISUAL_PREVIEW_CONFIRMED: ${{ inputs.confirm_visual_preview_only }}
         shell: bash
         run: |
           set -euo pipefail
-          if [[ "$CONFIRMED" != "true" ]]; then
-            echo "::error::Review and accept the Epic Unreal Engine license yourself or with your guardian before starting this build."
+          if [[ "$EPIC_CONFIRMED" != "true" ]]; then
+            echo "::error::Review and accept the current Epic Unreal Engine license yourself or with your guardian before starting this build."
             exit 20
           fi
+          if [[ "$ANDROID_LICENSES_CONFIRMED" != "true" ]]; then
+            echo "::error::Review and accept the Google Android SDK/NDK license terms yourself or with your guardian before starting this build."
+            exit 21
+          fi
+          if [[ "$VISUAL_PREVIEW_CONFIRMED" != "true" ]]; then
+            echo "::error::Confirm that the APK is a static visual preview only before starting this build."
+            exit 22
+          fi
           echo "EPIC_LICENSE_CONFIRMATION=RECORDED_BY_USER_OR_GUARDIAN"
+          echo "ANDROID_SDK_LICENSE_CONFIRMATION=RECORDED_BY_USER_OR_GUARDIAN"
+          echo "FRONTLINE_VISUAL_PREVIEW_SCOPE=CONFIRMED"
 
   prerequisites:
     name: Validate scripts and prepare container prerequisites
@@ -488,13 +511,7 @@ jobs:
 
       - uses: docker/setup-buildx-action@v3
         with:
-          buildkitd-config-inline: |
-            [worker.oci]
-              gc = true
-              reservedSpace = "10GB"
-              maxUsedSpace = "80GB"
-              minFreeSpace = "20GB"
-              max-parallelism = 1
+          driver: docker
 
       - name: Log in to GHCR
         uses: docker/login-action@v3
@@ -528,9 +545,6 @@ jobs:
           META="$RUNNER_TEMP/frontline-ue59-engine-metadata.json"
           REPORT="$DIAG_DIR/diagnostics.txt"
           STATUS_FILE="$DIAG_DIR/build-exit-code.txt"
-          BUILDER_CID="$(docker ps --filter name=buildx_buildkit -q | head -n 1)"
-          printf '%s\n' "$BUILDER_CID" > "$DIAG_DIR/buildkit-container-id.txt"
-
           snapshot() {
             local label="$1"
             {
@@ -547,17 +561,13 @@ jobs:
               docker system df || true
               echo "--- BuildKit cache usage ---"
               docker buildx du || true
+              echo "--- Docker daemon storage root ---"
+              docker info --format 'DockerRootDir={{.DockerRootDir}}' || true
               echo "--- Docker data filesystem ---"
               df -hT /var/lib/docker || true
               df -i /var/lib/docker || true
-              if [[ -n "$BUILDER_CID" ]]; then
-                echo "--- BuildKit container state ---"
-                docker inspect "$BUILDER_CID" --format '{{json .State}}' || true
-                 echo "--- BuildKit container resource statistics ---"
-                 docker stats --no-stream --format 'CPU={{.CPUPerc}} MEM={{.MemUsage}} MEM%={{.MemPerc}} PIDS={{.PIDs}}' "$BUILDER_CID" || true
-                echo "--- BuildKit internal filesystem ---"
-                docker exec "$BUILDER_CID" sh -lc 'df -hT /var/lib/buildkit; df -i /var/lib/buildkit; du -sh /var/lib/buildkit 2>/dev/null || true' || true
-              fi
+              echo "--- Integrated BuildKit builder ---"
+              docker buildx inspect || true
             } 2>&1 | tee -a "$REPORT"
           }
 
@@ -602,13 +612,14 @@ jobs:
           trap finalize_diagnostics EXIT
 
           echo "=== FRONTLINE engine build diagnostics initialized ===" | tee -a "$REPORT"
-          echo "BuildKit container: ${BUILDER_CID:-NOT_FOUND}" | tee -a "$REPORT"
-          docker buildx inspect --bootstrap 2>&1 | tee -a "$REPORT" || true
-          snapshot "PRE-BUILD SNAPSHOT"
-          if [[ -z "$BUILDER_CID" ]]; then
-            echo "::error::BuildKit container was not found; refusing an unmonitored engine build."
+          echo "Buildx driver: docker (BuildKit bundled with Docker daemon)" | tee -a "$REPORT"
+          docker buildx inspect --bootstrap 2>&1 | tee -a "$REPORT"
+          BUILD_DRIVER="$(docker buildx inspect 2>/dev/null | awk -F': ' '/^Driver:/ {print $2; exit}')"
+          if [[ "$BUILD_DRIVER" != "docker" ]]; then
+            echo "::error::Expected the integrated Docker BuildKit driver; found '${BUILD_DRIVER:-unknown}'."
             exit 52
           fi
+          snapshot "PRE-BUILD SNAPSHOT"
 
           docker buildx build \
             --progress=plain \
@@ -706,3 +717,15 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           echo "FRONTLINE_UE59_ANDROID_IMAGE=BUILT_AND_PUBLISHED"
           echo "DIGEST=$DIGEST"
+
+  package-visual-preview:
+    name: Build FRONTLINE Android Visual Preview APK
+    needs: [build-engine]
+    if: ${{ needs.build-engine.result == 'success' && inputs.confirm_epic_eula == true && inputs.confirm_android_sdk_licenses == true && inputs.confirm_visual_preview_only == true }}
+    uses: ./.github/workflows/frontline-android-visual-preview.yml
+    with:
+      confirm_epic_eula: ${{ inputs.confirm_epic_eula }}
+      confirm_android_sdk_licenses: ${{ inputs.confirm_android_sdk_licenses }}
+      confirm_visual_preview_only: ${{ inputs.confirm_visual_preview_only }}
+    secrets:
+      EPIC_GHCR_TOKEN: ${{ secrets.EPIC_GHCR_TOKEN }}
