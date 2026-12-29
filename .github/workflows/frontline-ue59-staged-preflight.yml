@@ -100,6 +100,10 @@ jobs:
           grep -Fq 'FRONTLINE_PRE_BUILDGRAPH_DISK_SNAPSHOT' "$UE_CONTEXT/Dockerfile.frontline-engine"
           grep -Fq 'CopyAndroidFilter' "$UE_CONTEXT/patch-installedenginebuild.py"
           grep -Fq 'CopyAndroidExceptions' "$UE_CONTEXT/patch-installedenginebuild.py"
+          grep -Fq 'Configuration="Development"' "$UE_CONTEXT/patch-installedenginebuild.py"
+          grep -Fq 'FRONTLINE_INSTALLED_BUILD_LINUX_EDITOR=DEVELOPMENT_ONLY' "$UE_CONTEXT/patch-installedenginebuild.py"
+          grep -Fq 'FRONTLINE_INSTALLED_BUILD_LINUX_OPTIONAL_APPS=OMITTED' "$UE_CONTEXT/patch-installedenginebuild.py"
+          grep -Fq 'FRONTLINE_INSTALLED_BUILD_LINUX_FEATURE_PACKS=OMITTED' "$UE_CONTEXT/patch-installedenginebuild.py"
           echo "FRONTLINE_ANDROID_STAGED_DOCKERFILE_SMOKE=PASS"
 
       - name: Publish preflight summary
