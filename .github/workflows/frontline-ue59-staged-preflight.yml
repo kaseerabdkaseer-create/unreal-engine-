@@ -111,6 +111,17 @@ jobs:
           grep -Fq 'minFreeSpace = "20GB"' .github/workflows/frontline-ue59-android-staged-build.yml
           grep -Fq 'BUILDER_CID=' .github/workflows/frontline-ue59-android-staged-build.yml
           grep -Fq 'df -hT /var/lib/buildkit' .github/workflows/frontline-ue59-android-staged-build.yml
+          grep -Fq 'Publish sanitized engine build diagnostics' .github/workflows/frontline-ue59-android-staged-build.yml
+          grep -Fq 'Upload sanitized engine build diagnostics' .github/workflows/frontline-ue59-android-staged-build.yml
+          grep -Fq 'frontline-ue59-diagnostics-' .github/workflows/frontline-ue59-android-staged-build.yml
+          ruby -ryaml -e '
+            workflow = YAML.load_file(".github/workflows/frontline-ue59-android-staged-build.yml")
+            steps = workflow.fetch("jobs").values.flat_map { |job| job.fetch("steps", []) }
+            build = steps.find { |step| step["name"] == "Build, publish, and stream progress with resource snapshots" }
+            abort "Final engine build step is missing" unless build && build["run"]
+            File.write(File.join(ENV.fetch("RUNNER_TEMP"), "frontline-engine-build.sh"), build["run"])
+          '
+          bash -n "$RUNNER_TEMP/frontline-engine-build.sh"
           test -s "$UE_CONTEXT/patch-installedenginebuild.py"
           grep -Fq 'COPY patch-installedenginebuild.py /tmp/patch-installedenginebuild.py' "$UE_CONTEXT/Dockerfile.frontline-engine"
           grep -Fq 'RUN python3 /tmp/patch-installedenginebuild.py "$UNREAL_ENGINE_ROOT/Engine/Build/InstalledEngineBuild.xml"' "$UE_CONTEXT/Dockerfile.frontline-engine"
