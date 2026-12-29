@@ -91,6 +91,13 @@ jobs:
           grep -Fq 'BuildUBT.sh' "$UE_CONTEXT/Dockerfile.frontline-buildtools"
           grep -Fq 'FORCE_ANDROID_SDK_ENABLED=1' "$UE_CONTEXT/Dockerfile.frontline-engine"
           grep -Fq -- '-MaxParallelActions=1' "$UE_CONTEXT/Dockerfile.frontline-engine"
+          grep -Fq -- '-set:WithDDC=false' "$UE_CONTEXT/Dockerfile.frontline-engine"
+          grep -Fq -- '-set:WithServer=false' "$UE_CONTEXT/Dockerfile.frontline-engine"
+          if grep -Eq -- '-set:With(DDC|Server)=true' "$UE_CONTEXT/Dockerfile.frontline-engine"; then
+            echo "::error::Unwanted DDC or server build remains enabled."
+            exit 44
+          fi
+          grep -Fq 'FRONTLINE_PRE_BUILDGRAPH_DISK_SNAPSHOT' "$UE_CONTEXT/Dockerfile.frontline-engine"
           grep -Fq 'CopyAndroidFilter' "$UE_CONTEXT/patch-installedenginebuild.py"
           grep -Fq 'CopyAndroidExceptions' "$UE_CONTEXT/patch-installedenginebuild.py"
           echo "FRONTLINE_ANDROID_STAGED_DOCKERFILE_SMOKE=PASS"
