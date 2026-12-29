@@ -727,4 +727,5 @@ snapshot() {
       confirm_epic_eula: ${{ inputs.confirm_epic_eula }}
       confirm_android_sdk_licenses: ${{ inputs.confirm_android_sdk_licenses }}
       confirm_visual_preview_only: ${{ inputs.confirm_visual_preview_only }}
-    secrets: inherit
+    secrets:
+      EPIC_GHCR_TOKEN: ${{ secrets.EPIC_GHCR_TOKEN }}

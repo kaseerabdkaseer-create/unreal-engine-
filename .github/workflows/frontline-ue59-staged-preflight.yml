@@ -160,6 +160,11 @@ jobs:
           fi
           grep -Fq 'workflow_call:' .github/workflows/frontline-android-visual-preview.yml
           grep -Fq 'uses: ./.github/workflows/frontline-android-visual-preview.yml' .github/workflows/frontline-ue59-android-staged-build.yml
+          grep -Fq 'EPIC_GHCR_TOKEN: ${{ secrets.EPIC_GHCR_TOKEN }}' .github/workflows/frontline-ue59-android-staged-build.yml
+          if grep -Fq 'secrets: inherit' .github/workflows/frontline-ue59-android-staged-build.yml; then
+            echo "::error::Personal-account reusable workflow must pass EPIC_GHCR_TOKEN explicitly."
+            exit 47
+          fi
           grep -Fq 'confirm_android_sdk_licenses:' .github/workflows/frontline-ue59-android-staged-build.yml
           grep -Fq 'confirm_visual_preview_only:' .github/workflows/frontline-ue59-android-staged-build.yml
           grep -Fq -- '-set:WithAndroid=true' .github/workflows/frontline-ue59-android-staged-build.yml
