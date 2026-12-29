@@ -132,6 +132,10 @@ section = section.replace(
     '<Tag Files="#Build Tools LinuxNative;#Rules Assemblies" With="#Installed Linux"/>',
     1,
 )
+# Feature-pack removal changes the section length; recalculate Android block offsets.
+do_start = section.index(do_marker)
+do_end = section.index("</Do>", do_start) + len("</Do>")
+android_copy_block = section[do_start:do_end]
 section = section[:do_start] + android_copy_block + section[do_end:]
 if "#UnrealGame Android" in section:
     raise SystemExit("Android runtime BuildGraph tags still exist in the Linux Installed Build agent.")
