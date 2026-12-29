@@ -197,6 +197,7 @@ jobs:
           tags: ${{ env.UE_SOURCE_IMAGE }}
           build-args: |
             TOOLCHAIN_IMAGE=${{ env.UE_TOOLCHAIN_IMAGE }}
+            CHANGELIST=0
           provenance: false
           sbom: false
 
