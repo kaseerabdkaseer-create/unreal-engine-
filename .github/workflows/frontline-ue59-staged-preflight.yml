@@ -28,6 +28,28 @@ jobs:
         with:
           ref: preview/android-visual-only
 
+      - name: Record actual hosted runner capacity
+        shell: bash
+        run: |
+          set -euo pipefail
+          {
+            echo "## Actual preflight runner capacity"
+            echo
+            echo "- Runner label: ubuntu-latest"
+            echo "- CPU threads: $(nproc)"
+            echo "- Memory:"
+            free -h
+            echo
+            echo "- Root filesystem:"
+            df -hT /
+            echo
+            echo "- Exact available bytes:"
+            df -B1 --output=avail /
+            echo
+            echo "- Docker storage filesystem (when available):"
+            df -hT /var/lib/docker 2>/dev/null || true
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
       - name: Compile-check Python helper
         shell: bash
         run: |
@@ -113,74 +135,22 @@ jobs:
           grep -Fq 'df -hT /var/lib/buildkit' .github/workflows/frontline-ue59-android-staged-build.yml
           grep -Fq -- '-set:WithAndroid=true' .github/workflows/frontline-ue59-android-staged-build.yml
           grep -Fq -- '-set:WithLinux=false' .github/workflows/frontline-ue59-android-staged-build.yml
+          grep -Fq -- '-set:WithClient=false' .github/workflows/frontline-ue59-android-staged-build.yml
+          grep -Fq -- '-set:WithServer=false' .github/workflows/frontline-ue59-android-staged-build.yml
+          grep -Fq -- '-set:WithDDC=false' .github/workflows/frontline-ue59-android-staged-build.yml
+          grep -Fq -- '-set:GameConfigurations=Development' .github/workflows/frontline-ue59-android-staged-build.yml
+          # Validate every command-line BuildGraph option against Epic's checked-out UE 5.9 XML.
           python3 - "$UE_BUILD_XML" .github/workflows/frontline-ue59-android-staged-build.yml <<'PY'
-          import re, sys, xml.etree.ElementTree as ET
+          import re
+          import sys
+          import xml.etree.ElementTree as ET
           from pathlib import Path
+
           xml_path, workflow_path = sys.argv[1:3]
           root = ET.parse(xml_path).getroot()
           valid_options = {node.attrib["Name"] for node in root.findall(".//Option")}
           workflow = Path(workflow_path).read_text(encoding="utf-8")
-          match = re.search(r'^\\s*BUILDGRAPH_ARGS="([^"]+)"          grep -Fq -- '-set:WithClient=false' .github/workflows/frontline-ue59-android-staged-build.yml
-          grep -Fq -- '-set:WithServer=false' .github/workflows/frontline-ue59-android-staged-build.yml
-          grep -Fq -- '-set:WithDDC=false' .github/workflows/frontline-ue59-android-staged-build.yml
-          grep -Fq -- '-set:GameConfigurations=Development' .github/workflows/frontline-ue59-android-staged-build.yml
-          grep -Fq 'combined = sys.argv[2:] + expanded' "$UE_CONTEXT/expand-runtime-args.py"
-          grep -Fq 'If="'\''$(WithLinux)'\'' == true"' "$UE_BUILD_XML"
-          grep -Fq 'Name="OptionalClientTarget" Value="UnrealClient" If="$(WithClient)"' "$UE_BUILD_XML"
-          grep -Fq 'Publish sanitized engine build diagnostics' .github/workflows/frontline-ue59-android-staged-build.yml
-          grep -Fq 'Upload sanitized engine build diagnostics' .github/workflows/frontline-ue59-android-staged-build.yml
-          grep -Fq 'frontline-ue59-diagnostics-' .github/workflows/frontline-ue59-android-staged-build.yml
-          ruby -ryaml -e '
-            workflow = YAML.load_file(".github/workflows/frontline-ue59-android-staged-build.yml")
-            steps = workflow.fetch("jobs").values.flat_map { |job| job.fetch("steps", []) }
-            build = steps.find { |step| step["name"] == "Build, publish, and stream progress with resource snapshots" }
-            abort "Final engine build step is missing" unless build && build["run"]
-            File.write(File.join(ENV.fetch("RUNNER_TEMP"), "frontline-engine-build.sh"), build["run"])
-          '
-          bash -n "$RUNNER_TEMP/frontline-engine-build.sh"
-          test -s "$UE_CONTEXT/patch-installedenginebuild.py"
-          grep -Fq 'COPY patch-installedenginebuild.py /tmp/patch-installedenginebuild.py' "$UE_CONTEXT/Dockerfile.frontline-engine"
-          grep -Fq 'RUN python3 /tmp/patch-installedenginebuild.py "$UNREAL_ENGINE_ROOT/Engine/Build/InstalledEngineBuild.xml"' "$UE_CONTEXT/Dockerfile.frontline-engine"
-
-          # Verify the XML patch can be applied twice, matching reuse of older published source images.
-          PATCHED_XML="$RUNNER_TEMP/InstalledEngineBuild.idempotence.xml"
-          cp "$UE_BUILD_XML" "$PATCHED_XML"
-          python3 "$UE_CONTEXT/patch-installedenginebuild.py" "$PATCHED_XML"
-          python3 "$UE_CONTEXT/patch-installedenginebuild.py" "$PATCHED_XML"
-          python3 - "$PATCHED_XML" <<'PY'
-          import sys
-          import xml.etree.ElementTree as ET
-          from pathlib import Path
-          xml = Path(sys.argv[1]).read_text(encoding="utf-8")
-          ET.parse(sys.argv[1])
-          start = xml.index('<Agent Name="Installed Build Group Linux" Type="Linux_Licensee">')
-          end = xml.index("</Agent>", start)
-          linux_build = xml[start:end]
-          editor_start = xml.index('<Agent Name="Editor Linux" Type="Linux_Licensee">')
-          editor_end = xml.index("</Agent>", editor_start)
-          linux_editor = xml[editor_start:editor_end]
-          assert '<Property Name="AndroidArchitectures" Value="arm64"/>' in xml
-          assert "#UnrealGame Android" not in linux_build
-          assert "Make Feature Packs LinuxNative" not in linux_build
-          assert 'Configuration="DebugGame"' not in linux_editor
-          assert 'Configuration="Development"' in linux_editor
-          assert "LiveLinkHub.uproject" not in linux_editor
-          assert "UnrealCanvasApp.uproject" not in linux_editor
-          print("FRONTLINE_INSTALLED_BUILD_XML_IDEMPOTENT=PASS")
-          PY
-          echo "FRONTLINE_ANDROID_STAGED_DOCKERFILE_SMOKE=PASS"
-
-      - name: Publish preflight summary
-        if: always()
-        shell: bash
-        run: |
-          {
-            echo "## FRONTLINE UE 5.9 staged build preflight"
-            echo
-            echo "- This job validates scripts and generated Dockerfiles only."
-            echo "- It does not build Unreal Engine, publish engine images, or create an APK."
-          } >> "$GITHUB_STEP_SUMMARY"
-, workflow, re.M)
+          match = re.search(r'^\\s*BUILDGRAPH_ARGS="([^"]+)"', workflow, re.M)
           if not match:
               raise SystemExit("Cannot find the final BUILDGRAPH_ARGS assignment.")
           assignments = re.findall(r'-set:([A-Za-z0-9_]+)=([^\\s"]+)', match.group(1))
@@ -189,8 +159,11 @@ jobs:
               raise SystemExit("Unsupported BuildGraph options: " + ", ".join(invalid))
           values = dict(assignments)
           expected = {
-              "WithAndroid": "true", "WithLinux": "false", "WithClient": "false",
-              "WithServer": "false", "WithDDC": "false",
+              "WithAndroid": "true",
+              "WithLinux": "false",
+              "WithClient": "false",
+              "WithServer": "false",
+              "WithDDC": "false",
               "GameConfigurations": "Development",
           }
           for name, value in expected.items():
@@ -198,10 +171,6 @@ jobs:
                   raise SystemExit(f"Unexpected BuildGraph option {name}={values.get(name)!r}")
           print("FRONTLINE_BUILDGRAPH_OPTIONS_VALID=PASS")
           PY
-          grep -Fq -- '-set:WithClient=false' .github/workflows/frontline-ue59-android-staged-build.yml
-          grep -Fq -- '-set:WithServer=false' .github/workflows/frontline-ue59-android-staged-build.yml
-          grep -Fq -- '-set:WithDDC=false' .github/workflows/frontline-ue59-android-staged-build.yml
-          grep -Fq -- '-set:GameConfigurations=Development' .github/workflows/frontline-ue59-android-staged-build.yml
           grep -Fq 'combined = sys.argv[2:] + expanded' "$UE_CONTEXT/expand-runtime-args.py"
           grep -Fq 'If="'\''$(WithLinux)'\'' == true"' "$UE_BUILD_XML"
           grep -Fq 'Name="OptionalClientTarget" Value="UnrealClient" If="$(WithClient)"' "$UE_BUILD_XML"
