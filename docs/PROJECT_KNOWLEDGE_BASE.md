@@ -583,3 +583,28 @@
   - Epic Horde: https://dev.epicgames.com/documentation/unreal-engine/horde-build-automation-for-unreal-engine
   - Epic Installed Build options: https://dev.epicgames.com/documentation/unreal-engine/installed-build-reference-guide-for-unreal-engine?application_version=5.9
   - Docker external build cache: https://docs.docker.com/build/cache/optimize/
+
+
+### KB-029 — السبب الجذري المثبت لفشل Installed Build وإضافة تدقيق BuildGraph
+- **التاريخ:** 2026-12-29.
+- **الدليل الأقوى لفشل المساحة:** في التشغيل 52438342332، Job 162228163776، سجل الخطوة النهائية احتوى على:
+  - ERROR writing file .../Engine/Programs/UnrealBuildTool/Trace.uba ... (No space left on device).
+  - أخطاء IO متتابعة عند كتابة سجلات UBA وAutomationTool، ثم فشل أمر RunUAT.sh BuildGraph برمز خروج 1.
+  - لقطة الذاكرة في السجل أظهرت 15GiB إجمالي و14GiB متاحة؛ لا يوجد دليل على OOM في تلك اللحظة. السبب المثبت لهذا التشغيل هو امتلاء مساحة التخزين، لا نفاد الذاكرة.
+- **حجم طبقة الصورة:** أثناء بناء صورة BuildTools في Job 162218581884، ظهر سحب طبقة المصدر الأساسية بحجم 30.14GB، واستغرق استخراجها أكثر من 9 دقائق. هذا الحجم يُستهلك قبل مخرجات Installed Build نفسها. فحص Runner الذي أعطى 117GB حرة كان قبل سحب هذه الطبقة، لذلك لا يكفي وحده لإثبات أن البناء النهائي سيتسع.
+- **حدود الاستنتاج:** آخر Engine run 52453301983 فشل أيضاً، لكن سجله لم يكن متاحاً. لذلك لا ننسب فشله الأخير تلقائياً إلى القرص، حتى لو كان القرص سبباً مؤكداً في التشغيل السابق.
+- **تحسين موجود قبل أحدث تشغيل:** أُبقي BuildGraph في الإعدادات الأحدث على Android true وClient/Server/DDC false، مع Linux Editor Development فقط وإزالة DebugGame وتطبيقات Linux الاختيارية وFeature Packs غير المطلوبة. اجتازت هذه التغييرات فحوصات إعداد XML وDockerfile، لكنها لم تُثبت بعد أن حجم المخرجات أصبح مناسباً لـRunner الحالي.
+- **حل مؤقت قبل البناء:** أُضيف Workflow مستقل .github/workflows/frontline-ue59-buildgraph-audit.yml، مع EULA gate وpackages: read، يستخدم صورة BuildTools المثبتة بالـDigest sha256:87372acaea3aaef6b7fbfbdceea55893a6b2c10e1e21911b9afd4fe8c6d85934. يقيس مساحة القرص قبل وبعد سحب الصورة، ويتوقف إن بقي أقل من 30GiB.
+- **وظيفة التدقيق:** يشغّل RunUAT.sh BuildGraph على InstalledEngineBuild.xml مع -ListOnly و-ShowDeps و-Preprocess و-Export. هذا يستعرض خطة العقد واعتمادياتها ولا ينفّذ عقد Installed Build. قد يقوم RunUAT بتهيئة/بناء أداة AutomationTool نفسها عند أول تشغيل، لكنه لا يطلب ترجمة Unreal C++ أو تنفيذ عقد بناء المحرك.
+- **الخصوصية:** مخرجات XML وJSON الخام وسجل UAT الخام تبقى محلية داخل Runner المؤقت؛ Artifact يحتوي التقرير المنقح فقط، ولا يحتوي ملفات Epic المصدرية أو الـXML المعالج كاملاً.
+- **الملفات المضافة:**
+  - .github/workflows/frontline-ue59-buildgraph-audit.yml
+  - Unreal/BuildScripts/inspect_frontline_ue59_buildgraph.sh
+  - Unreal/BuildScripts/summarize_frontline_ue59_buildgraph_audit.py
+- **التحقق:** Preflight للملفات الجديدة كان قيد التنفيذ/الانتظار عند تدوين هذه الملاحظة؛ لا يُعلن نجاحه حتى ينتهي تشغيل GitHub Actions بحالة success.
+- **القرار:** لا تشغّل Engine build بعد. الخطوة التالية بعد نجاح Preflight هي تشغيل تدقيق ListOnly يدوياً بعد مراجعة وقبول Epic EULA من المستخدم/ولي الأمر عند الاقتضاء. يجب تحليل عدد العقد واعتمادياتها وملخص سعة القرص بعد سحب الصورة، ثم اختيار التقسيم والاستئناف أو Runner ذي مساحة أكبر. لا تُستخدم -Clean في التدقيق.
+- **المراجع الرسمية:**
+  - Epic BuildGraph usage / ListOnly / ShowDeps / Export / Preprocess / Resume / SingleNode / SharedStorageDir: https://dev.epicgames.com/documentation/unreal-engine/how-to-use-buildgraph-for-unreal-engine?application_version=5.9
+  - Epic BuildGraph distributed execution: https://dev.epicgames.com/documentation/unreal-engine/buildgraph-for-unreal-engine?application_version=5.9
+  - Epic Horde: https://dev.epicgames.com/documentation/unreal-engine/horde-build-automation-for-unreal-engine?application_version=5.9
+  - Docker external cache: https://docs.docker.com/build/cache/optimize/
