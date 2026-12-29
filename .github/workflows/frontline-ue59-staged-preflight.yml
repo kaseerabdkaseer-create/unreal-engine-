@@ -150,10 +150,10 @@ jobs:
           root = ET.parse(xml_path).getroot()
           valid_options = {node.attrib["Name"] for node in root.findall(".//Option")}
           workflow = Path(workflow_path).read_text(encoding="utf-8")
-          match = re.search(r'^\\s*BUILDGRAPH_ARGS="([^"]+)"', workflow, re.M)
+          match = re.search(r'^\s*BUILDGRAPH_ARGS="([^"]+)"', workflow, re.M)
           if not match:
               raise SystemExit("Cannot find the final BUILDGRAPH_ARGS assignment.")
-          assignments = re.findall(r'-set:([A-Za-z0-9_]+)=([^\\s"]+)', match.group(1))
+          assignments = re.findall(r'-set:([A-Za-z0-9_]+)=([^\s"]+)', match.group(1))
           invalid = sorted({name for name, _ in assignments} - valid_options)
           if invalid:
               raise SystemExit("Unsupported BuildGraph options: " + ", ".join(invalid))
