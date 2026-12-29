@@ -111,6 +111,36 @@ jobs:
           grep -Fq 'minFreeSpace = "20GB"' .github/workflows/frontline-ue59-android-staged-build.yml
           grep -Fq 'BUILDER_CID=' .github/workflows/frontline-ue59-android-staged-build.yml
           grep -Fq 'df -hT /var/lib/buildkit' .github/workflows/frontline-ue59-android-staged-build.yml
+          test -s "$UE_CONTEXT/patch-installedenginebuild.py"
+          grep -Fq 'COPY patch-installedenginebuild.py /tmp/patch-installedenginebuild.py' "$UE_CONTEXT/Dockerfile.frontline-engine"
+          grep -Fq 'RUN python3 /tmp/patch-installedenginebuild.py "$UNREAL_ENGINE_ROOT/Engine/Build/InstalledEngineBuild.xml"' "$UE_CONTEXT/Dockerfile.frontline-engine"
+
+          # Verify the XML patch can be applied twice, matching reuse of older published source images.
+          PATCHED_XML="$RUNNER_TEMP/InstalledEngineBuild.idempotence.xml"
+          cp "$UE_BUILD_XML" "$PATCHED_XML"
+          python3 "$UE_CONTEXT/patch-installedenginebuild.py" "$PATCHED_XML"
+          python3 "$UE_CONTEXT/patch-installedenginebuild.py" "$PATCHED_XML"
+          python3 - "$PATCHED_XML" <<'PY'
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+          xml = Path(sys.argv[1]).read_text(encoding="utf-8")
+          ET.parse(sys.argv[1])
+          start = xml.index('<Agent Name="Installed Build Group Linux" Type="Linux_Licensee">')
+          end = xml.index("</Agent>", start)
+          linux_build = xml[start:end]
+          editor_start = xml.index('<Agent Name="Editor Linux" Type="Linux_Licensee">')
+          editor_end = xml.index("</Agent>", editor_start)
+          linux_editor = xml[editor_start:editor_end]
+          assert '<Property Name="AndroidArchitectures" Value="arm64"/>' in xml
+          assert "#UnrealGame Android" not in linux_build
+          assert "Make Feature Packs LinuxNative" not in linux_build
+          assert 'Configuration="DebugGame"' not in linux_editor
+          assert 'Configuration="Development"' in linux_editor
+          assert "LiveLinkHub.uproject" not in linux_editor
+          assert "UnrealCanvasApp.uproject" not in linux_editor
+          print("FRONTLINE_INSTALLED_BUILD_XML_IDEMPOTENT=PASS")
+          PY
           echo "FRONTLINE_ANDROID_STAGED_DOCKERFILE_SMOKE=PASS"
 
       - name: Publish preflight summary
