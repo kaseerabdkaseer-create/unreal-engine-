@@ -50,14 +50,13 @@ def main() -> None:
         "Mode: ListOnly / ShowDeps / Export / Preprocess",
         "Installed Build execution: NOT REQUESTED",
         "Unreal C++ engine compilation: NOT REQUESTED",
-        "Note: RunUAT may bootstrap its own AutomationTool; BuildGraph nodes are listed, not executed.",
+        "Note: UnrealBuildTool is prepared inside BuildKit and RunUAT may bootstrap AutomationTool; BuildGraph nodes are listed, not executed.",
         "",
     ]
 
     for filename in (
-        "buildtools-image-identity.txt",
-        "runner-before-pull.txt",
-        "runner-after-pull.txt",
+        "runner-before-build.txt",
+        "runner-after-build.txt",
     ):
         path = out / filename
         if path.is_file():
