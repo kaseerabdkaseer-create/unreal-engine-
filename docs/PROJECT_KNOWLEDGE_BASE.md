@@ -551,3 +551,35 @@
 - **التحقق:** Preflight Run `52510600538` نجح. اجتازت خطوات Python/XML/Dockerfile، وتحليل YAML، وفحص Bash syntax. Workflow على `main` و`preview/android-visual-only` متطابق بعد التحديث (Blob SHA `8188ce68540c40572c6222304cb0fd1e464ed0a2`).
 - **حالة البناء:** لا يوجد حتى الآن Installed Build نهائي موثّق، ولا Android UBT probe، ولا APK.
 - **الخطوة التالية:** تشغيل يدوي جديد بعد تأكيد Epic EULA من المستخدم/ولي الأمر. عند أي فشل، يُقرأ ملخص `Publish sanitized engine build diagnostics` أو Artifact `frontline-ue59-diagnostics-<run_id>` لتحديد هل السبب مساحة bytes أو Inodes أو BuildKit أو ذاكرة أو BuildGraph. لا تُعاد المحاولة بنفس الإعدادات قبل تحليل التقرير.
+
+### KB-028 — مراجعة ما قبل الموافقة على Installed Build النهائي
+- **التاريخ:** 2026-12-29.
+- **القرار:** لم يبدأ أي تشغيل Engine ثقيل خلال هذه المراجعة، ولم تُرسل موافقة Epic EULA أو قبول تراخيص Android بالنيابة عن المستخدم. ما زال إصدار APK غير متحقق.
+- **الحالة الحية:** آخر Engine run معروف هو 52453301983، وانتهى بفشل Job 162268302837 بعد نحو 58 دقيقة. لا يوجد حالياً تشغيل Engine جديد؛ التشغيلات الأحدث تخص Preflight فقط.
+- **أسباب الفشل — التفريق بين المؤكد والمجهول:**
+  - في تشغيل سابق للمرحلة النهائية (52438342332، Job 162228163776) ظهر "No space left on device" و"ERROR writing file". هذا يثبت أن نقص مساحة القرص تسبب في فشل مرحلة نهائية واحدة على الأقل.
+  - في آخر تشغيل (52453301983) تعذر تنزيل السجل (BlobNotFound) وبقيت خطوة Docker build ظاهرة in_progress رغم فشل Job. لذلك لا يُنسب هذا الفشل الأخير للقرص أو للذاكرة أو لـBuildGraph أو لـGHCR من دون دليل.
+  - انتهت المراحل السابقة في آخر التشغيلات بنجاح أو أُعيد استخدام صور GHCR؛ لا حاجة لإعادة بناء صور prerequisites/toolchain/source/buildtools لمجرد أن المرحلة النهائية فشلت. قد يحتاج Runner جديد إلى سحب الصور المنشورة من GHCR، لكنه لا يعيد تنزيل GitDependencies من Epic ما دامت صورة المصدر موجودة.
+- **مراجعة Runner الفعلية:** Preflight 52516450644 قاس نفس تنظيف الأدوات المستخدم في build workflow، من دون تشغيل Unreal:
+  - ubuntu-latest: 4 أنوية، نحو 15GiB RAM، جذر القرص 145GB.
+  - قبل التنظيف: 86GB متاحة في عينة سابقة؛ بعد إزالة الأدوات غير المطلوبة وتنظيف Docker: 117GB متاحة.
+  - شرط 100GiB في Engine job يمر على Runner الذي تم قياسه، لكن الهامش بعد التنظيف نحو 17GB فقط. هذا لا يثبت أن المساحة تكفي ذروة BuildGraph؛ ولدينا فشل سابق مؤكد بسبب امتلاء القرص.
+- **إصلاح Preflight:** Commit a30ef8af2e85fdb55529bed2080d4c12b0b17714 أدخل مقطع Python/Bash متداخلاً بطريقة غير صحيحة داخل Workflow، فأفسد فحص Preflight فقط ولم يكن فشل Engine build. أُعيد بناء الملف انطلاقاً من آخر نسخة سليمة، ثم صُححت قراءة Regex وXML namespace. النسخة النهائية الحالية لملف Preflight لها Blob SHA 262c899c3a85e562028d908a850eb2e73717ac7f ومزامنة بين main وpreview/android-visual-only.
+- **نتيجة Preflight المؤكدة:** Run 52516450644 نجح. اجتاز py_compile، توليد Dockerfiles للمراحل الأربع، التحقق من كل أسماء BuildGraph options مقابل XML الرسمي مع دعم Namespace، فحص قيم الخيارات المطلوبة، اختبار XML idempotent مرتين، تحليل YAML، واختبار bash -n لخطوة البناء. يثبت ذلك صحة إعداد الملفات، ولا يثبت أن BuildGraph الكامل سينجح.
+- **خيارات BuildGraph المتحقق منها:** Android true، ARM64 support محفوظ، Windows/Mac/iOS/tvOS/Linux target outputs غير المطلوبة معطلة، Client/Server/DDC معطلة، وGameConfigurations=Development. تبقى Linux Editor نفسها Development-only، وتُحذف التطبيقات الاختيارية وFeature Packs غير اللازمة؛ ملفات Android support تُحفظ ويؤجل Runtime precompile إلى APK job.
+- **تحسين التشخيص للمرحلة التالية:** تمت مزامنة ملف Engine workflow بين الفرعين (Blob SHA fefd54e1adbd8aeb3592fc146ae3b88ab9081052). أضيف إلى تقرير BuildKit: إحصاءات حاوية BuildKit، وفلاتر لتمييز أخطاء GHCR upload/push وTLS/network من أخطاء مساحة القرص/الذاكرة/BuildGraph. Preflight اللاحق لهذا التعديل هو Run 52517230420، وكان قيد التنفيذ عند تدوين هذه الملاحظة.
+- **مراجعة طريقة المحترفين — Epic BuildGraph:** التوثيق الرسمي يشرح -ListOnly لاستعراض العقد والخيارات، و-Resume للاستئناف المحلي، و-Export مع -SingleNode و-SharedStorageDir لتوزيع العقد على وكلاء بناء مختلفين. نظام Horde لدى Epic يضيف إدارة الوكلاء، نقل وحفظ المخرجات الوسيطة، autoscaling، وسجلات منظمة. هذه هي المعمارية الصحيحة لتجنب إعادة كل البناء بسبب فشل عقدة واحدة؛ لم نطبق Horde أو تقسيم العقد بعد.
+- **مراجعة Docker:** أمر بناء الصورة النهائية لا يستخدم حالياً --cache-from أو --cache-to لمخبأ Registry خارجي، ويجمع BuildGraph وPush في أمر docker buildx build --push واحد. مخبأ BuildKit الخارجي يمكنه إعادة استخدام الطبقات المكتملة، لكنه ليس بديلاً عن checkpoints لعقد BuildGraph التي لم تكتمل أو عن مساحة تخزين مستمرة.
+- **المخاطر المتبقية قبل أي Engine run جديد:**
+  1. معرفة أين تقع ذروة استهلاك القرص والذاكرة أثناء BuildGraph، لا الاكتفاء بقياس ما قبل البناء.
+  2. فصل مرحلة ترجمة/تجميع BuildGraph عن تصدير/رفع الصورة أو جعل السجلات تصنف المرحلتين بوضوح؛ التشخيص الجديد يحسن ذلك لكنه لم يُختبر على فشل فعلي بعد.
+  3. تثبيت Unreal source commit نفسه لجميع الصور المعاد استخدامها وDocker context؛ استعمال اسم الفرع 5.9 وحده يترك احتمال اختلاف النسخة عند تحرك الفرع. هذا خطر قابل للمنع وليس سبباً مثبتاً للفشل الحالي.
+  4. اعتماد تخزين مستمر/Runner أكبر أو تقسيم BuildGraph إلى عقد قابلة للاستئناف قبل تكرار بناء واحد طويل. لا نخفض شرط القرص 100GiB اعتماداً على التخمين.
+  5. بعد نجاح Installed Build: اختبار Android UBT target فعلياً، ثم معالجة SDK/NDK تراخيصها بشكل منفصل، ثم بناء APK وتثبيته وتجربته على الهاتف.
+- **المسار المعتمد الآن:** لا تشغيل Engine حتى اكتمال Preflight الأخير وتثبيت استراتيجية الحفظ/الاستئناف. بعد مراجعة ولي الأمر للـEpic EULA وقبوله بنفسه عند الاقتضاء، يبدأ تشغيل واحد مراقب فقط؛ وإذا فشل، يُحلل Artifact وملخص التشخيص قبل أي إعادة.
+- **المراجع الرسمية:**
+  - Epic BuildGraph: https://dev.epicgames.com/documentation/unreal-engine/buildgraph-for-unreal-engine?application_version=5.9
+  - Epic BuildGraph usage: https://dev.epicgames.com/documentation/en-us/unreal-engine/how-to-use-buildgraph-for-unreal-engine
+  - Epic Horde: https://dev.epicgames.com/documentation/unreal-engine/horde-build-automation-for-unreal-engine
+  - Epic Installed Build options: https://dev.epicgames.com/documentation/unreal-engine/installed-build-reference-guide-for-unreal-engine?application_version=5.9
+  - Docker external build cache: https://docs.docker.com/build/cache/optimize/
