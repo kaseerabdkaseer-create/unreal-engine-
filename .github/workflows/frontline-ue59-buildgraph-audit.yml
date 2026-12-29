@@ -18,8 +18,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  UE_BUILD_TOOLS_IMAGE: ghcr.io/${{ github.repository_owner }}/frontline-ue59-android:5.9.0-buildtools-52438342332@sha256:87372acaea3aaef6b7fbfbdceea55893a6b2c10e1e21911b9afd4fe8c6d85934
-  BUILDGRAPH_ARGS: "-set:WithAndroid=true -set:WithWin64=false -set:WithMac=false -set:WithIOS=false -set:WithTVOS=false -set:WithLinux=false -set:WithLinuxArm64=false -set:WithClient=false -set:WithServer=false -set:WithDDC=false -set:GameConfigurations=Development -set:ExtraCompileArgs=-MaxParallelActions=1"
+  UE_SOURCE_IMAGE: ghcr.io/\${{ github.repository_owner }}/frontline-ue59-android:5.9.0-source-52424777566@sha256:7915751d9adc8aed48fe25a416ceb0579c838d2a0841e93911154e4e3674e6d3
 
 jobs:
   license-confirmation:
@@ -28,7 +27,7 @@ jobs:
     steps:
       - name: Require personal or guardian confirmation
         env:
-          CONFIRMED: ${{ inputs.confirm_epic_eula }}
+          CONFIRMED: \${{ inputs.confirm_epic_eula }}
         shell: bash
         run: |
           set -euo pipefail
@@ -39,10 +38,10 @@ jobs:
           echo "EPIC_LICENSE_CONFIRMATION=RECORDED_BY_USER_OR_GUARDIAN"
 
   inspect-buildgraph:
-    name: Inspect InstalledEngineBuild graph without compiling Unreal
+    name: Inspect InstalledEngineBuild graph inside BuildKit (no full engine build)
     needs: [license-confirmation]
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 180
     steps:
       - name: Checkout FRONTLINE audit helpers
         uses: actions/checkout@v4
@@ -53,90 +52,126 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          OUT_DIR="$RUNNER_TEMP/frontline-buildgraph-audit"
+          mkdir -p "$OUT_DIR" "$OUT_DIR/export"
+          chmod 777 "$OUT_DIR" "$OUT_DIR/export"
+          echo "OUT_DIR=$OUT_DIR" >> "$GITHUB_ENV"
+
           sudo rm -rf /usr/share/swift /usr/local/share/powershell /opt/ghc /usr/local/.ghcup
           sudo rm -rf /opt/hostedtoolcache/CodeQL /usr/share/dotnet /usr/local/lib/android/sdk
           sudo apt-get clean
           docker system prune -af || true
-          OUT_DIR="$RUNNER_TEMP/frontline-buildgraph-audit"
-          mkdir -p "$OUT_DIR"
-          chmod 777 "$OUT_DIR"
-          echo "OUT_DIR=$OUT_DIR" >> "$GITHUB_ENV"
+
           {
-            echo "=== BEFORE IMAGE PULL ==="
+            echo "=== BEFORE BUILDKIT BUILD ==="
             date -u
             nproc
             free -h
             df -hT /
             df -i /
-            df -B1 --output=avail /
-          } | tee "$OUT_DIR/runner-before-pull.txt"
+            docker system df || true
+          } | tee "$OUT_DIR/runner-before-build.txt"
+
           AVAIL_BYTES="$(df -B1 --output=avail / | tail -n 1 | tr -d ' ')"
           MEM_BYTES="$(awk '/MemTotal/ {print $2 * 1024}' /proc/meminfo)"
-          (( AVAIL_BYTES >= 100 * 1024 * 1024 * 1024 )) || { echo "::error::Need at least 100 GiB free before pulling the BuildTools image."; exit 41; }
+          (( AVAIL_BYTES >= 100 * 1024 * 1024 * 1024 )) || { echo "::error::Need at least 100 GiB free before the BuildKit audit."; exit 41; }
           (( MEM_BYTES >= 12 * 1024 * 1024 * 1024 )) || { echo "::error::Need at least 12 GiB RAM."; exit 42; }
+
+      - name: Fetch official Epic UE 5.9 Docker context
+        id: context
+        shell: bash
+        run: |
+          set -euo pipefail
+          DEST="$RUNNER_TEMP/UnrealEngine-5.9-container-context"
+          git clone --depth 1 --filter=blob:none --sparse --single-branch --branch 5.9 https://github.com/UnrealEngine/UnrealEngine.git "$DEST"
+          git -C "$DEST" sparse-checkout set Engine/Extras/Containers/Dockerfiles/linux/dev-slim
+          echo "path=$DEST/Engine/Extras/Containers/Dockerfiles/linux/dev-slim" >> "$GITHUB_OUTPUT"
+          echo "UE_CONTEXT=$DEST/Engine/Extras/Containers/Dockerfiles/linux/dev-slim" >> "$GITHUB_ENV"
+          test -s "$DEST/Engine/Extras/Containers/Dockerfiles/linux/dev-slim/Dockerfile"
+
+      - name: Generate the BuildKit-native BuildGraph audit Dockerfile
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 Unreal/BuildScripts/prepare_frontline_ue59_android.py --mode buildgraph-audit --context "$UE_CONTEXT" --source-image "$UE_SOURCE_IMAGE"
+          test -s "$UE_CONTEXT/Dockerfile.frontline-buildgraph-audit"
+          test -s "$UE_CONTEXT/inspect_frontline_ue59_buildgraph.sh"
+          bash -n "$UE_CONTEXT/inspect_frontline_ue59_buildgraph.sh"
+
+      - uses: docker/setup-buildx-action@v3
 
       - name: Log in to private GHCR packages
         uses: docker/login-action@v3
         with:
           registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+          username: \${{ github.actor }}
+          password: \${{ secrets.GITHUB_TOKEN }}
 
-      - name: Pull pinned UBT-prepared image and measure its real footprint
+      - name: Build BuildGraph dependency plan inside BuildKit and export only audit files
+        id: audit-build
+        uses: docker/build-push-action@v6
+        with:
+          context: \${{ steps.context.outputs.path }}
+          file: \${{ steps.context.outputs.path }}/Dockerfile.frontline-buildgraph-audit
+          platforms: linux/amd64
+          target: audit-export
+          outputs: type=local,dest=\${{ runner.temp }}/frontline-buildgraph-audit/export
+          provenance: false
+          sbom: false
+          push: false
+          progress: plain
+
+      - name: Record BuildKit resource snapshot
+        if: always()
         shell: bash
         run: |
-          set -euo pipefail
-          docker pull "$UE_BUILD_TOOLS_IMAGE"
-          docker image inspect "$UE_BUILD_TOOLS_IMAGE" \
-            --format 'IMAGE_ID={{.Id}} IMAGE_SIZE_BYTES={{.Size}} REPO_DIGESTS={{json .RepoDigests}}' \
-            | tee "$OUT_DIR/buildtools-image-identity.txt"
+          set +e
+          OUT_DIR="$RUNNER_TEMP/frontline-buildgraph-audit"
+          mkdir -p "$OUT_DIR"
           {
-            echo
-            echo "=== AFTER IMAGE PULL ==="
+            echo "=== AFTER BUILDKIT BUILD ==="
             date -u
             free -h
             df -hT /
             df -i /
-            df -B1 --output=avail /
             docker system df
-          } | tee "$OUT_DIR/runner-after-pull.txt"
-          AVAIL_BYTES="$(df -B1 --output=avail / | tail -n 1 | tr -d ' ')"
-          (( AVAIL_BYTES >= 30 * 1024 * 1024 * 1024 )) || {
-            echo "::error::Less than 30 GiB remain after the BuildTools image pull; stopping before UAT inspection."
-            exit 43
-          }
+            BUILDER_CID="$(docker ps --filter name=buildx_buildkit --format '{{.ID}}' | head -n 1)"
+            if [[ -n "$BUILDER_CID" ]]; then
+              echo "=== BUILDKIT CONTAINER ==="
+              docker stats --no-stream "$BUILDER_CID"
+              docker exec "$BUILDER_CID" sh -lc 'df -hT /var/lib/buildkit; du -sh /var/lib/buildkit 2>/dev/null' || true
+            fi
+          } | tee "$OUT_DIR/runner-after-build.txt"
 
-      - name: Run BuildGraph ListOnly and export the dependency plan
+      - name: Collect BuildGraph export files
+        if: always()
         shell: bash
         run: |
           set -euo pipefail
-          docker run --rm \
-            --mount "type=bind,src=$OUT_DIR,dst=/tmp/frontline-buildgraph-audit" \
-            --mount "type=bind,src=$GITHUB_WORKSPACE/Unreal/BuildScripts/inspect_frontline_ue59_buildgraph.sh,dst=/tmp/inspect_frontline_ue59_buildgraph.sh,readonly" \
-            --env BUILDGRAPH_ARGS \
-            --env FORCE_ANDROID_SDK_ENABLED=1 \
-            --env FRONTLINE_BUILDGRAPH_AUDIT_DIR=/tmp/frontline-buildgraph-audit \
-            --entrypoint /bin/bash \
-            "$UE_BUILD_TOOLS_IMAGE" \
-            /tmp/inspect_frontline_ue59_buildgraph.sh
-          test -s "$OUT_DIR/InstalledEngineBuild.graph.json"
-          test -s "$OUT_DIR/InstalledEngineBuild.preprocessed.xml"
-          echo "FRONTLINE_BUILDGRAPH_LIST_ONLY=PASS"
+          OUT_DIR="$RUNNER_TEMP/frontline-buildgraph-audit"
+          EXPORT_DIR="$OUT_DIR/export"
+          mkdir -p "$OUT_DIR"
+          if [[ -d "$EXPORT_DIR" ]]; then
+            cp -a "$EXPORT_DIR/." "$OUT_DIR/"
+          fi
+          if [[ -s "$OUT_DIR/InstalledEngineBuild.graph.json" && -s "$OUT_DIR/InstalledEngineBuild.preprocessed.xml" ]]; then
+            echo "FRONTLINE_BUILDGRAPH_EXPORT=PASS"
+          else
+            echo "FRONTLINE_BUILDGRAPH_EXPORT=NOT_COMPLETE"
+          fi
 
       - name: Create sanitized BuildGraph audit report
         if: always()
         shell: bash
         run: |
           set -euo pipefail
-          python3 Unreal/BuildScripts/summarize_frontline_ue59_buildgraph_audit.py \
-            --out-dir "$OUT_DIR" \
-            --summary "$GITHUB_STEP_SUMMARY"
+          python3 Unreal/BuildScripts/summarize_frontline_ue59_buildgraph_audit.py --out-dir "$RUNNER_TEMP/frontline-buildgraph-audit" --summary "$GITHUB_STEP_SUMMARY"
 
       - name: Upload sanitized BuildGraph audit report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: frontline-ue59-buildgraph-audit-${{ github.run_id }}
-          path: ${{ runner.temp }}/frontline-buildgraph-audit/audit-report.txt
+          name: frontline-ue59-buildgraph-audit-\${{ github.run_id }}
+          path: \${{ runner.temp }}/frontline-buildgraph-audit/audit-report.txt
           if-no-files-found: warn
           retention-days: 7
