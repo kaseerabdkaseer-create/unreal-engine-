@@ -518,7 +518,7 @@ jobs:
         if: steps.final-check.outputs.exists != 'true'
         shell: bash
         env:
-          UE_CONTEXT: \${{ steps.context.outputs.path }}
+          UE_CONTEXT: ${{ steps.context.outputs.path }}
         run: |
           set -euo pipefail
           BUILDGRAPH_ARGS="-set:WithAndroid=true -set:WithWin64=false -set:WithMac=false -set:WithIOS=false -set:WithTVOS=false -set:WithLinuxArm64=false -set:WithDDC=false -set:WithServer=false -set:ExtraCompileArgs=-MaxParallelActions=1"
@@ -597,7 +597,7 @@ jobs:
           trap finalize_diagnostics EXIT
 
           echo "=== FRONTLINE engine build diagnostics initialized ===" | tee -a "$REPORT"
-          echo "BuildKit container: \${BUILDER_CID:-NOT_FOUND}" | tee -a "$REPORT"
+          echo "BuildKit container: ${BUILDER_CID:-NOT_FOUND}" | tee -a "$REPORT"
           docker buildx inspect --bootstrap 2>&1 | tee -a "$REPORT" || true
           snapshot "PRE-BUILD SNAPSHOT"
           if [[ -z "$BUILDER_CID" ]]; then
@@ -612,8 +612,8 @@ jobs:
             --file "$UE_CONTEXT/Dockerfile.frontline-engine" \
             --tag "$UE_IMAGE_BASE:5.9.0" \
             --tag "$UE_FINAL_RUN_IMAGE" \
-            --label "org.opencontainers.image.source=https://github.com/\${{ github.repository }}" \
-            --label "org.opencontainers.image.revision=\${{ steps.code-revision.outputs.revision }}" \
+            --label "org.opencontainers.image.source=https://github.com/${{ github.repository }}" \
+            --label "org.opencontainers.image.revision=${{ steps.code-revision.outputs.revision }}" \
             --label "org.opencontainers.image.description=Private Unreal Engine 5.9 Installed Build with Android target-platform support" \
             --build-arg "BUILDGRAPH_ARGS=$BUILDGRAPH_ARGS" \
             --provenance=false \
@@ -669,8 +669,8 @@ jobs:
         uses: actions/upload-artifact@v4
         continue-on-error: true
         with:
-          name: frontline-ue59-diagnostics-\${{ github.run_id }}
-          path: \${{ runner.temp }}/frontline-ue59-diagnostics/
+          name: frontline-ue59-diagnostics-${{ github.run_id }}
+          path: ${{ runner.temp }}/frontline-ue59-diagnostics/
           if-no-files-found: warn
           retention-days: 7
 
