@@ -35,9 +35,11 @@ xml_path = Path(sys.argv[1])
 xml = xml_path.read_text(encoding="utf-8")
 
 architecture = '<Property Name="AndroidArchitectures" Value="arm64+x64"/>'
-if xml.count(architecture) != 1:
-    raise SystemExit("Expected exactly one UE 5.9 AndroidArchitectures default.")
-xml = xml.replace(architecture, '<Property Name="AndroidArchitectures" Value="arm64"/>', 1)
+arm64_architecture = '<Property Name="AndroidArchitectures" Value="arm64"/>'
+if xml.count(architecture) == 1:
+    xml = xml.replace(architecture, arm64_architecture, 1)
+elif xml.count(arm64_architecture) != 1:
+    raise SystemExit("Expected the UE 5.9 AndroidArchitectures default or the already-patched ARM64 value.")
 
 editor_marker = '<Agent Name="Editor Linux" Type="Linux_Licensee">'
 if xml.count(editor_marker) != 1:
@@ -56,11 +58,13 @@ optional_editor_lines = (
     '<Tag Files="Engine/Source/Programs/UnrealCanvasApp/Binaries/Linux/UnrealCanvasApp.target" With="#UnrealEditor Linux"/>',
 )
 for line in optional_editor_lines:
-    if editor_section.count(line) != 1:
-        raise SystemExit("Expected exactly one optional Linux editor entry to omit: " + line[:100])
-    editor_section = editor_section.replace(
-        line, "<!-- Omitted from FRONTLINE Android-focused Installed Build. -->", 1
-    )
+    count = editor_section.count(line)
+    if count == 1:
+        editor_section = editor_section.replace(
+            line, "<!-- Omitted from FRONTLINE Android-focused Installed Build. -->", 1
+        )
+    elif count != 0:
+        raise SystemExit("Unexpected duplicate optional Linux editor entry: " + line[:100])
 
 required_linux_editor = '<Compile Target="UnrealEditor" Platform="Linux" Configuration="Development" Tag="#UnrealEditor Linux" Arguments="-precompile -allmodules $(ExtraCompileArgs)"/>'
 if editor_section.count(required_linux_editor) != 1:
@@ -81,13 +85,11 @@ android_runtime = (
     '#UnrealGame Android Unstripped;#UnrealGame Android Stripped" If="'
     + "'$(WithAndroid)' == true" + '"/>'
 )
-if section.count(android_runtime) != 1:
-    raise SystemExit("Expected exactly one Android runtime precompile requirement in the Linux agent.")
-section = section.replace(
-    android_runtime,
-    '<!-- Android game runtime binaries are built later by the APK workflow. -->',
-    1,
-)
+android_runtime_deferred = '<!-- Android game runtime binaries are built later by the APK workflow. -->'
+if section.count(android_runtime) == 1:
+    section = section.replace(android_runtime, android_runtime_deferred, 1)
+elif section.count(android_runtime_deferred) != 1:
+    raise SystemExit("Expected the Android runtime requirement or its already-deferred marker.")
 
 do_marker = '<Do If="' + "'$(WithAndroid)' == true" + '">'
 if section.count(do_marker) != 1:
@@ -101,9 +103,11 @@ runtime_tags = (
     '<Tag Files="#UnrealGame Android Stripped" With="#Saved Output"/>',
 )
 for tag in runtime_tags:
-    if android_copy_block.count(tag) != 1:
-        raise SystemExit("Expected exactly one Android runtime tag to defer from Installed Build.")
-    android_copy_block = android_copy_block.replace(tag, "", 1)
+    count = android_copy_block.count(tag)
+    if count == 1:
+        android_copy_block = android_copy_block.replace(tag, "", 1)
+    elif count != 0:
+        raise SystemExit("Unexpected duplicate Android runtime tag in Installed Build.")
 
 required_copy_settings = (
     '<Property Name="Platforms" Value="$(Platforms)Android;"/>',
@@ -116,22 +120,18 @@ for setting in required_copy_settings:
 
 # Feature Packs are not needed to cook and package FRONTLINE.
 feature_pack_line = '<Property Name="InstalledRequirements" Value="$(InstalledRequirements);Make Feature Packs LinuxNative"/>'
-if section.count(feature_pack_line) != 1:
-    raise SystemExit("Expected exactly one optional Linux Feature Packs requirement.")
-section = section.replace(
-    feature_pack_line,
-    "<!-- Feature Packs omitted from FRONTLINE Android-focused Installed Build. -->",
-    1,
-)
+feature_pack_marker = "<!-- Feature Packs omitted from FRONTLINE Android-focused Installed Build. -->"
+if section.count(feature_pack_line) == 1:
+    section = section.replace(feature_pack_line, feature_pack_marker, 1)
+elif section.count(feature_pack_marker) != 1:
+    raise SystemExit("Expected the Linux Feature Packs requirement or its already-omitted marker.")
 
 feature_pack_tag = '<Tag Files="#Build Tools LinuxNative;#Make Feature Packs LinuxNative;#Rules Assemblies" With="#Installed Linux"/>'
-if section.count(feature_pack_tag) != 1:
-    raise SystemExit("Expected exactly one Linux Installed Build Feature Packs tag.")
-section = section.replace(
-    feature_pack_tag,
-    '<Tag Files="#Build Tools LinuxNative;#Rules Assemblies" With="#Installed Linux"/>',
-    1,
-)
+feature_pack_tag_minimal = '<Tag Files="#Build Tools LinuxNative;#Rules Assemblies" With="#Installed Linux"/>'
+if section.count(feature_pack_tag) == 1:
+    section = section.replace(feature_pack_tag, feature_pack_tag_minimal, 1)
+elif section.count(feature_pack_tag_minimal) != 1:
+    raise SystemExit("Expected the Linux Feature Packs tag or its already-minimal replacement.")
 # Feature-pack removal changes the section length; recalculate Android block offsets.
 do_start = section.index(do_marker)
 do_end = section.index("</Do>", do_start) + len("</Do>")
@@ -307,15 +307,24 @@ def generate_engine(context: Path, builder_image: str, prereq_image: str) -> Non
     if "-set:WithDDC=true" in buildgraph or "-set:WithServer=true" in buildgraph:
         raise SystemExit("Unwanted DDC/server BuildGraph options remain enabled.")
 
+    write(context / "patch-installedenginebuild.py", INSTALLED_BUILD_PATCH)
     dockerfile = (
         f"FROM {builder_image} AS builder\n"
+        + "COPY patch-installedenginebuild.py /tmp/patch-installedenginebuild.py\n"
+        + 'RUN python3 /tmp/patch-installedenginebuild.py "$UNREAL_ENGINE_ROOT/Engine/Build/InstalledEngineBuild.xml"\n'
         + "RUN echo 'FRONTLINE_PRE_BUILDGRAPH_DISK_SNAPSHOT' && df -h / && df -i /\n"
         + buildgraph
         + f"FROM {prereq_image} AS minimal\n"
         + "ENV FORCE_ANDROID_SDK_ENABLED=1\n"
         + minimal
     )
-    for required in ("FROM " + builder_image + " AS builder", "COPY --from=builder", "FORCE_ANDROID_SDK_ENABLED=1"):
+    for required in (
+        "FROM " + builder_image + " AS builder",
+        "COPY patch-installedenginebuild.py /tmp/patch-installedenginebuild.py",
+        'RUN python3 /tmp/patch-installedenginebuild.py "$UNREAL_ENGINE_ROOT/Engine/Build/InstalledEngineBuild.xml"',
+        "COPY --from=builder",
+        "FORCE_ANDROID_SDK_ENABLED=1",
+    ):
         if required not in dockerfile:
             raise SystemExit(f"Generated engine Dockerfile is missing required content: {required}")
     if "UnrealVersionSelector Linux Shipping -AllCores" in dockerfile:
