@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#080e18">
+  <title>FRONTLINE 3D Preview</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="js/app.bundle.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-lockup">
+      <div class="brand-mark">F</div>
+      <div>
+        <div class="brand-name">FRONTLINE</div>
+        <div class="brand-subtitle">3D ASSET PREVIEW</div>
+      </div>
+    </div>
+    <div class="topbar-status"><span class="status-dot"></span> معاينة بصرية تفاعلية</div>
+  </header>
+
+  <main class="workspace">
+    <aside class="catalog">
+      <div class="catalog-heading">
+        <div>
+          <div class="eyebrow">مكتبة النماذج</div>
+          <h1>العناصر البصرية</h1>
+        </div>
+        <div class="asset-count" id="asset-count">19</div>
+      </div>
+
+      <label class="search-box">
+        <span aria-hidden="true">⌕</span>
+        <input id="search" type="search" placeholder="ابحث عن عنصر..." autocomplete="off">
+      </label>
+
+      <div class="filters" role="group" aria-label="تصنيف العناصر">
+        <button class="filter active" data-filter="all" type="button">الكل</button>
+        <button class="filter" data-filter="building" type="button">المباني</button>
+        <button class="filter" data-filter="environment" type="button">البيئة</button>
+      </div>
+
+      <div class="asset-list" id="asset-list" aria-live="polite">
+        <div class="loading-list">جارٍ تحميل النماذج...</div>
+      </div>
+
+      <div class="catalog-foot">
+        <span>19 نموذجاً ثلاثي الأبعاد</span>
+        <span>محفوظة داخل التطبيق</span>
+      </div>
+    </aside>
+
+    <section class="stage">
+      <div class="stage-head">
+        <div class="selected-meta">
+          <div class="eyebrow" id="selected-category">معاينة النموذج</div>
+          <h2 id="selected-title">FRONTLINE</h2>
+          <p id="selected-description">اختر عنصراً من المكتبة لعرضه.</p>
+        </div>
+        <div class="stage-actions">
+          <button id="reset-camera" class="icon-button" type="button" aria-label="إعادة ضبط الكاميرا" title="إعادة ضبط العرض">↺</button>
+        </div>
+      </div>
+
+      <div class="viewport" id="viewport">
+        <canvas id="scene-canvas"></canvas>
+        <div class="loading-overlay" id="loading-overlay">
+          <div class="loader-ring"></div>
+          <span id="loading-message">جارٍ تجهيز المشهد...</span>
+        </div>
+        <div class="viewport-hint">اسحب لتدوير المجسم · قرّب أو أبعد بإصبعين</div>
+        <div class="viewport-corner">FRONTLINE / PREVIEW</div>
+      </div>
+
+      <div class="stage-foot">
+        <div class="legend"><span class="legend-line"></span> عرض ثلاثي الأبعاد</div>
+        <div id="asset-filename" class="asset-filename">اختر نموذجاً للبدء</div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
