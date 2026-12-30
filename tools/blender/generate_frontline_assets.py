@@ -217,8 +217,8 @@ def create_surface_texture(name, color, size=512):
     shader.location = (0, 150)
 
 
-# The runtime GLB receives actual PBR texture inputs rather than flat colour
-# alone. The 256px maps keep the first mobile-oriented asset tier lightweight.
+# The runtime GLB receives layered PBR texture inputs rather than flat colour
+# alone. The 512px maps form the first representative mobile hero-asset tier.
 for _material_name, _material_color in PALETTE.items():
     create_surface_texture(_material_name, _material_color, 512)
 
@@ -1024,6 +1024,31 @@ def make_wraith():
     box("Wraith_rear_service_panel", (0.0, 2.55, 1.72), (1.1, 0.18, 0.46), "hazard", 0.04)
     for x in (-0.55, 0.55):
         fastener("Wraith_service_pin", (x, 2.66, 1.78), 0.045, "alloy", "y")
+
+VEHICLE_GENERATORS = [
+    ("Surveyor", make_surveyor, "Tracked logistics hauler with visible cargo bed and collection crane."),
+    ("Engineer", make_engineer, "Field service carrier with maintenance racks and utility lift."),
+    ("Sentinel", make_sentinel, "Medium tracked field vehicle with layered sensor turret and detailed running gear."),
+    ("Vanguard", make_vanguard, "Field command carrier with raised communications mast and support sensors."),
+    ("Bulwark", make_bulwark, "Heavy armored support carrier with layered side panels."),
+    ("Aegis", make_aegis, "Electronic support vehicle with twin radar loops."),
+    ("Skyguard", make_skyguard, "Mobile airspace sensor vehicle with elevated radar array."),
+    ("Wraith", make_wraith, "Original VTOL reconnaissance aircraft with swept wings, six-blade ducted lift fans and landing skids."),
+]
+
+
+ENVIRONMENT_GENERATORS = [
+    ("AlloyDeposit", make_alloy_deposit, "Finite Alloy resource outcrop with layered stone and bright mineral seams."),
+    ("RoadStraight", make_road_straight, "Modular industrial asphalt road segment with shoulders, drains and lane markings."),
+    ("BridgeSpan", make_bridge_span, "Static modular bridge art span with deck, piers, rails and structural bracing."),
+    ("RockyCover", make_rocky_cover, "Original mineral berm with displaced faceted boulders and layered talus."),
+    ("IndustrialBarrier", make_industrial_barrier, "Repeatable concrete and steel industrial perimeter barrier module."),
+    ("WaterSurface", make_water_surface, "120 by 20 metre blue water cut with sandy banks and light shoreline edges."),
+    ("AirfieldRunway", make_airfield_runway, "Modular 90 metre runway strip with painted thresholds, centreline dashes and edge lights."),
+    ("AirfieldApron", make_airfield_apron, "Concrete VTOL apron with four painted aircraft parking stands and taxi lane."),
+    ("AirTrafficControlTower", make_air_traffic_control_tower, "Glass observation cab with radar dish, mast and illuminated approach beacons."),
+]
+
 
 def setup_preview(name, objects, output_path):
     scene = bpy.context.scene
