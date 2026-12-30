@@ -494,6 +494,47 @@ def make_research():
         torus("ResearchLab_signal_ring", (0, 0, z), 0.45, 0.045, "light")
     box("ResearchLab_entry", (0, -4.62, 1.5), (2.5, 0.15, 2.7), "dark", 0.04)
 
+def make_strategic_systems_complex():
+    # Strategic command and charge-management facility. Its design reads as a
+    # communications/energy-control campus, not as a real-world launch system.
+    decorate_base("StrategicSystemsComplex", 24, 22)
+
+    # Broad control hall and raised signal chamber create a silhouette distinct
+    # from the Command Hub and the glass-domed Research Lab.
+    box("StrategicSystemsComplex_control_hall", (0, 0.8, 3.1), (13.5, 10.5, 5.2), "steel", 0.20)
+    box("StrategicSystemsComplex_upper_shell", (0, 0.8, 5.95), (10.4, 8.0, 1.15), "dark", 0.14)
+    box("StrategicSystemsComplex_front_glass", (0, -4.55, 3.85), (7.4, 0.10, 2.4), "glass", 0.025)
+    box("StrategicSystemsComplex_entry", (0, -5.15, 1.45), (3.4, 0.22, 2.6), "dark", 0.04)
+    box("StrategicSystemsComplex_entry_trim", (0, -5.30, 2.9), (4.0, 0.12, 0.18), "cyan", 0.02)
+
+    # Central signal core: three stacked rings and a compact illuminated crown.
+    cyl("StrategicSystemsComplex_core_base", (0, 0.8, 6.72), 3.55, 0.46, "alloy", 32)
+    cyl("StrategicSystemsComplex_core_column", (0, 0.8, 8.15), 2.15, 2.5, "glass", 32)
+    for z, radius in ((7.15, 3.15), (8.3, 2.55), (9.35, 1.92)):
+        torus("StrategicSystemsComplex_signal_ring", (0, 0.8, z), radius, 0.105, "cyan")
+    cyl("StrategicSystemsComplex_signal_crown", (0, 0.8, 9.75), 1.2, 0.55, "light", 24)
+    beam("StrategicSystemsComplex_signal_spire", (0, 0.8, 10.0), (0, 0.8, 13.2), 0.075, "alloy")
+
+    # Four visible energy-management pylons are architectural service elements.
+    # Their placement makes the building readable at default RTS zoom.
+    for index, (x, y) in enumerate(((-8.2, -6.4), (8.2, -6.4), (-8.2, 6.4), (8.2, 6.4))):
+        box("StrategicSystemsComplex_pylon_base", (x, y, 0.92), (2.4, 2.4, 0.42), "dark", 0.08)
+        box("StrategicSystemsComplex_pylon_body", (x, y, 2.55), (1.45, 1.45, 3.0), "olive", 0.12)
+        box("StrategicSystemsComplex_pylon_crown", (x, y, 4.25), (1.9, 1.9, 0.42), "alloy", 0.08)
+        cyl("StrategicSystemsComplex_pylon_lens", (x, y, 4.58), 0.46, 0.34, "cyan", 20)
+        box("StrategicSystemsComplex_pylon_status", (x, y - 0.76, 2.45), (0.32, 0.08, 1.2), "light", 0.02)
+        beam("StrategicSystemsComplex_conduit", (x * 0.72, y * 0.72, 1.45), (x * 0.35, y * 0.35, 2.2), 0.16, "hazard")
+        torus("StrategicSystemsComplex_pylon_signal", (x, y, 4.9), 0.72, 0.055, "cyan")
+
+    # Low-profile service wings, access path and status pylons.
+    for x in (-5.2, 5.2):
+        box("StrategicSystemsComplex_service_wing", (x, 4.0, 1.65), (3.8, 4.6, 2.5), "concrete", 0.12)
+        box("StrategicSystemsComplex_service_roof", (x, 4.0, 2.98), (4.1, 4.9, 0.22), "steel", 0.04)
+    box("StrategicSystemsComplex_access_ramp", (0, -7.3, 0.58), (5.8, 2.8, 0.26), "alloy", 0.04)
+    for x in (-10.0, 10.0):
+        box("StrategicSystemsComplex_perimeter_marker", (x, 0.0, 1.1), (0.38, 0.38, 1.9), "dark", 0.04)
+        cyl("StrategicSystemsComplex_perimeter_light", (x, 0.0, 2.15), 0.20, 0.20, "light", 12)
+
 def make_hangar():
     decorate_base("Hangar", 25, 19)
     box("Hangar_main_shell", (0, 0.3, 4.3), (20, 14, 7.2), "olive", 0.16)
@@ -823,6 +864,7 @@ BUILDING_GENERATORS = [
     ("Hangar", make_hangar, "Large aircraft/service hangar with open bay doors."),
     ("Warehouse", make_warehouse, "Logistics depot with multiple loading bays and cargo stacks."),
     ("TradeExchange", make_trade, "Market exchange with illuminated pricing display and cargo conveyor."),
+    ("StrategicSystemsComplex", make_strategic_systems_complex, "Strategic command and charge-management campus with a central signal core and four service pylons."),
 ]
 
 def make_tracks(name, x):
