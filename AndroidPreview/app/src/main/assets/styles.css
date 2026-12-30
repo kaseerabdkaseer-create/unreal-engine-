@@ -94,7 +94,8 @@ h1, h2, p { margin: 0; }
   font-size: 11px;
 }
 .search-box input::placeholder { color: #69798f; }
-.filters { display: flex; gap: 6px; margin: 12px 0; }
+.filters { display: flex; gap: 5px; margin: 12px 0; }
+.filter { min-width: 0; flex: 1 1 0; padding: 8px 2px; white-space: nowrap; }
 .filter {
   flex: 1;
   padding: 8px 4px;
@@ -205,6 +206,8 @@ h1, h2, p { margin: 0; }
   .workspace { height: calc(100% - 54px); }
   .catalog { width: 218px; min-width: 190px; padding: 12px 9px 8px; }
   .catalog h1 { font-size: 15px; }
+  .filters { gap: 3px; margin: 10px 0; }
+  .filter { padding: 7px 1px; font-size: 9px; }
   .asset-thumb { width: 42px; height: 38px; flex-basis: 42px; }
   .stage { padding: 10px; }
   .stage-head { min-height: 60px; }
