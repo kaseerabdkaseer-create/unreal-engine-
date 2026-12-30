@@ -4,7 +4,7 @@ The generator is designed for headless execution on GitHub Actions. No local Ble
 
 ## Current verified package and Phase 1 target
 
-The latest completed and verified artifact is still the earlier 28-model package: 11 building meshes (including Bastion and StrategicSystemsComplex), 8 unit/vehicle meshes and 9 environment modules. The expanded package has not been generated and validated yet.
+The latest completed and verified package is the 64-model FRONTLINE set from [Blender run 52765072285](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52765072285). Its asset Artifact is ID `18246593780`; its visual-review Artifact is ID `18248255615`. Generation, GLB/PBR checks, mobile geometry metadata, contact sheets and uploads all completed successfully.
 
 **Phase 1 target package:**
 - 47 building meshes: the 46 canonical building types plus the retained Bastion legacy/source asset pending product-catalog reconciliation
@@ -15,7 +15,7 @@ The latest completed and verified artifact is still the earlier 28-model package
 
 The 64-model target is an art/content milestone, not a fully implemented gameplay roster. Thirty-six additional canonical facility profiles are being generated to complete the 46-type product catalog. Bastion remains preserved as a legacy/source asset outside the current canonical name list. StrategicSystemsComplex has its own existing model but still needs Unreal C++ mapping.
 
-The expanded Blender pipeline run [52756988749](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52756988749) is currently generating the expanded package; do not treat it as complete until GLB, PBR and manifest validation pass and the artifact is uploaded.
+The verified package is a technical milestone, not final visual acceptance. Contact-sheet review found remaining silhouette overlap in several building families and among the tracked vehicles. Do not start a fourth generation round before reviewing the models in the standalone phone preview.
 ## Material, geometry and UV pipeline
 
 The current asset pass gives each used industrial material three packed 512×512 maps: base colour, roughness and tangent-space normal. Their deterministic surface patterns distinguish brushed metal, painted panels, hazard stripes, concrete/sand grain, glass and signal materials. The normal map is built from a repeatable height field, and the roughness map varies by material family.
@@ -39,3 +39,8 @@ blender --background --factory-startup --python tools/blender/generate_frontline
 ```
 
 The workflow validates every GLB, editable Blender source and preview before uploading the `frontline-original-blender-assets` artifact.
+
+
+## Standalone phone-preview handoff
+
+The current preview APK is a separate lightweight model-gallery app built from the phone. It consumes GLB files and PNG thumbnails directly; it does not use Unreal, UAssets or C++. The phone package should contain the 46 canonical buildings, Bastion as a separate legacy item, 8 vehicles and 9 environment assets, plus a compact manifest. Exclude `.blend` source files from the phone package to reduce download size; keep the complete editable sources in the original asset Artifact. See `docs/FRONTLINE_PHONE_ASSET_PREVIEW_AR.md`.
