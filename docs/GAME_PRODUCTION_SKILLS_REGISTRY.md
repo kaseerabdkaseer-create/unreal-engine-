@@ -63,7 +63,13 @@ The current `.agents/skills/` tree was inspected. Relevant entries present in th
 
 An initial review of these entries confirms useful guidance for procedural geometry, when not to use procedural modelling for distinctive silhouettes, PBR channel authoring, texel density, material cohesion, gameplay-camera readability and mobile performance budgeting.
 
-**Gap to investigate:** the current skill tree does not show a dedicated Blender hard-surface modelling / topology / bevel / UV workflow skill. Search for a reputable, maintained candidate before adding one. This is a gap to investigate, not permission to install an arbitrary package. The inventory and skill contents must be rechecked on the active development branch before each major asset pass.
+**Project skill added:** `.agents/skills/frontline-blender-asset-production/SKILL.md` is now the mandatory FRONTLINE-specific workflow. It combines reference research, dimensions, modelling-method choice, hard-surface geometry review, PBR/UV checks, numeric QA, fixed multi-view review, GLB round-trip and Android/Unreal acceptance.
+
+**External candidates reviewed:**
+- `calebrisc/blender-modeler` (MIT): Blender 4.2+, developed/tested on 5.2; headless spec → editable script → measured geometry checks → eight-view critique. Run an isolated compatibility smoke test against the project's Blender 5.0.1 before importing its helpers. Do not enable its optional live MCP setup for routine CI.
+- `EL4CTEO/blender-skills` (MIT): dedicated hard-surface modelling, asset QA, PBR, retopology/UV, export and game-optimization skills. Its current scripts document Blender 5.2/5.3, while FRONTLINE's verified generator run `52765072285` used Blender 5.0.1. Use the written playbooks as references; do not execute the scripts on 5.0.1 until compatibility is proven or the CI version is deliberately upgraded.
+
+This is not approval to install entire external packages. Read each script, reference, dependency and licence before execution. The inventory and active branch must be rechecked before each major asset pass.
 
 ### Reference-led Blender production loop
 `Reference Board → Purpose/Scale → Blockout → Reviewed Geometry → UV/PBR → GLB Export → Phone Viewer → Unreal Import → RTS Camera Review → Android Profile`.
