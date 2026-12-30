@@ -140,7 +140,62 @@ for index in range(7):
 for x in (-9.20, -8.40):
     box("AccessStairStringer", (0.11, 2.65, 1.55), (x, -6.20, 1.48), "steel", 0.02)
 
-# 11) Small functional surface layers: recessed service labels, vents and anchor plates.
+# 11) A raised asymmetrical roof monitor breaks the long flat roof silhouette.
+# It stays inside the original roof footprint and below the existing exhaust-stack height.
+box("RoofProcessMonitorCore", (6.40, 5.00, 1.24), (-2.0, 0.60, 7.91), "steel", 0.07)
+box("RoofProcessMonitorCrown", (6.72, 5.28, 0.24), (-2.0, 0.60, 8.58), "dark", 0.035)
+box("RoofMonitorFrontGlassBand", (5.72, 0.12, 0.62), (-2.0, -1.96, 7.96), "glass", 0.025)
+box("RoofMonitorFrontFrame", (6.08, 0.16, 0.84), (-2.0, -1.96, 7.96), "alloy", 0.025)
+for x in (-4.25, -3.50, -2.75, -2.0, -1.25, -0.50, 0.25):
+    box("RoofMonitorMullion", (0.075, 0.10, 0.70), (x, -2.055, 7.96), "dark", 0.012)
+# Side service fins give the monitor different faces from front, rear and side.
+for side in (-1, 1):
+    x = -2.0 + side * 3.08
+    for y in (-1.0, 0.5, 2.0):
+        box("RoofMonitorSideFin", (0.13, 0.20, 0.92), (x, y, 7.98), "alloy", 0.018)
+# A small rear access module and stepped cover, not another identical roof vent.
+box("RoofMonitorRearServicePanel", (2.2, 0.16, 0.82), (-2.0, 3.16, 7.98), "dark", 0.025)
+box("RoofMonitorRearAccessInset", (1.6, 0.08, 0.48), (-2.0, 3.27, 7.98), "cladding", 0.015)
+box("RoofMonitorAccessCanopy", (2.55, 0.65, 0.16), (-2.0, 3.24, 8.48), "amber", 0.02)
+
+# 12) A broad rear service wall with separate loading and air-handling zones.
+# Major trim sits on the measured back face (Y=+5.25); no footprint extension.
+for x in (-7.2, -3.6, 0.0, 3.6, 7.2):
+    box("RearFacadeStructuralRib", (0.24, 0.22, 5.65), (x, 5.31, 3.82), "steel", 0.028)
+for z, mat_name in ((1.28, "dark"), (2.12, "alloy"), (5.92, "steel")):
+    box("RearFacadeHorizontalBelt", (15.5, 0.20, 0.14), (0.0, 5.31, z), mat_name, 0.016)
+
+# A large rear material/service door, distinct from the main production shutter.
+box("RearServiceDoorFrame", (4.05, 0.20, 4.05), (0.0, 5.31, 3.35), "alloy", 0.04)
+box("RearServiceDoorRecess", (3.72, 0.10, 3.72), (0.0, 5.42, 3.35), "dark", 0.025)
+for index in range(9):
+    x = -1.60 + index * 0.40
+    box("RearServiceDoorRib", (0.075, 0.08, 3.45), (x, 5.49, 3.35), "steel", 0.012)
+for x in (-1.82, 1.82):
+    box("RearServiceDoorJamb", (0.14, 0.12, 3.82), (x, 5.48, 3.35), "amber", 0.018)
+
+# Two large air-treatment bays add scale and functional hierarchy to the blank rear wall.
+for x in (-5.35, 5.35):
+    box("RearAirHandlerHousing", (2.55, 0.22, 1.95), (x, 5.32, 4.92), "dark", 0.035)
+    box("RearAirHandlerFace", (2.28, 0.10, 1.68), (x, 5.45, 4.92), "steel", 0.025)
+    for index in range(7):
+        z = 4.25 + index * 0.22
+        box("RearAirHandlerLouver", (2.05, 0.09, 0.095), (x, 5.52, z), "alloy", 0.012)
+    for side in (-1, 1):
+        xx = x + side * 1.18
+        for z in (4.2, 5.65):
+            cylinder("RearAirHandlerFastener", 0.045, 0.07, (xx, 5.53, z),
+                     "amber", rotation=(90, 0, 0), segments=12)
+
+# Rear service conduits connect the air bays to the rooftop equipment.
+for x in (-5.35, 5.35):
+    box("RearDuctVertical", (0.52, 0.58, 1.45), (x, 5.78, 6.63), "alloy", 0.035)
+    box("RearDuctElbow", (0.52, 0.90, 0.48), (x, 5.57, 7.20), "steel", 0.03)
+    box("RearDuctInspectionPlate", (0.34, 0.10, 0.52), (x, 6.09, 6.55), "amber", 0.015)
+    for z in (6.15, 6.95):
+        box("RearDuctClamp", (0.68, 0.68, 0.09), (x, 5.78, z), "dark", 0.018)
+
+# 13) Small functional surface layers: recessed service labels, vents and anchor plates.
 for side in (-1, 1):
     x = side * 7.96
     for z in (1.55, 2.70, 3.85, 5.00):
