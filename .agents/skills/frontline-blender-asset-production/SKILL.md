@@ -105,3 +105,19 @@ The supplied board is a design/construction reference, not permission to copy an
 ## Acceptance gate
 
 An asset is ready for the next stage only when its editable source, reference/brief, measurements, reviewed views, PBR maps, exported GLB, manifest entry and QA evidence agree. It must also read correctly in the Android viewer and in the Unreal gameplay camera. A beautiful close-up render alone is not acceptance.
+
+
+## 10. Q3 structural differentiation and material response
+
+The Q2 64-asset build passed GLB/PBR/dimension validation, but its contact sheets still showed block-dominant building silhouettes and repeated tracked-vehicle forms. Q3 is therefore a structural pass, not a texture-only polish step.
+
+- Read and apply `.agents/skills/gamedev-procedural-modeling/SKILL.md` for repeated truss bays, catwalk rails, pipe racks, braces and controlled structural variants. Do not use the same structure as the identity of every building.
+- Read and apply `.agents/skills/gamedev-texture-authoring/SKILL.md` for material-specific roughness, normal detail and physical texel density. Metallic masks must follow actual metal surfaces; do not treat every dark surface as metal.
+- Read `.agents/skills/gamedev-art-direction/SKILL.md` for silhouette/palette cohesion and `.agents/skills/gamedev-performance/SKILL.md` before increasing geometry or texture costs.
+- Distinguish buildings by functional massing: towers, processing halls, twin-wing facilities, open service yards, terminals, radial facilities and cross-grid plants require different large-scale geometry.
+- Add visible structure only when it has plausible supports and connections. Catwalks need rails and supports; pipes need racks and risers; gantries need columns and cross-bracing. Reject floating or embedded parts.
+- Preserve measured metre scale, pivot and gameplay footprint. Do not uniformly enlarge all assets.
+- Give vehicles different non-weapon role silhouettes through cargo/service/command/sensor forms, rather than only recolouring a common chassis.
+- Keep the approved mobile tier at Base Color 1024px and Roughness/Normal 512px until Android profiling justifies another tier. A higher texture number is not itself a quality pass.
+- Record Q3 version, before/after renders, dimensions, triangle/material counts, embedded image resolutions, and per-asset Accept/Revise/Rebuild outcomes.
+- The APK must remain the existing offline AndroidPreview viewer. Do not package the Q2 viewer kit as the final APK once Q3 is the active candidate.
