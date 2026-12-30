@@ -1,6 +1,6 @@
 # FRONTLINE — Building Families and Individual Art Matrix
 
-> نطاق المحتوى الكامل في [مرجع المنتج الرئيسي](FRONTLINE_PRODUCT_VISION_AND_CONTENT_MASTER_AR.md): 45 مبنى قابلاً للبناء (15 مشتركاً + 10 لكل عقيدة). ترتيب التنفيذ وحالة الاعتماد في [الخطة الموحدة](FRONTLINE_FINAL_EXECUTION_PLAN_AR.md) و[تدقيق الأصول](FRONTLINE_ASSET_AND_BUILDING_AUDIT_AR.md). هذه المصفوفة مرجع ترجمة وظيفية وفنية وليست قائمة المحتوى الكاملة.
+> نطاق المحتوى الكامل في [مرجع المنتج الرئيسي](FRONTLINE_PRODUCT_VISION_AND_CONTENT_MASTER_AR.md): 46 مبنى قابلاً للبناء (16 مشتركاً + 10 لكل عقيدة). ترتيب التنفيذ وحالة الاعتماد في [الخطة الموحدة](FRONTLINE_FINAL_EXECUTION_PLAN_AR.md) و[تدقيق الأصول](FRONTLINE_ASSET_AND_BUILDING_AUDIT_AR.md). هذه المصفوفة مرجع ترجمة وظيفية وفنية وليست قائمة المحتوى الكاملة.
 
 **Reference reviewed:** Generals / Zero Hour public structure galleries and the EA Pacific game manual.  
 **Purpose:** study why each building exists and how it reads on the battlefield; do not copy source-game geometry, faction styling, colour coding, names, UI, prices or textures.
@@ -49,15 +49,19 @@ Each model must pass these checks:
 
 ## 3. Product roster expansion — 45 building types
 
-The ten buildings currently modeled are only the first art/source set. The full product roster is 45 distinct buildable buildings:
-- 15 shared core structures.
+The ten buildings currently modeled are only the first art/source set. The full product roster is 46 distinct buildable buildings:
+- 16 shared core structures.
 - 10 Industrial Doctrine structures.
 - 10 Rapid Logistics Doctrine structures.
 - 10 Signal/Research Doctrine structures.
 
 The complete names, intended functions and acceptance principles are maintained in `docs/FRONTLINE_PRODUCT_VISION_AND_CONTENT_MASTER_AR.md`. This matrix remains the visual/functional study guide. Each additional building must pass a unique gameplay-function test before a separate asset is produced.
 
-## 4. What the current art roster does not yet cover
+## 4. Strategic systems facility
+
+Add `StrategicSystemsComplex` as the sixteenth shared buildable building. Its role is to unlock and manage original strategic abilities, limited charge inventory, visible warnings and counterplay. This is a distinct strategic-service building, not a reskinned production facility. The current Blender pack does not contain this model; see `docs/FRONTLINE_ARMY_ORGANIZATION_AND_STRATEGIC_ABILITIES_AR.md`.
+
+## 5. What the current art roster does not yet cover
 
 - A dedicated Airbase/airfield service loop beyond Hangar production: parking capacity, landing slots, repair/refit and return-to-base behaviour.
 - A dedicated personnel/barracks building if the game later adds infantry or crew units.
@@ -67,7 +71,7 @@ The complete names, intended functions and acceptance principles are maintained 
 
 Do not turn every suggestion into a buildable asset. Add a building only when it creates a real player decision or completes a needed service loop.
 
-## 5. Asset review sources
+## 6. Asset review sources
 
 The following community pages catalogue building identities and images. They are used as study/reference indexes; production geometry and textures remain FRONTLINE originals.
 
@@ -80,7 +84,7 @@ The following community pages catalogue building identities and images. They are
 Use `docs/ART_DIRECTION_BIBLE.md` and `docs/CLASSIC_RTS_FEEL_AND_VISUAL_ACCEPTANCE.md` for the common modelling, PBR, animation, lighting and Android acceptance gates.
 
 
-## 6. Environment modules for the first large theatre
+## 7. Environment modules for the first large theatre
 
 The original Blender environment kit now has a dedicated inventory and assembly brief: `docs/FRONTLINE_MODULAR_ENVIRONMENT_ASSET_KIT.md`.
 
