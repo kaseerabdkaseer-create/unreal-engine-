@@ -2,11 +2,13 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
+const EXPECTED_ASSET_COUNT = 64;
 const canvas = document.getElementById("scene-canvas");
 const viewport = document.getElementById("viewport");
 const list = document.getElementById("asset-list");
 const searchInput = document.getElementById("search");
 const countNode = document.getElementById("asset-count");
+const totalNode = document.getElementById("catalog-total");
 const titleNode = document.getElementById("selected-title");
 const categoryNode = document.getElementById("selected-category");
 const descriptionNode = document.getElementById("selected-description");
@@ -19,7 +21,6 @@ const state = {
   filter: "all",
   query: "",
   selected: null,
-  activeButton: null,
   model: null
 };
 
@@ -43,7 +44,6 @@ function initScene() {
   scene.background = new THREE.Color(0x0b1422);
 
   camera = new THREE.PerspectiveCamera(38, 1, 0.01, 1000);
-  camera.position.set(7, 5, 9);
 
   renderer = new THREE.WebGLRenderer({
     canvas,
@@ -126,8 +126,11 @@ function disposeModel(object) {
   scene.remove(object);
 }
 
-function categoryLabel(type) {
-  return type === "building" ? "مبنى" : "عنصر بيئي";
+function categoryLabel(item) {
+  if (item.legacy) return "مبنى سابق · LEGACY";
+  if (item.type === "building") return "مبنى";
+  if (item.type === "vehicle") return "وحدة / مركبة";
+  return "عنصر بيئي";
 }
 
 function renderList() {
@@ -209,7 +212,7 @@ function selectItem(item) {
   renderList();
 
   titleNode.textContent = item.title;
-  categoryNode.textContent = categoryLabel(item.type);
+  categoryNode.textContent = categoryLabel(item);
   descriptionNode.textContent = item.description || "نموذج ثلاثي الأبعاد من مكتبة FRONTLINE.";
   filenameNode.textContent = item.name + ".glb";
   setLoading(true, "جارٍ تحميل " + item.title + "...");
@@ -271,10 +274,11 @@ async function start() {
 
     const catalog = await response.json();
     state.items = Array.isArray(catalog.items) ? catalog.items : [];
-    if (state.items.length !== 19) {
-      throw new Error("Expected 19 models, found " + state.items.length);
+    if (state.items.length !== EXPECTED_ASSET_COUNT) {
+      throw new Error("Expected " + EXPECTED_ASSET_COUNT + " models, found " + state.items.length);
     }
 
+    totalNode.textContent = state.items.length + " نموذجاً ثلاثي الأبعاد";
     renderList();
     if (state.items.length) selectItem(state.items[0]);
   } catch (error) {
