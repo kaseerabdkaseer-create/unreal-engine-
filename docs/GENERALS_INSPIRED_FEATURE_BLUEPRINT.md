@@ -4,7 +4,9 @@
 **Target:** Android only, landscape, touch-first  
 **Engine:** Unreal Engine 5.9 / C++  
 **Reference studied:** Command & Conquer: Generals UK PC manual, especially printed pages 13–20 and 26–46, plus public gameplay screenshots.  
-**Originality rule:** Recreate broad RTS functions and player experience, not Generals' copyrighted art, text, icons, faction names, unit names, exact UI layout, sound, maps or models. All production assets and FRONTLINE presentation must be original.\n\n> **Product scope:** [FRONTLINE_PRODUCT_VISION_AND_CONTENT_MASTER_AR.md](FRONTLINE_PRODUCT_VISION_AND_CONTENT_MASTER_AR.md) defines the 45-building roster, modes, launch shell, privacy and support. **Execution precedence:** the phase order and current acceptance gates are controlled by [FRONTLINE_FINAL_EXECUTION_PLAN_AR.md](FRONTLINE_FINAL_EXECUTION_PLAN_AR.md). This blueprint remains the detailed Generals-to-FRONTLINE feature mapping.
+**Originality rule:** Recreate broad RTS functions and player experience, not Generals' copyrighted art, text, icons, faction names, unit names, exact UI layout, sound, maps or models. All production assets and FRONTLINE presentation must be original.
+
+> **Product scope:** [FRONTLINE_PRODUCT_VISION_AND_CONTENT_MASTER_AR.md](FRONTLINE_PRODUCT_VISION_AND_CONTENT_MASTER_AR.md) defines the 46-building roster, modes, launch shell, privacy and support. **Execution precedence:** the phase order and current acceptance gates are controlled by [FRONTLINE_FINAL_EXECUTION_PLAN_AR.md](FRONTLINE_FINAL_EXECUTION_PLAN_AR.md). This blueprint remains the detailed Generals-to-FRONTLINE feature mapping.
 
 ---
 
@@ -98,7 +100,7 @@ These are original names/functions; costs and performance are balance data, not 
 | Bastion | Defensive facility and local protection | Heavy fortified shape and clear allegiance |
 | Repair Bay | Restores eligible friendly vehicles/units | Repair bay and service animation |
 
-The ten modeled buildings are the current art/source baseline, not the final product limit. The complete product target is 45 distinct buildable buildings: 15 shared plus ten unique buildings for each of the three original command doctrines. Implement the shared gameplay-critical buildings first, then the doctrine-specific branches; each entry must add a real gameplay service or decision.
+The ten modeled buildings are the current art/source baseline, not the final product limit. The complete product target is 46 distinct buildable buildings: 16 shared plus ten unique buildings for each of the three original command doctrines. Implement the shared gameplay-critical buildings first, then the doctrine-specific branches; each entry must add a real gameplay service or decision.
 
 ## 4. Economy, supply and power
 
@@ -249,7 +251,7 @@ First playable Android delivery:
 - Help & Support, Privacy Policy, Terms/Legal, Credits and Open-source Notices reachable from the main menu or settings.
 - Story Campaign is a planned final production phase after the core RTS, doctrines, operations, AI, interface and release foundations are stable. Do not expose a nonfunctional campaign button in a public build.
 
-Online multiplayer and replay sharing remain later scope, not requirements for the first installable offline APK. The complete building target is 45 types, staged as 15 shared and ten unique buildings for each doctrine.
+Online multiplayer and replay sharing remain later scope, not requirements for the first installable offline APK. The complete building target is 46 types, staged as 16 shared and ten unique buildings for each doctrine.
 
 ## 11. Art direction and visual presentation gate
 
@@ -268,7 +270,7 @@ The game must read as a game at first glance:
 
 ### Current Phase A/B parallel delivery
 
-The current Blender generator defines 27 original assets: 10 modeled facilities, 8 unit/vehicle roles (including a VTOL Wraith model), and 9 environment modules. The second 512px PBR package passed Blender/GLB/PBR/mobile-geometry checks in run 52747682940 (Artifact 18240635775). The 45-building product roster is a larger design target and is not represented by these ten current facility meshes. The assets are original stylized industrial art, not final AAA-quality art. The Android build/production panels use image-first card layouts with preview Texture2D paths; until Unreal Editor import is executed, the card may display a compact fallback tile.
+The current Blender generator defines 27 original assets: 10 modeled facilities, 8 unit/vehicle roles (including a VTOL Wraith model), and 9 environment modules. The second 512px PBR package passed Blender/GLB/PBR/mobile-geometry checks in run 52747682940 (Artifact 18240635775). The 46-building product roster is a larger design target and is not represented by these ten current facility meshes. The assets are original stylized industrial art, not final AAA-quality art. The Android build/production panels use image-first card layouts with preview Texture2D paths; until Unreal Editor import is executed, the card may display a compact fallback tile.
 
 The UE import script is designed to create 27 Static Mesh assets (10 buildings, 8 vehicles/units and 9 environment modules) and 27 Texture2D previews in `/Game/FRONTLINE`. The current import workflow still needs a successful full Unreal Engine 5.9 Editor run using the second validated Artifact 18240635775. C++ references the future asset paths and keeps temporary mesh fallbacks if import is unavailable.
 
@@ -363,3 +365,12 @@ This is the first fair-information baseline, not a finished stealth system. Circ
 ## Direct attack and fog fairness
 
 Attack orders are team-symmetric: a unit cannot keep a direct attack on an opposing unit/building after that target leaves the attacker's current visibility grid. Hidden actor collision hits are rejected before their hit point can become a movement destination. Both player and rival paths must be tested.
+
+
+## 18. Army organization and strategic abilities
+
+The army is organized into player-controlled groups: Main Force, Support Group, Reserve Force, Recon Group, Air Group and Decisive Force. Reserve units remain under explicit player control instead of being automatically committed. The player can assemble a decisive force from existing units and coordinate it with a limited strategic ability.
+
+The planned shared building `StrategicSystemsComplex` is building 16 and brings the total product roster to 46 (16 shared + ten for each doctrine). It manages a limited, visible strategic-charge inventory and counterplay. Planned fictional payloads include a nuclear-class deterrence strike, a temporary signal/power pulse, spectrum disruption, an energy-shield suppression strike and temporary logistics isolation. These are abstract game effects, not real-world weapon designs.
+
+The complete rules, UI, balance constraints, AI fairness and test acceptance are in `docs/FRONTLINE_ARMY_ORGANIZATION_AND_STRATEGIC_ABILITIES_AR.md`. These features are design-only until implemented and verified in Unreal.
