@@ -113,3 +113,10 @@ The Unreal theatre catalogue includes the five original Godot theatre identities
 6. Package and install an APK and verify a full match plus save/load.
 
 **Acceptance decision:** phases 2–6 have broad source implementations and passing source-contract coverage; they are not yet runtime-accepted. Phase 1 remains partial until the entire original feature inventory (including tutorial/player journey/localization/audio) has an explicit parity decision and validation. No APK or successful Unreal game-module build is claimed.
+
+## Latest acceptance update — 30 Dec 2026
+
+- Source-contract and UHT private-Blueprint-visibility regression tests passed on feature-branch commit `7b298f2ca6c46e758fd2471e154bbd9f6c595b2e`: [run 52665304628](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52665304628).
+- UnrealBuildTool compiled successfully from the Unreal Engine 5.9 source in [run 52665167503](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52665167503).
+- The complete FRONTLINEEditor Linux Development target is being compiled in [run 52665167394](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52665167394). Its engine setup and UBT steps passed; the FRONTLINEEditor compilation is still in progress at the latest check.
+- No successful Unreal game-module compile, Unreal Editor asset import, Android Development target build, playable FRONTLINE APK or full gameplay/save-load device acceptance is claimed yet. The independently built 3D catalog APK is not the Unreal game.
