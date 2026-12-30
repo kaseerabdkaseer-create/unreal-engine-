@@ -43,6 +43,8 @@ Source-contract and runner-preflight checks do not replace a full engine compile
 
 Read `docs/FRONTLINE_FINAL_DEVELOPMENT_ROADMAP_AR.md` for the authoritative phased plan, Generals/Zero Hour design translation, asset-quality gates, Android acceptance and release criteria. The detailed research is in `docs/GENERALS_REFERENCE_RESEARCH_AR.md`.
 
+The official website is a separate required launch workstream. Its scope is documented in `docs/FRONTLINE_OFFICIAL_WEBSITE_PLAN_AR.md`; implementation is intentionally deferred until the current visual-preview APK task is closed.
+
 ## Build and asset workflow
 
 1. Read `docs/FRONTLINE_FULL_GAME_VISION_AND_CONTENT_ROADMAP_AR.md`, `docs/ANDROID_ONLY_GAMEPLAY_MASTER_PLAN.md` and `docs/UNREAL_IMPLEMENTATION_STATUS.md`.
