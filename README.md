@@ -20,7 +20,7 @@ The production game remains `Unreal/FRONTLINE.uproject`. Neither inspection proj
 - `tools/blender/` — the Blender generator and asset pipeline. The older checked-in generator documentation describes a 27-model baseline; the newer phone-preview artifact contains 64 entries (46 canonical buildings + 1 legacy Bastion + 8 vehicles + 9 environment). Check the manifest and source run before assuming a branch's generator emits the newer catalog.
 - `docs/` — the gameplay master plan, full-game vision/content roadmap, art direction, screen flow, mechanics, implementation status and rebuild contract.
 - Current movement-domain work separates Ground/Air/Naval classification; Wraith is the first VTOL flight prototype. Its Unreal runtime and Android validation are still pending.
-- `.agents/skills/` — selected game-development and FRONTLINE project skills.
+- `.agents/skills/` — selected game-development and FRONTLINE project skills, including `frontline-blender-asset-production` for reference-led model creation and measured asset QA.
 - `.github/workflows/` — Unreal source checks, Android/toolchain preflight and Blender asset validation.
 
 ## Open the project
@@ -44,7 +44,7 @@ Source-contract and runner-preflight checks do not replace a full engine compile
 
 ## Development roadmap
 
-Read `docs/FRONTLINE_FINAL_DEVELOPMENT_ROADMAP_AR.md` for the authoritative phased plan (v1.3), Generals/Zero Hour design translation, asset-quality gates, Android acceptance and release criteria. The detailed research is in `docs/GENERALS_REFERENCE_RESEARCH_AR.md`.
+Read `docs/FRONTLINE_FINAL_DEVELOPMENT_ROADMAP_AR.md` for the authoritative phased plan (v1.4), Generals/Zero Hour design translation, asset-quality gates, Android acceptance and release criteria. The detailed research is in `docs/GENERALS_REFERENCE_RESEARCH_AR.md`.
 
 The full player-facing experience — first launch, brand opening, local profile, optional accounts, in-game privacy, menus, deployment, audio, graphics, accessibility and professional polish — is specified in `docs/FRONTLINE_PLAYER_EXPERIENCE_AND_POLISH_SPEC_AR.md`, with the screen journey in `docs/FRONTLINE_SCREEN_FLOW.md`.
 
@@ -71,3 +71,10 @@ The Blender generator now defines six Environment entries: AlloyDeposit, RoadStr
 ## Android 3D asset viewer — separate from the Unreal game
 
 The immediate model-inspection APK uses `AndroidPreview/`: Three.js in an Android WebView, offline GLB assets, Arabic catalog, model selection, drag rotation, pinch zoom and camera reset. The current target catalog is 64 models. This viewer is a quality-inspection tool only; its stage lighting, dark background and displayed asset colours are not the approved final in-game palette. The execution plan and acceptance gates are in roadmap v1.3 and `docs/PROJECT_KNOWLEDGE_BASE.md`.
+
+
+## FRONTLINE Blender asset-production workflow
+
+The project-specific Blender skill is `.agents/skills/frontline-blender-asset-production/SKILL.md`. It is mandatory for substantial building, facility, industrial-prop and environment asset work. It requires researched references, dimensions, an editable source, numeric geometry checks, multi-view review, PBR verification, GLB round-trip and both phone-viewer and Unreal gameplay-camera review.
+
+The three selected external game-development skills and the Blender skill review/compatibility decisions are recorded in `docs/GAME_PRODUCTION_SKILLS_REGISTRY.md` and the authoritative roadmap v1.4. External scripts are not run until their Blender/Unreal version and dependencies are checked.
