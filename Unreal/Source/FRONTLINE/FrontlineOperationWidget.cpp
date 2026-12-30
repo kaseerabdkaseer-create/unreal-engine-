@@ -35,7 +35,7 @@ void UFrontlineOperationWidget::NativeConstruct()
     WidgetTree->RootWidget = Background;
 
     UScrollBox* ScreenScroll = WidgetTree->ConstructWidget<UScrollBox>();
-    ScreenScroll->SetScrollBarVisibility(ESlateVisibility::Auto);
+    ScreenScroll->SetScrollBarVisibility(ESlateVisibility::Visible);
     ScreenScroll->SetAllowOverscroll(true);
     ScreenScroll->SetConsumeMouseWheel(EConsumeMouseWheel::WhenScrollingPossible);
     Background->SetContent(ScreenScroll);
@@ -121,8 +121,6 @@ void UFrontlineOperationWidget::NativeConstruct()
     const auto AddDifficultyChoice = [this, DifficultyRow](const FString& Label) -> UButton*
     {
         UButton* Button = WidgetTree->ConstructWidget<UButton>();
-        Button->SetIsFocusable(true);
-        Button->SetContentPadding(FMargin(5.0f, 8.0f));
         Button->SetBackgroundColor(FLinearColor(0.035f, 0.075f, 0.095f, 1.0f));
 
         UTextBlock* Text = WidgetTree->ConstructWidget<UTextBlock>();
@@ -133,7 +131,7 @@ void UFrontlineOperationWidget::NativeConstruct()
 
         if (UHorizontalBoxSlot* Slot = DifficultyRow->AddChildToHorizontalBox(Button))
         {
-            Slot->SetSize(FSlateChildSize(1.0f));
+            Slot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
             Slot->SetPadding(FMargin(3.0f, 0.0f));
         }
         DifficultyButtons.Add(Button);
@@ -179,8 +177,6 @@ void UFrontlineOperationWidget::NativeConstruct()
         const EFrontlineTheatreId Theatre) -> UButton*
     {
         UButton* Button = WidgetTree->ConstructWidget<UButton>();
-        Button->SetIsFocusable(true);
-        Button->SetContentPadding(FMargin(5.0f));
         Button->SetBackgroundColor(FLinearColor(0.035f, 0.075f, 0.095f, 1.0f));
 
         UVerticalBox* Column = WidgetTree->ConstructWidget<UVerticalBox>();
@@ -298,8 +294,6 @@ void UFrontlineOperationWidget::NativeConstruct()
         const EFrontlineCommandDoctrine Doctrine) -> UButton*
     {
         UButton* Button = WidgetTree->ConstructWidget<UButton>();
-        Button->SetIsFocusable(true);
-        Button->SetContentPadding(FMargin(5.0f, 7.0f));
         Button->SetBackgroundColor(FLinearColor(0.035f, 0.075f, 0.095f, 1.0f));
         UTextBlock* Name = WidgetTree->ConstructWidget<UTextBlock>();
         Name->SetText(FText::FromString(Label));
@@ -309,7 +303,7 @@ void UFrontlineOperationWidget::NativeConstruct()
         Button->AddChild(Name);
         if (UHorizontalBoxSlot* Slot = DoctrineRow->AddChildToHorizontalBox(Button))
         {
-            Slot->SetSize(FSlateChildSize(1.0f));
+            Slot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
             Slot->SetPadding(FMargin(3.0f, 0.0f));
         }
         DoctrineButtons.Add(Button);
@@ -343,8 +337,6 @@ void UFrontlineOperationWidget::NativeConstruct()
     SelectDoctrine(SelectedDoctrine);
 
     UButton* StartButton = WidgetTree->ConstructWidget<UButton>();
-    StartButton->SetIsFocusable(true);
-    StartButton->SetContentPadding(FMargin(10.0f));
     StartButton->SetBackgroundColor(FLinearColor(0.08f, 0.34f, 0.43f, 1.0f));
 
     UTextBlock* StartLabel = WidgetTree->ConstructWidget<UTextBlock>();
@@ -430,8 +422,6 @@ void UFrontlineOperationWidget::NativeConstruct()
         FName Name) -> UButton*
     {
         UButton* Button = WidgetTree->ConstructWidget<UButton>(UButton::StaticClass(), Name);
-        Button->SetIsFocusable(true);
-        Button->SetContentPadding(FMargin(5.0f, 6.0f));
         Button->SetBackgroundColor(FLinearColor(0.035f, 0.12f, 0.16f, 0.96f));
         OutLabel = WidgetTree->ConstructWidget<UTextBlock>();
         OutLabel->SetText(FText::FromString(Label));
@@ -440,7 +430,7 @@ void UFrontlineOperationWidget::NativeConstruct()
         Button->AddChild(OutLabel);
         if (UHorizontalBoxSlot* Slot = PreferencesRow->AddChildToHorizontalBox(Button))
         {
-            Slot->SetSize(FSlateChildSize(1.0f));
+            Slot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
             Slot->SetPadding(FMargin(2.0f, 0.0f));
         }
         return Button;
@@ -579,8 +569,6 @@ void UFrontlineOperationWidget::AddOperationCard(
     }
 
     UButton* Button = WidgetTree->ConstructWidget<UButton>();
-    Button->SetIsFocusable(true);
-    Button->SetContentPadding(FMargin(7.0f));
     Button->SetBackgroundColor(FLinearColor(0.035f, 0.075f, 0.095f, 1.0f));
 
     UHorizontalBox* Row = WidgetTree->ConstructWidget<UHorizontalBox>();
@@ -635,7 +623,7 @@ void UFrontlineOperationWidget::AddOperationCard(
 
     if (UHorizontalBoxSlot* TextSlot = Row->AddChildToHorizontalBox(TextColumn))
     {
-        TextSlot->SetSize(FSlateChildSize(1.0f));
+        TextSlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
         TextSlot->SetVerticalAlignment(VAlign_Center);
     }
 
