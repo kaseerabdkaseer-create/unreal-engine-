@@ -37,25 +37,39 @@ for folder in (BUILDINGS, VEHICLES, ENVIRONMENT, PREVIEWS, BLEND_SOURCES):
     os.makedirs(folder, exist_ok=True)
 
 PALETTE = {
-    # Mid-tone industrial palette: readable on mobile screens without losing
-    # dark trims, glass contrast or the cyan FRONTLINE identity.
-    "concrete": (0.46, 0.49, 0.50, 1),
-    "dark": (0.13, 0.16, 0.19, 1),
-    "steel": (0.42, 0.50, 0.56, 1),
-    "alloy": (0.57, 0.66, 0.69, 1),
-    "ore": (0.20, 0.64, 0.70, 1),
-    "sand": (0.66, 0.58, 0.42, 1),
-    "olive": (0.40, 0.48, 0.36, 1),
-    "hazard": (0.96, 0.64, 0.19, 1),
-    "cyan": (0.13, 0.79, 0.86, 1),
-    "blue": (0.19, 0.48, 0.68, 1),
-    "water": (0.025, 0.19, 0.28, 1),
-    "glass": (0.17, 0.45, 0.52, 1),
-    "warm": (0.86, 0.47, 0.23, 1),
-    "white": (0.84, 0.88, 0.86, 1),
-    "rubber": (0.045, 0.055, 0.065, 1),
-    "light": (0.98, 0.91, 0.68, 1),
+    # Restrained industrial production palette: graphite structure, neutral steel,
+    # pale concrete/off-white cladding, dark coated glass and limited amber signals.
+    "concrete": (0.58, 0.58, 0.54, 1),
+    "dark": (0.075, 0.085, 0.088, 1),
+    "steel": (0.49, 0.51, 0.49, 1),
+    "alloy": (0.70, 0.72, 0.68, 1),
+    "ore": (0.31, 0.39, 0.34, 1),
+    "sand": (0.66, 0.60, 0.49, 1),
+    "olive": (0.38, 0.40, 0.32, 1),
+    "hazard": (0.92, 0.56, 0.15, 1),
+    "cyan": (0.16, 0.40, 0.42, 1),
+    "blue": (0.29, 0.36, 0.38, 1),
+    "water": (0.025, 0.13, 0.15, 1),
+    "glass": (0.085, 0.18, 0.20, 1),
+    "warm": (0.58, 0.31, 0.18, 1),
+    "white": (0.87, 0.86, 0.81, 1),
+    "rubber": (0.030, 0.036, 0.038, 1),
+    "light": (0.96, 0.80, 0.53, 1),
 }
+
+MATERIAL_METALLIC = {
+    "concrete": 0.02, "dark": 0.58, "steel": 0.78, "alloy": 0.88,
+    "ore": 0.06, "sand": 0.02, "olive": 0.18, "hazard": 0.48,
+    "cyan": 0.58, "blue": 0.48, "water": 0.12, "glass": 0.12,
+    "warm": 0.36, "white": 0.05, "rubber": 0.0, "light": 0.20,
+}
+MATERIAL_ROUGHNESS = {
+    "concrete": 0.90, "dark": 0.55, "steel": 0.36, "alloy": 0.29,
+    "ore": 0.78, "sand": 0.84, "olive": 0.62, "hazard": 0.46,
+    "cyan": 0.36, "blue": 0.43, "water": 0.16, "glass": 0.19,
+    "warm": 0.55, "white": 0.72, "rubber": 0.91, "light": 0.34,
+}
+MATERIAL_EMISSION = {"cyan": 0.12, "light": 0.30}
 
 def mat(name, color, metallic=0.15, roughness=0.62, emission=0.0):
     m = bpy.data.materials.get("FL_" + name)
@@ -68,18 +82,24 @@ def mat(name, color, metallic=0.15, roughness=0.62, emission=0.0):
         p.inputs["Base Color"].default_value = color
         p.inputs["Metallic"].default_value = metallic
         p.inputs["Roughness"].default_value = roughness
+        if "Coat Weight" in p.inputs:
+            p.inputs["Coat Weight"].default_value = 0.24 if name in ("steel", "alloy", "glass") else 0.08
+        if "Coat Roughness" in p.inputs:
+            p.inputs["Coat Roughness"].default_value = 0.20 if name in ("steel", "alloy") else 0.28
         if emission > 0:
             p.inputs["Emission Color"].default_value = color
             p.inputs["Emission Strength"].default_value = emission
     return m
 
-MATS = {k: mat(
-    k,
-    v,
-    0.55 if k in ("steel", "alloy", "cyan") else 0.03 if k == "water" else 0.12,
-    0.22 if k == "water" else 0.34 if k in ("glass", "cyan", "light") else 0.68,
-    1.6 if k in ("cyan", "light") else 0.0
-) for k, v in PALETTE.items()}
+MATS = {
+    key: mat(
+        key, color,
+        MATERIAL_METALLIC[key],
+        MATERIAL_ROUGHNESS[key],
+        MATERIAL_EMISSION.get(key, 0.0)
+    )
+    for key, color in PALETTE.items()
+}
 
 def _packed_image(name, size, pixels, non_color=False):
     image = bpy.data.images.new(name, width=size, height=size, alpha=False)
@@ -213,7 +233,7 @@ def create_surface_texture(name, color, size=BASE_COLOR_RESOLUTION):
 
     base_node = nodes.new("ShaderNodeTexImage")
     base_node.name = "FRONTLINE Base Color " + name
-    base_node.label = "1024px layered industrial base colour"
+    base_node.label = "1024px neutral industrial PBR base colour"
     base_node.image = base_image
     base_node.interpolation = "Linear"
     base_node.extension = "REPEAT"
@@ -246,7 +266,7 @@ def create_surface_texture(name, color, size=BASE_COLOR_RESOLUTION):
     shader.location = (0, 150)
 
 
-# Runtime GLBs use a 1024px base-colour map and 512px roughness/normal maps.
+# Q3 runtime GLBs use neutral 1024px base-colour and 512px roughness/normal maps.
 # This raises visible colour detail while keeping the more expensive data maps
 # at a measured mobile-friendly tier.
 for _material_name, _material_color in PALETTE.items():
@@ -2219,14 +2239,316 @@ def apply_environment_finish_pass(name):
                  (-3.32, y, 8.2), 0.055, "steel", 8)
 
 
+def q3_add_truss_bay(name, center_x, center_y, width, depth, bottom_z, top_z, accent="hazard"):
+    """Build a real open steel service frame with columns, cross-members and diagonal bracing."""
+    width = max(3.8, float(width))
+    depth = max(2.8, float(depth))
+    height = max(2.0, float(top_z) - float(bottom_z))
+    x0, x1 = center_x - width * 0.5, center_x + width * 0.5
+    y0, y1 = center_y - depth * 0.5, center_y + depth * 0.5
+    for x in (x0, x1):
+        for y in (y0, y1):
+            beam(name + "_column", (x, y, bottom_z), (x, y, top_z), 0.17, "alloy", 12)
+            beam(name + "_base_tie", (x - 0.34, y, bottom_z + 0.22),
+                 (x + 0.34, y, bottom_z + 0.22), 0.07, "dark", 8)
+    for y in (y0, y1):
+        beam(name + "_top_long_girder", (x0, y, top_z), (x1, y, top_z), 0.18, "steel", 12)
+        beam(name + "_mid_long_girder", (x0, y, bottom_z + height * 0.52),
+             (x1, y, bottom_z + height * 0.52), 0.11, accent, 10)
+        beam(name + "_top_edge_rail", (x0, y, top_z + 0.62),
+             (x1, y, top_z + 0.62), 0.055, "alloy", 8)
+        bay_count = max(2, min(5, int(width // 5.0)))
+        for index in range(bay_count):
+            xa = x0 + width * index / bay_count
+            xb = x0 + width * (index + 1) / bay_count
+            if index % 2 == 0:
+                beam(name + "_diagonal_brace", (xa, y, bottom_z + 0.35),
+                     (xb, y, top_z - 0.12), 0.075, "dark", 8)
+            else:
+                beam(name + "_diagonal_brace", (xa, y, top_z - 0.12),
+                     (xb, y, bottom_z + 0.35), 0.075, "dark", 8)
+    for x in (x0, x1):
+        beam(name + "_end_girder", (x, y0, top_z), (x, y1, top_z), 0.15, "steel", 10)
+        beam(name + "_end_brace_a", (x, y0, bottom_z + 0.35), (x, y1, top_z - 0.12), 0.07, "dark", 8)
+        beam(name + "_end_brace_b", (x, y1, bottom_z + 0.35), (x, y0, top_z - 0.12), 0.07, "dark", 8)
+
+
+def q3_add_catwalk(name, center_x, center_y, width, depth, deck_z, accent="hazard"):
+    """Add an elevated, walkable-looking service platform with real guardrails and brackets."""
+    width = max(4.0, float(width))
+    depth = max(1.35, float(depth))
+    box(name + "_grated_deck", (center_x, center_y, deck_z),
+        (width, depth, 0.18), "dark", 0.035)
+    for side in (-1.0, 1.0):
+        y = center_y + side * depth * 0.46
+        beam(name + "_toe_rail", (center_x - width * 0.5, y, deck_z + 0.22),
+             (center_x + width * 0.5, y, deck_z + 0.22), 0.045, "alloy", 8)
+        beam(name + "_upper_handrail", (center_x - width * 0.5, y, deck_z + 0.98),
+             (center_x + width * 0.5, y, deck_z + 0.98), 0.055, "alloy", 8)
+        count = max(3, min(8, int(width // 2.6) + 1))
+        for index in range(count):
+            x = center_x - width * 0.5 + width * index / max(1, count - 1)
+            beam(name + "_guardrail_post", (x, y, deck_z + 0.18),
+                 (x, y, deck_z + 0.98), 0.045, "steel", 8)
+        for x in (center_x - width * 0.34, center_x, center_x + width * 0.34):
+            beam(name + "_cantilever_bracket", (x, center_y, deck_z - 0.05),
+                 (x, y, deck_z + 0.40), 0.075, accent, 8)
+
+
+def q3_add_pipe_rack(name, side_x, y_start, y_end, base_z, top_z, accent="hazard"):
+    """Build a separate supported process-pipe rack instead of painting pipe stripes onto walls."""
+    levels = sorted(set((base_z + 1.2, base_z + (top_z - base_z) * 0.48,
+                         max(base_z + 1.5, top_z - 0.45))))
+    y_mid = (y_start + y_end) * 0.5
+    for y in (y_start, y_mid, y_end):
+        beam(name + "_rack_upright", (side_x, y, base_z), (side_x, y, top_z), 0.13, "alloy", 10)
+        for level in levels:
+            beam(name + "_rack_arm", (side_x - 0.9, y, level), (side_x + 0.9, y, level),
+                 0.075, "steel", 8)
+    for index, level in enumerate(levels):
+        offset = (index - 1) * 0.42
+        beam(name + "_process_pipe", (side_x + offset, y_start, level),
+             (side_x + offset, y_end, level), 0.105 if index == 1 else 0.085,
+             accent if index == 1 else "alloy", 12)
+    beam(name + "_rack_diagonal_a", (side_x, y_start, base_z + 0.25),
+         (side_x, y_mid, top_z - 0.20), 0.06, "dark", 8)
+    beam(name + "_rack_diagonal_b", (side_x, y_mid, base_z + 0.25),
+         (side_x, y_end, top_z - 0.20), 0.06, "dark", 8)
+
+
+def apply_building_architecture_q3(name, mesh_objects):
+    """Add role-specific structural mass; avoid one generic façade or uniform scaling."""
+    special_roles = {
+        "CommandHub": ("tower", "control"),
+        "Workshop": ("hall", "gantry"),
+        "Generator": ("yard", "power"),
+        "Extractor": ("hall", "tanks"),
+        "RelayBeacon": ("radial", "radar"),
+        "Bastion": ("yard", "outpost"),
+        "ResearchLab": ("twin", "lab"),
+        "Hangar": ("hall", "gantry"),
+        "Warehouse": ("terminal", "supply"),
+        "TradeExchange": ("office", "office"),
+        "StrategicSystemsComplex": ("cross", "grid"),
+    }
+    if name in FACILITY_PROFILES:
+        form, detail, footprint_x, footprint_y, height, primary, accent = FACILITY_PROFILES[name]
+    elif name in special_roles:
+        form, detail = special_roles[name]
+        bpy.context.view_layer.update()
+        points = [
+            obj.matrix_world @ vertex.co
+            for obj in mesh_objects if obj.type == "MESH"
+            for vertex in obj.data.vertices
+        ]
+        if not points:
+            return
+        min_x, max_x = min(p.x for p in points), max(p.x for p in points)
+        min_y, max_y = min(p.y for p in points), max(p.y for p in points)
+        min_z, max_z = min(p.z for p in points), max(p.z for p in points)
+        footprint_x = max(12.0, (max_x - min_x) * 1.12)
+        footprint_y = max(11.0, (max_y - min_y) * 1.12)
+        height = max(4.8, min(10.0, (max_z - min_z) * 0.62))
+        primary, accent = "steel", "hazard"
+    else:
+        return
+
+    body_w = footprint_x * 0.62
+    body_d = footprint_y * 0.58
+    base_z = 0.85
+    roof_z = base_z + height
+
+    if form in ("hall", "terminal"):
+        gantry_width = body_w * (0.92 if detail != "gantry" else 1.02)
+        gantry_depth = body_d * 0.46
+        gantry_y = body_d * 0.27
+        q3_add_truss_bay(
+            name + "_Q3_PROCESS_GANTRY", 0.0, gantry_y,
+            gantry_width, gantry_depth, 1.05, roof_z + (2.6 if detail == "gantry" else 1.7), accent
+        )
+        q3_add_catwalk(
+            name + "_Q3_ROOF_SERVICE_WALK", 0.0, -body_d * 0.43,
+            body_w * 0.78, 1.65, roof_z + 0.40, accent
+        )
+        q3_add_pipe_rack(
+            name + "_Q3_SIDE_PIPE_RACK", body_w * 0.55,
+            -body_d * 0.40, body_d * 0.40, 1.0, roof_z + 1.1, accent
+        )
+
+    elif form in ("tower", "office"):
+        frame_width = body_w * 0.30
+        frame_depth = body_d * 0.64
+        frame_x = -body_w * 0.34
+        q3_add_truss_bay(
+            name + "_Q3_EXTERNAL_TOWER_FRAME", frame_x, body_d * 0.12,
+            frame_width, frame_depth, 0.95, roof_z + 1.7, accent
+        )
+        q3_add_catwalk(
+            name + "_Q3_TOWER_OBSERVATION_DECK", body_w * 0.30, -body_d * 0.35,
+            body_w * 0.56, 1.8, base_z + height * 0.66, accent
+        )
+        q3_add_pipe_rack(
+            name + "_Q3_TOWER_SERVICE_RACK", body_w * 0.54,
+            -body_d * 0.30, body_d * 0.30, 1.0, roof_z + 0.65, accent
+        )
+
+    elif form == "twin":
+        bridge_z = base_z + height * 0.69
+        box(name + "_Q3_INTER_WING_BRIDGE", (0.0, -body_d * 0.08, bridge_z),
+            (body_w * 0.82, body_d * 0.24, 0.52), "glass", 0.07)
+        q3_add_catwalk(
+            name + "_Q3_INTER_WING_CATWALK", 0.0, -body_d * 0.30,
+            body_w * 0.94, 1.45, bridge_z + 0.36, accent
+        )
+        for side in (-1.0, 1.0):
+            x = side * body_w * 0.36
+            beam(name + "_Q3_BRIDGE_SUPPORT", (x, -body_d * 0.08, 1.0),
+                 (x, -body_d * 0.08, bridge_z - 0.15), 0.16, "alloy", 12)
+            beam(name + "_Q3_BRIDGE_DIAGONAL", (x, -body_d * 0.08, bridge_z - 0.10),
+                 (side * body_w * 0.22, body_d * 0.30, roof_z + 0.7), 0.09, "dark", 8)
+
+    elif form == "yard":
+        canopy_y = -body_d * 0.46
+        q3_add_truss_bay(
+            name + "_Q3_OPEN_SERVICE_CANOPY", 0.0, canopy_y,
+            body_w * 1.06, body_d * 0.36, 0.85, roof_z + 1.55, accent
+        )
+        q3_add_catwalk(
+            name + "_Q3_CANOPY_SERVICE_DECK", 0.0, canopy_y,
+            body_w * 0.78, 1.5, roof_z + 1.62, accent
+        )
+        q3_add_pipe_rack(
+            name + "_Q3_YARD_PIPE_RACK", body_w * 0.54,
+            -body_d * 0.28, body_d * 0.35, 0.9, roof_z + 0.7, accent
+        )
+
+    elif form == "cross":
+        q3_add_truss_bay(
+            name + "_Q3_CROSS_GRID_FRAME", 0.0, 0.15,
+            body_w * 0.90, body_d * 0.82, 1.0, roof_z + 2.2, accent
+        )
+        beam(name + "_Q3_CROSS_SPINE_X", (-body_w * 0.58, 0.0, roof_z + 1.15),
+             (body_w * 0.58, 0.0, roof_z + 1.15), 0.17, "alloy", 12)
+        beam(name + "_Q3_CROSS_SPINE_Y", (0.0, -body_d * 0.58, roof_z + 1.15),
+             (0.0, body_d * 0.58, roof_z + 1.15), 0.17, "alloy", 12)
+        q3_add_catwalk(
+            name + "_Q3_GRID_MAINTENANCE_DECK", 0.0, 0.0,
+            body_w * 0.62, 1.65, roof_z + 1.25, accent
+        )
+
+    elif form in ("round", "radial"):
+        radius = min(body_w, body_d) * 0.38
+        for level in (base_z + height * 0.42, base_z + height * 0.76):
+            torus(name + "_Q3_CIRCULAR_SERVICE_RING", (0.0, 0.2, level),
+                  radius, 0.105, "alloy")
+            for index in range(8):
+                angle = math.tau * index / 8.0
+                x, y = math.cos(angle) * radius, 0.2 + math.sin(angle) * radius
+                beam(name + "_Q3_RING_SUPPORT", (x, y, level - 0.55),
+                     (x, y, level + 0.52), 0.075, "steel", 8)
+                beam(name + "_Q3_RADIAL_BRACE",
+                     (x * 0.62, 0.2 + (y - 0.2) * 0.62, level - 0.28),
+                     (x, y, level + 0.28), 0.06, "dark", 8)
+        q3_add_catwalk(
+            name + "_Q3_RADIAL_SERVICE_DECK", 0.0, 0.2,
+            body_w * 0.58, 1.45, base_z + height * 0.56, accent
+        )
+
+
+def apply_vehicle_identity_q3(name):
+    """Strengthen each vehicle's non-weapon role silhouette with distinct service/sensor geometry."""
+    if name == "Sentinel":
+        for side in (-1.0, 1.0):
+            x = side * 1.42
+            beam(name + "_Q3_sensor_pylon", (x, 0.55, 2.65), (x, 0.55, 4.65), 0.11, "alloy", 10)
+            box(name + "_Q3_sensor_pod", (x, 0.55, 4.05), (0.72, 0.95, 0.62), "dark", 0.10)
+            torus(name + "_Q3_sensor_guard", (x, 0.55, 4.43), 0.34, 0.06, "alloy")
+    elif name == "Bulwark":
+        for side in (-1.0, 1.0):
+            x = side * 2.02
+            box(name + "_Q3_side_service_module", (x, 0.65, 2.15), (0.78, 2.75, 1.18), "concrete", 0.13)
+            for y in (-0.25, 0.65, 1.55):
+                box(name + "_Q3_module_vent", (x + side * 0.40, y, 2.25),
+                    (0.08, 0.48, 0.54), "dark", 0.025)
+    elif name == "Aegis":
+        for side in (-1.0, 1.0):
+            x = side * 1.24
+            beam(name + "_Q3_array_frame_left", (x - 0.50, 0.85, 3.25),
+                 (x - 0.50, 0.85, 5.05), 0.07, "alloy", 8)
+            beam(name + "_Q3_array_frame_right", (x + 0.50, 0.85, 3.25),
+                 (x + 0.50, 0.85, 5.05), 0.07, "alloy", 8)
+            beam(name + "_Q3_array_frame_top", (x - 0.50, 0.85, 5.05),
+                 (x + 0.50, 0.85, 5.05), 0.07, "alloy", 8)
+            torus(name + "_Q3_array_sensor_ring", (x, 0.85, 4.25), 0.48, 0.055, "cyan")
+    elif name == "Vanguard":
+        box(name + "_Q3_command_bridge", (0.0, 0.42, 3.95), (2.85, 2.2, 0.60), "glass", 0.16)
+        q3_add_catwalk(name + "_Q3_command_observation_deck", 0.0, 0.35,
+                       3.8, 2.4, 3.35, "hazard")
+        beam(name + "_Q3_relay_mast", (0.0, 0.9, 4.2), (0.0, 0.9, 6.15), 0.065, "alloy", 10)
+        for z in (4.75, 5.55):
+            torus(name + "_Q3_relay_marker", (0.0, 0.9, z), 0.34, 0.045, "cyan")
+    elif name == "Skyguard":
+        for x in (-0.72, 0.72):
+            beam(name + "_Q3_radar_frame_side", (x, 1.3, 3.15), (x, 1.3, 5.25), 0.09, "alloy", 10)
+        beam(name + "_Q3_radar_frame_top", (-0.72, 1.3, 5.25), (0.72, 1.3, 5.25), 0.10, "alloy", 10)
+        box(name + "_Q3_radar_panel", (0.0, 1.3, 4.35), (1.25, 0.16, 1.30), "glass", 0.06)
+        for side in (-1.0, 1.0):
+            beam(name + "_Q3_radar_strut", (side * 0.95, 1.3, 3.25),
+                 (side * 0.40, 1.3, 4.0), 0.07, "steel", 8)
+    elif name == "Surveyor":
+        for side in (-1.0, 1.0):
+            x = side * 1.38
+            beam(name + "_Q3_cargo_rack_post", (x, -0.1, 1.8), (x, 2.5, 3.65), 0.08, "alloy", 8)
+            beam(name + "_Q3_cargo_rack_rail", (x, -0.1, 3.65), (x, 2.5, 3.65), 0.10, "hazard", 8)
+            beam(name + "_Q3_cargo_rack_diagonal", (x, -0.1, 1.8), (x, 2.5, 3.65), 0.055, "dark", 8)
+    elif name == "Engineer":
+        for side in (-1.0, 1.0):
+            x = side * 1.42
+            beam(name + "_Q3_tool_rack_upright", (x, -0.15, 1.8), (x, 1.4, 4.25), 0.08, "alloy", 8)
+            for z in (2.35, 3.05, 3.75):
+                beam(name + "_Q3_tool_rack_shelf", (x, -0.3, z), (x, 1.5, z), 0.07, "hazard", 8)
+    elif name == "Wraith":
+        for side in (-1.0, 1.0):
+            x = side * 4.65
+            box(name + "_Q3_wingtip_sensor_pod", (x, 0.2, 2.18), (0.55, 1.10, 0.36), "steel", 0.12)
+            box(name + "_Q3_wingtip_signal", (x, -0.18, 2.38), (0.22, 0.35, 0.08), "light", 0.025)
+
+
+def apply_environment_structure_q3(name):
+    """Strengthen only environment pieces whose silhouette needs structural depth."""
+    if name == "BridgeSpan":
+        deck_z = 5.15
+        for side in (-1.0, 1.0):
+            x = side * 4.78
+            for y in (-8.8, 8.8):
+                beam(name + "_Q3_bridge_main_upright", (x, y, 1.35), (x, y, deck_z + 0.4), 0.18, "alloy", 12)
+            for y in (-8.8, -4.4, 0.0, 4.4, 8.8):
+                beam(name + "_Q3_bridge_vertical", (x, y, 1.45), (x, y, deck_z), 0.105, "steel", 10)
+            for ya, yb in ((-8.8, -4.4), (-4.4, 0.0), (0.0, 4.4), (4.4, 8.8)):
+                beam(name + "_Q3_bridge_diagonal", (x, ya, 1.55), (x, yb, deck_z - 0.12), 0.10, "dark", 10)
+                beam(name + "_Q3_bridge_diagonal", (x, yb, 1.55), (x, ya, deck_z - 0.12), 0.10, "dark", 10)
+            beam(name + "_Q3_bridge_upper_rail", (x, -9.0, deck_z + 1.2),
+                 (x, 9.0, deck_z + 1.2), 0.075, "alloy", 8)
+        for y in (-6.0, 0.0, 6.0):
+            beam(name + "_Q3_bridge_cross_member", (-4.78, y, 2.3), (4.78, y, 2.3), 0.13, "steel", 10)
+    elif name == "IndustrialBarrier":
+        for y in (-6.2, -2.1, 2.1, 6.2):
+            beam(name + "_Q3_barrier_support", (-0.62, y, 0.45), (0.62, y, 2.30), 0.12, "alloy", 10)
+            box(name + "_Q3_barrier_buttress", (0.0, y, 0.72), (1.70, 1.10, 0.40), "concrete", 0.10)
+        beam(name + "_Q3_barrier_top_rail", (0.0, -8.0, 2.62), (0.0, 8.0, 2.62), 0.12, "steel", 10)
+
+
 def apply_asset_quality_pass(name, folder, mesh_objects):
-    """Apply the Q2 polish pass consistently before UVs, source save and GLB export."""
+    """Apply Q2 surfacing plus Q3 structural differentiation before UVs and GLB export."""
     if folder == BUILDINGS:
         apply_building_surface_detail_pass(name, mesh_objects)
+        apply_building_architecture_q3(name, mesh_objects)
     elif folder == VEHICLES:
         apply_vehicle_surface_detail_pass(name, mesh_objects)
+        apply_vehicle_identity_q3(name)
     elif folder == ENVIRONMENT:
         apply_environment_finish_pass(name)
+        apply_environment_structure_q3(name)
 
 
 def export_asset(name, builder, description, folder):
@@ -2311,7 +2633,7 @@ def export_asset(name, builder, description, folder):
             "normal": DETAIL_MAP_RESOLUTION,
         },
         "surface_maps": ["baseColor", "roughness", "normal"],
-        "quality_pass_version": "2.0",
+        "quality_pass_version": "3.0",
         "bevel_segments": 3,
         "format": "glTF Binary",
         "units": "meters",
