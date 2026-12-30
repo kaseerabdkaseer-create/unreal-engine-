@@ -1,4 +1,4 @@
-# FRONTLINE — Building Families and Individual Art Matrix
+# FRONTLINE — Building Families and Individual Art Matrix\n\n> ترتيب التنفيذ وحالة الاعتماد النهائية في [الخطة الموحدة](FRONTLINE_FINAL_EXECUTION_PLAN_AR.md) و[تدقيق المباني](FRONTLINE_ASSET_AND_BUILDING_AUDIT_AR.md). هذه المصفوفة مرجع وظيفة وتصميم.
 
 **Reference reviewed:** Generals / Zero Hour public structure galleries and the EA Pacific game manual.  
 **Purpose:** study why each building exists and how it reads on the battlefield; do not copy source-game geometry, faction styling, colour coding, names, UI, prices or textures.
@@ -72,10 +72,14 @@ Use `docs/ART_DIRECTION_BIBLE.md` and `docs/CLASSIC_RTS_FEEL_AND_VISUAL_ACCEPTAN
 
 The original Blender environment kit now has a dedicated inventory and assembly brief: `docs/FRONTLINE_MODULAR_ENVIRONMENT_ASSET_KIT.md`.
 
-- RoadStraight supplies repeatable 20 m straight road pieces.
-- BridgeSpan supplies a raised 20 m bridge art segment; a separate Unreal nav link and matching terrain/water gap are still required.
-- RockyCover supplies a distinctive rock/berm silhouette. Its existence does not yet grant a gameplay cover bonus.
-- IndustrialBarrier supplies a repeatable static industrial perimeter module.
-- AlloyDeposit remains the fifth Environment asset.
+- AlloyDeposit — مورد ثابت قابل القراءة من كاميرا RTS.
+- RoadStraight — طريق صناعي معياري.
+- BridgeSpan — جسر بصري؛ يحتاج Nav link واختبار عبور منفصلين.
+- RockyCover — صخور/حاجز صخري؛ لا يمنح Cover bonus تلقائياً.
+- IndustrialBarrier — حاجز صناعي ثابت؛ يحتاج إعداد التصادم والملاحة عند استخدامه.
+- WaterSurface — قناة مائية بصرية؛ لا توفر فيزياء ماء.
+- AirfieldRunway — مدرج ثابت؛ لا يوفر فيزياء إقلاع/هبوط.
+- AirfieldApron — ساحة وقوف بأربعة مواقف؛ يجب مطابقتها مع Slots الحظيرة.
+- AirTrafficControlTower — برج بصري؛ لا يمثل نظام رادار تفاعلياً.
 
-All four new models are part of the same 23-asset generator/export/preview/import pipeline. They are static art; do not treat them as implemented traversal, obstruction, cover or destruction systems until Unreal collision, navigation and gameplay classes are authored and tested.
+المجموعة الحالية تسجل 9 أصول بيئية ضمن حزمة 27 أصلاً (10 مبانٍ + 8 وحدات/مركبات + 9 بيئات). كلها تحتاج استيراداً وفحصاً داخل Unreal. لا نعتبر وجود Mesh تنفيذاً للملاحة أو التصادم أو الغطاء أو التدمير أو سلوك المطار حتى تُكتب الأنظمة وتُختبر.
