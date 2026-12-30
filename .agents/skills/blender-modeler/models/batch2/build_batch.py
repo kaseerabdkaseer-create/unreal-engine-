@@ -127,7 +127,8 @@ def build_hangar():
     for x in (-6.4, -5.3, -4.2, -3.1, -2.0, -0.9, 0.2, 1.3, 2.4, 3.5, 4.6, 5.7, 6.8):
         box("Hangar_shutter_rib", (0.08, 0.11, 5.1), (x, -6.70, 3.45), "alloy", 0.012)
     for z in (1.0, 1.8, 2.6, 3.4, 4.2, 5.0):
-        beam("Hangar_shutter_guide", (-6.9, -6.82, z), (6.9, -6.82, z), 0.035, "steel", 8)
+        # The guide bars sit in the shutter-rib plane and overlap the recessed frame.
+        beam("Hangar_shutter_guide", (-6.9, -6.68, z), (6.9, -6.68, z), 0.035, "steel", 8)
     # Six arched roof ribs; the ridge rises above the broad hall instead of a flat box.
     arch_points = (
         (-10.0, 6.85), (-7.0, 7.55), (-4.2, 8.28),
@@ -160,7 +161,7 @@ def build_hangar():
     box("Hangar_side_catwalk_deck", (1.15, 8.2, 0.18), (10.85, 0.0, 4.9), "dark", 0.03)
     for y in (-3.6, -1.2, 1.2, 3.6):
         # Cantilever brackets tie the outer deck back into the service-wing roof.
-        beam("Hangar_catwalk_cantilever", (10.15, y, 4.58), (10.85, y, 4.58), 0.09, "alloy", 10)
+        beam("Hangar_catwalk_cantilever", (10.10, y, 4.55), (10.85, y, 4.82), 0.12, "alloy", 10)
         box("Hangar_catwalk_post", (0.12, 0.12, 1.1), (11.35, y, 5.45), "steel", 0.012)
     beam("Hangar_catwalk_upper_rail", (11.35, -4.1, 6.0), (11.35, 4.1, 6.0), 0.06, "alloy", 10)
     beam("Hangar_catwalk_mid_rail", (11.35, -4.1, 5.55), (11.35, 4.1, 5.55), 0.045, "steel", 8)
