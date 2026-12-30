@@ -33,3 +33,7 @@ A successful asset-generation job only validates the Blender package. A successf
 The 27 models contain **415,052 triangles** in total: 74,600 building, 274,612 vehicle/unit and 65,840 environment triangles. Sentinel is 51,144 triangles; Aegis, Bulwark, Skyguard and Vanguard are each roughly 47–48k. Those counts are metadata, not measured frame-rate results. Mobile LODs or geometry reduction are required before device acceptance.
 
 The first Blender preview review found useful shape improvements, but the current studio lighting is too contrasty and several dark surfaces hide detail. Wraith reads as a VTOL, but its fan blades are static. Do not treat previews as Unreal screenshots or final visual acceptance.
+
+## Second art iteration — in progress, 30 December 2026
+
+The next generator revision (commit 10d84cd2b0430b98d066bd23226d2cabc55d8653) softens the preview-lighting balance and reduces small repeated geometry on tracked vehicles. Its Blender workflow run 52747682940 is still generating and has not yet passed GLB/PBR validation. The currently verified artifact remains ID 18239336138 from run 52745266785 until the new package is green and reviewed.
