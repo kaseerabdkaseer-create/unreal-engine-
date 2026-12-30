@@ -36,7 +36,7 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y blender python3-numpy
+          sudo apt-get install -y blender python3-numpy python3-pil
           blender --version | head -n 2
           blender --background --python-expr "import numpy; print('BLENDER_NUMPY=available', numpy.__version__)"
 
@@ -135,6 +135,75 @@ jobs:
               )
           print(f"FRONTLINE_PBR_GLB_VALIDATION=PASS ({len(manifest['assets'])} assets)")
           PY
+
+      - name: Build visual review contact sheets
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - "$RUNNER_TEMP/frontline-assets" "$RUNNER_TEMP/frontline-review" <<'PY'
+          import json, math, pathlib, shutil, sys
+          from PIL import Image, ImageDraw, ImageFont
+
+          root = pathlib.Path(sys.argv[1])
+          out = pathlib.Path(sys.argv[2])
+          out.mkdir(parents=True, exist_ok=True)
+          manifest = json.loads((root / "asset-manifest.json").read_text(encoding="utf-8"))
+          font_path = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+          bold_path = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+          title_font = ImageFont.truetype(bold_path, 17)
+          meta_font = ImageFont.truetype(font_path, 12)
+
+          groups = (
+              ("buildings", "BUILDINGS — 46 official + retained Bastion", [a for a in manifest["assets"] if a["type"] == "building"]),
+              ("vehicles", "VEHICLES — 8 assets", [a for a in manifest["assets"] if a["type"] == "vehicle"]),
+              ("environment", "ENVIRONMENT — 9 assets", [a for a in manifest["assets"] if a["type"] == "environment"]),
+          )
+          for slug, title, assets in groups:
+              if not assets:
+                  raise RuntimeError(f"No assets found for contact sheet: {slug}")
+              columns = 4
+              cell_w, cell_h = 310, 260
+              rows = math.ceil(len(assets) / columns)
+              sheet = Image.new("RGB", (columns * cell_w, rows * cell_h + 54), (20, 24, 31))
+              draw = ImageDraw.Draw(sheet)
+              draw.text((18, 12), title, font=ImageFont.truetype(bold_path, 22), fill=(240, 243, 248))
+              for index, asset in enumerate(sorted(assets, key=lambda a: a["name"].casefold())):
+                  x = (index % columns) * cell_w
+                  y = 54 + (index // columns) * cell_h
+                  draw.rounded_rectangle((x + 5, y + 5, x + cell_w - 5, y + cell_h - 5), radius=9, fill=(34, 40, 50), outline=(73, 84, 99), width=1)
+                  source = root / asset["preview"]
+                  with Image.open(source) as opened:
+                      preview = opened.convert("RGB")
+                      preview.thumbnail((286, 208), Image.Resampling.LANCZOS)
+                  px = x + (cell_w - preview.width) // 2
+                  py = y + 12 + (208 - preview.height) // 2
+                  sheet.paste(preview, (px, py))
+                  draw.text((x + 14, y + 224), asset["name"], font=title_font, fill=(250, 250, 252))
+                  triangles = asset.get("triangle_count", "n/a")
+                  draw.text((x + 14, y + 244), f"Triangles: {triangles}", font=meta_font, fill=(177, 190, 205))
+              target = out / f"contact-sheet-{slug}.png"
+              sheet.save(target, optimize=True)
+              print(f"FRONTLINE_CONTACT_SHEET={target} items={len(assets)} size={sheet.width}x{sheet.height}")
+
+          shutil.copy2(root / "asset-manifest.json", out / "asset-manifest.json")
+          summary = [
+              "FRONTLINE visual review pack",
+              f"Total assets: {len(manifest['assets'])}",
+              f"Buildings: {sum(a['type'] == 'building' for a in manifest['assets'])} (46 canonical + retained Bastion legacy asset)",
+              f"Vehicles: {sum(a['type'] == 'vehicle' for a in manifest['assets'])}",
+              f"Environment: {sum(a['type'] == 'environment' for a in manifest['assets'])}",
+              "Contact sheets are for silhouette and visual-differentiation review; automated GLB/PBR validation is recorded in the workflow logs."
+          ]
+          (out / "README.txt").write_text("\n".join(summary) + "\n", encoding="utf-8")
+          PY
+
+      - name: Upload lightweight visual review pack
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontline-visual-review
+          path: ${{ runner.temp }}/frontline-review/
+          if-no-files-found: error
+          retention-days: 30
 
       - name: Upload generated Blender GLB content
         uses: actions/upload-artifact@v4
