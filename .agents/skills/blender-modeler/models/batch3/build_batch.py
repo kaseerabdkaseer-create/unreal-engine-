@@ -269,12 +269,14 @@ def build_materials_foundry():
         box(name + "_furnace_block", dims, (x, 1.0, z), material, 0.12)
         box(name + "_furnace_crown", (dims[0] + 0.22, dims[1] + 0.22, 0.2),
             (x, 1.0, z + dims[2] * 0.5 + 0.08), "alloy", 0.025)
+        furnace_front_y = 1.0 - dims[1] * 0.5
         for dx in (-dims[0] * 0.25, dims[0] * 0.25):
             panel(name + "_furnace_service_window",
-                  (x + dx, -1.30, z + 0.35),
+                  (x + dx, furnace_front_y + 0.02, z + 0.35),
                   (0.82, 0.10, 1.1), "amber", "dark")
             beam(name + "_furnace_outer_rib",
-                 (x + dx, -1.12, 0.92), (x + dx, -1.12, z + dims[2] * 0.44),
+                 (x + dx, furnace_front_y - 0.02, 0.92),
+                 (x + dx, furnace_front_y - 0.02, z + dims[2] * 0.44),
                  0.055, "alloy", 8)
     for x in (-10.0, 7.8):
         beam(name + "_crane_tower", (x, -2.3, 0.82), (x, -2.3, 10.8),
