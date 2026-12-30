@@ -112,7 +112,7 @@ class FrontlineEnvironmentAssetContractTests(unittest.TestCase):
     def test_environment_assets_use_supported_unreal_import_category(self):
         self.assertIn('"environment": "Environment"', self.importer)
         self.assertIn('content_path = f"/Game/FRONTLINE/{category}"', self.importer)
-        self.assertIn("One GLB runtime exchange file per model", self.readme)
+        self.assertIn("64 total GLB models", self.readme)
         self.assertIn("RoadStraight", self.readme)
         self.assertIn("BridgeSpan", self.readme)
         self.assertIn("RockyCover", self.readme)
