@@ -2,7 +2,8 @@
 
 **التاريخ:** 30 كانون الأول 2026  
 **الفرع:** `feature/air-domain-wraith-flight`  
-**مرجع المنتج:** `docs/FRONTLINE_PRODUCT_VISION_AND_CONTENT_MASTER_AR.md`  \n**المرجع التنفيذي:** `docs/FRONTLINE_FINAL_EXECUTION_PLAN_AR.md`
+**مرجع المنتج:** `docs/FRONTLINE_PRODUCT_VISION_AND_CONTENT_MASTER_AR.md`  \n**مرجع المنتج:** `docs/FRONTLINE_PRODUCT_VISION_AND_CONTENT_MASTER_AR.md`
+**المرجع التنفيذي:** `docs/FRONTLINE_FINAL_EXECUTION_PLAN_AR.md`
 
 ## 1. نتيجة التدقيق الأولية
 
