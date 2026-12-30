@@ -201,6 +201,7 @@ Naval Base / Shipyard وDock والسفن وحاملة طائرات أصلية �
 - Artifact الحزمة: `frontline-original-blender-assets`، ID `18244451239`، الحجم 584,006,155 بايت، SHA-256 `4b3e905eff9aa8978b0c545870021fbea6c57161a06f1b7757155f3d5a7a2c9e`.
 - اجتاز GLB/PBR check: GLB v2، Mesh موحّد، مواد وخرائط Base Color/Roughness/Normal مضمّنة، دقة 512×512، وبيانات ميزانية هندسية. هذا نجاح توليد وفحص آلي، ولا يثبت التمايز البصري أو الاستيراد أو الأداء على Android.
 - أُضيف إنشاء Contact Sheets إلى Workflow في commit `617a00d24bad11783ef924d5e6137ed97755ad2a`. run [52760235678](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52760235678) ما زال قيد التنفيذ؛ آخر حالة متاحة عند خطوة توليد النماذج، ولم تُرفع بعد حزمة المراجعة البصرية.
+- أُنجزت مراجعة Contact Sheets في run [52761635898](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52761635898)، وكشفت تشابهاً بصرياً يمنع اعتماد مباني الـ46 حالياً. التقرير: [FRONTLINE_BUILDING_VISUAL_REVIEW_64_AR.md](FRONTLINE_BUILDING_VISUAL_REVIEW_64_AR.md).
 - FRONTLINEEditor run [52741381238](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52741381238) ما زال قيد التنفيذ عند ترجمة هدف Linux Development. وهو مربوط بحزمة تاريخية من 27 Mesh/27 Preview، وليس حزمة الـ64 الجديدة؛ لم تبدأ خطوات استيراد الأصول في هذا التشغيل.
 - التدقيق البرمجي كشف أن `EFrontlineBuildingType` الحالي يحوي 10 قيم فقط (9 أسماء رسمية + Bastion legacy)، بينما واجهة البناء تعرض تسعة خيارات صريحة، وبيانات المساحة والكلفة والمدة والسعة والحفظ مرتبطة بهذه القائمة المحدودة. لم يكتمل ربط الأنواع الـ46 في C++ أو قائمة البناء أو الوظائف أو الحفظ.
 - وثيقة المرحلة الأولى: [FRONTLINE_PHASE_1_BUILD_46_BUILDINGS_AR.md](FRONTLINE_PHASE_1_BUILD_46_BUILDINGS_AR.md). وثيقة المرحلة الثانية: [FRONTLINE_PHASE_2_BUILDING_REGISTRY_AR.md](FRONTLINE_PHASE_2_BUILDING_REGISTRY_AR.md).
@@ -208,7 +209,7 @@ Naval Base / Shipyard وDock والسفن وحاملة طائرات أصلية �
 
 ### ترتيب العمل التالي
 
-1. إكمال run `52760235678` واستخراج Contact Sheets، ثم مراجعة الأشكال المتشابهة بصرياً قبل اعتماد بوابة الفن.
+1. إعادة تصميم المباني المتشابهة في تقرير المراجعة ثم توليد حزمة جديدة واجتياز فحص GLB/PBR وContact Sheets.
 2. انتظار انتهاء FRONTLINEEditor run `52741381238` وتوثيق نجاحه أو سبب فشله. لا نغير ملفاته أو مصدر Unreal أثناء تشغيله.
 3. بعد انتهاء التشغيل، تحديث Workflow المحرر ليستخدم Artifact `18244451239` أو أحدث Artifact ناجح، ورفع توقعات الاستيراد إلى 64 Static Mesh و64 Texture2D.
 4. إثبات استيراد الأصول وحفظها داخل Unreal، ثم تنفيذ سجل C++ الموحد للـ46 مع الحفاظ على أرقام الحفظ القديمة وتحديث خطط البناء والسعة والواجهة والوظائف.
