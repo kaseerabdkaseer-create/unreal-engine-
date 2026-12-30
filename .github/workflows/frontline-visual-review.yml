@@ -14,7 +14,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: frontline-visual-review-\${{ github.ref }}
+  group: frontline-visual-review-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -27,10 +27,10 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: frontline-original-blender-assets
-          path: \${{ runner.temp }}/frontline-assets
-          repository: \${{ github.repository }}
+          path: ${{ runner.temp }}/frontline-assets
+          repository: ${{ github.repository }}
           run-id: 52757346362
-          github-token: \${{ secrets.GITHUB_TOKEN }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Install image review tools
         shell: bash
@@ -43,7 +43,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 - "\${{ runner.temp }}/frontline-assets" "\${{ runner.temp }}/frontline-review" <<'PY'
+          python3 - "${{ runner.temp }}/frontline-assets" "${{ runner.temp }}/frontline-review" <<'PY'
           import json, math, pathlib, shutil, sys
           from PIL import Image, ImageDraw, ImageFont
 
@@ -149,6 +149,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: frontline-visual-review-64
-          path: \${{ runner.temp }}/frontline-review/
+          path: ${{ runner.temp }}/frontline-review/
           if-no-files-found: error
           retention-days: 30
