@@ -47,7 +47,7 @@ Each model must pass these checks:
 5. The model includes an appropriate near/default/far detail plan and Android LOD.
 6. Animation only exists when it communicates function or state; avoid decorative loops that waste the frame budget.
 
-## 3. Product roster expansion — 45 building types
+## 3. Product roster expansion — 46 building types
 
 The ten buildings currently modeled are only the first art/source set. The full product roster is 46 distinct buildable buildings:
 - 16 shared core structures.
