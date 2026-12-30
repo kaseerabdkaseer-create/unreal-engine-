@@ -50,8 +50,6 @@ namespace FrontlineMarketUI
         OutLabel->SetColorAndOpacity(FSlateColor(FLinearColor(0.97f, 0.98f, 1.0f, 1.0f)));
         OutLabel->SetJustification(ETextJustify::Center);
         Button->AddChild(OutLabel);
-        Button->SetIsFocusable(true);
-
         if (UVerticalBoxSlot* Slot = Parent->AddChildToVerticalBox(Button))
         {
             Slot->SetPadding(FMargin(0.0f, 4.0f));
@@ -89,7 +87,7 @@ void UFrontlineMarketWidget::NativeConstruct()
     MarketScroll->AddChild(MarketActions);
     if (UVerticalBoxSlot* ScrollSlot = Layout->AddChildToVerticalBox(MarketScroll))
     {
-        ScrollSlot->SetSize(FSlateChildSize(1.0f));
+        ScrollSlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
         ScrollSlot->SetPadding(FMargin(0.0f, 3.0f));
     }
 
@@ -117,7 +115,7 @@ void UFrontlineMarketWidget::NativeConstruct()
     QuantityLabel->SetColorAndOpacity(FSlateColor(FLinearColor(0.98f, 0.90f, 0.67f)));
     if (UHorizontalBoxSlot* Slot = QuantityRow->AddChildToHorizontalBox(QuantityLabel))
     {
-        Slot->SetSize(FSlateChildSize(1.0f));
+        Slot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
         Slot->SetPadding(FMargin(4.0f));
     }
 
