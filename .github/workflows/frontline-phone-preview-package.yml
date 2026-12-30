@@ -37,10 +37,10 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: frontline-original-blender-assets
-          path: \${{ runner.temp }}/frontline-source-assets
-          repository: \${{ github.repository }}
-          run-id: \${{ inputs.source_run_id || '52765072285' }}
-          github-token: \${{ secrets.GITHUB_TOKEN }}
+          path: ${{ runner.temp }}/frontline-source-assets
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.source_run_id || '52765072285' }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Locate and validate the source manifest
         id: source
@@ -168,12 +168,12 @@ jobs:
           print(f"GLB bytes: {glb_bytes}; PNG bytes: {png_bytes}; .blend sources: excluded")
           PY
         env:
-          SOURCE_ROOT: \${{ steps.source.outputs.root }}
+          SOURCE_ROOT: ${{ steps.source.outputs.root }}
 
       - name: Upload phone preview kit
         uses: actions/upload-artifact@v4
         with:
           name: frontline-phone-asset-preview-kit
-          path: \${{ runner.temp }}/frontline-phone-preview/
+          path: ${{ runner.temp }}/frontline-phone-preview/
           if-no-files-found: error
           retention-days: 30
