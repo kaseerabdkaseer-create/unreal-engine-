@@ -789,3 +789,27 @@ Date: 2026-12-30
 - **الخطوة التالية في مرحلة الأصول:** ابدأ بمراجعة كل أصل في AndroidPreview والـ`.blend` المصدر، ابنِ Reference Board ومواصفات أبعاد لأصل معماري ممثل، ثم نفّذ نموذجاً تجريبياً واحداً مع قياسات وصور 8 اتجاهات قبل تعميم الطريقة.
 - **حالة الخطة:** roadmap `v1.4` هو المرجع بعد هذا التحديث.
 
+
+
+## KB-040 — تحسين شامل للمجسمات Q2 قبل APK المعرض
+- **التاريخ:** 2026-12-30.
+- **طلب المستخدم:** مراجعة جميع المجسمات، تكبيرها/تعزيز حضورها البصري، رفع الدقة والتفاصيل، والرجوع إلى نماذج احترافية منشورة؛ مع عدم نسيان مهارات بناء المجسمات.
+- **المراجع الاحترافية التي تمت دراستها وتوثيقها:** Industrial Complex Kitbash (ArtStation Marketplace)، AAA Industrial Environment Props (Hojat Shabani / ArtStation)، Modular Industrial Refinery Environment (ArtStation Marketplace). الدراسة: `docs/FRONTLINE_ASSET_REFERENCE_STUDY_AR.md`. نستخدمها لفهم طبقات المنشآت، الوحدات المعيارية، مكونات الخدمة، UV/PBR والطوبولوجيا، ولا ننسخ ملفات أو تصاميم أو خامات غير مرخصة.
+- **مراجعة المصدر الحالي:** `tools/blender/generate_frontline_assets.py` في فرع `feature/air-domain-wraith-flight` (64 أصل)؛ يحتوي مباني 3D procedural وsignature/boost routines، 8 أصول مركبات/وحدات و9 عناصر بيئية. بقي تشابه في silhouettes لبعض عائلات المباني/المركبات بحسب README السابق، لذا لا يُعتبر هذا الإصدار جودة فنية نهائية.
+- **فرع تحسين مستقل:** `feature/frontline-asset-quality-v2`. لا تغييرات على `main` أو مسار إنتاج اللعبة.
+- **التغييرات البرمجية المنفذة:** Q2 detail pass للمباني (detailed façade pilasters/cladding, framed windows, service panels, controlled rooftop service units)، للمركبات (external service/access panels and step details)، وللعناصر البيئية (road/bridge/runway/apron joints, reflectors, anchor plates, ladder/service cues).
+- **الدقة:** Base Color ارتفع إلى 1024×1024؛ Roughness وNormal بقيا 512×512. صور المراجعة أصبحت 1024×768 و48 عينة Cycles. الهدف تحسين القراءة دون قفزة غير مضبوطة في ذاكرة الموبايل.
+- **القياس:** أضيفت بيانات `dimensions_m`، و`quality_pass_version=2.0`، وحقول resolutions لكل خريطة إلى manifest. أضيف فحص لأبعاد PNG داخل GLB فعلياً، لا الاكتفاء ببيانات manifest. أضيف إلى Contact Sheets قياس الأبعاد وعدد المثلثات ومستوى الخرائط.
+- **قيود الجودة:** لا تضخيم موحد لكل نموذج. نحافظ على المقاييس بالمتر ونقطة الارتكاز ومساحات وضع المنشآت، ونزيد الكتلة/الارتفاع فقط إذا يخدم silhouette والوظيفة ولا يسبب تداخلات. تبقى ميزانية كل نموذج أقل من 150,000 مثلث حتى تقاس الحاجة بجهاز Android.
+- **دليل التشغيل الأول:** run `52788584831`، commit `40aa990b5a38acd0d065ba11df3926aec3b6236a`، job `163395784576`. نجح تثبيت Blender وبدأ إنشاء النماذج، وأنشأ/عرض CommandHub، ثم فشل Validation بسبب `ReferenceError: StructRNA of type Object has been removed` عند قراءة `combined_mesh.dimensions` بعد أن قامت خطوة المعاينة بحذف الكائنات.
+- **الإصلاح:** نقل قراءة الأبعاد إلى ما قبل `setup_preview` وحذف كائنات المعاينة، وحفظها في `dimensions_m` كقيم رقمية. Commit الإصلاح `39bd40c489795170075e3ebd7771f298d8315000`.
+- **التشغيل الجديد:** run `52792498424` بدأ بعد commit الإصلاح؛ الحالة عند آخر تحقق: `in_progress` وBlender installation قيد التنفيذ. هذا ليس نجاح توليد ولا Artifact جديد حتى ينتهي التحقق.
+- **ما لم ينجز بعد:** لم تكتمل إعادة توليد كل الـ64 بنسخة Q2، ولم تصدر حزمة هاتف Q2 أو APK جديد. لم تتم بعد مراجعة يدوية منفصلة لكل أصل على ثمانية اتجاهات أو إصلاح جميع حالات التشابه/التقاطعات. لا تعلن اكتمالها قبل الصور والـGLB والجهاز.
+- **بوابة القبول:** run Blender ينجح في توليد 64 أصل؛ GLB/PBR validation يثبت 1024/512/512 فعلياً؛ القياسات إيجابية ومنطقية؛ Contact Sheets تبيّن silhouettes أوضح دون زوائد طافية أو تداخلات؛ حزمة الهاتف الجديدة تُبنى من Artifact Q2 فقط؛ ثم APK ويختبر على Android.
+- **حالة المرحلة:** Q2 source pass committed; first generation attempt failed and was fixed; regenerated package pending run `52792498424`.
+
+## DEC-003 — تقديم تحسين مكتبة المجسمات قبل APK المعرض
+- **التاريخ:** 2026-12-30.
+- **القرار:** بناءً على آخر طلب للمستخدم، لا نغلف APK المعرض النهائي قبل إعادة توليد وتحسين مكتبة الـ64 أصلاً بخط Q2. حزمة الهاتف القديمة تبقى للمقارنة فقط.
+- **سبب القرار:** المطلوب أن يفحص المستخدم النماذج بعد زيادة التفاصيل والجودة، لا أن نعرض له مجدداً الحزمة القديمة ثم نعيد العمل.
+- **حدود القرار:** هذا تحسين جودة فني، وليس تكبيراً موحداً لكل Mesh ولا ادعاء AAA. تبقى الأبعاد ومناطق البناء والتوافق مع RTS وذاكرة Android مقيدة بالقياس.
