@@ -354,7 +354,7 @@ jobs:
           root = project.parent
           config_text = (root / "Config" / "DefaultEngine.ini").read_text(encoding="utf-8")
           settings = re.search(
-              r"(?ms)^\\[/Script/BuildSettings\\.BuildSettings\\]\\s*\\n(.*?)(?=^\\[|\\Z)",
+              r"(?ms)^\[/Script/BuildSettings\.BuildSettings\]\s*\n(.*?)(?=^\[|\Z)",
               config_text,
           )
           assert settings, "DefaultEngine.ini lost its BuildSettings section"
@@ -362,7 +362,7 @@ jobs:
               "DefaultGameTarget": "FRONTLINEPreview",
               "DefaultEditorTarget": "FRONTLINEPreviewEditor",
           }.items():
-              matches = re.findall(r"(?m)^\\s*" + key + r"\\s*=\\s*(\\S+)\\s*$", settings.group(1))
+              matches = re.findall(r"(?m)^\s*" + key + r"\s*=\s*(\S+)\s*$", settings.group(1))
               assert matches == [value], f"{key} changed before packaging: {matches}"
 
           target_names = {item.name for item in (root / "Source").glob("*.Target.cs")}
