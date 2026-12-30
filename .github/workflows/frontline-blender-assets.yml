@@ -129,6 +129,26 @@ jobs:
               assert materials and gltf.get("images") and gltf.get("textures"), (
                   f"{entry['name']}: GLB has no embedded material textures"
               )
+              bin_header_offset = 20 + json_size
+              bin_length, bin_type = struct.unpack_from("<I4s", data, bin_header_offset)
+              assert bin_type == b"BIN ", f"{entry['name']}: GLB binary chunk missing"
+              binary = data[bin_header_offset + 8:bin_header_offset + 8 + bin_length]
+              embedded_resolutions = set()
+              for image in gltf.get("images", []):
+                  view = gltf["bufferViews"][image["bufferView"]]
+                  offset = int(view.get("byteOffset", 0))
+                  payload = binary[offset:offset + int(view["byteLength"])]
+                  assert payload[:8] == b"\\x89PNG\\r\\n\\x1a\\n", (
+                      f"{entry['name']}: expected packed PNG texture"
+                  )
+                  width, height = struct.unpack_from(">II", payload, 16)
+                  embedded_resolutions.add((width, height))
+              assert (1024, 1024) in embedded_resolutions, (
+                  f"{entry['name']}: 1024px base-colour map not found: {embedded_resolutions}"
+              )
+              assert (512, 512) in embedded_resolutions, (
+                  f"{entry['name']}: 512px detail maps not found: {embedded_resolutions}"
+              )
               for material in materials:
                   pbr = material.get("pbrMetallicRoughness", {})
                   assert pbr.get("baseColorTexture"), (
@@ -142,7 +162,8 @@ jobs:
                   )
               print(
                   f"Verified {entry['name']}: {entry['triangle_count']} triangles, "
-                  f"{len(materials)} PBR materials, {len(gltf['images'])} embedded textures"
+                  f"{dimensions['x']:.2f}x{dimensions['y']:.2f}x{dimensions['z']:.2f}m, "
+                  f"{len(materials)} PBR materials, embedded maps {sorted(embedded_resolutions)}"
               )
           print(f"FRONTLINE_PBR_GLB_VALIDATION=PASS ({len(manifest['assets'])} assets)")
           PY
@@ -173,7 +194,7 @@ jobs:
               if not assets:
                   raise RuntimeError(f"No assets found for contact sheet: {slug}")
               columns = 4
-              cell_w, cell_h = 310, 260
+              cell_w, cell_h = 310, 280
               rows = math.ceil(len(assets) / columns)
               sheet = Image.new("RGB", (columns * cell_w, rows * cell_h + 54), (20, 24, 31))
               draw = ImageDraw.Draw(sheet)
@@ -191,7 +212,12 @@ jobs:
                   sheet.paste(preview, (px, py))
                   draw.text((x + 14, y + 224), asset["name"], font=title_font, fill=(250, 250, 252))
                   triangles = asset.get("triangle_count", "n/a")
-                  draw.text((x + 14, y + 244), f"Triangles: {triangles}", font=meta_font, fill=(177, 190, 205))
+                  dimensions = asset.get("dimensions_m", {})
+                  dims_text = " × ".join(f"{float(dimensions.get(k, 0)):.1f}" for k in ("x", "y", "z")) + " m"
+                  maps = asset.get("surface_map_resolutions_px", {})
+                  quality_text = f"Base {maps.get('baseColor', 0)} / Detail {maps.get('roughness', 0)}px"
+                  draw.text((x + 14, y + 242), f"Triangles: {triangles} | {dims_text}", font=meta_font, fill=(177, 190, 205))
+                  draw.text((x + 14, y + 260), f"{quality_text} | Q{asset.get('quality_pass_version', 'n/a')}", font=meta_font, fill=(177, 190, 205))
               target = out / f"contact-sheet-{slug}.png"
               sheet.save(target, optimize=True)
               print(f"FRONTLINE_CONTACT_SHEET={target} items={len(assets)} size={sheet.width}x{sheet.height}")
@@ -282,6 +308,9 @@ jobs:
                   "triangle_count": entry.get("triangle_count"),
                   "surface_maps": entry.get("surface_maps", []),
                   "texture_resolution_px": entry.get("texture_resolution_px"),
+                  "surface_map_resolutions_px": entry.get("surface_map_resolutions_px", {}),
+                  "dimensions_m": entry.get("dimensions_m", {}),
+                  "quality_pass_version": entry.get("quality_pass_version", ""),
               }
               if entry.get("movement_domain"):
                   item["movement_domain"] = entry["movement_domain"]
