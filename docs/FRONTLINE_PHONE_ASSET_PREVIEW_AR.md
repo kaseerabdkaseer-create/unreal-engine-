@@ -82,3 +82,8 @@
 4. إعداد قائمة تعديلات فنية محددة بناءً على العرض الحقيقي.
 5. بعد قبول النماذج بصرياً، يُستأنف مسار Unreal import وسجل C++ عند توفر اللابتوب؛ لا يُشترط ذلك لمعاينة الهاتف.
 
+
+
+## 8. تجهيز الحزمة في GitHub
+
+أُضيفت خطوة إخراج حزمة الهاتف إلى Workflow `FRONTLINE Blender Asset Pipeline`. التشغيل الحالي لتجهيز المخرج هو [run 52775174535](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52775174535)، وحالته عند آخر فحص `in_progress`. اسم Artifact المتوقع عند نجاح التشغيل هو `frontline-phone-asset-preview-kit`. لا يُعدّ وجود التشغيل دليلاً على توفر Artifact؛ يجب انتظار اكتمال خطوة الرفع والتحقق من ظهور Artifact في صفحة التشغيل قبل تنزيله.
