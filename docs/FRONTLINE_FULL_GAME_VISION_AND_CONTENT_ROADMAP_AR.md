@@ -27,15 +27,16 @@
 
 ### حزمة Blender الحالية
 
-سجل المولد الحالي يعرّف **27 أصلاً**:
+أحدث حزمة Blender معتمدة تضم **28 أصلاً**:
 
-- 10 مبانٍ: CommandHub، Workshop، Generator، Extractor، RelayBeacon، Bastion، ResearchLab، Hangar، Warehouse، TradeExchange.
+- 11 نموذج مبنى: CommandHub، Workshop، Generator، Extractor، RelayBeacon، Bastion، ResearchLab، Hangar، Warehouse، TradeExchange، StrategicSystemsComplex.
+- 8 مركبات/أدوار وحدات: Surveyor، Engineer، Sentinel، Bulwark، Aegis، Vanguard، Skyguard، Wraith.
 - 8 مركبات/أدوار وحدات: Surveyor، Engineer، Sentinel، Bulwark، Aegis، Vanguard، Skyguard، Wraith.
 - 9 أصول بيئية: AlloyDeposit، RoadStraight، BridgeSpan، RockyCover، IndustrialBarrier، WaterSurface، AirfieldRunway، AirfieldApron، AirTrafficControlTower.
 
-المولد يجهز لكل أصل GLB ومصدر Blender قابل للتعديل وصورة معاينة. الحزمة الثانية بدقة 512px اجتازت Blender run 52747682940 وGLB/PBR/mobile-geometry checks، وأُنشئ لها Artifact 18240635775. وهذه مكتبة تأسيس وليست مكتبة لعبة نهائية.
+اجتازت الحزمة Blender run 52753264845 وGLB/PBR/mobile-geometry checks، وأُنشئ Artifact 18242113202. تضم 28 GLB و28 مصدر Blender و28 معاينة PNG وmanifest (85 ملفاً)، مع خرائط 512px Base Color/Roughness/Normal لجميع الأصول.
 
-**الفرق بين المحتوى الحالي والهدف النهائي:** الحزمة الحالية فيها 10 نماذج مبانٍ، بينما تصميم المنتج الكامل يستهدف 46 نوعاً. بقية الأنواع ما زالت في مرحلة التصميم ولم تُولد أو تُربط بالكود.
+**الفرق بين الفن والكود والهدف:** أحدث مكتبة الفن تضم 11 نموذج مبنى، لكن Unreal C++ ما زال يربط عشرة أنواع مبانٍ فقط. StrategicSystemsComplex موجود كأصل فني جديد، ولم يحصل بعد على Enum/Runtime mapping أو وصفة بناء/وظيفة استراتيجية. يظل هدف اللعبة الكامل 46 نوعاً، والباقي غير مولّد وغير مربوط بعد.
 
 ### حالة Wraith والطيران — تحديث 30 كانون الأول 2026
 
