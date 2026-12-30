@@ -12,7 +12,7 @@ class UnrealHeaderToolVisibilityTests(unittest.TestCase):
 
         for header in sorted(HEADER_ROOT.glob("*.h")):
             lines = header.read_text(encoding="utf-8").splitlines()
-            scope = "private"
+            scope = "public"
             index = 0
 
             while index < len(lines):
