@@ -196,26 +196,26 @@ Naval Base / Shipyard وDock والسفن وحاملة طائرات أصلية �
 
 ## 11. وضع المشروع الحالي — تحديث 30 كانون الأول 2026
 
-- فرع Unreal النشط: `feature/air-domain-wraith-flight`، وPR #3 مفتوح وغير مدمج.
-- نجح Blender workflow [52757346362](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52757346362) في توليد وفحص ورفع **64 أصلاً**: 47 مبنى (46 رسمياً + Bastion legacy)، و8 وحدات/مركبات، و9 بيئات.
-- Artifact الحزمة: `frontline-original-blender-assets`، ID `18244451239`، الحجم 584,006,155 بايت، SHA-256 `4b3e905eff9aa8978b0c545870021fbea6c57161a06f1b7757155f3d5a7a2c9e`.
-- اجتاز GLB/PBR check: GLB v2، Mesh موحّد، مواد وخرائط Base Color/Roughness/Normal مضمّنة، دقة 512×512، وبيانات ميزانية هندسية. هذا نجاح توليد وفحص آلي، ولا يثبت التمايز البصري أو الاستيراد أو الأداء على Android.
-- أُضيف إنشاء Contact Sheets إلى Workflow في commit `617a00d24bad11783ef924d5e6137ed97755ad2a`. اكتمل run [52760235678](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52760235678) بنجاح ورفع حزمة المراجعة `frontline-visual-review` ID `18246430207`؛ وهي لوحة الجولة الأولى التي كشفت التشابهات.
-- أُنجزت مراجعة Contact Sheets في run [52761635898](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52761635898)، وكشفت تشابهاً بصرياً يمنع اعتماد مباني الـ46 حالياً. التقرير: [FRONTLINE_BUILDING_VISUAL_REVIEW_64_AR.md](FRONTLINE_BUILDING_VISUAL_REVIEW_64_AR.md).
-- بدأت جولة إعادة التصميم الثانية: commit المولّد `b0a51af72b3fdb119ffb4e3d743cccbe0bfda48c` يضيف 36 بصمة هندسية فريدة ويحسّن إضاءة المعاينة. نجح Source Contract run [52763110519](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52763110519)، وBlender run [52763044982](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52763044982) قيد توليد النماذج عند آخر فحص.
-- FRONTLINEEditor run [52741381238](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52741381238) ما زال قيد التنفيذ عند ترجمة هدف Linux Development. وهو مربوط بحزمة تاريخية من 27 Mesh/27 Preview، وليس حزمة الـ64 الجديدة؛ لم تبدأ خطوات استيراد الأصول في هذا التشغيل.
-- التدقيق البرمجي كشف أن `EFrontlineBuildingType` الحالي يحوي 10 قيم فقط (9 أسماء رسمية + Bastion legacy)، بينما واجهة البناء تعرض تسعة خيارات صريحة، وبيانات المساحة والكلفة والمدة والسعة والحفظ مرتبطة بهذه القائمة المحدودة. لم يكتمل ربط الأنواع الـ46 في C++ أو قائمة البناء أو الوظائف أو الحفظ.
-- وثيقة المرحلة الأولى: [FRONTLINE_PHASE_1_BUILD_46_BUILDINGS_AR.md](FRONTLINE_PHASE_1_BUILD_46_BUILDINGS_AR.md). وثيقة المرحلة الثانية: [FRONTLINE_PHASE_2_BUILDING_REGISTRY_AR.md](FRONTLINE_PHASE_2_BUILDING_REGISTRY_AR.md).
-- لا يوجد حتى الآن إثبات لاستيراد الحزمة الجديدة ذات 64 أصلاً إلى Unreal أو حفظ UAssets أو APK معاينة للمباني أو APK نهائي أو اختبار على هاتف.
+- فرع التطوير: `feature/air-domain-wraith-flight`، وPR #3 مفتوح وغير مدمج.
+- نجح Blender run [52757346362](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52757346362) في توليد وفحص 64 أصلاً: 47 مبنى (46 رسمياً + Bastion legacy)، و8 وحدات/مركبات، و9 بيئات.
+- **جولة إعادة التصميم الثانية:** نجح Blender run [52763044982](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52763044982)، مع GLB/PBR والتحقق من الأصول ولوحات المعاينة. Artifact الأصول ID `18246657798`، والحزمة المرئية ID `18246317531`.
+- تمت مراجعة Contact Sheets للجولة الثانية بصرياً. تحسنت هويات عدد من المباني بوضوح، لكن بقيت قاعات ومبانٍ خدمية متقاربة بصرياً، كما بقيت مركبات مجنزرة متشابهة. لذلك لا نعتمد المرحلة الأولى بصرياً حتى الآن.
+- **جولة التحسين الثالثة:** أضيفت هندسة ظاهرة لـ11 مبنى في commit `9355c1f8d1cd4cebf5ced7547a8bded18a1f4b56`، وأضيف اختبارها في commit `9e76f1409b8496595b1e00479a46d134e7f108d2`. نجح Source Contract run [52765078103](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52765078103).
+- Blender run [52765072285](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52765072285) للجولة الثالثة ما زال قيد التوليد في آخر تحقق؛ لم تصل بعد إلى فحوص GLB/PBR أو Contact Sheets. لا يوجد Artifact لهذه الجولة بعد.
+- FRONTLINEEditor run [52741381238](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52741381238) ما زال عند ترجمة هدف `FRONTLINEEditor Linux Development` في آخر تحقق. يستخدم Artifact تاريخياً من 27 Mesh/27 Preview؛ لم يصل إلى الاستيراد أو حفظ UAssets. لا نعدّل workflow المحرر أو `Unreal/FRONTLINE.uproject` أو `Unreal/Source/**` حتى ينتهي، لأن تغييرات هذه المسارات قد تلغي التشغيل.
+- التدقيق البرمجي أثبت أن enum المباني الحالي يحتوي 10 قيم فقط، وأن واجهة البناء ثابتة بتسعة خيارات. كما كشف موضعي تحميل يحوّلان أي رقم مبنى أكبر من TradeExchange إلى TradeExchange؛ وثّقنا الإصلاح المطلوب وخريطة الأرقام الثابتة 0–46 في وثيقة المرحلة الثانية.
+- لم يبدأ بعد تعديل C++ للـ46، ولم يثبت استيراد حزمة الـ64 داخل Unreal، أو حفظ UAssets، أو APK معاينة، أو اختبار Android. هذه بوابات مستقلة لا تُعد ناجحة بنتيجة Blender أو Source Contract.
 
 ### ترتيب العمل التالي
 
-1. إكمال Blender run `52763044982`، وفحص الحزمة الجديدة وContact Sheets للتأكد أن البصمات الـ36 فصلت الأشكال فعلياً؛ لا نقبلها بالاعتماد على Source Contract وحده.
-2. انتظار انتهاء FRONTLINEEditor run `52741381238` وتوثيق نجاحه أو سبب فشله. لا نغير ملفاته أو مصدر Unreal أثناء تشغيله.
-3. بعد انتهاء التشغيل، تحديث Workflow المحرر ليستخدم Artifact `18244451239` أو أحدث Artifact ناجح، ورفع توقعات الاستيراد إلى 64 Static Mesh و64 Texture2D.
-4. إثبات استيراد الأصول وحفظها داخل Unreal، ثم تنفيذ سجل C++ الموحد للـ46 مع الحفاظ على أرقام الحفظ القديمة وتحديث خطط البناء والسعة والواجهة والوظائف.
-5. ترجمة FRONTLINEEditor بعد الربط واختبارات البناء والحفظ/التحميل، ثم APK معاينة للمباني وتجربته على Android.
-6. بعد APK تبدأ المراجعة الفنية البصرية المستقلة للرسومات والمواد والإضاءة والكاميرا والواجهة والأيقونات.
+1. إكمال توليد الجولة الثالثة وفحوص GLB/PBR، ثم فحص Contact Sheets الجديدة بصرياً؛ لا نعتمد الصور من أسماء signatures أو اختبار مصدر فقط.
+2. توثيق نتيجة FRONTLINEEditor run `52741381238`؛ إذا فشل نقرأ السجل ونصلح السبب قبل استبدال workflow، وإذا نجح ننتقل لتحديث الاستيراد.
+3. تحديث workflow المحرر بعد انتهاء تشغيله ليستخدم أحدث Artifact ناجح من حزمة الـ64، بدلاً من Artifact التاريخي 27، والتحقق من 64 Mesh و64 Preview Texture.
+4. تنفيذ سجل C++ الموحد للـ46: enum ثابتة القيم، Mesh mapping، وصفات البناء والمساحة والارتفاع والسعة، مع عدم تخمين قيم الاقتصاد غير المعتمدة.
+5. إزالة حد TradeExchange القديم من استعادة المباني وطوابير الإنتاج، واختبار تحميل الحفظ القديم وحفظ/تحميل كل نوع جديد.
+6. تحويل قائمة البناء إلى بيانات مصنفة حسب العقيدة، وإبقاء Bastion legacy خارج القائمة الرسمية، ثم ربط الوظائف الفعلية لكل مبنى.
+7. ترجمة FRONTLINEEditor وتشغيل اختبارات التكامل، ثم بناء APK معاينة للمباني وتجربته على Android.
+8. بعد ظهور APK تبدأ مراجعة الرسومات والخامات والإضاءة والكاميرا والواجهة والأيقونات من داخل Unreal وعلى شاشة الهاتف.
 
 ## 12. الوثائق المرجعية
 
