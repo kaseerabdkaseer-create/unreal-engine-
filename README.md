@@ -15,7 +15,7 @@ There is no second game project in this repository.
 - `tools/blender/` — the Blender generator for the verified 64-model FRONTLINE asset package (46 canonical buildings + retained Bastion legacy asset, 8 vehicles/units and 9 environment assets), with editable sources and preview images.
 - `docs/` — the gameplay master plan, full-game vision/content roadmap, art direction, screen flow, mechanics, implementation status and rebuild contract.
 - Current movement-domain work separates Ground/Air/Naval classification; Wraith is the first VTOL flight prototype. Its Unreal runtime and Android validation are still pending.
-- `.agents/skills/` — selected game-development and FRONTLINE project skills.
+- `.agents/skills/` — selected game-development and FRONTLINE project skills, including the tested Blender 5.0.1 model-review workflow.
 - `.github/workflows/` — Unreal source checks, Android/toolchain preflight and Blender asset validation.
 
 ## Open the project
@@ -50,3 +50,9 @@ Android ARM64, landscape, touch-first, single-player offline. Desktop is not an 
 ## Current modular environment kit
 
 The Blender generator now defines six Environment entries: AlloyDeposit, RoadStraight, BridgeSpan, RockyCover, IndustrialBarrier and WaterSurface. The full breakdown and gameplay boundaries are in [the modular environment asset kit](docs/FRONTLINE_MODULAR_ENVIRONMENT_ASSET_KIT.md). The Cinder Basin water appearance uses imported WaterSurface (with an engine-plane fallback); A* blocks its footprint and an imported BridgeSpan can reopen only the tagged water cells, never unrelated obstacle cells. Roads remain visual-only. This is still a flat-height blockout, not height-aware traversal.
+
+## Q4 asset-art review
+
+- [Q4 per-asset art direction and compatibility plan](docs/FRONTLINE_Q4_ASSET_ART_DIRECTION_PLAN_AR.md) defines the unique architectural identity for the 46 canonical buildings and nine environment pieces, plus the constraints for scale, pivots, placement, collision and Android budgets.
+- [FRONTLINE Blender Modeler skill](.agents/skills/blender-modeler/SKILL.md) provides editable-source iteration, measured geometry checks and fixed eight-view review sheets. Its smoke test passed on Blender 5.0.1 in run [52830393790](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52830393790).
+- Q4 asset generation is isolated on `feature/frontline-asset-art-q4`. It does not change the phone-preview APK branch. Per-asset review sheets are added to the source/review artifacts only, not to the APK payload.
