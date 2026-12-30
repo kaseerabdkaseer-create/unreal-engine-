@@ -470,7 +470,7 @@ jobs:
               "def make_air_traffic_control_tower():", '("AirTrafficControlTower", make_air_traffic_control_tower'
           ):
               assert token in blender_generator, f"Environment asset contract missing: {token}"
-          assert 'len(imported_paths) != 28 or len(preview_paths) != 28' in asset_importer
+          assert 'len(imported_paths) != 64 or len(preview_paths) != 64' in asset_importer
           for token in ("AssetImportTask", "/Game/FRONTLINE/Previews", '"environment": "Environment"', 'f"/Game/FRONTLINE/{category}"', "expected_path", "EditorAssetLibrary.rename_asset", "FRONTLINE_PREVIEW_COUNT"):
               assert token in asset_importer, f"Unreal image/mesh import bridge contract missing: {token}"
           operation_widget = (source / "FrontlineOperationWidget.cpp").read_text(encoding="utf-8")
