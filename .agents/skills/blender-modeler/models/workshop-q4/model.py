@@ -68,7 +68,7 @@ for index in range(9):
     box("ShutterVerticalRib", (0.075, 0.105, 4.15), (x, -5.33, 3.58), "alloy", 0.012)
 for x in (-3.9, -2.7, -1.3, 0.0, 1.3, 2.7, 3.9):
     for z in (1.72, 5.45):
-        box("ShutterLatch", (0.12, 0.055, 0.12), (x, -5.42, z), "amber", 0.012)
+        box("ShutterLatch", (0.12, 0.055, 0.12), (x, -5.28, z), "amber", 0.012)
 
 # 4) Structural facade ribs and separated cladding fields.
 for side in (-1, 1):
@@ -148,5 +148,5 @@ for side in (-1, 1):
         box("FrontServicePanelInset", (0.61, 0.065, 0.31), (x, -5.43, z), "cladding", 0.012)
         for bolt in (-0.25, 0.25):
             cylinder("FrontServicePanelBolt", 0.035, 0.055, (x + bolt, -5.49, z),
-                     "amber", rotation=(math.pi / 2, 0, 0), segments=10)
+                     "amber", rotation=(90, 0, 0), segments=10)
 
