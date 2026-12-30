@@ -69,7 +69,7 @@ class FrontlineArtContentIntegrationTests(unittest.TestCase):
         self.assertEqual(len(buildings), 47)
         self.assertEqual(len(vehicles), 8)
         self.assertEqual(len(environment), 9)
-        self.assertEqual(len(set(buildings + vehicles + environment)), 28)
+        self.assertEqual(len(set(buildings + vehicles + environment)), 64)
         self.assertEqual(set(buildings), {
             "CommandHub", "Workshop", "Generator", "Extractor", "RelayBeacon", "Bastion", "ResearchLab", "Hangar", "Warehouse", "TradeExchange", "StrategicSystemsComplex", "OperationsCenter", "Refinery", "ResourceSilo", "AirfieldControlTower", "RepairDepot", "ForwardOutpost", "HeavyFabricator", "PrecisionAssemblyHall", "MaterialsFoundry", "PowerSubstation", "GridControlPlant", "ReinforcedWarehouse", "AutomatedServiceWorks", "InfrastructureBureau", "HeavyTransportDepot", "IndustrialResearchAnnex", "DispatchCenter", "ForwardSupplyDepot", "TransitHub", "MobileWorkshopStation", "CargoTerminal", "RouteCoordinationCenter", "FieldEngineeringBase", "SupplyRelayStation", "ExpansionCommandPost", "LogisticsPlanningOffice", "AdvancedResearchCenter", "DataCenter", "SensorArray", "CommunicationsAmplifier", "SimulationCenter", "MaterialsLab", "SignalAnalysisLab", "RemoteSurveyStation", "ExperimentalSystemsLab", "CommandArchive"
         })
@@ -184,12 +184,12 @@ class FrontlineArtContentIntegrationTests(unittest.TestCase):
             for token in tokens:
                 self.assertIn(token, block, f"{function_name} missing {token}")
 
-    def test_interchange_importer_and_pipeline_require_all_28_assets(self):
-        self.assertIn('if len(records) != 28:', self.importer)
-        self.assertIn('len(imported_paths) != 28 or len(preview_paths) != 28', self.importer)
+    def test_interchange_importer_and_pipeline_require_all_64_assets(self):
+        self.assertIn('if len(records) != 64:', self.importer)
+        self.assertIn('len(imported_paths) != 64 or len(preview_paths) != 64', self.importer)
         self.assertIn('"environment": "Environment"', self.importer)
         self.assertIn('entry.get("texture_resolution_px") == 512', self.workflow)
-        self.assertIn('len(manifest["assets"]) == 28', self.workflow)
+        self.assertIn('len(manifest["assets"]) == 64', self.workflow)
         self.assertIn('name: frontline-original-blender-assets', self.workflow)
 
 
