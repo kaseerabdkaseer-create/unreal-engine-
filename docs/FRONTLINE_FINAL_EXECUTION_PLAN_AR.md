@@ -60,7 +60,7 @@
 
 ### 4.1 المباني — 46 نوعاً مستهدفاً في اللعبة الكاملة
 
-العدد 10 في حزمة Blender الحالية هو عدد النماذج المبنية حتى الآن، وليس سقف اللعبة النهائي. الهدف المعتمد في تصميم المنتج هو **46 نوع مبنى قابل للبناء** على الأقل:
+نجح توليد الحزمة الموسعة في Blender: **47 مجسم مبنى** (46 نوعاً رسمياً + Bastion legacy محفوظ خارج العدد)، و8 وحدات/مركبات، و9 بيئات، بإجمالي 64 أصلاً. اجتازت الحزمة فحوص GLB/PBR الآلية، لكن مراجعة تميّز الأشكال بصرياً واستيراد Unreal وربط C++ ما زالت بوابات منفصلة. الهدف المعتمد في تصميم المنتج هو **46 نوع مبنى قابل للبناء**:
 
 - 16 مبنى مشتركاً بين العقائد.
 - 10 مبانٍ فريدة للعقيدة الصناعية.
@@ -197,24 +197,27 @@ Naval Base / Shipyard وDock والسفن وحاملة طائرات أصلية �
 ## 11. وضع المشروع الحالي — تحديث 30 كانون الأول 2026
 
 - فرع Unreal النشط: `feature/air-domain-wraith-flight`، وPR #3 مفتوح وغير مدمج.
-- آخر حزمة Blender مكتملة ومتحقق منها هي run [52753264845](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52753264845): 28 أصلاً (11 مبنى فنياً، 8 وحدات/مركبات، و9 بيئات)، مع GLB وملفات Blender وPNG لكل أصل. نجحت فيها فحوص GLB وPBR.
-- الحزمة السابقة احتوت خرائط Base Color وRoughness وNormal بدقة 512×512، بإجمالي 204,380 مثلثاً. هذه إحصاءات للحزمة السابقة فقط، وليست للحزمة الموسعة.
-- أُضيفت وصفات Blender الأولية للـ36 هوية مبنى الرسمية الناقصة؛ فأصبح هدف خط الإنتاج 47 mesh مبنى (46 رسمياً + Bastion محفوظ مؤقتاً)، و8 وحدات، و9 بيئات = 64 أصلاً.
-- Source Contract نجح على تحديث المستورد وتوقعات 64 أصلاً في run [52757193494](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52757193494). هذا فحص مصدر واختبارات Python، وليس ترجمة Unreal أو إثباتاً أن المجسمات الجديدة تم توليدها.
-- التوليد الموسع يجري في Blender run [52757346362](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52757346362). آخر فحص أظهر أن تثبيت Blender اكتمل وأن خطوة توليد النماذج قيد التشغيل؛ لم تصل بعد إلى فحوص GLB/PBR أو رفع Artifact. التشغيل السابق [52756988749](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52756988749) أُلغي بسبب تشغيل أحدث في مجموعة التزامن نفسها، وليس بسبب فشل توليد النماذج.
-- نجح Source Contract مرة أخرى بعد تحديث اختبار README في run [52757541570](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52757541570)، مع نجاح اختبارات التركيب والمستورد وبقية عقود المصدر.
-- FRONTLINEEditor run [52741381238](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52741381238) ما زال قيد التشغيل في خطوة ترجمة هدف Linux Development. الاستيراد وحفظ UAsset لم يبدآ، ويستخدم التشغيل Artifact تاريخياً أقدم؛ لا نغير ملفه حتى ينتهي.
-- لم يثبت بعد نجاح ترجمة FRONTLINEEditor، أو استيراد الـ64 أصلاً إلى Unreal، أو حفظ UAssets، أو APK معاينة للمباني، أو APK نهائي للعبة، أو اختبار تشغيل وحفظ على هاتف.
+- نجح Blender workflow [52757346362](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52757346362) في توليد وفحص ورفع **64 أصلاً**: 47 مبنى (46 رسمياً + Bastion legacy)، و8 وحدات/مركبات، و9 بيئات.
+- Artifact الحزمة: `frontline-original-blender-assets`، ID `18244451239`، الحجم 584,006,155 بايت، SHA-256 `4b3e905eff9aa8978b0c545870021fbea6c57161a06f1b7757155f3d5a7a2c9e`.
+- اجتاز GLB/PBR check: GLB v2، Mesh موحّد، مواد وخرائط Base Color/Roughness/Normal مضمّنة، دقة 512×512، وبيانات ميزانية هندسية. هذا نجاح توليد وفحص آلي، ولا يثبت التمايز البصري أو الاستيراد أو الأداء على Android.
+- أُضيف إنشاء Contact Sheets إلى Workflow في commit `617a00d24bad11783ef924d5e6137ed97755ad2a`. run [52760235678](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52760235678) ما زال قيد التنفيذ؛ آخر حالة متاحة عند خطوة توليد النماذج، ولم تُرفع بعد حزمة المراجعة البصرية.
+- FRONTLINEEditor run [52741381238](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52741381238) ما زال قيد التنفيذ عند ترجمة هدف Linux Development. وهو مربوط بحزمة تاريخية من 27 Mesh/27 Preview، وليس حزمة الـ64 الجديدة؛ لم تبدأ خطوات استيراد الأصول في هذا التشغيل.
+- التدقيق البرمجي كشف أن `EFrontlineBuildingType` الحالي يحوي 10 قيم فقط (9 أسماء رسمية + Bastion legacy)، بينما واجهة البناء تعرض تسعة خيارات صريحة، وبيانات المساحة والكلفة والمدة والسعة والحفظ مرتبطة بهذه القائمة المحدودة. لم يكتمل ربط الأنواع الـ46 في C++ أو قائمة البناء أو الوظائف أو الحفظ.
+- وثيقة المرحلة الأولى: [FRONTLINE_PHASE_1_BUILD_46_BUILDINGS_AR.md](FRONTLINE_PHASE_1_BUILD_46_BUILDINGS_AR.md). وثيقة المرحلة الثانية: [FRONTLINE_PHASE_2_BUILDING_REGISTRY_AR.md](FRONTLINE_PHASE_2_BUILDING_REGISTRY_AR.md).
+- لا يوجد حتى الآن إثبات لاستيراد الحزمة الجديدة ذات 64 أصلاً إلى Unreal أو حفظ UAssets أو APK معاينة للمباني أو APK نهائي أو اختبار على هاتف.
 
 ### ترتيب العمل التالي
-1. إكمال تشغيل Blender الموسع واعتماد 64 أصلاً بعد نجاح فحوص GLB/PBR ورفع Artifact.
-2. بعد انتهاء FRONTLINEEditor الحالي، توجيه Workflow الاستيراد إلى Artifact الجديد ورفع توقعات الاستيراد إلى 64 Static Mesh و64 Texture2D.
-3. التحقق من حفظ الأصول داخل Unreal؛ بعدها تنفيذ ربط أنواع المباني الـ46 في C++ وقائمة البناء وبياناتها واختبار ترجمة المشروع.
-4. إنشاء APK معاينة المباني، ثم الانتقال إلى المراجعة البصرية المنفصلة في المرحلة 4.
+
+1. إكمال run `52760235678` واستخراج Contact Sheets، ثم مراجعة الأشكال المتشابهة بصرياً قبل اعتماد بوابة الفن.
+2. انتظار انتهاء FRONTLINEEditor run `52741381238` وتوثيق نجاحه أو سبب فشله. لا نغير ملفاته أو مصدر Unreal أثناء تشغيله.
+3. بعد انتهاء التشغيل، تحديث Workflow المحرر ليستخدم Artifact `18244451239` أو أحدث Artifact ناجح، ورفع توقعات الاستيراد إلى 64 Static Mesh و64 Texture2D.
+4. إثبات استيراد الأصول وحفظها داخل Unreal، ثم تنفيذ سجل C++ الموحد للـ46 مع الحفاظ على أرقام الحفظ القديمة وتحديث خطط البناء والسعة والواجهة والوظائف.
+5. ترجمة FRONTLINEEditor بعد الربط واختبارات البناء والحفظ/التحميل، ثم APK معاينة للمباني وتجربته على Android.
+6. بعد APK تبدأ المراجعة الفنية البصرية المستقلة للرسومات والمواد والإضاءة والكاميرا والواجهة والأيقونات.
 
 ## 12. الوثائق المرجعية
 
-هذه الوثيقة هي المرجع التنفيذي الأعلى. تفاصيل تنظيم الجيش والاحتياط والهجمة الحاسمة والقدرات الاستراتيجية في `docs/FRONTLINE_ARMY_ORGANIZATION_AND_STRATEGIC_ABILITIES_AR.md`. مرجع تعريف المنتج وحجم المحتوى والـ46 مبنى وأنماط اللعب والواجهة والخصوصية والدعم هو [FRONTLINE_PRODUCT_VISION_AND_CONTENT_MASTER_AR.md](FRONTLINE_PRODUCT_VISION_AND_CONTENT_MASTER_AR.md). الوثائق التالية مراجع متخصصة لا تضع خطة منافسة:
+هذه الوثيقة هي المرجع التنفيذي الأعلى. التنفيذ الحالي للمباني مفصل في [المرحلة الأولى: إنتاج النماذج](FRONTLINE_PHASE_1_BUILD_46_BUILDINGS_AR.md) و[المرحلة الثانية: سجل المباني وربطها](FRONTLINE_PHASE_2_BUILDING_REGISTRY_AR.md). تفاصيل تنظيم الجيش والاحتياط والهجمة الحاسمة والقدرات الاستراتيجية في `docs/FRONTLINE_ARMY_ORGANIZATION_AND_STRATEGIC_ABILITIES_AR.md`. مرجع تعريف المنتج وحجم المحتوى والـ46 مبنى وأنماط اللعب والواجهة والخصوصية والدعم هو [FRONTLINE_PRODUCT_VISION_AND_CONTENT_MASTER_AR.md](FRONTLINE_PRODUCT_VISION_AND_CONTENT_MASTER_AR.md). الوثائق التالية مراجع متخصصة لا تضع خطة منافسة:
 - `docs/ANDROID_ONLY_GAMEPLAY_MASTER_PLAN.md` — تفاصيل أنظمة Android والاقتصاد والعمليات.
 - `docs/GENERALS_MECHANICS_RESEARCH.md` و`docs/GENERALS_INSPIRED_FEATURE_BLUEPRINT.md` — تحليل أنماط RTS وترجمتها إلى FRONTLINE.
 - `docs/GENERALS_BUILDING_REFERENCE_MATRIX.md` — وظيفة كل عائلة مبانٍ ومتطلبات شكلها.
