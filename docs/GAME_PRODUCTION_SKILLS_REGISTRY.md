@@ -72,7 +72,19 @@ For each asset, keep a record of the original reference links, design decisions,
 
 **Acceptance:** the team can show what was read, which skills were accepted, what references informed the model, and why the revised asset is visibly better. Generated geometry or an attractive render alone does not pass.
 
-## 6. Mobile delivery and verification
+## 6. User-selected external Unreal/game-development skills
+
+These three skills were selected by the user and their source files were reviewed. Keep them available as project references; load them only for the matching task. Do not install an entire external marketplace/library just to use one skill.
+
+| Skill | Source / licence | FRONTLINE use | Project-specific guardrail |
+|---|---|---|---|
+| `game-developer` | [Jeffallan/claude-skills](https://github.com/Jeffallan/claude-skills/tree/main/plugin/skills/game-developer), MIT, skill version 1.1.0 | General gameplay architecture, implementation planning, profiling and performance review | It is broad and includes Unity examples and generic frame-rate guidance. Use only relevant principles; do not copy Unity-specific code or treat a frame-rate target as achieved without Android measurements. Its generic legacy input example is not the FRONTLINE input plan. |
+| `unreal-enhanced-input` | [gamedev-skills/awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills/tree/main/skills/unreal/unreal-enhanced-input), Apache-2.0, targets UE 5.9 | Input Actions, Mapping Contexts, triggers, mapping priorities and remapping | Read the existing FRONTLINE PlayerController/touch-input path first. Adapt to RTS camera, tap selection, drag selection, pinch zoom, minimap and UI contexts; do not add a competing input stack or copy its Character movement sample unchanged. |
+| `unreal-niagara` | [gamedev-skills/awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills/tree/main/skills/unreal/unreal-niagara), Apache-2.0, targets UE 5.9 | Niagara Systems/Emitters, parameters, lifetime, bounds, pooling and mobile scalability | Use for suitable environment/facility presentation such as dust, steam, weather, water and construction/repair ambience. Check UE 5.9 APIs and Android cost in the actual project before accepting an effect. |
+
+**Review notes:** `game-developer` contains generic performance rules and engine-specific sample code; these are not project requirements. The dedicated Enhanced Input skill is the relevant reference for a future input-system change. The Niagara skill's examples are based partly on UE 5.8 documentation, so verify all API details against UE 5.9 before implementation.
+
+## 7. Mobile delivery and verification
 - `.agents/skills/gamedev-performance/SKILL.md` — screen-space detail, draw calls, LODs, instancing and profiling.
 - `.agents/skills/frontline-game-quality/SKILL.md` — source checks, Unreal compile, editor review, Android build and device tests.
 - `.agents/skills/frontline-localization/SKILL.md` — Arabic RTL and English LTR parity.
@@ -82,9 +94,10 @@ For each asset, keep a record of the original reference links, design decisions,
 1. Read production + mechanics + systems skills before changing the core loop.
 2. Read RTS controls + mobile UI + camera skills before changing battlefield interaction or framing.
 3. Read AI + architecture skills before adding unit domains, orders, fog, rival logic or save fields.
-4. Read art direction + procedural modelling + texture + animation + lighting skills before producing final assets.
-5. Read balance skill before changing economic rates, capacity, unit costs or match pacing.
-6. Read performance + game-quality + localization skills before calling a phase ready for Android.
+4. Read the project Blender asset-production skill plus art direction, procedural modelling, hard-surface, geometry QA, UV/PBR, export and optimization references before producing final assets. Check Blender-version compatibility before running external scripts.
+5. Load `game-developer` only for relevant general gameplay/performance work; load `unreal-enhanced-input` only after auditing the existing RTS/touch path; load `unreal-niagara` only for a matching visual-effects task.
+6. Read balance skill before changing economic rates, capacity, unit costs or match pacing.
+7. Read performance + game-quality + localization skills before calling a phase ready for Android.
 
 ## Universal acceptance rule
 
