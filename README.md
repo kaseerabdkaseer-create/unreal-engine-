@@ -54,5 +54,7 @@ The Blender generator now defines six Environment entries: AlloyDeposit, RoadStr
 ## Q4 asset-art review
 
 - [Q4 per-asset art direction and compatibility plan](docs/FRONTLINE_Q4_ASSET_ART_DIRECTION_PLAN_AR.md) defines the unique architectural identity for the 46 canonical buildings and nine environment pieces, plus the constraints for scale, pivots, placement, collision and Android budgets.
+- [Q3 contact-sheet, asset-by-asset Q4 review](docs/FRONTLINE_Q4_ASSET_BY_ASSET_REVIEW_AR.md) records the visible baseline and a distinct planned redesign for each building and environment asset; its current verdict is preliminary until eight-view and geometry checks pass.
+- [Q4 Blender skill research](docs/FRONTLINE_Q4_SKILL_RESEARCH_AR.md) records the skills reviewed and why only Blender 5.0.1-compatible helpers are executable in the current pipeline.
 - [FRONTLINE Blender Modeler skill](.agents/skills/blender-modeler/SKILL.md) provides editable-source iteration, measured geometry checks and fixed eight-view review sheets. Its smoke test passed on Blender 5.0.1 in run [52830393790](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52830393790).
 - Q4 asset generation is isolated on `feature/frontline-asset-art-q4`. It does not change the phone-preview APK branch. Per-asset review sheets are added to the source/review artifacts only, not to the APK payload.
