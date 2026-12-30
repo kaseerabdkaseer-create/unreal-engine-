@@ -1,6 +1,6 @@
 # FRONTLINE — Unreal implementation status
 
-Updated: 28 December 2026
+Updated: 30 December 2026
 
 ## Authoritative project direction
 
@@ -494,3 +494,15 @@ Unreal 5.9 BuildTool smoke: run 52230422371 passed. It compiled UnrealBuildTool.
 - A full `FRONTLINEEditor Linux Development` target build against Unreal Engine 5.9 was started on commit `2ee99c98a7929fb1ba0e16a3a318e4cfe148d5bd` (run [52665167394](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52665167394)). At the latest check, engine setup and UnrealBuildTool compilation had completed, while the actual FRONTLINEEditor target compilation remained in progress.
 - The 27 original meshes and 27 preview textures have not yet been confirmed imported into Unreal Content. The Android Development target, Unreal packaging, physical-device gameplay test and final FRONTLINE APK remain pending.
 - The separate `FRONTLINE-Android-3D-Preview` APK is only the working visual asset catalog; it is not the packaged Unreal game and does not close any game release gate.
+
+
+## Final plan and 512px art milestone — 30 December 2026
+
+- The single authoritative delivery sequence is docs/FRONTLINE_FINAL_EXECUTION_PLAN_AR.md; the active per-asset audit is docs/FRONTLINE_ASSET_AND_BUILDING_AUDIT_AR.md. The Generals research and building matrix remain references for functional translation, not competing plans.
+- The 27-asset 512px Blender package passed run 52745266785, Artifact 18239336138, 251,604,835 bytes. It contains 10 buildings, 8 vehicles/units and 9 environment modules, with GLB validation and 512px PBR-map validation.
+- The manifest totals 415,052 triangles. Vehicle meshes Sentinel, Aegis, Bulwark, Skyguard and Vanguard are roughly 47–51k triangles each; mobile LOD/optimization and device profiling remain required.
+- Blender preview review found improved Workshop/Sentinel detail and a readable Wraith VTOL silhouette, but contrast/material values are too dark in several previews and Wraith fan blades remain static. No Unreal in-game visual acceptance is claimed.
+- The new art/source integration suite passed as part of Source Contract run 52746348850, commit fb584306f804317d07b6a40576f1345d91218971. It validates asset counts, C++ mesh-path mappings, Wraith's independent aircraft generator, and 512px pipeline metadata.
+- UBT smoke run 52746251008 succeeded on commit cefbbf2534035c9f458b525ef14a948aa0914822; it compiles UnrealBuildTool only.
+- Full FRONTLINEEditor build run 52741381238 remains in progress on commit 44eba890... at the latest check. Its asset step is still pending and it is pinned to older artifact run 52232233320. Do not modify its workflow while active; after it ends, switch to asset run 52745266785 and rerun the Editor/import workflow.
+- Unreal Editor import of the refreshed meshes, .uasset persistence for this new pack, actual game runtime, Android packaging, and physical-device tests remain outstanding.
