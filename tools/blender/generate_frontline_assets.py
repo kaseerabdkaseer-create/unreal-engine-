@@ -439,10 +439,11 @@ def make_workshop():
     for x in (-7.2, -3.6, 0, 3.6, 7.2):
         box("Workshop_roof_rib", (x, 0.3, 7.68), (0.22, 12.1, 0.18), "alloy", 0.025)
     for y in (-3.7, 0.2, 4.1):
-        box("Workshop_roof_vent_housing", (0, y, 7.92), (2.8, 1.55, 0.42), "steel", 0.075)
-        for x in (-0.9, -0.45, 0.0, 0.45, 0.9):
-            box("Workshop_roof_vent_louvre", (x, y - 0.04, 8.16), (0.11, 1.18, 0.13), "dark", 0.018)
-        cyl("Workshop_roof_exhaust", (1.08, y, 8.22), 0.22, 0.36, "alloy", 16)
+        vent_x = 4.25
+        box("Workshop_roof_vent_housing", (vent_x, y, 7.92), (2.8, 1.55, 0.42), "steel", 0.075)
+        for louvre_x in (-0.9, -0.45, 0.0, 0.45, 0.9):
+            box("Workshop_roof_vent_louvre", (vent_x + louvre_x, y - 0.04, 8.16), (0.11, 1.18, 0.13), "dark", 0.018)
+        cyl("Workshop_roof_exhaust", (vent_x, y, 8.22), 0.22, 0.36, "alloy", 16)
     for x in (-6.2, 6.2):
         box("Workshop_side_window", (x, -5.36, 5.9), (2.1, 0.08, 0.65), "cyan", 0.02)
         box("Workshop_window_frame", (x, -5.43, 5.9), (2.28, 0.10, 0.82), "dark", 0.035)
@@ -451,6 +452,64 @@ def make_workshop():
         cone("Workshop_chimney_cap", (x, 3.6, 10.85), 0.8, 0.4, 0.35, "hazard")
         for z in (8.0, 8.5, 9.0):
             fastener("Workshop_chimney_rivet", (x + 0.57, 3.6, z), 0.05, "alloy", "x")
+
+    # Q4 roof monitor: an asymmetrical, layered operations volume with glazed frontage.
+    box("Workshop_Q4_roof_monitor_core", (-2.0, 0.60, 7.91), (6.40, 5.00, 1.24), "steel", 0.07)
+    box("Workshop_Q4_roof_monitor_crown", (-2.0, 0.60, 8.58), (6.72, 5.28, 0.24), "dark", 0.035)
+    box("Workshop_Q4_monitor_front_frame", (-2.0, -1.96, 7.96), (6.08, 0.16, 0.84), "alloy", 0.025)
+    box("Workshop_Q4_monitor_front_glass", (-2.0, -2.025, 7.96), (5.72, 0.035, 0.62), "glass", 0.012)
+    for x in (-4.25, -3.50, -2.75, -2.0, -1.25, -0.50, 0.25):
+        box("Workshop_Q4_monitor_mullion", (x, -2.055, 7.96), (0.075, 0.10, 0.70), "dark", 0.012)
+    for side in (-1, 1):
+        fin_x = -2.0 + side * 3.08
+        for y in (-1.0, 0.5, 2.0):
+            box("Workshop_Q4_monitor_side_fin", (fin_x, y, 7.98), (0.13, 0.20, 0.92), "alloy", 0.018)
+    box("Workshop_Q4_monitor_rear_access",
+        (-2.0, 3.16, 7.98), (2.20, 0.16, 0.82), "dark", 0.025)
+    box("Workshop_Q4_monitor_rear_inset",
+        (-2.0, 3.27, 7.98), (1.60, 0.08, 0.48), "concrete", 0.015)
+    box("Workshop_Q4_monitor_rear_canopy",
+        (-2.0, 3.24, 8.48), (2.55, 0.65, 0.16), "hazard", 0.02)
+
+    # Q4 rear service elevation: distinct loading bay, twin air-handling bays and exposed ducts.
+    for x in (-7.2, -3.6, 0.0, 3.6, 7.2):
+        box("Workshop_Q4_rear_structural_rib", (x, 5.88, 3.82), (0.24, 0.22, 5.65), "steel", 0.028)
+    for z, material in ((1.28, "dark"), (2.12, "alloy"), (5.92, "steel")):
+        box("Workshop_Q4_rear_facade_belt", (0.0, 5.88, z), (15.50, 0.20, 0.14), material, 0.016)
+    box("Workshop_Q4_rear_service_door_frame",
+        (0.0, 5.91, 3.35), (4.05, 0.20, 4.05), "alloy", 0.04)
+    box("Workshop_Q4_rear_service_door_recess",
+        (0.0, 6.025, 3.35), (3.72, 0.10, 3.72), "dark", 0.025)
+    for index in range(9):
+        x = -1.60 + index * 0.40
+        box("Workshop_Q4_rear_service_door_rib",
+            (x, 6.08, 3.35), (0.075, 0.08, 3.45), "steel", 0.012)
+    for x in (-1.82, 1.82):
+        box("Workshop_Q4_rear_service_door_jamb",
+            (x, 6.04, 3.35), (0.14, 0.12, 3.82), "hazard", 0.018)
+    for x in (-5.35, 5.35):
+        box("Workshop_Q4_rear_air_handler",
+            (x, 5.89, 4.92), (2.55, 0.22, 1.95), "dark", 0.035)
+        box("Workshop_Q4_rear_air_handler_face",
+            (x, 6.02, 4.92), (2.28, 0.10, 1.68), "steel", 0.025)
+        for index in range(7):
+            z = 4.25 + index * 0.22
+            box("Workshop_Q4_rear_air_louvre",
+                (x, 6.08, z), (2.05, 0.09, 0.095), "alloy", 0.012)
+        for side in (-1, 1):
+            xx = x + side * 1.18
+            for z in (4.2, 5.65):
+                fastener("Workshop_Q4_rear_air_fastener",
+                         (xx, 6.08, z), 0.045, "hazard", "y")
+        box("Workshop_Q4_rear_air_duct",
+            (x, 6.40, 6.60), (0.52, 0.58, 1.55), "alloy", 0.035)
+        box("Workshop_Q4_rear_air_duct_elbow",
+            (x, 6.22, 7.25), (0.52, 0.90, 0.48), "steel", 0.03)
+        box("Workshop_Q4_rear_air_duct_inspection",
+            (x, 6.66, 6.55), (0.34, 0.10, 0.52), "hazard", 0.015)
+        for z in (6.15, 6.95):
+            box("Workshop_Q4_rear_air_duct_clamp",
+                (x, 6.40, z), (0.68, 0.68, 0.09), "dark", 0.018)
 
     # External pipe runs and a compact maintenance platform give the hall scale.
     for x in (-9.05, 9.05):
@@ -910,7 +969,7 @@ def make_trade():
 # is reconciled; these profiles fill the 36 named gaps in the product bible.
 FACILITY_PROFILES = {
     # Shared buildings
-    "OperationsCenter": ("tower", "control", 20, 15, 7.2, "steel", "cyan"),
+    "OperationsCenter": ("command_campus", "campus", 20, 15, 7.2, "steel", "cyan"),
     "Refinery": ("hall", "tanks", 24, 18, 5.4, "olive", "hazard"),
     "ResourceSilo": ("round", "silos", 17, 16, 4.2, "steel", "cyan"),
     "AirfieldControlTower": ("tower", "radar", 16, 14, 11.0, "glass", "light"),
@@ -930,12 +989,12 @@ FACILITY_PROFILES = {
     "IndustrialResearchAnnex": ("twin", "lab", 21, 17, 6.2, "steel", "cyan"),
 
     # Rapid-supply doctrine
-    "DispatchCenter": ("tower", "control", 18, 15, 8.5, "blue", "light"),
+    "DispatchCenter": ("portal", "portal", 18, 15, 8.5, "blue", "light"),
     "ForwardSupplyDepot": ("yard", "supply", 21, 18, 4.5, "sand", "hazard"),
     "TransitHub": ("terminal", "gantry", 25, 17, 6.0, "steel", "cyan"),
     "MobileWorkshopStation": ("hall", "repair", 19, 15, 4.8, "olive", "warm"),
     "CargoTerminal": ("terminal", "supply", 26, 19, 6.3, "steel", "hazard"),
-    "RouteCoordinationCenter": ("tower", "control", 18, 16, 9.2, "glass", "cyan"),
+    "RouteCoordinationCenter": ("bridge", "bridge", 18, 16, 9.2, "glass", "cyan"),
     "FieldEngineeringBase": ("yard", "outpost", 19, 16, 4.4, "olive", "light"),
     "SupplyRelayStation": ("tower", "antenna", 18, 16, 7.8, "steel", "cyan"),
     "ExpansionCommandPost": ("yard", "outpost", 20, 16, 4.8, "sand", "cyan"),
@@ -957,7 +1016,7 @@ FACILITY_PROFILES = {
 
 FACILITY_VISUAL_SIGNATURES = {
     # Shared
-    "OperationsCenter": "ops_command_spire",
+    "OperationsCenter": "operations_campus_signal",
     "Refinery": "refinery_tank_gallery",
     "ResourceSilo": "resource_silo_cluster",
     "AirfieldControlTower": "airfield_observation_cab",
@@ -975,12 +1034,12 @@ FACILITY_VISUAL_SIGNATURES = {
     "HeavyTransportDepot": "heavy_transport_freight_rack",
     "IndustrialResearchAnnex": "industrial_research_terrace",
     # Rapid-supply doctrine
-    "DispatchCenter": "dispatch_portal",
+    "DispatchCenter": "dispatch_portal_controls",
     "ForwardSupplyDepot": "forward_supply_canopy",
     "TransitHub": "transit_docking_spine",
     "MobileWorkshopStation": "mobile_modular_workshop",
     "CargoTerminal": "cargo_loading_arch",
-    "RouteCoordinationCenter": "route_coordination_bridge",
+    "RouteCoordinationCenter": "route_bridge_signal_array",
     "FieldEngineeringBase": "field_engineering_crane_yard",
     "SupplyRelayStation": "supply_relay_spire",
     "ExpansionCommandPost": "expansion_modular_command",
@@ -1018,14 +1077,15 @@ def apply_facility_visual_signature(
     }:
         return
 
-    if signature == "ops_command_spire":
-        box(name + "_sig_command_spine", (0, 0.3, center), (body_w * 0.34, body_d * 0.36, height * 1.05), "dark", 0.12)
-        box(name + "_sig_command_bridge", (0, 0.3, base_z + height * 0.82), (body_w * 0.96, body_d * 0.20, 0.62), "steel", 0.07)
-        for side in (-1, 1):
-            x = side * body_w * 0.43
-            beam(name + "_sig_command_mast", (x, body_d * 0.30, 2.0), (x, body_d * 0.30, top + 3.2), 0.11, "alloy")
-            torus(name + "_sig_command_ring", (x, body_d * 0.30, top + 2.55), 0.48, 0.07, accent)
-        cyl(name + "_sig_command_beacon", (0, 0.3, top + 1.0), 0.48, 0.42, accent, 20)
+    if signature == "operations_campus_signal":
+        # Small asymmetrical signal elements support the split-wing command silhouette.
+        for x, z, radius in ((-5.65, top + 1.15, 0.34), (-1.85, top + 0.75, 0.24)):
+            torus(name + "_sig_campus_signal_ring", (x, 0.35, z), radius, 0.045, accent)
+        box(name + "_sig_campus_status_panel",
+            (-3.75, -1.63, base_z + height * 0.88), (1.35, 0.08, 0.32), "cyan", 0.018)
+        for x in (-5.80, -1.70):
+            box(name + "_sig_campus_mast_marker",
+                (x, 0.35, top + 0.35), (0.22, 0.22, 0.18), "light", 0.025)
 
     elif signature == "airfield_observation_cab":
         box(name + "_sig_control_stem", (0, 0.25, base_z + height * 0.47), (body_w * 0.24, body_d * 0.25, height * 0.96), "steel", 0.10)
@@ -1119,11 +1179,16 @@ def apply_facility_visual_signature(
             box(name + "_sig_annex_terrace", (x, 0.22, z), (body_w * scale, body_d * 0.62, height * (0.58 if index == 1 else 0.72)), "glass" if index == 1 else "steel", 0.09)
         beam(name + "_sig_annex_bridge", (-body_w * 0.30, -0.10, base_z + height * 0.74), (body_w * 0.30, -0.10, base_z + height * 0.74), 0.14, accent)
 
-    elif signature == "dispatch_portal":
-        for x in (-body_w * 0.42, body_w * 0.42):
-            box(name + "_sig_dispatch_leg", (x, -body_d * 0.08, base_z + height * 0.52), (1.2, 1.35, height * 1.10), "steel", 0.08)
-        beam(name + "_sig_dispatch_header", (-body_w * 0.42, -body_d * 0.08, top + 1.2), (body_w * 0.42, -body_d * 0.08, top + 1.2), 0.22, accent)
-        box(name + "_sig_dispatch_control_capsule", (0, -body_d * 0.08, top + 2.0), (body_w * 0.42, body_d * 0.42, 1.45), "glass", 0.10)
+    elif signature == "dispatch_portal_controls":
+        # The primary opening is already built by the portal recipe.
+        box(name + "_sig_dispatch_status_display",
+            (0.0, -2.54, 10.42), (3.85, 0.10, 0.62), accent, 0.025)
+        box(name + "_sig_dispatch_display_glass",
+            (0.0, -2.605, 10.42), (3.25, 0.035, 0.40), "glass", 0.01)
+        for x in (-6.25, 6.25):
+            for z in (3.2, 5.4, 7.6):
+                box(name + "_sig_dispatch_clearance_marker",
+                    (x, -2.10, z), (0.16, 0.10, 0.42), "light", 0.012)
 
     elif signature == "forward_supply_canopy":
         for x in (-body_w * 0.43, body_w * 0.43):
@@ -1156,13 +1221,16 @@ def apply_facility_visual_signature(
         for x in (-body_w * 0.28, 0, body_w * 0.28):
             box(name + "_sig_cargo_loading_bay", (x, -body_d * 0.30, base_z + height * 0.40), (body_w * 0.18, 0.24, height * 0.65), "dark", 0.04)
 
-    elif signature == "route_coordination_bridge":
-        for x in (-body_w * 0.44, body_w * 0.44):
-            beam(name + "_sig_route_pylon", (x, 0.30, 0.8), (x, 0.30, top + 2.4), 0.15, "alloy")
-        beam(name + "_sig_route_bridge", (-body_w * 0.52, 0.30, top + 2.0), (body_w * 0.52, 0.30, top + 2.0), 0.22, accent)
-        box(name + "_sig_route_control_deck", (0, 0.30, top + 2.5), (body_w * 0.32, body_d * 0.40, 1.1), "glass", 0.08)
-        for x in (-body_w * 0.30, 0, body_w * 0.30):
-            beam(name + "_sig_route_drop", (x, 0.30, top + 1.6), (x, 0.30, top + 0.1), 0.08, "steel")
+    elif signature == "route_bridge_signal_array":
+        # Unequal signal modules across the elevated coordination deck.
+        for x, z, scale in ((-4.2, 9.96, 0.70), (0.0, 10.18, 1.0), (4.2, 9.96, 0.70)):
+            box(name + "_sig_route_signal_node",
+                (x, 0.25, z), (1.35 * scale, 1.10 * scale, 0.52 * scale), "dark", 0.04)
+            torus(name + "_sig_route_signal_ring",
+                  (x, 0.25, z + 0.34 * scale), 0.30 * scale, 0.045, accent)
+        for x in (-5.4, 5.4):
+            box(name + "_sig_route_bridge_marker",
+                (x, -1.93, 9.84), (0.22, 0.12, 0.28), "light", 0.018)
 
     elif signature == "field_engineering_crane_yard":
         for x in (-body_w * 0.42, body_w * 0.42):
@@ -1444,7 +1512,107 @@ def make_profiled_facility(name):
     base_z = 0.85
     center_z = base_z + height * 0.5
 
-    if form == "round":
+    if form == "command_campus":
+        # Two unequal operations wings joined by an elevated control bridge.
+        box(name + "_campus_west_operations_wing",
+            (-3.75, 0.35, 3.00), (7.10, 7.60, 4.30), primary, 0.16)
+        box(name + "_campus_east_service_wing",
+            (3.85, 0.55, 2.45), (6.20, 6.90, 3.20), "concrete", 0.12)
+        box(name + "_campus_east_service_roof",
+            (3.85, 0.55, 4.12), (6.55, 7.20, 0.22), "dark", 0.035)
+        box(name + "_campus_elevated_command_bridge",
+            (-0.10, -0.05, 5.88), (10.70, 3.00, 1.05), "glass", 0.09)
+        for x in (-4.90, 4.65):
+            beam(name + "_campus_bridge_support",
+                 (x, 0.15, 4.20), (x, 0.15, 5.65), 0.20, "alloy", 12)
+        box(name + "_campus_observation_cabin",
+            (-3.75, 0.35, 7.48), (4.35, 3.65, 2.25), "steel", 0.12)
+        box(name + "_campus_observation_glazing",
+            (-3.75, -1.52, 7.48), (3.75, 0.12, 1.38), "glass", 0.025)
+        box(name + "_campus_observation_crown",
+            (-3.75, 0.35, 8.68), (4.90, 4.05, 0.20), accent, 0.035)
+        for x in (-5.65, -1.85):
+            beam(name + "_campus_signal_mast",
+                 (x, 0.35, 8.80), (x, 0.35, 11.25), 0.075, "alloy", 12)
+            torus(name + "_campus_signal_ring",
+                  (x, 0.35, 10.25), 0.34, 0.055, accent)
+        for x in (2.10, 4.40):
+            box(name + "_campus_east_access_panel",
+                (x, -2.96, 2.55), (1.25, 0.10, 1.22), "dark", 0.025)
+            box(name + "_campus_east_access_inset",
+                (x, -3.025, 2.55), (0.90, 0.045, 0.82), "alloy", 0.012)
+        box(name + "_campus_front_entry",
+            (-3.75, -3.52, 2.45), (1.75, 0.14, 2.45), "dark", 0.035)
+        box(name + "_campus_entry_canopy",
+            (-3.75, -3.95, 3.75), (2.65, 0.95, 0.18), "alloy", 0.025)
+        box(name + "_campus_access_ramp",
+            (-3.75, -5.60, 0.57), (4.20, 2.10, 0.18), "alloy", 0.025)
+
+    elif form == "portal":
+        # Open deployment portal: the central passage remains visually clear.
+        box(name + "_portal_rear_service_hall",
+            (0.0, 2.55, 2.20), (9.80, 5.70, 2.70), primary, 0.14)
+        box(name + "_portal_rear_roof",
+            (0.0, 2.55, 3.62), (10.25, 6.05, 0.24), "dark", 0.04)
+        for x in (-6.25, 6.25):
+            box(name + "_portal_pylon_foot",
+                (x, -1.15, 1.30), (2.30, 2.15, 1.00), "concrete", 0.08)
+            box(name + "_portal_pylon",
+                (x, -1.15, 5.00), (1.75, 1.85, 7.90), primary, 0.12)
+            box(name + "_portal_pylon_cap",
+                (x, -1.15, 9.10), (2.15, 2.15, 0.34), accent, 0.045)
+            beam(name + "_portal_diagonal_support_a",
+                 (x, -1.15, 2.25), (x * 0.82, -1.15, 8.75), 0.14, "alloy", 12)
+            beam(name + "_portal_diagonal_support_b",
+                 (x, 0.00, 2.25), (x * 0.82, 0.00, 8.75), 0.11, "dark", 10)
+        box(name + "_portal_cross_header",
+            (0.0, -1.15, 9.30), (14.70, 1.75, 1.15), "steel", 0.12)
+        box(name + "_portal_overhead_control_capsule",
+            (0.0, -1.15, 10.48), (6.35, 2.65, 1.45), "glass", 0.10)
+        box(name + "_portal_control_crown",
+            (0.0, -1.15, 11.33), (7.35, 3.05, 0.24), "dark", 0.035)
+        beam(name + "_portal_signal_spire",
+             (0.0, -1.15, 11.45), (0.0, -1.15, 12.35), 0.075, "alloy", 12)
+        box(name + "_portal_side_service_pod_left",
+            (-6.10, 2.20, 2.10), (2.40, 2.70, 2.45), "steel", 0.08)
+        box(name + "_portal_side_service_pod_right",
+            (6.10, 2.20, 2.10), (2.40, 2.70, 2.45), "concrete", 0.08)
+        for x in (-6.10, 6.10):
+            box(name + "_portal_side_access_panel",
+                (x, 0.80, 2.10), (1.20, 0.10, 1.20), "dark", 0.025)
+        box(name + "_portal_clearance_ramp",
+            (0.0, -6.45, 0.55), (7.20, 2.00, 0.18), "alloy", 0.025)
+
+    elif form == "bridge":
+        # Elevated coordination bridge on four open pylons, not a conventional tower.
+        for x in (-6.10, 6.10):
+            for y in (-2.55, 2.55):
+                box(name + "_bridge_pylon_foot",
+                    (x, y, 1.15), (2.00, 2.00, 0.70), "concrete", 0.08)
+                beam(name + "_bridge_pylon",
+                     (x, y, 1.45), (x, y, 9.25), 0.23, "alloy", 12)
+                beam(name + "_bridge_diagonal_stay",
+                     (x, y, 7.60), (x * 0.72, y * 0.62, 8.85), 0.11, accent, 10)
+        box(name + "_bridge_elevated_deck",
+            (0.0, 0.25, 9.20), (14.70, 4.25, 0.95), "steel", 0.10)
+        box(name + "_bridge_glazed_control_pod",
+            (0.0, 0.25, 10.72), (5.10, 3.25, 2.05), "glass", 0.10)
+        box(name + "_bridge_control_roof",
+            (0.0, 0.25, 11.82), (5.85, 3.85, 0.24), "dark", 0.04)
+        for x in (-5.10, 5.10):
+            box(name + "_bridge_lower_service_module",
+                (x, 0.25, 2.00), (3.10, 3.65, 2.25), "concrete", 0.10)
+            box(name + "_bridge_module_roof",
+                (x, 0.25, 3.20), (3.35, 3.90, 0.20), accent, 0.03)
+        for x in (-4.60, -2.30, 0.0, 2.30, 4.60):
+            box(name + "_bridge_deck_light",
+                (x, -1.93, 9.83), (0.20, 0.12, 0.26), "light", 0.015)
+        beam(name + "_bridge_roof_signal_mast",
+             (0.0, 0.25, 11.92), (0.0, 0.25, 13.10), 0.075, "alloy", 12)
+        box(name + "_bridge_access_stair_base",
+            (-5.10, -2.55, 0.70), (2.40, 2.50, 0.20), "dark", 0.025)
+
+    elif form == "round":
         cyl(name + "_main_shell", (0, 0.2, center_z), body_w * 0.31, height, primary, 32, bevel=0.10)
         cyl(name + "_roof_collar", (0, 0.2, base_z + height), body_w * 0.34, 0.34, "dark", 32)
         torus(name + "_roof_trim", (0, 0.2, base_z + height + 0.10), body_w * 0.32, 0.09, accent)
@@ -1487,16 +1655,17 @@ def make_profiled_facility(name):
         box(name + "_main_hall", (0, 0.35, center_z), (body_w, body_d, height * 0.82), primary, 0.16)
         box(name + "_main_roof", (0, 0.35, base_z + height * 0.94), (body_w * 1.06, body_d * 1.06, 0.28), "dark", 0.05)
 
-    # Common readable entrance, façade bands, roof vents and service markings.
-    box(name + "_front_entry", (0, -footprint_y * 0.285, base_z + 1.12), (max(1.7, body_w * 0.20), 0.16, 2.25), "dark", 0.035)
-    box(name + "_entry_header", (0, -footprint_y * 0.298, base_z + 2.30), (max(2.0, body_w * 0.25), 0.13, 0.18), accent, 0.018)
-    for x in (-body_w * 0.34, body_w * 0.34):
-        box(name + "_front_window", (x, -body_d * 0.52, base_z + min(height * 0.62, 3.75)), (body_w * 0.17, 0.08, 0.62), "glass", 0.022)
-        for z in (1.45, 2.25, 3.05):
-            fastener(name + "_front_fastener", (x, -body_d * 0.54, base_z + z), 0.045, "alloy", "y")
-    for x in (-body_w * 0.36, 0, body_w * 0.36):
-        box(name + "_roof_vent", (x, body_d * 0.24, base_z + height + 0.24), (0.65, 1.2, 0.24), "steel", 0.035)
-    box(name + "_access_ramp", (0, -footprint_y * 0.39, 0.60), (max(2.6, body_w * 0.30), 1.55, 0.18), "alloy", 0.025)
+    # Common frontage details remain for conventional hall/tower families.
+    if form not in ("command_campus", "portal", "bridge"):
+        box(name + "_front_entry", (0, -footprint_y * 0.285, base_z + 1.12), (max(1.7, body_w * 0.20), 0.16, 2.25), "dark", 0.035)
+        box(name + "_entry_header", (0, -footprint_y * 0.298, base_z + 2.30), (max(2.0, body_w * 0.25), 0.13, 0.18), accent, 0.018)
+        for x in (-body_w * 0.34, body_w * 0.34):
+            box(name + "_front_window", (x, -body_d * 0.52, base_z + min(height * 0.62, 3.75)), (body_w * 0.17, 0.08, 0.62), "glass", 0.022)
+            for z in (1.45, 2.25, 3.05):
+                fastener(name + "_front_fastener", (x, -body_d * 0.54, base_z + z), 0.045, "alloy", "y")
+        for x in (-body_w * 0.36, 0, body_w * 0.36):
+            box(name + "_roof_vent", (x, body_d * 0.24, base_z + height + 0.24), (0.65, 1.2, 0.24), "steel", 0.035)
+        box(name + "_access_ramp", (0, -footprint_y * 0.39, 0.60), (max(2.6, body_w * 0.30), 1.55, 0.18), "alloy", 0.025)
 
     if detail == "control":
         box(name + "_command_screen", (0, -body_d * 0.535, base_z + height * 0.62), (body_w * 0.35, 0.10, 0.95), accent, 0.025)
