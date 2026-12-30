@@ -86,6 +86,24 @@ jobs:
           print("FRONTLINE_GLB_PNG_PBR_VALIDATION=PASS (64 models + 64 preview images)")
           PY
 
+      - name: Set up Node.js for viewer validation
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Bundle and validate the offline Three.js viewer
+        working-directory: AndroidPreview/web
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p ../app/src/main/assets/js
+          npm install --no-audit --no-fund
+          npm run build
+          test -s ../app/src/main/assets/js/app.bundle.js
+          grep -q 'data-filter="vehicle"' ../app/src/main/assets/index.html
+          grep -q 'EXPECTED_ASSET_COUNT = 64' src/main.js
+          echo "FRONTLINE_THREEJS_VIEWER_BUNDLE=PASS (64-model catalog support)"
+
   build-android-preview:
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.confirm_android_sdk_licenses == true && inputs.confirm_visual_catalog_scope == true }}
     runs-on: ubuntu-latest
