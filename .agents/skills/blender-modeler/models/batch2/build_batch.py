@@ -313,8 +313,17 @@ def build_industrial_research_annex():
         box("IndustrialAnnex_catwalk_post", (0.12, 0.12, 1.0), (0.55, y, 6.45), "steel", 0.012)
     beam("IndustrialAnnex_catwalk_rail", (0.55, 1.8, 6.95), (0.55, 6.0, 6.95), 0.05, "alloy", 8)
     # A compact roof mast completes the existing height envelope at exactly 9.75 m.
-    beam("IndustrialAnnex_signal_mast", (0.0, 0.3, 7.1), (0.0, 0.3, 9.75), 0.08, "alloy", 12)
+    beam("IndustrialAnnex_signal_mast", (0.0, 0.3, 6.72), (0.0, 0.3, 9.75), 0.08, "alloy", 12)
+    # The roof mast penetrates the atrium roof; four radial braces physically join
+    # the mast to the signal ring so the entire assembly belongs to the grounded body.
     ring("IndustrialAnnex_signal_ring", 0.34, 0.05, (0.0, 0.3, 8.9), "cyan")
+    for start, end in (
+        ((0.05, 0.3, 8.9), (0.33, 0.3, 8.9)),
+        ((-0.05, 0.3, 8.9), (-0.33, 0.3, 8.9)),
+        ((0.0, 0.35, 8.9), (0.0, 0.63, 8.9)),
+        ((0.0, 0.25, 8.9), (0.0, -0.03, 8.9)),
+    ):
+        beam("IndustrialAnnex_signal_ring_brace", start, end, 0.04, "alloy", 10)
 
 BUILDERS = [
     ("Hangar", (25.18, 19.18, 9.236), build_hangar),
