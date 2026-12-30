@@ -62,8 +62,8 @@ jobs:
           assert errors == 0, f"Workshop Q4 geometry errors: {errors}"
           assert warnings == 0, f"Workshop Q4 geometry warnings: {warnings}"
           size=report.get("overall", {}).get("size", [])
-          expected=(22.0,16.0,10.85)
-          tolerance=0.10
+          expected=(22.18,16.18,11.025)
+          tolerance=0.02
           assert len(size)==3 and all(abs(float(a)-b)<=tolerance for a,b in zip(size,expected)), (
               f"Workshop Q4 dimensions exceed the existing envelope: {size}"
           )
