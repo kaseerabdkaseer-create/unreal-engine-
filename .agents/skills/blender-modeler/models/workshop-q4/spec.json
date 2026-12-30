@@ -1,0 +1,18 @@
+{
+  "name": "FRONTLINE_Workshop_Q4_HeroStudy",
+  "units": "m",
+  "overall": {
+    "dims": [22.0, 16.0, 10.85],
+    "tol": 0.10
+  },
+  "ground": true,
+  "parts": {
+    "BaseFoundation": {"dims": [22.0, 16.0, 0.70]},
+    "MainProductionHall": {"dims": [16.0, 10.5, 6.30], "attached_to": ["BaseFoundation"]},
+    "MainRoofDeck": {"dims": [16.55, 10.95, 0.32], "attached_to": ["MainProductionHall"]},
+    "OverheadGantryLeg": {"dims": [0.38, 0.42, 7.55], "attached_to": ["BaseFoundation"]},
+    "OverheadGantryHeader": {"dims": [11.45, 0.48, 0.42], "attached_to": ["OverheadGantryLeg"]},
+    "EastServiceCatwalkDeck": {"dims": [1.18, 6.4, 0.18], "attached_to": ["EastServiceWing"]},
+    "WestServicePipe": {"dims": [0.14, 6.4, 0.14], "attached_to": ["WestPipeRackUpright"]}
+  }
+}
