@@ -132,7 +132,7 @@ jobs:
               bin_header_offset = 20 + json_size
               bin_length, bin_type = struct.unpack_from("<I4s", data, bin_header_offset)
               # Khronos GLB encodes the BIN chunk type as ASCII "BIN" plus a null byte.
-              assert bin_type == b"BIN\\x00", (
+              assert bin_type == b"BIN\x00", (
                   f"{entry['name']}: GLB binary chunk missing/invalid: {bin_type!r}"
               )
               binary_start = bin_header_offset + 8
