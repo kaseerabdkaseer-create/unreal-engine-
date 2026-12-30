@@ -153,7 +153,7 @@ def build_repair_depot():
     for x in (-5.5,-2.75,0,2.75,5.5):
         beam(n+"_gantry_hanger",(x,-2.9,7.2),(x,-2.9,6.3),0.055,"amber")
     # Central beacon reaches the 8.727 m catalogue silhouette.
-    beam(n+"_service_beacon",(0,4.2,7.2),(0,4.2,8.727),0.06,"cyan")
+    beam(n+"_service_beacon",(0,4.2,5.70),(0,4.2,8.727),0.06,"cyan")
     ring(n+"_beacon_ring",0.28,0.04,(0,4.2,8.3),"amber")
     for dx,dy in ((0.23,0),(-0.23,0),(0,0.23),(0,-0.23)):
         beam(n+"_beacon_spoke",(0,4.2,8.3),(dx,4.2+dy,8.3),0.035,"alloy")
