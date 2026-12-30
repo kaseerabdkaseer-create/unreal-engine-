@@ -1704,7 +1704,7 @@ void AFrontlinePlayerController::CenterCameraOnFriendlyHub()
     }
 }
 
-AFrontlineTouchContact* AFrontlinePlayerController::FindTouchContact(const FTouchId& TouchId)
+FFrontlineTouchContact* AFrontlinePlayerController::FindTouchContact(const FTouchId& TouchId)
 {
     for (FFrontlineTouchContact& Contact : ActiveTouches)
     {
