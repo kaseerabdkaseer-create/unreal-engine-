@@ -106,16 +106,51 @@ def ring(name,major,minor,loc,mat,rotation=(0,0,0)):
     return obj
 
 def base_unit(name,L,W,H,army):
-    # A single broad ground plate fixes the approved footprint and ground plane.
+    # All armies share only the footprint convention; each doctrine gets its own
+    # mobility silhouette so units remain identifiable even without add-ons.
     box(name+"_ground_plate",(L,W,0.28),(0,0,0.14),"dark",0.045)
     box(name+"_lower_frame",(L*0.84,W*0.80,0.34),(0,0,0.42),"alloy",0.035)
     box(name+"_main_hull",(L*0.70,W*0.64,0.72),(0,0,0.84),PRIMARY[army],0.085)
-    box(name+"_upper_cabin",(L*0.39,W*0.43,0.56),(0,0.035,1.40),"steel" if army!="signal" else "glass",0.07)
+    cabin_mat="steel" if army=="industrial" else "sand" if army=="rapid" else "glass"
+    box(name+"_upper_cabin",(L*0.39,W*0.43,0.56),(0,0.035,1.40),cabin_mat,0.07)
     # Glazing is seated against the actual cabin front, across all army widths.
     cabin_front=0.035-W*0.215
     glass_mat="amber" if army=="industrial" else "blue" if army=="rapid" else "glass"
     box(name+"_front_glass",(L*0.22,0.055,0.22),(0,cabin_front-0.02,1.43),glass_mat,0.012)
     box(name+"_front_bumper",(L*0.46,0.18,0.18),(0,-W*0.32,0.58),ACCENT[army],0.02)
+
+    if army=="industrial":
+        # Heavy tracked modules: side housings with five readable rollers each.
+        for side in (-1,1):
+            x=side*(L*0.5-0.20)
+            box(name+"_track_housing",(0.34,W*0.76,0.42),(x,0,0.42),"dark",0.045)
+            for y in (-W*0.30,-W*0.15,0.0,W*0.15,W*0.30):
+                cylinder(name+"_track_roller",0.20,0.38,(x,y,0.43),"steel",12,rotation=(0,90,0))
+                cylinder(name+"_roller_hub",0.10,0.08,(x+side*0.15,y,0.43),"amber",12,rotation=(0,90,0))
+            box(name+"_track_upper_guard",(0.40,W*0.70,0.12),(x,0,0.70),"alloy",0.025)
+    elif army=="rapid":
+        # Lightweight wheel pods and tapered side rails give the fast doctrine
+        # a narrower, lower silhouette than the industrial tracked chassis.
+        for side in (-1,1):
+            x=side*(L*0.5-0.17)
+            box(name+"_light_running_rail",(0.28,W*0.70,0.30),(x,0,0.35),"sand",0.035)
+            for y in (-W*0.24,-W*0.08,W*0.08,W*0.24):
+                cylinder(name+"_light_wheel",0.14,0.28,(x,y,0.37),"dark",12,rotation=(0,90,0))
+                cylinder(name+"_wheel_lens",0.065,0.07,(x+side*0.115,y,0.37),"cyan",10,rotation=(0,90,0))
+        for side in (-1,1):
+            box(name+"_side_velocity_fin",(L*0.16,0.12,0.48),(side*L*0.30,W*0.26,0.88),
+                "blue",0.018,rotation=(0,side*8,side*5))
+    else:
+        # Signal doctrine floats on four luminous pods, not wheels or tracks.
+        for side in (-1,1):
+            for fore in (-1,1):
+                x=side*L*0.32
+                y=fore*W*0.30
+                box(name+"_hover_pod",(0.52,0.46,0.20),(x,y,0.38),"steel",0.035)
+                cylinder(name+"_hover_core",0.13,0.20,(x,y,0.48),"glass",16)
+                ring(name+"_hover_halo",0.19,0.035,(x,y,0.56),"cyan")
+                beam(name+"_hover_link",(x,y,0.48),(x*0.72,y*0.72,1.02),0.045,"alloy",8)
+
     for side in (-1,1):
         x=side*L*0.32
         box(name+"_side_service_pod",(L*0.20,W*0.26,0.46),(x,0.015,0.78),
