@@ -117,7 +117,7 @@ def build_trade_exchange():
     # Transaction tower overlaps the roof; stacked bands form a recognizable skyline.
     box(n+"_exchange_tower_base",(3.1,3.0,2.6),(0,3.0,6.15),"steel",0.07)
     box(n+"_exchange_tower_glass",(2.75,2.7,1.75),(0,3.0,8.25),"glass",0.05)
-    box(n+"_exchange_tower_cap",(3.2,3.1,0.18),(0,3.0,9.0),"amber",0.025)
+    box(n+"_exchange_tower_cap",(3.2,3.1,0.10),(0,3.0,8.94),"amber",0.025)
     # Four loading kiosks are embedded in the east wing façade.
     front=0.5-3.5
     for x in (4.8,6.0,7.2):
@@ -125,7 +125,7 @@ def build_trade_exchange():
     for x in (-4.0,0.0,4.0):
         box(n+"_roof_ledger",(1.4,0.8,0.35),(x,1.35,5.18),"alloy",0.03)
     # One central mast defines the tested 9.05 m envelope.
-    beam(n+"_exchange_signal_mast",(0,3.0,9.02),(0,3.0,9.05),0.05,"cyan")
+    beam(n+"_exchange_signal_mast",(0,3.0,8.96),(0,3.0,9.05),0.018,"cyan")
 
 def build_repair_depot():
     n="RepairDepot"; base(n,22.18,16.18)
