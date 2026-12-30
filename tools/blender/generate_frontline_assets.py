@@ -267,7 +267,9 @@ def finish_obj(obj, material, bevel=0.0, smooth=False):
     if bevel > 0 and obj.type == "MESH":
         mod = obj.modifiers.new("Soft industrial edges", "BEVEL")
         mod.width = bevel
-        mod.segments = 3
+        # Tiny screws, panel seams and trim do not need three bevel loops.
+        # Keep three segments for large light-catching edges; reduce micro-detail cost.
+        mod.segments = 1 if bevel <= 0.015 else (2 if bevel <= 0.06 else 3)
         mod.limit_method = "ANGLE"
         mod.harden_normals = True
     if smooth and obj.type == "MESH":
@@ -824,18 +826,19 @@ BUILDING_GENERATORS = [
 ]
 
 def make_tracks(name, x):
-    # Continuous rubber belt, segmented outer links and individually readable road wheels.
+    # Continuous rubber belt, eight visible links and six road wheels:
+    # preserve the tracked silhouette without overbuilding hidden micro-geometry.
     box(name + "_track_belt", (x, 0.0, 0.66), (0.54, 5.35, 0.82), "rubber", 0.13)
-    for y in (-2.25, -1.75, -1.25, -0.75, -0.25, 0.25, 0.75, 1.25, 1.75, 2.25):
-        box(name + "_track_link", (x, y, 0.66), (0.34, 0.38, 0.74), "rubber", 0.055)
+    for y in (-2.20, -1.57, -0.94, -0.31, 0.31, 0.94, 1.57, 2.20):
+        box(name + "_track_link", (x, y, 0.66), (0.34, 0.42, 0.74), "rubber", 0.055)
         box(name + "_track_grouser", (x, y, 1.045), (0.22, 0.10, 0.045), "alloy", 0.012)
-    for index, y in enumerate((-2.35, -1.58, -0.79, 0.0, 0.79, 1.58, 2.35)):
-        cyl(name + "_roadwheel", (x, y, 0.66), 0.37, 0.25, "dark", 20, rotation=(0, math.pi / 2.0, 0), bevel=0.025)
+    for y in (-2.25, -1.35, -0.45, 0.45, 1.35, 2.25):
+        cyl(name + "_roadwheel", (x, y, 0.66), 0.37, 0.25, "dark", 16, rotation=(0, math.pi / 2.0, 0), bevel=0.025)
         torus(name + "_roadwheel_rim", (x * 1.04, y, 0.66), 0.285, 0.045, "alloy", rotation=(0, math.pi / 2.0, 0))
-        cyl(name + "_roadwheel_hub", (x * 1.06, y, 0.66), 0.13, 0.08, "steel", 16, rotation=(0, math.pi / 2.0, 0), bevel=0.018)
+        cyl(name + "_roadwheel_hub", (x * 1.06, y, 0.66), 0.13, 0.08, "steel", 12, rotation=(0, math.pi / 2.0, 0), bevel=0.018)
         fastener(name + "_roadwheel_lock", (x * 1.08, y, 0.66), 0.045, "light", "x")
     for y in (-2.4, 2.4):
-        cyl(name + "_drive_sprocket", (x, y, 0.66), 0.43, 0.30, "steel", 20, rotation=(0, math.pi / 2.0, 0), bevel=0.02)
+        cyl(name + "_drive_sprocket", (x, y, 0.66), 0.43, 0.30, "steel", 16, rotation=(0, math.pi / 2.0, 0), bevel=0.02)
 
 def make_vehicle(name, body_mat="olive", width=3.0, length=5.8, height=1.5, sensor="cyan", turret=True):
     box(name + "_lower_hull", (0, 0, 1.15), (width, length, 1.15), "dark", 0.18)
@@ -1089,15 +1092,17 @@ def setup_preview(name, objects, output_path):
     scene.render.film_transparent = False
     scene.view_settings.view_transform = "AgX"
     scene.view_settings.look = "AgX - Medium High Contrast"
-    scene.view_settings.exposure = 2.35
+    scene.view_settings.exposure = 1.25
     scene.view_settings.gamma = 1.0
     scene.display.shading.light = "STUDIO"
 
+    # Softer neutral fill keeps dark steel and olive readable instead of
+    # clipping highlights while crushing the shaded faces in the preview.
     scene.world.use_nodes = True
     background = scene.world.node_tree.nodes.get("Background")
     if background:
-        background.inputs["Color"].default_value = (0.10, 0.13, 0.16, 1.0)
-        background.inputs["Strength"].default_value = 1.8
+        background.inputs["Color"].default_value = (0.22, 0.26, 0.32, 1.0)
+        background.inputs["Strength"].default_value = 1.55
 
     # A preview-only floor is added after GLB export, so it is not included in
     # the runtime model sent to Unreal.
@@ -1105,11 +1110,11 @@ def setup_preview(name, objects, output_path):
     bpy.ops.mesh.primitive_plane_add(size=floor_size, location=(0.0, 0.0, -0.18))
     preview_floor = bpy.context.object
     preview_floor.name = "PreviewGround"
-    finish_obj(preview_floor, "steel", 0.0, False)
+    finish_obj(preview_floor, "concrete", 0.0, False)
 
     bpy.ops.object.light_add(type="AREA", location=(camera.location.x * 0.72, camera.location.y * 0.72, target.z + max_dimension * 1.85))
     key = bpy.context.object
-    key.data.energy = 48000
+    key.data.energy = 30000
     key.data.shape = "DISK"
     key.data.size = max_dimension * 1.2
     key_direction = target - key.location
@@ -1117,7 +1122,7 @@ def setup_preview(name, objects, output_path):
 
     bpy.ops.object.light_add(type="AREA", location=(-max_dimension * 1.6, max_dimension * 0.95, target.z + max_dimension * 0.9))
     fill = bpy.context.object
-    fill.data.energy = 28000
+    fill.data.energy = 40000
     fill.data.shape = "DISK"
     fill.data.size = max_dimension * 1.0
     fill_direction = target - fill.location
@@ -1125,7 +1130,7 @@ def setup_preview(name, objects, output_path):
 
     bpy.ops.object.light_add(type="AREA", location=(0.0, max_dimension * 1.7, target.z + max_dimension * 1.65))
     rim = bpy.context.object
-    rim.data.energy = 24000
+    rim.data.energy = 18000
     rim.data.shape = "DISK"
     rim.data.size = max_dimension * 0.85
     rim_direction = target - rim.location
@@ -1135,8 +1140,8 @@ def setup_preview(name, objects, output_path):
     # area-light positions scale differently for small units and large bases.
     bpy.ops.object.light_add(type="SUN", location=(max_dimension * 1.4, -max_dimension * 2.0, max_dimension * 2.8))
     sun = bpy.context.object
-    sun.data.energy = 4.5
-    sun.data.angle = math.radians(18.0)
+    sun.data.energy = 2.0
+    sun.data.angle = math.radians(24.0)
     sun_direction = target - sun.location
     sun.rotation_euler = sun_direction.to_track_quat("-Z", "Y").to_euler()
 
