@@ -49,7 +49,7 @@ Each model must pass these checks:
 
 ## 3. Product roster expansion — 46 building types
 
-The ten buildings currently modeled are only the first art/source set. The full product roster is 46 distinct buildable buildings:
+The latest Blender package contains eleven building meshes. Ten are mapped to current Unreal building types; StrategicSystemsComplex is a newly validated art mesh whose C++ runtime mapping and build recipe are still pending. The full product roster is 46 distinct buildable buildings:
 - 16 shared core structures.
 - 10 Industrial Doctrine structures.
 - 10 Rapid Logistics Doctrine structures.
@@ -59,7 +59,7 @@ The complete names, intended functions and acceptance principles are maintained 
 
 ## 4. Strategic systems facility
 
-Add `StrategicSystemsComplex` as the sixteenth shared buildable building. Its role is to unlock and manage original strategic abilities, limited charge inventory, visible warnings and counterplay. This is a distinct strategic-service building, not a reskinned production facility. The current Blender pack does not contain this model; see `docs/FRONTLINE_ARMY_ORGANIZATION_AND_STRATEGIC_ABILITIES_AR.md`.
+Add `StrategicSystemsComplex` as the sixteenth shared buildable building. Its role is to unlock and manage original strategic abilities, limited charge inventory, visible warnings and counterplay. This is a distinct strategic-service building, not a reskinned production facility. The model is now present in the 28-asset Blender Artifact `18242113202` (9,880 triangles, 9 PBR materials). Its Unreal enum/runtime visual mapping and strategic charge subsystem remain pending; see `docs/FRONTLINE_ARMY_ORGANIZATION_AND_STRATEGIC_ABILITIES_AR.md`.
 
 ## 5. What the current art roster does not yet cover
 
