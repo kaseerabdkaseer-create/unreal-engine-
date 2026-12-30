@@ -4,7 +4,7 @@ The generator is designed for headless execution on GitHub Actions. No local Ble
 
 ## Generated package
 
-- 10 original building/facility meshes
+- 11 original building/facility meshes (including StrategicSystemsComplex)
 - 7 original ground-support/vehicle role meshes
 - 1 original VTOL reconnaissance aircraft (Wraith)
 - 9 original environment/static modules: AlloyDeposit, RoadStraight, BridgeSpan, RockyCover, IndustrialBarrier, WaterSurface, AirfieldRunway, AirfieldApron and AirTrafficControlTower
@@ -12,6 +12,8 @@ The generator is designed for headless execution on GitHub Actions. No local Ble
 - One editable `.blend` source project per model
 - One PNG preview per model
 - One manifest with mesh complexity and surface-map metadata
+
+The 28-model package is an art/content milestone, not a fully implemented gameplay roster. StrategicSystemsComplex is staged as a new facility model; its Unreal enum/runtime mapping and strategic charge subsystem are separate implementation gates.
 
 ## Material, geometry and UV pipeline
 
