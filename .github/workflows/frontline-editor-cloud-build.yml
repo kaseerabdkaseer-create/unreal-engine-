@@ -93,7 +93,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if grep -R -n -E 'SetIsFocusable\\(|SetContentPadding\\(|ESlateVisibility::Auto|AFrontlineTouchContact\\*|FSlateChildSize\\([[:space:]]*[0-9]+([.][0-9]+)?f?[[:space:]]*\\)' Unreal/Source/FRONTLINE; then
+          if grep -R -n -F -e 'SetIsFocusable(' -e 'SetContentPadding(' -e 'ESlateVisibility::Auto' -e 'AFrontlineTouchContact*' -e 'FSlateChildSize(1.0f)' Unreal/Source/FRONTLINE; then
             echo "Unsupported Unreal 5.9 API usage remains in FRONTLINE source." >&2
             exit 1
           fi
