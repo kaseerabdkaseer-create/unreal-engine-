@@ -1,12 +1,12 @@
 # FRONTLINE Blender → Unreal content bridge
 
-The checked-in generator defines **27 original models** with editable Blender sources and PNG previews. The refreshed 512×512 PBR package was successfully generated and validated by [FRONTLINE Blender Asset Pipeline run 52745266785](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52745266785):
+The checked-in generator currently defines **27 original models** with editable Blender sources and PNG previews: 10 building meshes, 8 vehicles/units and 9 environment modules. This is the first art set, not the complete content roster. The full product target is **45 unique buildable buildings** (15 shared + 10 for each of three command doctrines); the additional 35 are planned and have not yet been modeled or integrated. The latest 512×512 PBR package passed validation in [FRONTLINE Blender Asset Pipeline run 52747682940](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52747682940):
 
 - **10 facilities:** CommandHub, Workshop, Generator, Extractor, RelayBeacon, Bastion, ResearchLab, Hangar, Warehouse, TradeExchange.
 - **8 vehicles:** Surveyor, Engineer, Sentinel, Bulwark, Aegis, Vanguard, Skyguard, Wraith.
 - **9 environment modules:** AlloyDeposit, RoadStraight, BridgeSpan, RockyCover, IndustrialBarrier, WaterSurface, AirfieldRunway, AirfieldApron, AirTrafficControlTower.
 
-Each generated model is delivered as a combined GLB Static Mesh with Base Color/Roughness/Normal PBR textures, one editable `.blend` source project and one PNG preview. The validated maps are 512×512. Artifact: `frontline-original-blender-assets`, ID `18239336138`, 251,604,835 bytes; retention ends 29 January 2027.
+Each generated model is delivered as a combined GLB Static Mesh with Base Color/Roughness/Normal PBR textures, one editable `.blend` source project and one PNG preview. The validated maps are 512×512. Artifact: `frontline-original-blender-assets`, ID `18240635775`, 249,312,511 bytes; retention ends 29 January 2027.
 
 ## Automated cloud import
 
