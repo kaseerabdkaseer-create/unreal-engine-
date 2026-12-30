@@ -295,3 +295,6 @@ Naval Base / Shipyard وDock والسفن وحاملة طائرات أصلية �
 أُضيفت وثيقة [حزمة معاينة المجسمات على الهاتف](FRONTLINE_PHONE_ASSET_PREVIEW_AR.md). تعرّف هذه الوثيقة تطبيقاً مستقلاً لعرض GLB/PNG من الهاتف، مع 46 مبنى رسمياً وBastion منفصل و8 مركبات و9 عناصر بيئية. لا يعتمد هذا التطبيق على Unreal Editor أو كود C++ أو تشغيل `FRONTLINEEditor`. يجري تجهيز Artifact هاتف خفيف من الحزمة الكاملة، مع إبقاء ملفات `.blend` في Artifact المصدر وعدم تضمينها في تنزيل الهاتف.
 
 **قاعدة الفصل:** معاينة المجسمات على الهاتف الآن؛ استيراد Unreal وربط C++ وترجمة اللعبة لاحقاً على اللابتوب. لا يُعدّ أي منهما إثباتاً لنجاح الآخر.
+
+
+تحديث تجهيز الحزمة: أضيف مخرج `frontline-phone-asset-preview-kit` إلى Workflow Blender. التشغيل [52775174535](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52775174535) بدأ على commit `a9f2513f2302cdd6858a599c7fb778a212a14654`؛ حالته عند آخر فحص `in_progress`، ولذلك لم نثبت بعد أن Artifact الهاتف أصبح جاهزاً للتنزيل.
