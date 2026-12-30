@@ -44,7 +44,7 @@ Source-contract and runner-preflight checks do not replace a full engine compile
 
 ## Development roadmap
 
-Read `docs/FRONTLINE_FINAL_DEVELOPMENT_ROADMAP_AR.md` for the authoritative phased plan (v1.4), Generals/Zero Hour design translation, asset-quality gates, Android acceptance and release criteria. The detailed research is in `docs/GENERALS_REFERENCE_RESEARCH_AR.md`.
+Read `docs/FRONTLINE_FINAL_DEVELOPMENT_ROADMAP_AR.md` for the authoritative phased plan (v1.5), Generals/Zero Hour design translation, asset-quality gates, Android acceptance and release criteria. The detailed research is in `docs/GENERALS_REFERENCE_RESEARCH_AR.md`.
 
 The full player-facing experience — first launch, brand opening, local profile, optional accounts, in-game privacy, menus, deployment, audio, graphics, accessibility and professional polish — is specified in `docs/FRONTLINE_PLAYER_EXPERIENCE_AND_POLISH_SPEC_AR.md`, with the screen journey in `docs/FRONTLINE_SCREEN_FLOW.md`.
 
@@ -78,3 +78,8 @@ The immediate model-inspection APK uses `AndroidPreview/`: Three.js in an Androi
 The project-specific Blender skill is `.agents/skills/frontline-blender-asset-production/SKILL.md`. It is mandatory for substantial building, facility, industrial-prop and environment asset work. It requires researched references, dimensions, an editable source, numeric geometry checks, multi-view review, PBR verification, GLB round-trip and both phone-viewer and Unreal gameplay-camera review.
 
 The three selected external game-development skills and the Blender skill review/compatibility decisions are recorded in `docs/GAME_PRODUCTION_SKILLS_REGISTRY.md` and the authoritative roadmap v1.4. External scripts are not run until their Blender/Unreal version and dependencies are checked.
+
+## Asset quality and reference study
+
+The Blender Q2 full-library refinement is tracked separately on `feature/frontline-asset-quality-v2`. It is intended to regenerate all 64 models with measured geometry detail and higher-resolution base-colour maps before creating the next phone-preview APK. The professional reference study is in `docs/FRONTLINE_ASSET_REFERENCE_STUDY_AR.md`.
+
