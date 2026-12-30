@@ -33,7 +33,8 @@ VEHICLES = os.path.join(OUT, "vehicles")
 ENVIRONMENT = os.path.join(OUT, "environment")
 PREVIEWS = os.path.join(OUT, "previews")
 BLEND_SOURCES = os.path.join(OUT, "blend-sources")
-for folder in (BUILDINGS, VEHICLES, ENVIRONMENT, PREVIEWS, BLEND_SOURCES):
+REVIEW_SHEETS = os.path.join(OUT, "review-sheets")
+for folder in (BUILDINGS, VEHICLES, ENVIRONMENT, PREVIEWS, BLEND_SOURCES, REVIEW_SHEETS):
     os.makedirs(folder, exist_ok=True)
 
 PALETTE = {
@@ -2551,12 +2552,54 @@ def apply_asset_quality_pass(name, folder, mesh_objects):
         apply_environment_structure_q3(name)
 
 
+def build_asset_review_sheet(name, folder, mesh_objects):
+    """Render a fixed 8-view clay sheet for architecture/environment and support vehicles only."""
+    # Q4 review covers buildings, static environment and non-combat service vehicles.
+    if folder == VEHICLES and name not in ("Surveyor", "Engineer"):
+        return None
+
+    skill_scripts = os.path.abspath(os.path.join(
+        os.path.dirname(__file__), "..", "..", ".agents", "skills",
+        "blender-modeler", "scripts"
+    ))
+    if not os.path.isdir(skill_scripts):
+        raise RuntimeError("FRONTLINE Blender Modeler skill scripts are missing: " + skill_scripts)
+    if skill_scripts not in sys.path:
+        sys.path.insert(0, skill_scripts)
+
+    import importlib
+    review_views = importlib.import_module("render_views")
+    category = (
+        "buildings" if folder == BUILDINGS else
+        "vehicles" if folder == VEHICLES else
+        "environment"
+    )
+    review_dir = os.path.join(REVIEW_SHEETS, category)
+    os.makedirs(review_dir, exist_ok=True)
+    filename = name + "_8view.png"
+    review_views.run(
+        review_dir,
+        mode="clay",
+        res=256,
+        names=[obj.name for obj in mesh_objects],
+        focus="all",
+        color_by="object",
+        sheet_name=filename,
+    )
+    review_path = os.path.join(review_dir, filename)
+    if not os.path.isfile(review_path) or os.path.getsize(review_path) < 1000:
+        raise RuntimeError("Eight-view review sheet was not created for " + name)
+    print("FRONTLINE_ASSET_8VIEW_REVIEW=" + review_path)
+    return os.path.relpath(review_path, OUT).replace(os.sep, "/")
+
+
 def export_asset(name, builder, description, folder):
     clear_scene()
     before = set(bpy.data.objects)
     builder()
     built_meshes = [o for o in bpy.data.objects if o not in before and o.type == "MESH"]
     apply_asset_quality_pass(name, folder, built_meshes)
+    review_sheet = build_asset_review_sheet(name, folder, built_meshes)
     created = [o for o in bpy.data.objects if o not in before]
     # Remove any stale camera/light from builders; only model geometry is exported.
     mesh_objects = [o for o in created if o.type == "MESH"]
@@ -2619,6 +2662,7 @@ def export_asset(name, builder, description, folder):
         "file": os.path.relpath(glb_path, OUT).replace(os.sep, "/"),
         "blend_source": os.path.relpath(blend_source_path, OUT).replace(os.sep, "/"),
         "preview": os.path.relpath(preview_path, OUT).replace(os.sep, "/"),
+        "review_sheet": review_sheet,
         "description": description,
         "visual_signature": FACILITY_VISUAL_SIGNATURES.get(name, "bespoke_" + name),
         "movement_domain": "air" if folder == VEHICLES and name == "Wraith" else ("ground" if folder == VEHICLES else "static"),
