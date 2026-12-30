@@ -6,7 +6,7 @@
 
 ## 1. نتيجة التدقيق الأولية
 
-هذه نتيجة مراجعة ملفات المشروع والمولد ووثائق التصميم، وليست مراجعة مرئية داخل Unreal؛ لم يثبت بعد تشغيل المحرر واستيراد الأصول ومشاهدتها من كاميرا اللعبة.
+هذا التدقيق يجمع فحص المصدر وبيانات Artifact وصور Blender المعزولة. لم تصبح هذه مراجعة Unreal داخل اللعبة بعد؛ لا يزال استيراد الأصول ومشاهدتها من كاميرا RTS داخل المحرر غير مؤكد.
 
 | الفئة | العدد الحالي في سجل المولد | المطلوب |
 |---|---:|---|
@@ -68,11 +68,15 @@
 
 ## 6. مستوى الفن الحالي
 
-- حزمة المولد كانت مصنفة تاريخياً Stylized Mid-Poly وليست Final AAA.
-- بدأ تحديث أولي لدقة خرائط Base Color / Roughness / Normal إلى 512px، ولتفاصيل Workshop وSentinel وWraith وRockyCover.
-- هذه تغييرات في المصدر؛ لا تُعتبر حزمة 512px معتمدة حتى ينجح Blender pipeline وتظهر صور معاينة حديثة.
-- لا توجد بعد موافقة بصرية داخل Unreal على near/default/far zoom ولا اختبار على Android.
-- LODs وCollision simplification وDecals وAmbient Occlusion وAnimation/rigging وLighting/atmosphere review ما زالت بوابات إنتاج.
+- نجح Blender pipeline في run 52745266785 وأنشأ 27 GLB و27 مصدر Blender و27 PNG previews واجتاز تحقق PBR وبيانات الهندسة للموبايل.
+- Artifact الناتج: frontline-original-blender-assets، ID 18239336138، حجمه 251,604,835 بايت. خرائط Base Color / Roughness / Normal بحجم 512×512.
+- manifest يسجل 415,052 مثلثاً: 74,600 للمباني و274,612 للمركبات و65,840 للبيئة. Sentinel هو الأعلى بـ51,144 مثلثاً، وتأتي Aegis وBulwark وSkyguard وVanguard قرب 47–48 ألف لكل نموذج. هذا مستوى يحتاج LOD أو تحسين هندسي قبل اعتماده على Android.
+- عينة Workshop أظهرت بوابة إنتاج وأعمدة وتهوية وأنابيب وتثبيتات إضافية؛ لكنها ما تزال داكنة وتباين الظلال فيها قوي.
+- Sentinel أصبح أغنى هندسياً ويمكن تمييز برج الحساس والسلاسل، لكنه ثقيل هندسياً وداكن في المعاينة.
+- Wraith صار يملك جناحين وقمرة ومراوح VTOL ومعدات هبوط، وتظهر صورته كطائرة من النظرة الأولى؛ مراوحه ثابتة ولا يوجد Pivot/Animation مؤكد.
+- RockyCover صار أكثر تعرجاً وتفصيلاً، لكن المعاينة شديدة السواد ولا تعطي فصل مواد جيداً.
+- هذه صور Blender preview فقط؛ لا تثبت مظهر Unreal، ولا توافق الإضاءة أو المواد داخل اللعبة.
+- LODs وCollision simplification وDecals وAmbient Occlusion وAnimation/rigging وLighting review واختبار Android ما زالت بوابات إنتاج. لا نعلن AAA.
 
 ## 7. بوابات التدقيق الفني
 
@@ -92,3 +96,15 @@
 **لا تزال غير منجزة:** بناء حزمة 512px والتحقق منها، استيراد Unreal، مراجعة داخل المحرر، واختبار Android.
 
 الترتيب التالي: تثبيت نجاح حزمة الرسومات المحسّنة، ثم تحديث Artifact ID في Workflow المحرر، ثم إجراء استيراد Unreal وفتح العينة المرئية قبل توسيع التفاصيل لبقية المباني.
+
+
+## 9. إثبات أول حزمة محسّنة — 30 كانون الأول 2026
+
+- Blender workflow: run 52745266785 — success.
+- Artifact: frontline-original-blender-assets، ID 18239336138، size 251,604,835 bytes; 27 GLB, 27 BLEND, 27 PNG previews and one manifest.
+- أحجام محتويات ZIP غير المضغوطة تقريباً: GLB 86.4 MB، ملفات Blender 162.0 MB، معاينات 17.3 MB. هذه أحجام حزمة المصدر وليست حجم APK.
+- PBR validation: 27/27، خرائط 512px، وStatic Mesh واحد لكل GLB.
+- Geometry sum: 415,052 triangles. أعلى أصول المركبات تحتاج LOD/تحسين للموبايل.
+- مراجعة المعاينات: الإضاءة الحالية داكنة وعالية التباين في Workshop وCommandHub وSentinel وRockyCover؛ Wraith واضح كـVTOL لكن مراوحه ثابتة. الجولة الفنية التالية تصلح توازن الإضاءة والخامات وتضع ميزانية LOD/triangles.
+- Source integration contract: run 52746348850 — success على HEAD fb584306f804317d07b6a40576f1345d91218971؛ يشغّل tests/test_frontline_art_content_integration.py للتحقق من سجلات 10/8/9 ومسارات C++ وطائرة Wraith و512px.
+- هذا يثبت التوليد وفحوصات المصدر، لا يثبت Unreal import أو الموافقة على كاميرا المحرك أو أداء Android.
