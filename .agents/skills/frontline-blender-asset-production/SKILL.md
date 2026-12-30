@@ -84,6 +84,24 @@ A successful script exit is not enough. Review the report and images, correct ev
 - Inspect scripts and dependencies before running them. Use only a temporary working copy, with explicit input/output paths. Do not run installers, change Blender Online Access preferences, load unknown add-ons, or overwrite source files as a side effect.
 - No paid service, subscription or API dependency without the user's approval.
 
+## 9. User-provided layered industrial architecture reference baseline
+
+Use the user's supplied industrial/futuristic asset board (30 December 2026) as a recurring visual benchmark during the current 64-asset quality pass. It demonstrates layered industrial platforms, multi-level processing facilities, modular futuristic architecture, visible structural steel, catwalks, trusses, tanks, pipe networks, access systems and deep panel construction.
+
+For buildings and environment assets:
+- Reject a plain box silhouette with only windows, stripes or decals. Define a distinctive primary mass and role-specific secondary structures before adding small detail.
+- Build believable construction layers where appropriate: foundations, columns, diagonal bracing, frames, catwalks, ladders/stairs, rails, pipes, tanks, ducts, cooling/service equipment, recessed bays, loading/service modules and roof systems.
+- Vary geometry intentionally: cylindrical/faceted vessels, chamfered or rounded corners, stepped and offset volumes, framed recesses, layered rooflines and modular annexes. Avoid repeating one generic façade or roof layout across different buildings.
+- Use real mesh geometry for visible silhouette and structural elements; do not use flat texture stripes as a substitute for missing construction.
+- Use fasteners, brackets, seams, vents, hatches, reflectors and wear only where their scale and function make sense.
+- Strengthen a model's visual mass only after comparing measured metre dimensions, role, footprint, placement clearances and RTS-camera readability. Never uniformly enlarge all assets.
+- Production material target: graphite/steel structure, neutral metal, light industrial concrete/off-white cladding, dark glass, restrained amber/yellow hazard details and localized cool technical indicators. Distinguish metallic/roughness response and keep reflections controlled and material-specific.
+- Use subtle edge wear, dust and grime around joints/contact points. Avoid random noise, all-over scratches, broad saturated cyan/orange surfaces or excessive emissive lighting.
+
+For the 64-asset pass, attach a before/after comparison, measured dimensions, triangle/material counts, actual embedded map resolutions and front/side/rear/top/three-quarter views. Check close/default/far phone framing. A larger triangle count or higher texture resolution alone never proves quality. Review all buildings, vehicles and environment assets, and record accepted / revise / rebuild decisions individually. Final colour acceptance remains in Unreal under the production lighting and RTS camera; AndroidPreview is an inspection viewer only.
+
+The supplied board is a design/construction reference, not permission to copy any depicted model or third-party asset.
+
 ## Acceptance gate
 
 An asset is ready for the next stage only when its editable source, reference/brief, measurements, reviewed views, PBR maps, exported GLB, manifest entry and QA evidence agree. It must also read correctly in the Android viewer and in the Unreal gameplay camera. A beautiful close-up render alone is not acceptance.
