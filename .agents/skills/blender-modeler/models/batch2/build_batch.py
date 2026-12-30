@@ -253,7 +253,7 @@ def build_advanced_research():
                           location=sphere_center, segments=32, rings=20)
     mk_sphere.data.materials.append(M["glass"])
     mk.finish(mk_sphere, bevel=0.0, weighted_normals=True)
-    for z, radius in ((9.85, 2.25), (11.86, 2.42), (13.72, 1.55)):
+    for z, radius in ((10.00, 1.40), (11.86, 2.42), (13.72, 1.55)):
         ring("AdvancedResearch_observatory_ring", radius, 0.085, (0.0, 0.9, z), "alloy")
     for angle in range(0, 360, 45):
         a = math.radians(angle)
@@ -266,7 +266,7 @@ def build_advanced_research():
     for x, y, sx, sy, sz, z, material in (
         (-7.5, -5.8, 2.1, 2.3, 2.8, 2.25, "steel"),
         (-4.6, 6.1, 2.0, 2.5, 3.4, 2.55, "concrete"),
-        (5.3, -5.7, 2.4, 2.1, 2.5, 2.15, "white"),
+        (5.3, -5.7, 2.4, 2.1, 2.5, 2.07, "white"),
         (8.1, 5.7, 1.8, 2.2, 3.2, 2.45, "steel")
     ):
         box("AdvancedResearch_service_pod", (sx, sy, sz), (x, y, z), material, 0.065)
