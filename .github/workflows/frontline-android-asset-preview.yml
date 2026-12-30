@@ -1,0 +1,217 @@
+name: FRONTLINE Android 3D Asset Preview APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_android_sdk_licenses:
+        description: "I or my guardian, where required, have personally reviewed and accepted the Google Android SDK license terms."
+        required: true
+        type: boolean
+        default: false
+      confirm_visual_catalog_scope:
+        description: "I understand this is a standalone 3D asset viewer, not an Unreal Engine game build."
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: frontline-android-3d-asset-preview
+  cancel-in-progress: false
+
+jobs:
+  build-android-preview:
+    if: ${{ inputs.confirm_android_sdk_licenses == true && inputs.confirm_visual_catalog_scope == true }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout FRONTLINE project
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Download original Blender asset package
+        uses: actions/download-artifact@v4
+        with:
+          name: frontline-original-blender-assets
+          path: ${{ runner.temp }}/frontline-assets
+          repository: ${{ github.repository }}
+          run-id: 52232233320
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Prepare the 10 buildings and 9 environment models
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - "${{ runner.temp }}/frontline-assets" <<'PY'
+          import json
+          import pathlib
+          import shutil
+          import sys
+
+          source = pathlib.Path(sys.argv[1])
+          app_assets = pathlib.Path("AndroidPreview/app/src/main/assets")
+          manifest = json.loads((source / "asset-manifest.json").read_text(encoding="utf-8"))
+          selected = [
+              item for item in manifest.get("assets", [])
+              if item.get("type") in {"building", "environment"}
+          ]
+          assert len(selected) == 19, f"Expected 19 models, found {len(selected)}"
+          assert sum(item["type"] == "building" for item in selected) == 10
+          assert sum(item["type"] == "environment" for item in selected) == 9
+
+          titles = {
+              "CommandHub": "مركز القيادة",
+              "Workshop": "الورشة",
+              "Generator": "مولد الطاقة",
+              "Extractor": "مستخرج الموارد",
+              "Hangar": "الحظيرة",
+              "RelayBeacon": "منارة الاتصال",
+              "ResearchLab": "مختبر الأبحاث",
+              "TradeExchange": "مركز التجارة",
+              "Warehouse": "المستودع",
+              "Bastion": "الحصن",
+              "AirTrafficControlTower": "برج المراقبة",
+              "AirfieldApron": "ساحة المطار",
+              "AirfieldRunway": "مدرج المطار",
+              "AlloyDeposit": "مكمن السبائك",
+              "BridgeSpan": "الجسر",
+              "IndustrialBarrier": "حاجز صناعي",
+              "RoadStraight": "طريق مستقيم",
+              "RockyCover": "تضاريس صخرية",
+              "WaterSurface": "سطح المياه",
+          }
+
+          (app_assets / "models" / "buildings").mkdir(parents=True, exist_ok=True)
+          (app_assets / "models" / "environment").mkdir(parents=True, exist_ok=True)
+          (app_assets / "previews").mkdir(parents=True, exist_ok=True)
+          (app_assets / "data").mkdir(parents=True, exist_ok=True)
+
+          catalog_items = []
+          for item in selected:
+              name = item["name"]
+              category = item["type"]
+              model_source = source / item["file"]
+              preview_source = source / item["preview"]
+              assert model_source.is_file() and model_source.stat().st_size > 1000, model_source
+              assert preview_source.is_file() and preview_source.stat().st_size > 1000, preview_source
+
+              folder = "buildings" if category == "building" else "environment"
+              model_name = pathlib.Path(item["file"]).name
+              preview_name = pathlib.Path(item["preview"]).name
+              shutil.copy2(model_source, app_assets / "models" / folder / model_name)
+              shutil.copy2(preview_source, app_assets / "previews" / preview_name)
+
+              catalog_items.append({
+                  "name": name,
+                  "type": category,
+                  "title": titles.get(name, name),
+                  "description": item.get("description", ""),
+                  "model": f"models/{folder}/{model_name}",
+                  "preview": f"previews/{preview_name}",
+              })
+
+          (app_assets / "data" / "catalog.json").write_text(
+              json.dumps({"items": catalog_items}, ensure_ascii=False, indent=2) + "\n",
+              encoding="utf-8",
+          )
+          print("FRONTLINE_ANDROID_ASSET_CATALOG=PASS")
+          print("FRONTLINE_ANDROID_MODELS=19 (10 buildings + 9 environment)")
+          PY
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Bundle Three.js viewer for offline use
+        working-directory: AndroidPreview/web
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --no-audit --no-fund
+          npm run build
+          test -s ../app/src/main/assets/js/app.bundle.js
+          echo "FRONTLINE_THREEJS_BUNDLE=PASS"
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          accept-android-sdk-licenses: true
+          log-accepted-android-sdk-licenses: true
+
+      - name: Install Android 35 build components
+        shell: bash
+        run: |
+          set -euo pipefail
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          test -x "$ANDROID_HOME/build-tools/35.0.0/aapt"
+          echo "FRONTLINE_ANDROID_SDK=PASS"
+
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: "8.9"
+
+      - name: Build the installable Android APK
+        working-directory: AndroidPreview
+        shell: bash
+        run: |
+          set -euo pipefail
+          gradle --no-daemon --stacktrace :app:assembleDebug
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          unzip -t "$APK" >/dev/null
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.frontline.visualpreview'"
+          python3 - "$APK" <<'PY'
+          import json
+          import sys
+          import zipfile
+
+          apk = sys.argv[1]
+          with zipfile.ZipFile(apk) as archive:
+              names = archive.namelist()
+              catalog = json.loads(archive.read("assets/data/catalog.json"))
+              models = [name for name in names if name.startswith("assets/models/") and name.endswith(".glb")]
+              previews = [name for name in names if name.startswith("assets/previews/") and name.endswith(".png")]
+              assert len(catalog["items"]) == 19, len(catalog["items"])
+              assert len(models) == 19, len(models)
+              assert len(previews) == 19, len(previews)
+          print("FRONTLINE_ANDROID_APK_VERIFY=PASS")
+          print("FRONTLINE_APK_MODEL_COUNT=19")
+          PY
+          sha256sum "$APK" | tee app/build/outputs/apk/debug/SHA256SUMS.txt
+          echo "FRONTLINE_ANDROID_3D_PREVIEW_APK=PASS"
+
+      - name: Upload the installable APK
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: FRONTLINE-Android-3D-Preview
+          path: |
+            AndroidPreview/app/build/outputs/apk/debug/app-debug.apk
+            AndroidPreview/app/build/outputs/apk/debug/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload Gradle diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontline-android-3d-preview-diagnostics
+          path: |
+            AndroidPreview/app/build/reports/
+            AndroidPreview/app/build/outputs/logs/
+          if-no-files-found: ignore
+          retention-days: 7
