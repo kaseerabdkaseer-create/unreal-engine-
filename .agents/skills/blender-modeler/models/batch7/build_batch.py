@@ -206,7 +206,8 @@ def add_lattice(name,L,W,H,army):
     accent=ACCENT[army]
     x=L*0.25
     y=W*0.23
-    top=H-0.10
+    # Lift the common frame slightly so its cap stays within the declared top envelope.
+    top=H-0.075
     corners=[(-x,-y),(x,-y),(-x,y),(x,y)]
     for px,py in corners:
         beam(name+"_lattice_post",(px,py,1.20),(px*0.90,py*0.90,top),0.06,"alloy",8)
