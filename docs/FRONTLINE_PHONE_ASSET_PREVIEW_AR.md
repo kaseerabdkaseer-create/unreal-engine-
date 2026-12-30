@@ -86,4 +86,18 @@
 
 ## 8. تجهيز الحزمة في GitHub
 
-أُضيفت خطوة إخراج حزمة الهاتف إلى Workflow `FRONTLINE Blender Asset Pipeline`. التشغيل الحالي لتجهيز المخرج هو [run 52775174535](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52775174535)، وحالته عند آخر فحص `in_progress`. اسم Artifact المتوقع عند نجاح التشغيل هو `frontline-phone-asset-preview-kit`. لا يُعدّ وجود التشغيل دليلاً على توفر Artifact؛ يجب انتظار اكتمال خطوة الرفع والتحقق من ظهور Artifact في صفحة التشغيل قبل تنزيله.
+اكتمل إعداد الحزمة عبر Workflow مستقل [FRONTLINE Phone 3D Preview Package — run 52776039363](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52776039363). رُفعت بنجاح كـArtifact باسم `frontline-phone-asset-preview-kit`، ID `18251067672`، بحجم `206,044,893` بايت. فُكّ ZIP وفُحص: 64 ملف GLB و64 PNG وملف manifest وملف README، ولا توجد ملفات `.blend`. أعداد manifest مطابقة: 46 canonical buildings و1 legacy (Bastion) و8 vehicles و9 environment. بصمة Artifact المسجلة: `sha256:64ce0bafafde810e09f349dc9de4661e34c419d5a31f9c625458dd2066abc6f9`. صلاحية Artifact حتى 29 كانون الثاني 2027.
+
+
+## 9. نتيجة التحقق من ملف الهاتف — 30 كانون الأول 2026
+
+تم تنزيل Artifact `18251067672` وفحصه كملف ZIP داخل بيئة العمل:
+
+- اختبار سلامة ZIP: PASS، ولا توجد ملفات تالفة.
+- عدد عناصر الأرشيف: 130 (يشمل الملفات الـ128 والـmanifest وREADME).
+- ملفات النماذج: 64 GLB بالضبط، في أقسام buildings وvehicles وenvironment.
+- صور البطاقات: 64 PNG بالضبط في الأقسام المطابقة.
+- ملفات Blender: صفر؛ تم استبعاد `.blend` بنجاح.
+- manifest: يعلن 64 أصلاً، و46 مبنى رسمياً، و1 legacy، و8 مركبات، و9 بيئات.
+
+**الخطوة البشرية التالية:** تنزيل ZIP على الهاتف، واستخدام عارض/أداة Android تدعم GLB/glTF 2.0 والخامات المضمّنة لبناء APK معرض ثلاثي الأبعاد مستقل. الحزمة ليست APK بحد ذاتها؛ إنها محتوى المعرض الجاهز.
