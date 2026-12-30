@@ -277,8 +277,24 @@ jobs:
           enabled_plugins = {p.get("Name") for p in descriptor.get("Plugins", []) if p.get("Enabled", True)}
           assert required_plugins.issubset(enabled_plugins), f"Missing editor import plugins: {required_plugins - enabled_plugins}"
 
-          print("FRONTLINE_TARGET_PREFLIGHT=PASS (Game + Editor target classes/modules)")
-          print("FRONTLINE_PREVIEW_TARGETS=PASS (Game=FRONTLINEPreview, Editor=FRONTLINEPreviewEditor; CI-only config)")
+          # This isolated preview shares the checkout with the production game.
+          # Exclude only the production target descriptors from this temporary CI workspace,
+          # so UBT sees exactly one Game target and one Editor target for the preview.
+          for filename in ("FRONTLINE.Target.cs", "FRONTLINEEditor.Target.cs"):
+              production_target = root / "Source" / filename
+              if production_target.exists():
+                  production_target.unlink()
+                  print(f"FRONTLINE_PREVIEW_EXCLUDED_PRODUCTION_TARGET={filename}")
+
+          remaining_targets = {item.name for item in (root / "Source").glob("*.Target.cs")}
+          expected_remaining = {"FRONTLINEPreview.Target.cs", "FRONTLINEPreviewEditor.Target.cs"}
+          assert remaining_targets == expected_remaining, (
+              f"Preview checkout must contain only {sorted(expected_remaining)}, "
+              f"found {sorted(remaining_targets)}"
+          )
+
+          print("FRONTLINE_TARGET_PREFLIGHT=PASS (preview Game + Editor target classes/modules)")
+          print("FRONTLINE_PREVIEW_TARGETS=PASS (production target descriptors excluded from temporary CI workspace)")
           print("FRONTLINE_ANDROID_CONFIG_PREFLIGHT=PASS (package, landscape, ARM64)")
           print("FRONTLINE_IMPORT_PLUGIN_PREFLIGHT=PASS")
           PY
@@ -328,6 +344,47 @@ jobs:
           test "$MESH_COUNT" -eq 19
           test "$TEXTURE_COUNT" -eq 19
           echo "FRONTLINE_UNREAL_ASSET_IMPORT=PASS (19 meshes + 19 preview textures)"
+
+          echo "=== Verify imported mesh paths match the visual gallery references ==="
+          python3 - "$PROJECT" "/assets/asset-manifest.json" <<'PY'
+          import json, pathlib, re, sys
+
+          project = pathlib.Path(sys.argv[1]).resolve()
+          manifest_path = pathlib.Path(sys.argv[2])
+          root = project.parent
+          config_text = (root / "Config" / "DefaultEngine.ini").read_text(encoding="utf-8")
+          settings = re.search(
+              r"(?ms)^\\[/Script/BuildSettings\\.BuildSettings\\]\\s*\\n(.*?)(?=^\\[|\\Z)",
+              config_text,
+          )
+          assert settings, "DefaultEngine.ini lost its BuildSettings section"
+          for key, value in {
+              "DefaultGameTarget": "FRONTLINEPreview",
+              "DefaultEditorTarget": "FRONTLINEPreviewEditor",
+          }.items():
+              matches = re.findall(r"(?m)^\\s*" + key + r"\\s*=\\s*(\\S+)\\s*$", settings.group(1))
+              assert matches == [value], f"{key} changed before packaging: {matches}"
+
+          target_names = {item.name for item in (root / "Source").glob("*.Target.cs")}
+          assert target_names == {"FRONTLINEPreview.Target.cs", "FRONTLINEPreviewEditor.Target.cs"}, (
+              f"Unexpected target files at package time: {sorted(target_names)}"
+          )
+
+          manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+          records = [r for r in manifest.get("assets", []) if r.get("type") in {"building", "environment"}]
+          assert len(records) == 19, f"Expected 19 preview assets, found {len(records)}"
+          game_mode = (root / "Source" / "FRONTLINEPreview" / "FrontlineVisualPreviewGameMode.cpp").read_text(encoding="utf-8")
+          missing = []
+          for record in records:
+              name = record["name"]
+              category = "Buildings" if record["type"] == "building" else "Environment"
+              object_path = f"/Game/FRONTLINE/{category}/{name}/StaticMeshes/SM_{name}.SM_{name}"
+              if f'"{object_path}"' not in game_mode:
+                  missing.append(object_path)
+          assert not missing, "Visual gallery references do not match imported Interchange paths: " + ", ".join(missing)
+          print("FRONTLINE_PREVIEW_REFERENCE_AUDIT=PASS (19 mesh paths match the importer output layout)")
+          print("FRONTLINE_PREVIEW_DEFAULT_TARGET_AUDIT=PASS")
+          PY
 
           echo "=== Remove editor-only plugins from the Android packaging descriptor ==="
           python3 - "$PROJECT" <<'PY'
