@@ -210,7 +210,7 @@ def build_industrial_barrier():
     for x in (-0.48, 0.48):
         beam(name + "_reinforcement", (x, -8.0, 1.45), (x, 8.0, 1.45),
              0.055, "alloy", 8)
-    for y in (-7.0, 0.0, 7.0):
+    for y in (-6.0, 2.0, 6.0):
         beam(name + "_reflector_post", (0.0, y, 1.78), (0.0, y, 2.70),
              0.08, "dark", 10)
         box(name + "_reflector_band", (0.18, 0.20, 0.18), (0.0, y - 0.02, 2.34),
