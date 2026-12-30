@@ -19,7 +19,7 @@ The GitHub Actions workflow `.github/workflows/frontline-editor-cloud-build.yml`
 
 The import script checks that each GLB becomes exactly one Static Mesh and each preview becomes exactly one Texture2D. The workflow fails rather than silently accepting missing meshes or previews.
 
-The editor build workflow still points at historical asset run `52232233320`. After the current Editor build run finishes, update it to consume the validated 512px package from run `52745266785`, then rerun the Editor import. Do not edit the editor workflow while its current job is active because that would cancel it.
+The active Editor build workflow still points at historical asset run `52232233320`. After the current Editor build run finishes, update it to consume the validated second 512px package from run `52747682940` (artifact `18240635775`), then rerun the Editor import. Do not edit the editor workflow while its current job is active because that would cancel it.
 
 ## Visual and performance status
 
@@ -34,6 +34,16 @@ The 27 models contain **415,052 triangles** in total: 74,600 building, 274,612 v
 
 The first Blender preview review found useful shape improvements, but the current studio lighting is too contrasty and several dark surfaces hide detail. Wraith reads as a VTOL, but its fan blades are static. Do not treat previews as Unreal screenshots or final visual acceptance.
 
-## Second art iteration — in progress, 30 December 2026
+## Second 512px package — validated, awaiting Unreal import
 
-The next generator revision (commit 10d84cd2b0430b98d066bd23226d2cabc55d8653) softens the preview-lighting balance and reduces small repeated geometry on tracked vehicles. Its Blender workflow run 52747682940 is still generating and has not yet passed GLB/PBR validation. The currently verified artifact remains ID 18239336138 from run 52745266785 until the new package is green and reviewed.
+The revised Blender pipeline run [52747682940](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52747682940) completed successfully on commit `10d84cd2b0430b98d066bd23226d2cabc55d8653`. It passed GLB validation, PBR-map validation and mobile-geometry metadata validation for all 27 assets.
+
+- Artifact: `frontline-original-blender-assets`, ID `18240635775`, 249,312,511 bytes; SHA-256 `39b1154049aeb3d9dfea122858dc4ad40e21b29db191b4a2fb1004bad25824a2`.
+- Contents: 27 GLBs, 27 editable Blender sources, 27 PNG previews and one manifest (82 files).
+- All assets have 512px Base Color / Roughness / Normal maps.
+- Total geometry: 194,500 triangles (40,768 buildings, 120,828 vehicles/units, 32,904 environment), down from 415,052 in iteration one — about 53.1% fewer triangles.
+- The package is accepted for an Unreal import trial, not final art or mobile performance acceptance. Some materials remain too dark, several tracked vehicles still have similar silhouettes, environment road/water/runway assets need stronger readability, and Wraith fan blades are static. LODs, collision, animation and an RTS-camera review remain required.
+
+The active Editor build run 52741381238 is still compiling the actual FRONTLINEEditor target. Its import and UAsset persistence steps are pending, and that running job still references historical artifact run `52232233320`. Do not modify its workflow while the job is active. After it completes, update the workflow to download artifact `18240635775` from run `52747682940`, then rerun the Editor build/import.
+
+A successful Blender package validates source assets only. Unreal import, actual game runtime, Android cooking/packaging, device installation, gameplay and save/load persistence remain separate release gates.
