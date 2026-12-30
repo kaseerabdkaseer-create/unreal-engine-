@@ -295,23 +295,25 @@ def build_industrial_research_annex():
         beam("IndustrialAnnex_bridge_pier", (x, -0.1, 0.85), (x, -0.1, 6.15), 0.11, "alloy", 12)
     # Exposed test vessels on the east terrace, with rings, side pipes and separate access.
     for index, (x, radius, height) in enumerate(((4.8, 0.95, 3.2), (7.2, 0.78, 2.6))):
+        vessel_floor = 5.62
+        vessel_top = vessel_floor + height
         cylinder("IndustrialAnnex_test_vessel", radius, height,
-                 (x, 0.45, 5.85 + height * 0.5), "glass", 24)
+                 (x, 0.45, vessel_floor + height * 0.5), "glass", 24)
         ring("IndustrialAnnex_vessel_collar", radius * 1.05, 0.075,
-             (x, 0.45, 6.0 + height * 0.72), "amber")
+             (x, 0.45, vessel_floor + height * 0.72), "amber")
         beam("IndustrialAnnex_vessel_service_pipe",
-             (x, 0.45, 6.0 + height), (x, 3.8, 6.0 + height), 0.085, "alloy", 10)
+             (x, 0.45, vessel_top - 0.05), (x, 3.8, vessel_top - 0.05), 0.085, "alloy", 10)
     # A west-side pipe gallery and a raised rear maintenance walk.
     for y in (-3.2, 0.1, 3.4):
         beam("IndustrialAnnex_pipe_rack_upright", (-9.1, y, 0.85), (-9.1, y, 5.9), 0.11, "steel", 10)
     for z in (1.8, 3.0, 4.2, 5.4):
         beam("IndustrialAnnex_pipe_rack_header", (-9.1, -3.4, z), (-9.1, 3.7, z), 0.07, "alloy", 10)
-    box("IndustrialAnnex_rear_catwalk", (1.0, 7.0, 0.18), (0.0, 6.65, 5.9), "dark", 0.025)
-    for y in (3.6, 5.0, 6.4, 7.4):
+    box("IndustrialAnnex_rear_catwalk", (1.0, 7.0, 0.18), (0.0, 5.0, 5.9), "dark", 0.025)
+    for y in (2.0, 3.2, 4.4, 5.8):
         box("IndustrialAnnex_catwalk_post", (0.12, 0.12, 1.0), (0.55, y, 6.45), "steel", 0.012)
-    beam("IndustrialAnnex_catwalk_rail", (0.55, 3.4, 6.95), (0.55, 7.5, 6.95), 0.05, "alloy", 8)
-    # A compact roof mast completes the existing height envelope at 9.75 m.
-    beam("IndustrialAnnex_signal_mast", (0.0, 0.3, 7.1), (0.0, 0.3, 9.67), 0.08, "alloy", 12)
+    beam("IndustrialAnnex_catwalk_rail", (0.55, 1.8, 6.95), (0.55, 6.0, 6.95), 0.05, "alloy", 8)
+    # A compact roof mast completes the existing height envelope at exactly 9.75 m.
+    beam("IndustrialAnnex_signal_mast", (0.0, 0.3, 7.1), (0.0, 0.3, 9.75), 0.08, "alloy", 12)
     ring("IndustrialAnnex_signal_ring", 0.34, 0.05, (0.0, 0.3, 8.9), "cyan")
 
 BUILDERS = [
