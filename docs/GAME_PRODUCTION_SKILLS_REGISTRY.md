@@ -28,7 +28,37 @@
 - `.agents/skills/gamedev-animation/SKILL.md` — rig-first mechanical/character animation, timing, blending and clip QA.
 - `.agents/skills/gamedev-lighting/SKILL.md` — key/fill/rim, time of day, shadow budgeting and atmosphere.
 
-## 5. Mobile delivery and verification
+## 5. Blender skills and reference acquisition gate
+
+This gate is mandatory before creating or substantially revising production assets. The existing procedural generator is a useful baseline/blockout tool, not the only permitted modelling method and not the final quality ceiling.
+
+### Skills to read before the corresponding work
+- Blender hard-surface modelling: form construction, clean topology, bevels, weighted normals and scale discipline.
+- UV and surface authoring: UV islands, texel density, baking, base colour, roughness, normal and AO maps.
+- Modular/procedural modelling: reusable building kits, repeatable dimensions, parameterized parts and controlled variation.
+- Reference analysis and art direction: silhouette, functional design language, material families and style consistency.
+- GLB/Unreal integration: transforms, pivots, normals, texture colour space, material packing and import QA.
+- Optimization: mesh budgets, LODs, material slots, draw calls, texture memory and Android profiling.
+- Animation/rigging and lighting only when the asset category requires them.
+
+### Required review before adding a new skill
+1. Search the existing `.agents/skills/` tree and this registry first; do not download a duplicate blindly.
+2. Prefer maintained, reputable repositories with a clear author, version/history and licence.
+3. Read the actual `SKILL.md` and relevant supporting files; a skill title or short description is not enough.
+4. Inspect install steps, shell/Python scripts, dependencies, permissions, network access and file-write behaviour before execution.
+5. Record source URL, commit/version, licence, dependencies, review date and accept/reject decision.
+6. Do not execute unknown scripts or grant broad permissions just to install a skill. Keep the skill isolated until reviewed.
+7. Do not introduce paid tools, subscriptions or API services without explicit user approval.
+8. Add accepted skills to this registry and state exactly which asset task they improve.
+
+### Reference-led Blender production loop
+`Reference Board → Purpose/Scale → Blockout → Reviewed Geometry → UV/PBR → GLB Export → Phone Viewer → Unreal Import → RTS Camera Review → Android Profile`.
+
+For each asset, keep a record of the original reference links, design decisions, Blender source file, exported GLB, maps, triangle count, skill(s) used, licence/provenance and validation evidence. Use reference images to understand real-world function and construction; create an original FRONTLINE design rather than copying protected game assets or a distinctive third-party design.
+
+**Acceptance:** the team can show what was read, which skills were accepted, what references informed the model, and why the revised asset is visibly better. Generated geometry or an attractive render alone does not pass.
+
+## 6. Mobile delivery and verification
 - `.agents/skills/gamedev-performance/SKILL.md` — screen-space detail, draw calls, LODs, instancing and profiling.
 - `.agents/skills/frontline-game-quality/SKILL.md` — source checks, Unreal compile, editor review, Android build and device tests.
 - `.agents/skills/frontline-localization/SKILL.md` — Arabic RTL and English LTR parity.
