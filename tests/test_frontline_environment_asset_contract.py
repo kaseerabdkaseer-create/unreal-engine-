@@ -16,15 +16,15 @@ class FrontlineEnvironmentAssetContractTests(unittest.TestCase):
         cls.workflow = BLENDER_WORKFLOW.read_text(encoding="utf-8")
         cls.readme = README.read_text(encoding="utf-8")
 
-    def test_asset_pack_has_28_original_models_and_9_environment_entries(self):
+    def test_asset_pack_has_64_original_models_and_9_environment_entries(self):
         for name in ("AlloyDeposit", "RoadStraight", "BridgeSpan", "RockyCover", "IndustrialBarrier", "WaterSurface", "AirfieldRunway", "AirfieldApron", "AirTrafficControlTower"):
             self.assertIn(f'("{name}", make_', self.generator)
         self.assertIn("ENVIRONMENT_GENERATORS = [", self.generator)
         self.assertIn('("StrategicSystemsComplex", make_strategic_systems_complex,', self.generator)
         self.assertIn('else "static")', self.generator)
-        self.assertIn('len(manifest["assets"]) == 28', self.workflow)
-        self.assertIn('if len(records) != 28:', self.importer)
-        self.assertIn('len(imported_paths) != 28 or len(preview_paths) != 28', self.importer)
+        self.assertIn('len(manifest["assets"]) == 64', self.workflow)
+        self.assertIn('if len(records) != 64:', self.importer)
+        self.assertIn('len(imported_paths) != 64 or len(preview_paths) != 64', self.importer)
         self.assertIn('"environment": "Environment"', self.importer)
 
     def test_new_environment_builders_have_distinct_modular_geometry(self):
