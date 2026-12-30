@@ -176,3 +176,21 @@ The user's supplied visual board is an explicit style reference for FRONTLINE's 
 - Contact sheets must show role, dimensions in metres, triangle count, map resolutions and PBR map presence.
 - A quality pass is not accepted solely because the mesh is larger, has more triangles, or has higher-resolution maps. It must show improved silhouette, functional construction, material separation, controlled reflections and phone-scale readability while meeting Android memory/performance budgets.
 - Use the supplied board as a construction and quality guide, not as permission to reproduce any pictured third-party mesh.
+
+
+## 1.13 — Q3 neutral industrial material response — 30 December 2026
+
+Q3 uses a restrained physical material hierarchy rather than a broad cyan/blue surface treatment:
+
+- **Graphite structure:** coated dark steel, roughness about 0.50–0.62, metallic only where the piece is actually metal.
+- **Structural steel:** neutral grey steel, metallic about 0.70–0.85, roughness about 0.32–0.42; broad highlights must describe the beam and plate geometry.
+- **Light alloy / machined edges:** pale neutral metal, metallic about 0.80–0.92, roughness about 0.24–0.34.
+- **Industrial concrete / off-white cladding:** near-neutral light grey, metallic near zero, roughness about 0.78–0.93.
+- **Painted panels:** muted olive-grey, warm grey or restrained faction trims; metallic/roughness vary by coating and wear rather than hue.
+- **Dark coated glass:** charcoal-teal, controlled reflection and low roughness; do not make every window a bright cyan emissive panel.
+- **Hazard accents:** localized amber/yellow on selected edges, lift/maintenance points and service identifiers; never flood the main building surface.
+- **Wear:** subtle edge wear, dust and grime around joints, drains, feet and handling points; no uniform noise or random all-over scratches.
+
+For Q3 architecture, structural silhouette must come from real meshes: columns, trusses, diagonal bracing, service platforms, ladders, pipe racks, vessels, roof equipment and distinct annex masses. Flat lines or texture-only stripes do not count as a replacement for missing structure.
+
+The preview viewer and Blender contact sheet remain review lighting only. Final production colour and reflections must be judged under Unreal's production lighting and RTS camera.
