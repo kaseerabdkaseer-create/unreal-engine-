@@ -50,8 +50,6 @@ namespace FrontlineGeneralUI
         Label->SetColorAndOpacity(FSlateColor(FLinearColor(0.96f, 0.98f, 1.0f, 1.0f)));
         Label->SetJustification(ETextJustify::Center);
         Button->AddChild(Label);
-        Button->SetIsFocusable(true);
-
         if (UVerticalBoxSlot* Slot = Parent->AddChildToVerticalBox(Button))
         {
             Slot->SetPadding(FMargin(0.0f, 4.0f));
@@ -78,8 +76,6 @@ namespace FrontlineGeneralUI
         OutLabel->SetJustification(ETextJustify::Center);
         OutLabel->SetAutoWrapText(true);
         Button->AddChild(OutLabel);
-        Button->SetIsFocusable(true);
-
         if (UVerticalBoxSlot* Slot = Parent->AddChildToVerticalBox(Button))
         {
             Slot->SetPadding(FMargin(0.0f, 3.0f));
@@ -103,7 +99,7 @@ void UFrontlineGeneralWidget::NativeConstruct()
     WidgetTree->RootWidget = Background;
 
     UScrollBox* Scroll = WidgetTree->ConstructWidget<UScrollBox>();
-    Scroll->SetScrollBarVisibility(ESlateVisibility::Auto);
+    Scroll->SetScrollBarVisibility(ESlateVisibility::Visible);
     Scroll->SetConsumeMouseWheel(EConsumeMouseWheel::WhenScrollingPossible);
     Background->SetContent(Scroll);
 
