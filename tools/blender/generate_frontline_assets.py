@@ -86,11 +86,32 @@ def _packed_image(name, size, pixels, non_color=False):
     image.pixels = pixels
     if non_color:
         image.colorspace_settings.name = "Non-Color"
-    image.pack()
     return image
 
 
-def create_surface_texture(name, color, size=512):
+def _downsample_rgba(source_pixels, source_size, target_size):
+    """Area-average an RGBA image into a smaller power-of-two texture."""
+    if source_size % target_size:
+        raise ValueError("Texture sizes must divide evenly")
+    step = source_size // target_size
+    result = []
+    for y in range(target_size):
+        for x in range(target_size):
+            samples = []
+            for dy in range(step):
+                for dx in range(step):
+                    index = (((y * step + dy) * source_size) + (x * step + dx)) * 4
+                    samples.append(source_pixels[index:index + 4])
+            for channel in range(4):
+                result.append(sum(sample[channel] for sample in samples) / len(samples))
+    return result
+
+
+BASE_COLOR_RESOLUTION = 1024
+DETAIL_MAP_RESOLUTION = 512
+
+
+def create_surface_texture(name, color, size=BASE_COLOR_RESOLUTION):
     """Create packed base-colour, roughness and tangent-normal maps for GLB/PBR."""
     seed = sum((index + 1) * ord(char) for index, char in enumerate(name))
     rng = random.Random(seed)
@@ -172,8 +193,16 @@ def create_surface_texture(name, color, size=512):
             ))
 
     base_image = _packed_image("FL_BaseColor_" + name, size, base_pixels)
-    roughness_image = _packed_image("FL_Roughness_" + name, size, roughness_pixels, True)
-    normal_image = _packed_image("FL_Normal_" + name, size, normal_pixels, True)
+    roughness_pixels = _downsample_rgba(roughness_pixels, size, DETAIL_MAP_RESOLUTION)
+    normal_pixels = _downsample_rgba(normal_pixels, size, DETAIL_MAP_RESOLUTION)
+    roughness_image = _packed_image(
+        "FL_Roughness_" + name, DETAIL_MAP_RESOLUTION, roughness_pixels, True
+    )
+    normal_image = _packed_image(
+        "FL_Normal_" + name, DETAIL_MAP_RESOLUTION, normal_pixels, True
+    )
+    for image in (base_image, roughness_image, normal_image):
+        image.pack()
 
     material = MATS[name]
     nodes = material.node_tree.nodes
@@ -184,7 +213,7 @@ def create_surface_texture(name, color, size=512):
 
     base_node = nodes.new("ShaderNodeTexImage")
     base_node.name = "FRONTLINE Base Color " + name
-    base_node.label = "512px layered industrial base colour"
+    base_node.label = "1024px layered industrial base colour"
     base_node.image = base_image
     base_node.interpolation = "Linear"
     base_node.extension = "REPEAT"
@@ -193,7 +222,7 @@ def create_surface_texture(name, color, size=512):
 
     roughness_node = nodes.new("ShaderNodeTexImage")
     roughness_node.name = "FRONTLINE Roughness " + name
-    roughness_node.label = "PBR surface roughness"
+    roughness_node.label = "512px PBR surface roughness"
     roughness_node.image = roughness_image
     roughness_node.interpolation = "Linear"
     roughness_node.extension = "REPEAT"
@@ -202,7 +231,7 @@ def create_surface_texture(name, color, size=512):
 
     normal_node = nodes.new("ShaderNodeTexImage")
     normal_node.name = "FRONTLINE Normal " + name
-    normal_node.label = "Tangent-space micro surface detail"
+    normal_node.label = "512px tangent-space micro surface detail"
     normal_node.image = normal_image
     normal_node.interpolation = "Linear"
     normal_node.extension = "REPEAT"
@@ -217,10 +246,11 @@ def create_surface_texture(name, color, size=512):
     shader.location = (0, 150)
 
 
-# The runtime GLB receives layered PBR texture inputs rather than flat colour
-# alone. The 512px maps form the first representative mobile hero-asset tier.
+# Runtime GLBs use a 1024px base-colour map and 512px roughness/normal maps.
+# This raises visible colour detail while keeping the more expensive data maps
+# at a measured mobile-friendly tier.
 for _material_name, _material_color in PALETTE.items():
-    create_surface_texture(_material_name, _material_color, 512)
+    create_surface_texture(_material_name, _material_color, BASE_COLOR_RESOLUTION)
 
 
 def unwrap_mesh_objects(mesh_objects):
@@ -1858,10 +1888,10 @@ def setup_preview(name, objects, output_path):
     # CPU Cycles with denoising avoids EGL/OpenGL dependencies on headless runners.
     scene.render.engine = "CYCLES"
     scene.cycles.device = "CPU"
-    scene.cycles.samples = 32
+    scene.cycles.samples = 48
     scene.cycles.use_denoising = True
-    scene.render.resolution_x = 768
-    scene.render.resolution_y = 576
+    scene.render.resolution_x = 1024
+    scene.render.resolution_y = 768
     scene.render.resolution_percentage = 100
     scene.render.image_settings.file_format = "PNG"
     scene.render.filepath = output_path
@@ -1923,10 +1953,286 @@ def setup_preview(name, objects, output_path):
 
     bpy.ops.render.render(write_still=True)
 
+
+
+def _planar_face_candidates(mesh_objects, axis, sign, min_span_a, min_span_b, min_area):
+    """Return large planar faces with a requested world-space normal."""
+    bpy.context.view_layer.update()
+    candidates = []
+    for obj in mesh_objects:
+        if obj.type != "MESH":
+            continue
+        normal_matrix = obj.matrix_world.to_3x3()
+        for polygon in obj.data.polygons:
+            normal = normal_matrix @ polygon.normal
+            if normal.length < 1e-6:
+                continue
+            normal.normalize()
+            component = getattr(normal, axis)
+            if component * sign < 0.985:
+                continue
+            if axis == "y" and abs(normal.z) > 0.08:
+                continue
+            if axis == "x" and abs(normal.z) > 0.08:
+                continue
+            points = [obj.matrix_world @ obj.data.vertices[index].co for index in polygon.vertices]
+            xs = [point.x for point in points]
+            ys = [point.y for point in points]
+            zs = [point.z for point in points]
+            span_x = max(xs) - min(xs)
+            span_y = max(ys) - min(ys)
+            span_z = max(zs) - min(zs)
+            if axis == "y":
+                span_a, span_b = span_x, span_z
+            else:
+                span_a, span_b = span_y, span_z
+            area = span_a * span_b
+            if span_a < min_span_a or span_b < min_span_b or area < min_area:
+                continue
+            candidates.append({
+                "axis": axis,
+                "sign": sign,
+                "center": Vector((
+                    sum(xs) / len(xs),
+                    sum(ys) / len(ys),
+                    sum(zs) / len(zs),
+                )),
+                "span_a": span_a,
+                "span_b": span_b,
+                "min_a": min(xs) if axis == "y" else min(ys),
+                "max_a": max(xs) if axis == "y" else max(ys),
+                "min_z": min(zs),
+                "max_z": max(zs),
+                "area": area,
+                "object": obj,
+            })
+    candidates.sort(key=lambda item: item["area"], reverse=True)
+    return candidates
+
+
+def apply_building_surface_detail_pass(name, mesh_objects):
+    """Add a restrained, scale-aware façade and roof-service detail pass."""
+    faces = _planar_face_candidates(mesh_objects, "y", -1, 4.0, 2.2, 12.0)
+    if faces:
+        face = faces[0]
+        width = face["span_a"]
+        height = face["span_b"]
+        cx = face["center"].x
+        face_y = face["center"].y
+        z0 = face["min_z"]
+        z1 = face["max_z"]
+        detail_y = face_y - 0.065
+        rib_w = max(0.09, min(0.22, width * 0.014))
+        rib_h = max(1.0, height * 0.84)
+        rib_z = z0 + height * 0.52
+
+        # Structural edge ribs and two light-catching cladding bands.
+        for side in (-1.0, 1.0):
+            x = cx + side * width * 0.445
+            box(name + "_Q2_facade_pilaster", (x, detail_y, rib_z),
+                (rib_w, 0.12, rib_h), "alloy", 0.025)
+        for fraction in (0.24, 0.78):
+            z = z0 + height * fraction
+            box(name + "_Q2_facade_band", (cx, detail_y - 0.018, z),
+                (width * 0.88, 0.095, max(0.08, min(0.16, height * 0.025))),
+                "dark" if fraction < 0.5 else "steel", 0.018)
+
+        # A small number of framed glazed bays; no repeated full-wall glass.
+        window_count = max(2, min(4, int(width // 6.0)))
+        window_w = min(1.65, width / (window_count * 2.8))
+        window_h = min(0.88, height * 0.18)
+        window_z = z0 + height * 0.62
+        for index in range(window_count):
+            fraction = (index + 1) / (window_count + 1)
+            x = cx + (fraction - 0.5) * width * 0.66
+            box(name + "_Q2_window_frame",
+                (x, detail_y - 0.055, window_z),
+                (window_w + 0.18, 0.10, window_h + 0.16), "dark", 0.025)
+            box(name + "_Q2_window_glass",
+                (x, detail_y - 0.112, window_z),
+                (window_w, 0.035, window_h), "glass", 0.012)
+            box(name + "_Q2_window_mullion",
+                (x, detail_y - 0.138, window_z),
+                (0.055, 0.035, window_h * 0.92), "alloy", 0.008)
+
+        # Functional-looking access panels and restrained fasteners.
+        panel_w = min(1.20, width * 0.10)
+        panel_h = min(0.92, height * 0.20)
+        panel_x = cx + width * 0.31
+        panel_z = z0 + height * 0.31
+        box(name + "_Q2_service_panel_frame",
+            (panel_x, detail_y - 0.06, panel_z),
+            (panel_w + 0.14, 0.11, panel_h + 0.14), "dark", 0.025)
+        box(name + "_Q2_service_panel",
+            (panel_x, detail_y - 0.125, panel_z),
+            (panel_w, 0.035, panel_h), "steel", 0.018)
+        for sx in (-1.0, 1.0):
+            for sz in (-1.0, 1.0):
+                fastener(name + "_Q2_panel_fastener",
+                         (panel_x + sx * panel_w * 0.40, detail_y - 0.155,
+                          panel_z + sz * panel_h * 0.36), 0.035, "light", "y")
+
+        # An upper service marker helps the façade remain readable at RTS distance.
+        box(name + "_Q2_facade_signal",
+            (cx - width * 0.31, detail_y - 0.055, z0 + height * 0.78),
+            (min(0.42, width * 0.035), 0.09, min(0.92, height * 0.15)),
+            "cyan", 0.02)
+
+    # Add one compact rooftop HVAC unit only if the existing model lacks such detail.
+    existing_names = [obj.name.lower() for obj in mesh_objects]
+    has_roof_service = any(
+        token in object_name
+        for object_name in existing_names
+        for token in ("vent", "cooling", "exhaust", "hvac", "fan", "air_handler")
+    )
+    if not has_roof_service:
+        roofs = _planar_face_candidates(mesh_objects, "z", 1, 3.5, 3.0, 16.0)
+        roofs = [face for face in roofs if face["center"].z > 1.1]
+        if roofs:
+            roof = roofs[0]
+            width = roof["span_a"]
+            depth = roof["span_b"]
+            unit_w = min(3.2, width * 0.24)
+            unit_d = min(2.4, depth * 0.25)
+            if unit_w >= 1.0 and unit_d >= 0.9:
+                x = roof["center"].x + width * 0.23
+                y = roof["center"].y + depth * 0.18
+                z = roof["center"].z
+                box(name + "_Q2_roof_hvac_base",
+                    (x, y, z + 0.24), (unit_w, unit_d, 0.48), "steel", 0.06)
+                for index in range(4):
+                    slat_x = x - unit_w * 0.30 + index * unit_w * 0.20
+                    box(name + "_Q2_roof_hvac_louvre",
+                        (slat_x, y - unit_d * 0.12, z + 0.51),
+                        (0.075, unit_d * 0.62, 0.075), "dark", 0.012)
+
+
+def apply_vehicle_surface_detail_pass(name, mesh_objects):
+    """Add non-functional access-panel, step and service-detail geometry only."""
+    faces = []
+    for sign in (-1, 1):
+        faces.extend(_planar_face_candidates(mesh_objects, "x", sign, 2.8, 0.65, 5.0))
+    faces.sort(key=lambda item: item["area"], reverse=True)
+    if not faces:
+        return
+    face = faces[0]
+    side_x = face["center"].x + face["sign"] * 0.07
+    cy = face["center"].y
+    z0 = face["min_z"]
+    height = face["span_b"]
+    length = face["span_a"]
+    if length < 2.8 or height < 0.65:
+        return
+
+    # Two shallow service panels sit on the hull side, away from top-mounted equipment.
+    panel_w = min(1.15, length * 0.22)
+    panel_h = min(0.54, height * 0.38)
+    panel_z = z0 + max(0.25, height * 0.53)
+    for index, offset in enumerate((-length * 0.22, length * 0.22)):
+        panel_y = cy + offset
+        box(name + "_Q2_service_panel_frame",
+            (side_x, panel_y, panel_z),
+            (0.10, panel_w + 0.16, panel_h + 0.14), "dark", 0.022)
+        box(name + "_Q2_service_panel",
+            (side_x + face["sign"] * 0.065, panel_y, panel_z),
+            (0.045, panel_w, panel_h), "steel", 0.018)
+        for dy in (-panel_w * 0.38, panel_w * 0.38):
+            fastener(name + "_Q2_service_panel_pin",
+                     (side_x + face["sign"] * 0.10, panel_y + dy, panel_z),
+                     0.032, "light", "x")
+
+    # A low utility step and a rear marker are purely visual service details.
+    step_y = cy + length * 0.34
+    step_z = max(0.42, z0 - 0.18)
+    box(name + "_Q2_service_step",
+        (side_x, step_y, step_z),
+        (0.34, min(1.35, length * 0.18), 0.12), "alloy", 0.025)
+
+
+def apply_environment_finish_pass(name):
+    """Add modular wear/edge cues to static industrial environment pieces."""
+    if name == "RoadStraight":
+        for y in (-6.0, 0.0, 6.0):
+            box(name + "_Q2_expansion_joint", (0.0, y, 0.498),
+                (7.75, 0.045, 0.018), "steel", 0.006)
+        for x in (-3.50, 3.50):
+            for y in (-8.0, -4.0, 0.0, 4.0, 8.0):
+                cyl(name + "_Q2_road_reflector", (x, y, 0.56),
+                    0.085, 0.055, "light", 10, bevel=0.008)
+
+    elif name == "BridgeSpan":
+        for y in (-8.0, -4.0, 0.0, 4.0, 8.0):
+            for x in (-4.72, 4.72):
+                box(name + "_Q2_bridge_joint_plate", (x, y, 5.22),
+                    (0.55, 0.62, 0.075), "dark", 0.018)
+                for sign in (-1.0, 1.0):
+                    fastener(name + "_Q2_bridge_joint_bolt",
+                             (x + sign * 0.15, y, 5.275), 0.035, "alloy")
+        for x in (-4.8, 4.8):
+            box(name + "_Q2_bridge_curb",
+                (x, 0.0, 5.28), (0.16, 19.6, 0.18), "concrete", 0.025)
+
+    elif name == "IndustrialBarrier":
+        for y in (-6.0, -2.0, 2.0, 6.0):
+            box(name + "_Q2_anchor_foot",
+                (0.0, y, 0.20), (1.55, 0.68, 0.30), "dark", 0.035)
+            for x in (-0.45, 0.45):
+                fastener(name + "_Q2_anchor_bolt",
+                         (x, y, 0.37), 0.045, "alloy")
+            box(name + "_Q2_segment_id_plate",
+                (0.70, y, 1.15), (0.07, 0.62, 0.22), "light", 0.012)
+
+    elif name == "WaterSurface":
+        for index, (x, y, length) in enumerate((
+            (-42.0, 0.0, 9.0), (-27.0, -6.0, 7.0), (-11.0, 4.5, 10.0),
+            (8.0, -3.8, 8.0), (26.0, 6.0, 7.5), (43.0, -1.8, 8.5),
+        )):
+            box(name + "_Q2_surface_streak",
+                (x, y, 0.102), (length, 0.035, 0.018), "alloy", 0.008)
+
+    elif name == "AirfieldRunway":
+        for y in (-36.0, -24.0, -12.0, 12.0, 24.0, 36.0):
+            box(name + "_Q2_runway_joint",
+                (0.0, y, 0.565), (22.8, 0.035, 0.018), "steel", 0.006)
+        for x in (-11.3, 11.3):
+            for y in (-28.0, -14.0, 0.0, 14.0, 28.0):
+                box(name + "_Q2_runway_reflector",
+                    (x, y, 0.69), (0.28, 0.18, 0.10), "light", 0.018)
+
+    elif name == "AirfieldApron":
+        for x in (-18.0, -9.0, 9.0, 18.0):
+            box(name + "_Q2_apron_joint",
+                (x, 0.0, 0.515), (0.035, 36.0, 0.018), "steel", 0.006)
+        for y in (-12.0, 0.0, 12.0):
+            box(name + "_Q2_apron_joint",
+                (0.0, y, 0.515), (44.0, 0.035, 0.018), "steel", 0.006)
+
+    elif name == "AirTrafficControlTower":
+        # A service ladder and narrow maintenance landing add scale without changing play rules.
+        for z in (2.0, 3.2, 4.4, 5.6, 6.8, 8.0):
+            beam(name + "_Q2_ladder_rung", (-3.32, -2.4, z),
+                 (-3.32, -1.8, z), 0.035, "alloy", 8)
+        for y in (-2.4, -1.8):
+            beam(name + "_Q2_ladder_rail", (-3.32, y, 1.8),
+                 (-3.32, y, 8.2), 0.055, "steel", 8)
+
+
+def apply_asset_quality_pass(name, folder, mesh_objects):
+    """Apply the Q2 polish pass consistently before UVs, source save and GLB export."""
+    if folder == BUILDINGS:
+        apply_building_surface_detail_pass(name, mesh_objects)
+    elif folder == VEHICLES:
+        apply_vehicle_surface_detail_pass(name, mesh_objects)
+    elif folder == ENVIRONMENT:
+        apply_environment_finish_pass(name)
+
+
 def export_asset(name, builder, description, folder):
     clear_scene()
     before = set(bpy.data.objects)
     builder()
+    built_meshes = [o for o in bpy.data.objects if o not in before and o.type == "MESH"]
+    apply_asset_quality_pass(name, folder, built_meshes)
     created = [o for o in bpy.data.objects if o not in before]
     # Remove any stale camera/light from builders; only model geometry is exported.
     mesh_objects = [o for o in created if o.type == "MESH"]
@@ -1989,8 +2295,19 @@ def export_asset(name, builder, description, folder):
         "mesh_object_count": len(mesh_objects),
         "vertex_count": vertex_count,
         "triangle_count": triangle_count,
-        "texture_resolution_px": 512,
+        "dimensions_m": {
+            "x": round(float(combined_mesh.dimensions.x), 3),
+            "y": round(float(combined_mesh.dimensions.y), 3),
+            "z": round(float(combined_mesh.dimensions.z), 3),
+        },
+        "texture_resolution_px": BASE_COLOR_RESOLUTION,
+        "surface_map_resolutions_px": {
+            "baseColor": BASE_COLOR_RESOLUTION,
+            "roughness": DETAIL_MAP_RESOLUTION,
+            "normal": DETAIL_MAP_RESOLUTION,
+        },
         "surface_maps": ["baseColor", "roughness", "normal"],
+        "quality_pass_version": "2.0",
         "bevel_segments": 3,
         "format": "glTF Binary",
         "units": "meters",
