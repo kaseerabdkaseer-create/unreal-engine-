@@ -205,6 +205,13 @@ Naval Base / Shipyard وDock والسفن وحاملة طائرات أصلية �
 
 أعيد ترتيب المراحل بناءً على طلب المستخدم: المباني أولاً، ثم ربطها بـUnreal/C++، ثم APK معاينة، ثم مراجعة بصرية مستقلة. حالة بناء FRONTLINEEditor رقم 52741381238 عند إعادة ترتيب الخطة: ما زال قيد التشغيل في خطوة ترجمة هدف Linux Development؛ لم يثبت بعد اكتمال الترجمة أو الاستيراد. لا نعلن إغلاق المرحلة الأولى قبل ظهور 46 أصل مبنى مطابقاً للسجل واكتمال بوابة فحص Blender.
 
+### تقدم المرحلة الأولى — 30 كانون الأول 2026
+
+- أُضيفت وصفات توليد Blender الأولية للـ36 هوية مبنى الرسمية الناقصة، مع الحفاظ على أصل Bastion القائم خارج سجل الـ46 مؤقتاً لحين حسم التعارض.
+- نجح Source Contract بعد توحيد توقعات الحزمة والمستورد إلى 64 ملفاً: [run 52757193494](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52757193494).
+- توليد الحزمة الموسعة يجري في [Blender run 52756988749](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52756988749). لم يثبت بعد إنشاء كل النماذج أو اجتياز GLB/PBR أو رفع Artifact.
+- بناء FRONTLINEEditor القديم [run 52741381238](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52741381238) ما زال في خطوة ترجمة الهدف، ويستخدم Artifact أقدم. لم نعدّل workflow أو C++ أثناء تشغيله.
+
 ## 12. الوثائق المرجعية
 
 هذه الوثيقة هي المرجع التنفيذي الأعلى. تفاصيل تنظيم الجيش والاحتياط والهجمة الحاسمة والقدرات الاستراتيجية في `docs/FRONTLINE_ARMY_ORGANIZATION_AND_STRATEGIC_ABILITIES_AR.md`. مرجع تعريف المنتج وحجم المحتوى والـ46 مبنى وأنماط اللعب والواجهة والخصوصية والدعم هو [FRONTLINE_PRODUCT_VISION_AND_CONTENT_MASTER_AR.md](FRONTLINE_PRODUCT_VISION_AND_CONTENT_MASTER_AR.md). الوثائق التالية مراجع متخصصة لا تضع خطة منافسة:
