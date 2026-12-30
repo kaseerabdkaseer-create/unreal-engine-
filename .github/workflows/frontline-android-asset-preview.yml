@@ -3,19 +3,24 @@ name: FRONTLINE Android 3D Asset Preview APK
 on:
   push:
     branches:
-      - main
+      - feature/android-preview-64-assets
     paths:
       - "AndroidPreview/**"
       - ".github/workflows/frontline-android-asset-preview.yml"
   workflow_dispatch:
     inputs:
+      source_run_id:
+        description: "Successful run containing frontline-phone-asset-preview-kit (default: 52776039363)"
+        required: true
+        default: "52776039363"
+        type: string
       confirm_android_sdk_licenses:
-        description: "I or my guardian, where required, have personally reviewed and accepted the Google Android SDK license terms."
+        description: "I (or my guardian, where required) have personally reviewed and accepted the Google Android SDK license terms."
         required: true
         type: boolean
         default: false
       confirm_visual_catalog_scope:
-        description: "I understand this is a standalone 3D asset viewer, not an Unreal Engine game build."
+        description: "I understand this is the standalone 3D asset viewer, not the Unreal Engine game."
         required: true
         type: boolean
         default: false
@@ -34,165 +39,236 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - name: Checkout FRONTLINE project
-        uses: actions/checkout@v6
+      - name: Checkout FRONTLINE preview branch
+        uses: actions/checkout@v4
         with:
-          ref: main
+          ref: feature/android-preview-64-assets
 
-      - name: Download original Blender asset package
+      - name: Download the validated 64-model phone package
         uses: actions/download-artifact@v4
         with:
-          name: frontline-original-blender-assets
-          path: ${{ runner.temp }}/frontline-assets
+          name: frontline-phone-asset-preview-kit
+          path: ${{ runner.temp }}/frontline-phone-assets
           repository: ${{ github.repository }}
-          run-id: 52232233320
+          run-id: ${{ inputs.source_run_id || '52776039363' }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Validate source models and preview images
+      - name: Validate every model and preview image
         shell: bash
         run: |
           set -euo pipefail
-          python3 - "${{ runner.temp }}/frontline-assets" <<'PY'
+          python3 - "${{ runner.temp }}/frontline-phone-assets" <<'PY'
           import json, pathlib, struct, sys
-          root = pathlib.Path(sys.argv[1])
-          manifest = json.loads((root / "asset-manifest.json").read_text(encoding="utf-8"))
-          selected = [x for x in manifest.get("assets", []) if x.get("type") in {"building", "environment"}]
-          assert len(selected) == 19
-          assert sum(x["type"] == "building" for x in selected) == 10
-          assert sum(x["type"] == "environment" for x in selected) == 9
-          for item in selected:
-              model = root / item["file"]
-              preview = root / item["preview"]
-              assert model.is_file() and model.stat().st_size > 1000, model
-              assert preview.is_file() and preview.stat().st_size > 1000, preview
+          root = pathlib.Path(sys.argv[1]).resolve()
+          manifest = json.loads((root / "preview-manifest.json").read_text(encoding="utf-8"))
+          assets = manifest.get("assets", [])
+          assert len(assets) == 64, f"Expected 64 assets, got {len(assets)}"
+          counts = {kind: sum(a.get("type") == kind for a in assets)
+                    for kind in ("building", "vehicle", "environment")}
+          assert counts == {"building": 47, "vehicle": 8, "environment": 9}, counts
+          assert manifest.get("catalog_counts") == {
+              "canonical_buildings": 46, "legacy_buildings": 1,
+              "vehicles": 8, "environment": 9
+          }
+          for item in assets:
+              for field in ("glb", "preview"):
+                  path = (root / item[field]).resolve()
+                  path.relative_to(root)
+                  assert path.is_file() and path.stat().st_size > 1000, path
+              model = root / item["glb"]
               with model.open("rb") as stream:
-                  header = stream.read(12)
-              magic, version, length = struct.unpack("<4sII", header)
+                  magic, version, length = struct.unpack("<4sII", stream.read(12))
               assert magic == b"glTF" and version == 2 and length == model.stat().st_size, model
-              assert preview.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n", preview
-          print("FRONTLINE_SOURCE_ASSETS=PASS (10 buildings + 9 environment)")
-          print("FRONTLINE_GLB_PNG_INTEGRITY=PASS (19 models + 19 previews)")
+              assert (root / item["preview"]).read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
+              assert item.get("texture_resolution_px") == 512, item["name"]
+              assert {"baseColor", "roughness", "normal"}.issubset(set(item.get("surface_maps", []))), item["name"]
+          print("FRONTLINE_PHONE_SOURCE_ASSETS=PASS (46 canonical buildings + 1 legacy + 8 vehicles + 9 environment)")
+          print("FRONTLINE_GLB_PNG_PBR_VALIDATION=PASS (64 models + 64 preview images)")
           PY
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v6
-        with:
-          node-version: "20"
-
-      - name: Bundle and validate the offline Three.js viewer
-        working-directory: AndroidPreview/web
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p ../app/src/main/assets/js
-          npm install --no-audit --no-fund
-          npm run build
-          test -s ../app/src/main/assets/js/app.bundle.js
-          grep -q "FRONTLINE" ../app/src/main/assets/index.html
-          echo "FRONTLINE_OFFLINE_VIEWER_BUNDLE=PASS"
-
   build-android-preview:
-    if: ${{ inputs.confirm_android_sdk_licenses == true && inputs.confirm_visual_catalog_scope == true }}
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.confirm_android_sdk_licenses == true && inputs.confirm_visual_catalog_scope == true }}
     runs-on: ubuntu-latest
-    timeout-minutes: 45
-
+    timeout-minutes: 60
     steps:
-      - name: Checkout FRONTLINE project
-        uses: actions/checkout@v6
+      - name: Checkout FRONTLINE preview branch
+        uses: actions/checkout@v4
         with:
-          ref: main
+          ref: feature/android-preview-64-assets
 
-      - name: Download original Blender asset package
+      - name: Download the validated 64-model phone package
         uses: actions/download-artifact@v4
         with:
-          name: frontline-original-blender-assets
-          path: ${{ runner.temp }}/frontline-assets
+          name: frontline-phone-asset-preview-kit
+          path: ${{ runner.temp }}/frontline-phone-assets
           repository: ${{ github.repository }}
-          run-id: 52232233320
+          run-id: ${{ inputs.source_run_id || '52776039363' }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Prepare the 10 buildings and 9 environment models
+      - name: Prepare the 64 models, thumbnails and Arabic catalog
         shell: bash
         run: |
           set -euo pipefail
-          python3 - "${{ runner.temp }}/frontline-assets" <<'PY'
-          import json
-          import pathlib
-          import shutil
-          import sys
+          python3 - "${{ runner.temp }}/frontline-phone-assets" <<'PY'
+          import json, pathlib, shutil, sys
 
-          source = pathlib.Path(sys.argv[1])
-          app_assets = pathlib.Path("AndroidPreview/app/src/main/assets")
-          manifest = json.loads((source / "asset-manifest.json").read_text(encoding="utf-8"))
-          selected = [
-              item for item in manifest.get("assets", [])
-              if item.get("type") in {"building", "environment"}
-          ]
-          assert len(selected) == 19, f"Expected 19 models, found {len(selected)}"
-          assert sum(item["type"] == "building" for item in selected) == 10
-          assert sum(item["type"] == "environment" for item in selected) == 9
+          source = pathlib.Path(sys.argv[1]).resolve()
+          app_assets = pathlib.Path("AndroidPreview/app/src/main/assets").resolve()
+          manifest_path = source / "preview-manifest.json"
+          manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+          selected = manifest.get("assets", [])
+
+          expected = {"building": 47, "vehicle": 8, "environment": 9}
+          counts = {kind: sum(x.get("type") == kind for x in selected)
+                    for kind in expected}
+          assert len(selected) == 64 and counts == expected, (len(selected), counts)
+          assert manifest.get("catalog_counts") == {
+              "canonical_buildings": 46, "legacy_buildings": 1,
+              "vehicles": 8, "environment": 9
+          }
 
           titles = {
+              "AdvancedResearchCenter": "مركز أبحاث متقدم",
+              "AirfieldControlTower": "برج مراقبة المطار",
+              "AutomatedServiceWorks": "ورشة الخدمات الآلية",
+              "Bastion": "الحصن — نموذج سابق",
+              "CargoTerminal": "محطة الشحن",
+              "CommandArchive": "أرشيف القيادة",
               "CommandHub": "مركز القيادة",
-              "Workshop": "الورشة",
-              "Generator": "مولد الطاقة",
+              "CommunicationsAmplifier": "مضخم الاتصالات",
+              "DataCenter": "مركز البيانات",
+              "DispatchCenter": "مركز التوجيه",
+              "ExpansionCommandPost": "مركز قيادة التوسع",
+              "ExperimentalSystemsLab": "مختبر الأنظمة التجريبية",
               "Extractor": "مستخرج الموارد",
+              "FieldEngineeringBase": "قاعدة الهندسة الميدانية",
+              "ForwardOutpost": "نقطة أمامية",
+              "ForwardSupplyDepot": "مستودع الإمداد الأمامي",
+              "Generator": "مولد الطاقة",
+              "GridControlPlant": "محطة التحكم بالشبكة",
               "Hangar": "الحظيرة",
+              "HeavyFabricator": "مصنع المعدات الثقيلة",
+              "HeavyTransportDepot": "مستودع النقل الثقيل",
+              "IndustrialResearchAnnex": "ملحق الأبحاث الصناعية",
+              "InfrastructureBureau": "مكتب البنية التحتية",
+              "LogisticsPlanningOffice": "مكتب التخطيط اللوجستي",
+              "MaterialsFoundry": "مسبك المواد",
+              "MaterialsLab": "مختبر المواد",
+              "MobileWorkshopStation": "محطة الورشة المتنقلة",
+              "OperationsCenter": "مركز العمليات",
+              "PowerSubstation": "محطة فرعية للطاقة",
+              "PrecisionAssemblyHall": "قاعة التجميع الدقيق",
+              "Refinery": "المصفاة",
+              "ReinforcedWarehouse": "المستودع المعزز",
               "RelayBeacon": "منارة الاتصال",
+              "RemoteSurveyStation": "محطة المسح البعيد",
+              "RepairDepot": "مركز الصيانة",
               "ResearchLab": "مختبر الأبحاث",
+              "ResourceSilo": "صومعة الموارد",
+              "RouteCoordinationCenter": "مركز تنسيق المسارات",
+              "SensorArray": "مصفوفة المستشعرات",
+              "SignalAnalysisLab": "مختبر تحليل الإشارات",
+              "SimulationCenter": "مركز المحاكاة",
+              "StrategicSystemsComplex": "مجمع الأنظمة الاستراتيجية",
+              "SupplyRelayStation": "محطة ترحيل الإمداد",
               "TradeExchange": "مركز التجارة",
+              "TransitHub": "مركز العبور",
               "Warehouse": "المستودع",
-              "Bastion": "الحصن",
-              "AirTrafficControlTower": "برج المراقبة",
+              "Workshop": "الورشة",
+              "Aegis": "آيجيس",
+              "Bulwark": "بولورك",
+              "Engineer": "المهندس",
+              "Sentinel": "سنتينل",
+              "Skyguard": "سكاي غارد",
+              "Surveyor": "المستكشف",
+              "Vanguard": "فانغارد",
+              "Wraith": "رايث",
               "AirfieldApron": "ساحة المطار",
               "AirfieldRunway": "مدرج المطار",
+              "AirTrafficControlTower": "برج مراقبة الحركة الجوية",
               "AlloyDeposit": "مكمن السبائك",
               "BridgeSpan": "الجسر",
               "IndustrialBarrier": "حاجز صناعي",
               "RoadStraight": "طريق مستقيم",
               "RockyCover": "تضاريس صخرية",
-              "WaterSurface": "سطح المياه",
+              "WaterSurface": "سطح المياه"
           }
 
-          (app_assets / "models" / "buildings").mkdir(parents=True, exist_ok=True)
-          (app_assets / "models" / "environment").mkdir(parents=True, exist_ok=True)
-          (app_assets / "previews").mkdir(parents=True, exist_ok=True)
-          (app_assets / "data").mkdir(parents=True, exist_ok=True)
+          def checked_source(relative):
+              path = (source / relative).resolve()
+              path.relative_to(source)
+              if not path.is_file() or path.stat().st_size < 1024:
+                  raise RuntimeError(f"Missing/invalid source asset: {relative}")
+              return path
 
           catalog_items = []
-          for item in selected:
+          for item in sorted(selected, key=lambda x: (x["type"], x["name"].casefold())):
               name = item["name"]
-              category = item["type"]
-              model_source = source / item["file"]
-              preview_source = source / item["preview"]
-              assert model_source.is_file() and model_source.stat().st_size > 1000, model_source
-              assert preview_source.is_file() and preview_source.stat().st_size > 1000, preview_source
+              kind = item["type"]
+              model_rel = pathlib.PurePosixPath(item["glb"])
+              preview_rel = pathlib.PurePosixPath(item["preview"])
+              model_src = checked_source(item["glb"])
+              preview_src = checked_source(item["preview"])
 
-              folder = "buildings" if category == "building" else "environment"
-              model_name = pathlib.Path(item["file"]).name
-              preview_name = pathlib.Path(item["preview"]).name
-              shutil.copy2(model_source, app_assets / "models" / folder / model_name)
-              shutil.copy2(preview_source, app_assets / "previews" / preview_name)
+              model_dest = app_assets / pathlib.Path(*model_rel.parts)
+              preview_dest = app_assets / pathlib.Path(*preview_rel.parts)
+              model_dest.parent.mkdir(parents=True, exist_ok=True)
+              preview_dest.parent.mkdir(parents=True, exist_ok=True)
+              shutil.copy2(model_src, model_dest)
+              shutil.copy2(preview_src, preview_dest)
+
+              type_text = {
+                  "building": "مبنى ضمن مكتبة FRONTLINE.",
+                  "vehicle": "وحدة أو مركبة من مكتبة FRONTLINE.",
+                  "environment": "عنصر بيئي من مكتبة FRONTLINE."
+              }[kind]
+              if name == "Bastion":
+                  type_text = "نموذج مبنى سابق محفوظ للمقارنة، ومنفصل عن المباني الأساسية."
+
+              details = []
+              triangles = item.get("triangle_count")
+              if isinstance(triangles, int):
+                  details.append(f"{triangles:,} مثلثاً")
+              resolution = item.get("texture_resolution_px")
+              if isinstance(resolution, int):
+                  details.append(f"خرائط PBR بدقة {resolution}px")
+              maps = item.get("surface_maps", [])
+              if maps:
+                  details.append("خرائط: " + " / ".join(maps))
 
               catalog_items.append({
                   "name": name,
-                  "type": category,
+                  "type": kind,
                   "title": titles.get(name, name),
-                  "description": item.get("description", ""),
-                  "model": f"models/{folder}/{model_name}",
-                  "preview": f"previews/{preview_name}",
+                  "description": type_text + (" · " + " · ".join(details) if details else ""),
+                  "model": model_rel.as_posix(),
+                  "preview": preview_rel.as_posix(),
+                  "legacy": name == "Bastion",
+                  "triangle_count": triangles,
+                  "surface_maps": maps,
+                  "texture_resolution_px": resolution,
+                  "movement_domain": item.get("movement_domain", "")
               })
 
-          (app_assets / "data" / "catalog.json").write_text(
-              json.dumps({"items": catalog_items}, ensure_ascii=False, indent=2) + "\n",
-              encoding="utf-8",
+          assert len(catalog_items) == 64
+          assert sum(x["type"] == "building" and not x["legacy"] for x in catalog_items) == 46
+          assert sum(x["legacy"] for x in catalog_items) == 1
+          assert sum(x["type"] == "vehicle" for x in catalog_items) == 8
+          assert sum(x["type"] == "environment" for x in catalog_items) == 9
+
+          data_dir = app_assets / "data"
+          data_dir.mkdir(parents=True, exist_ok=True)
+          (data_dir / "catalog.json").write_text(
+              json.dumps({"schema_version": 2, "items": catalog_items}, ensure_ascii=False, indent=2) + "\n",
+              encoding="utf-8"
           )
-          print("FRONTLINE_ANDROID_ASSET_CATALOG=PASS")
-          print("FRONTLINE_ANDROID_MODELS=19 (10 buildings + 9 environment)")
+          print("FRONTLINE_ANDROID_ASSET_CATALOG=PASS (64 entries)")
+          print("FRONTLINE_ANDROID_MODELS=PASS (47 buildings including 1 legacy, 8 vehicles, 9 environment)")
+          print("FRONTLINE_ANDROID_PBR_METADATA=PASS")
           PY
 
       - name: Set up Node.js
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v4
         with:
           node-version: "20"
 
@@ -243,21 +319,24 @@ jobs:
           unzip -t "$APK" >/dev/null
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.frontline.visualpreview'"
           python3 - "$APK" <<'PY'
-          import json
-          import sys
-          import zipfile
+          import collections, json, pathlib, sys, zipfile
 
-          apk = sys.argv[1]
+          apk = pathlib.Path(sys.argv[1])
           with zipfile.ZipFile(apk) as archive:
               names = archive.namelist()
               catalog = json.loads(archive.read("assets/data/catalog.json"))
               models = [name for name in names if name.startswith("assets/models/") and name.endswith(".glb")]
               previews = [name for name in names if name.startswith("assets/previews/") and name.endswith(".png")]
-              assert len(catalog["items"]) == 19, len(catalog["items"])
-              assert len(models) == 19, len(models)
-              assert len(previews) == 19, len(previews)
+              assert len(catalog["items"]) == 64, len(catalog["items"])
+              assert len(models) == 64, len(models)
+              assert len(previews) == 64, len(previews)
+              counts = collections.Counter(x["type"] for x in catalog["items"])
+              assert counts == {"building": 47, "vehicle": 8, "environment": 9}, counts
+              assert sum(bool(x.get("legacy")) for x in catalog["items"]) == 1
           print("FRONTLINE_ANDROID_APK_VERIFY=PASS")
-          print("FRONTLINE_APK_MODEL_COUNT=19")
+          print("FRONTLINE_APK_MODEL_COUNT=64")
+          print("FRONTLINE_APK_PBR_PREVIEWS=64")
+          print(f"FRONTLINE_APK_SIZE_BYTES={apk.stat().st_size}")
           PY
           sha256sum "$APK" | tee app/build/outputs/apk/debug/SHA256SUMS.txt
           echo "FRONTLINE_ANDROID_3D_PREVIEW_APK=PASS"
@@ -266,7 +345,7 @@ jobs:
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: FRONTLINE-Android-3D-Preview
+          name: FRONTLINE-Android-3D-Preview-64
           path: |
             AndroidPreview/app/build/outputs/apk/debug/app-debug.apk
             AndroidPreview/app/build/outputs/apk/debug/SHA256SUMS.txt
@@ -277,7 +356,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: frontline-android-3d-preview-diagnostics
+          name: frontline-android-3d-preview-64-diagnostics
           path: |
             AndroidPreview/app/build/reports/
             AndroidPreview/app/build/outputs/logs/
