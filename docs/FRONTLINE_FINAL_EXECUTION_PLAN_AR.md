@@ -232,9 +232,9 @@ Naval Base / Shipyard وDock والسفن وحاملة طائرات أصلية �
 - فرع التطوير: `feature/air-domain-wraith-flight`، وPR #3 مفتوح وغير مدمج.
 - نجح Blender run [52757346362](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52757346362) في توليد وفحص 64 أصلاً: 47 مبنى (46 رسمياً + Bastion legacy)، و8 وحدات/مركبات، و9 بيئات.
 - **جولة إعادة التصميم الثانية:** نجح Blender run [52763044982](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52763044982)، مع GLB/PBR والتحقق من الأصول ولوحات المعاينة. Artifact الأصول ID `18246657798`، والحزمة المرئية ID `18246317531`.
-- تمت مراجعة Contact Sheets للجولة الثانية بصرياً. تحسنت هويات عدد من المباني بوضوح، لكن بقيت قاعات ومبانٍ خدمية متقاربة بصرياً، كما بقيت مركبات مجنزرة متشابهة. لذلك لا نعتمد المرحلة الأولى بصرياً حتى الآن.
+- تمت مراجعة Contact Sheets للجولة الثانية والثالثة بصرياً. الجولة الثالثة أضافت فرقاً هندسياً واضحاً إلى 11 مبنى، منها DataCenter وRefinery وMaterialsFoundry وHeavyTransportDepot وReinforcedWarehouse. لا نعتمد المرحلة الأولى بصرياً نهائياً قبل فحص الأصول داخل Unreal من كاميرا RTS؛ كما بقيت المركبات المجنزرة الأربع متقاربة ولم تتغير في الجولة الثالثة. التفاصيل والمقارنة العددية في [تقرير المراجعة البصرية](FRONTLINE_BUILDING_VISUAL_REVIEW_64_AR.md).
 - **جولة التحسين الثالثة:** أضيفت هندسة ظاهرة لـ11 مبنى في commit `9355c1f8d1cd4cebf5ced7547a8bded18a1f4b56`، وأضيف اختبارها في commit `9e76f1409b8496595b1e00479a46d134e7f108d2`. نجح Source Contract run [52765078103](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52765078103).
-- Blender run [52765072285](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52765072285) للجولة الثالثة ما زال قيد التوليد في آخر تحقق؛ لم تصل بعد إلى فحوص GLB/PBR أو Contact Sheets. لا يوجد Artifact لهذه الجولة بعد.
+- **جولة Blender الثالثة:** نجح run [52765072285](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52765072285) بالكامل؛ فحوص GLB/PBR وبيانات هندسة الهاتف ولوحات المعاينة ورفع الحزمة اكتملت. Artifact الأصول ID `18246593780`، وArtifact المراجعة البصرية ID `18248255615`. تحتوي الحزمة 64 أصلاً، وكلها تسجل BaseColor/Roughness/Normal بدقة 512؛ عدد المثلثات الكلي 391,816 وفق manifest.
 - FRONTLINEEditor run [52741381238](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52741381238) ما زال عند ترجمة هدف `FRONTLINEEditor Linux Development` في آخر تحقق. يستخدم Artifact تاريخياً من 27 Mesh/27 Preview؛ لم يصل إلى الاستيراد أو حفظ UAssets. لا نعدّل workflow المحرر أو `Unreal/FRONTLINE.uproject` أو `Unreal/Source/**` حتى ينتهي، لأن تغييرات هذه المسارات قد تلغي التشغيل.
 - التدقيق البرمجي أثبت أن enum المباني الحالي يحتوي 10 قيم فقط، وأن واجهة البناء ثابتة بتسعة خيارات. كما كشف موضعي تحميل يحوّلان أي رقم مبنى أكبر من TradeExchange إلى TradeExchange؛ وثّقنا الإصلاح المطلوب وخريطة الأرقام الثابتة 0–46 في وثيقة المرحلة الثانية.
 - **تدقيق فيزياء مبدئي للمصدر:** الحركة الأرضية تستخدم حركة محجوبة وإعادة مسار عند الاصطدام، بينما حركة Wraith الجوية الحالية تنفذ `SetActorLocation(..., false)` دون Sweep؛ كما أن جذر الوحدة يستخدم `BlockAll` عاماً. وثّقنا هذه الفجوات وخطة معالجتها واختبارها في [وثيقة المرحلة السابعة](FRONTLINE_PHASE_7_PHYSICS_SIMULATION_AR.md). هذا تدقيق للمصدر فقط، وليس إثباتاً لسلوك داخل المحرك.
@@ -242,8 +242,8 @@ Naval Base / Shipyard وDock والسفن وحاملة طائرات أصلية �
 
 ### ترتيب العمل التالي
 
-1. إكمال توليد الجولة الثالثة وفحوص GLB/PBR، ثم فحص Contact Sheets الجديدة بصرياً؛ لا نعتمد الصور من أسماء signatures أو اختبار مصدر فقط.
-2. توثيق نتيجة FRONTLINEEditor run `52741381238`؛ إذا فشل نقرأ السجل ونصلح السبب قبل استبدال workflow، وإذا نجح ننتقل لتحديث الاستيراد.
+1. الجولة الثالثة من Blender نجحت تقنياً، وتم فحص Contact Sheets؛ نحتفظ بالحزمة الحالية ونؤجل أي إعادة توليد أخرى إلى ما بعد معاينة Unreal الفعلية.
+2. متابعة FRONTLINEEditor run `52741381238`؛ إذا فشل نقرأ السجل ونصلح السبب قبل إعادة البناء، وإذا نجح ننتقل لتحديث مسار الاستيراد ليستخدم أحدث Artifact ذي 64 أصلاً.
 3. تحديث workflow المحرر بعد انتهاء تشغيله ليستخدم أحدث Artifact ناجح من حزمة الـ64، بدلاً من Artifact التاريخي 27، والتحقق من 64 Mesh و64 Preview Texture.
 4. تنفيذ سجل C++ الموحد للـ46: enum ثابتة القيم، Mesh mapping، وصفات البناء والمساحة والارتفاع والسعة، مع عدم تخمين قيم الاقتصاد غير المعتمدة.
 5. إزالة حد TradeExchange القديم من استعادة المباني وطوابير الإنتاج، واختبار تحميل الحفظ القديم وحفظ/تحميل كل نوع جديد.
