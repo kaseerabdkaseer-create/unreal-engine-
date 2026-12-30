@@ -97,8 +97,8 @@ jobs:
               assert entry.get("surface_map_resolutions_px") == {
                   "baseColor": 1024, "roughness": 512, "normal": 512
               }, f"{entry['name']}: unexpected PBR map resolution tier"
-              assert entry.get("quality_pass_version") == "2.0", (
-                  f"{entry['name']}: Q2 detail pass missing"
+              assert entry.get("quality_pass_version") == "3.0", (
+                  f"{entry['name']}: Q3 structural quality pass missing"
               )
               dimensions = entry.get("dimensions_m", {})
               assert all(float(dimensions.get(axis, 0)) > 0 for axis in ("x", "y", "z")), (
