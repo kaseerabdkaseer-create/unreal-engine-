@@ -141,18 +141,21 @@ def add_arch(name,L,W,H,army,orientation="x",accent=None):
             beam(name+"_arch_upright",(0,y,zbottom),(0,y,ztop),0.085,"alloy",10)
         beam(name+"_arch_header",(0,-W*0.25,ztop),(0,W*0.25,ztop),0.10,accent,12)
         beam(name+"_arch_top_link",(-L*0.20,0,ztop),(L*0.20,0,ztop),0.06,"alloy",8)
-    for z in (ztop*0.48,ztop*0.72):
-        box(name+"_arch_status_panel",(L*0.30,0.10,0.12),(0,-W*0.30,z),accent,0.014)
+    # A status plaque is embedded into the top cross-member, not floating in front.
+    box(name+"_arch_status_panel",(L*0.30,0.10,0.12),(0,-W*0.02,ztop),accent,0.014)
 
 def add_ring_array(name,L,W,H,army,orientation="horizontal"):
     r=min(L,W)*0.20
-    z=H-0.48
     if orientation=="horizontal":
+        z=H-0.48
         ring(name+"_energy_orbit",r,0.075,(0,0,z),ACCENT[army])
         for x,y in ((r,0),(-r,0),(0,r),(0,-r)):
             beam(name+"_orbit_pylon",(x,y,1.32),(x,y,z),0.06,"alloy",8)
         cylinder(name+"_orbit_core",0.20,max(0.25,H-1.45),(0,0,(H+1.45)*0.5),"glass",20)
     else:
+        # Keep a vertical energy loop inside the unit's approved height envelope.
+        r=min(r,(H-1.55)*0.5)
+        z=(1.35+H-0.25)*0.5
         ring(name+"_energy_orbit",r,0.075,(0,0,z),ACCENT[army],(90,0,0))
         for x in (-r,r):
             beam(name+"_orbit_pylon",(x,0,1.32),(x,0,z),0.07,"alloy",8)
@@ -200,7 +203,7 @@ def add_lattice(name,L,W,H,army):
     accent=ACCENT[army]
     x=L*0.25
     y=W*0.23
-    top=H-0.22
+    top=H-0.10
     corners=[(-x,-y),(x,-y),(-x,y),(x,y)]
     for px,py in corners:
         beam(name+"_lattice_post",(px,py,1.20),(px*0.90,py*0.90,top),0.06,"alloy",8)
@@ -212,12 +215,14 @@ def add_lattice(name,L,W,H,army):
 
 def add_screen_bank(name,L,W,H,army):
     # Raised glass data panels sit directly against the cabin, not in free space.
+    front_y=0.035-W*0.215
+    panel_y=front_y-0.02
     for side in (-1,1):
         x=side*L*0.29
-        box(name+"_data_screen",(L*0.18,0.08,0.82),(x,-W*0.23,1.48),"glass",0.018)
-        box(name+"_screen_frame",(L*0.205,0.12,0.90),(x,-W*0.23,1.48),"alloy",0.018)
+        box(name+"_data_screen",(L*0.18,0.08,0.82),(x,panel_y,1.48),"glass",0.018)
+        box(name+"_screen_frame",(L*0.205,0.12,0.90),(x,panel_y,1.48),"alloy",0.018)
         for z in (1.22,1.48,1.74):
-            box(name+"_screen_readout",(L*0.10,0.03,0.06),(x,-W*0.30,z),ACCENT[army],0.008)
+            box(name+"_screen_readout",(L*0.10,0.03,0.06),(x,front_y-0.055,z),ACCENT[army],0.008)
     add_beacon(name,L,W,H,(0,W*0.15),army)
 
 def add_radial_sensors(name,L,W,H,army):
@@ -245,7 +250,10 @@ def add_side_pods(name,L,W,H,army,count=2):
 def add_antenna_pair(name,L,W,H,army):
     for x in (-L*0.19,L*0.19):
         beam(name+"_antenna_stem",(x,W*0.10,1.35),(x,W*0.10,H-0.08),0.05,"alloy",8)
-        ring(name+"_antenna_loop",0.24,0.04,(x,W*0.10,H-0.48),ACCENT[army],(90,0,0))
+        loop_z=H-0.48
+        ring(name+"_antenna_loop",0.24,0.04,(x,W*0.10,loop_z),ACCENT[army],(90,0,0))
+        for dx, dz in ((0.24,0),(-0.24,0),(0,0.24),(0,-0.24)):
+            beam(name+"_antenna_spoke",(x,W*0.10,loop_z),(x+dx,W*0.10,loop_z+dz),0.035,"alloy",8)
         box(name+"_antenna_cap",(0.20,0.20,0.06),(x,W*0.10,H-0.03),ACCENT[army],0.01)
 
 def build_special(name,L,W,H,style,army):
@@ -277,9 +285,9 @@ def build_special(name,L,W,H,style,army):
         box(name+"_energy_base",(L*0.42,W*0.40,0.24),(0,0,1.35),accent,0.03)
     elif style=="cargo":
         add_cargo_stack(name,L,W,H,army,3)
-        box(name+"_rear_loading_deck",(L*0.50,W*0.50,0.16),(0,W*0.34,0.90),"alloy",0.03)
+        box(name+"_rear_loading_deck",(L*0.50,W*0.30,0.16),(0,W*0.34,0.90),"alloy",0.03)
         for x in (-L*0.22,L*0.22):
-            beam(name+"_cargo_guard",(x,W*0.38,0.95),(x,W*0.38,H-0.16),0.045,accent,8)
+            beam(name+"_cargo_guard",(x,W*0.29,0.95),(x,W*0.29,H-0.16),0.045,accent,8)
     elif style=="repair":
         add_service_crane(name,L,W,H,army)
         box(name+"_repair_bay",(L*0.36,W*0.32,0.42),(0,W*0.15,1.18),"glass",0.03)
@@ -310,20 +318,28 @@ def build_special(name,L,W,H,style,army):
         add_beacon(name,L,W,H,(-L*0.20,W*0.18),army)
     elif style=="pathfinder":
         add_radial_sensors(name,L,W,H,army)
-        ring(name+"_survey_orbit",min(L,W)*0.14,0.045,(0,0,H-0.38),"white")
+        orbit_r=min(L,W)*0.14
+        orbit_z=H-0.38
+        ring(name+"_survey_orbit",orbit_r,0.045,(0,0,orbit_z),"white")
+        for x,y in ((orbit_r,0),(-orbit_r,0),(0,orbit_r),(0,-orbit_r)):
+            beam(name+"_survey_orbit_spoke",(0,0,orbit_z),(x,y,orbit_z),0.035,"alloy",8)
     elif style=="recovery":
         add_arch(name,L,W,H,army,"x")
         box(name+"_open_recovery_deck",(L*0.42,W*0.40,0.18),(0,W*0.27,0.96),"alloy",0.03)
         box(name+"_recovery_core",(L*0.25,W*0.24,0.68),(0,W*0.22,1.34),"glass",0.03)
+        add_beacon(name,L,W,H,(0,W*0.16),army)
     elif style=="light":
         add_beacon(name,L,W,H,(0,W*0.18),army)
         for x in (-L*0.24,L*0.24):
-            box(name+"_light_rail",(L*0.10,W*0.12,H-1.65),(x,0.02,(H+1.65)*0.5),accent,0.025)
+            box(name+"_light_rail",(L*0.10,W*0.12,H-1.30),(x,0.02,(H+1.30)*0.5),accent,0.025)
         for x in (-L*0.16,L*0.16):
             box(name+"_side_fin",(L*0.10,W*0.16,0.70),(x,W*0.26,1.18),"alloy",0.025)
     elif style=="skimmer":
         add_wings(name,L,W,H,army)
-        ring(name+"_hover_loop",min(L,W)*0.21,0.07,(0,0,1.15),"cyan",(90,0,0))
+        hover_r=min(min(L,W)*0.21,(H-1.55)*0.5)
+        hover_z=1.0+hover_r
+        ring(name+"_hover_loop",hover_r,0.07,(0,0,hover_z),"cyan",(90,0,0))
+        beam(name+"_hover_loop_support",(0,0,0.92),(0,0,hover_z+hover_r),0.055,"alloy",8)
         for x in (-L*0.22,L*0.22):
             beam(name+"_suspended_cargo_link",(x,0.0,1.0),(x,0.0,0.55),0.055,"alloy",8)
             box(name+"_suspended_cargo",(L*0.16,W*0.20,0.40),(x,0.0,0.42),"sand",0.03)
@@ -331,6 +347,7 @@ def build_special(name,L,W,H,style,army):
         add_service_crane(name,L,W,H,army)
         for x in (-L*0.22,L*0.22):
             box(name+"_construction_supply_case",(L*0.16,W*0.22,0.54),(x,W*0.20,1.04),"olive",0.035)
+        add_beacon(name,L,W,H,(0,-W*0.12),army)
     elif style=="array":
         add_radial_sensors(name,L,W,H,army)
         for angle in (45,135,225,315):
@@ -342,6 +359,8 @@ def build_special(name,L,W,H,style,army):
         add_ring_array(name,L,W,H,army,"horizontal")
         for z,r in ((H-1.10,min(L,W)*0.16),(H-0.68,min(L,W)*0.12)):
             ring(name+"_pulse_level",r,0.05,(0,0,z),accent)
+            for x,y in ((r,0),(-r,0),(0,r),(0,-r)):
+                beam(name+"_pulse_level_spoke",(0,0,z),(x,y,z),0.032,"alloy",8)
         cylinder(name+"_pulse_core",0.22,max(0.45,H-1.55),(0,0,(H+1.55)*0.5),"glass",18)
     elif style=="shield":
         add_lattice(name,L,W,H,army)
@@ -350,7 +369,7 @@ def build_special(name,L,W,H,style,army):
                 box(name+"_shield_glass_panel",(L*0.08,0.06,0.80),(x,y,1.65),"glass",0.018)
     elif style=="analyst":
         add_screen_bank(name,L,W,H,army)
-        box(name+"_central_data_bridge",(L*0.32,W*0.22,0.34),(0,W*0.18,2.0),"alloy",0.025)
+        box(name+"_central_data_bridge",(L*0.32,W*0.22,0.34),(0,W*0.18,1.52),"alloy",0.025)
     elif style=="coordinator":
         add_side_pods(name,L,W,H,army,4)
         add_antenna_pair(name,L,W,H,army)
@@ -358,9 +377,11 @@ def build_special(name,L,W,H,style,army):
             beam(name+"_pod_bridge",(x,0,1.55),(0,0,2.15),0.045,"cyan",8)
     elif style=="simulation":
         add_ring_array(name,L,W,H,army,"horizontal")
-        ring(name+"_simulation_halo",min(L,W)*0.14,0.055,(0,0,H-0.92),"white")
-        for x in (-L*0.18,L*0.18):
-            beam(name+"_halo_support",(x,0,1.35),(x,0,H-0.90),0.05,"alloy",8)
+        halo_r=min(L,W)*0.14
+        halo_z=H-0.92
+        ring(name+"_simulation_halo",halo_r,0.055,(0,0,halo_z),"white")
+        for x in (-halo_r,halo_r):
+            beam(name+"_halo_support",(x,0,1.35),(x,0,halo_z),0.05,"alloy",8)
     elif style=="transport":
         box(name+"_research_cabin",(L*0.44,W*0.46,0.90),(0,-W*0.02,1.62),"glass",0.05)
         box(name+"_cargo_case",(L*0.28,W*0.30,0.68),(L*0.24,W*0.22,1.25),"pale",0.035)
@@ -374,8 +395,9 @@ def build_special(name,L,W,H,style,army):
     else:
         raise ValueError("Unknown unit style: "+style)
 
-    # Every model receives a role-coded badge on the upper hull, not a weapon mount.
-    box(name+"_role_badge",(L*0.16,0.08,0.12),(0,-W*0.27,1.78),accent,0.012)
+    # The role badge is inset into the front face of the cabin for readability.
+    cabin_front=0.035-W*0.215
+    box(name+"_role_badge",(L*0.16,0.08,0.12),(0,cabin_front-0.02,1.43),accent,0.012)
 
 UNITS = {
     "industrial": [
