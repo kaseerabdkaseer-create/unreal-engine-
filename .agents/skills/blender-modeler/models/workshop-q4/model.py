@@ -68,8 +68,7 @@ for index in range(9):
     box("ShutterVerticalRib", (0.075, 0.105, 4.15), (x, -5.33, 3.58), "alloy", 0.012)
 for x in (-3.9, -2.7, -1.3, 0.0, 1.3, 2.7, 3.9):
     for z in (1.72, 5.45):
-        cylinder("ShutterLatch", 0.042, 0.055, (x, -5.41, z), "amber",
-                 rotation=(math.pi / 2, 0, 0), segments=12)
+        box("ShutterLatch", (0.12, 0.055, 0.12), (x, -5.42, z), "amber", 0.012)
 
 # 4) Structural facade ribs and separated cladding fields.
 for side in (-1, 1):
@@ -106,7 +105,7 @@ for x in (9.43, 10.43):
     box("CatwalkUpperRail", (0.13, 6.2, 0.13), (x, 0.1, 5.70), "alloy", 0.015)
     box("CatwalkMidRail", (0.13, 6.2, 0.10), (x, 0.1, 5.25), "steel", 0.012)
 for y in (-2.5, 2.5):
-    box("CatwalkCantilever", (0.65, 0.18, 0.16), (8.85, y, 4.48), "amber", 0.02)
+    box("CatwalkCantilever", (1.20, 0.18, 0.16), (9.25, y, 4.48), "amber", 0.02)
 
 # 7) A separate west-side pipe gallery, visibly different from the catwalk.
 for y in (-3.25, 0.0, 3.25):
@@ -123,7 +122,7 @@ for index, x in enumerate((-4.2, 0.0, 4.2)):
     for fin in range(6):
         y = 0.98 + fin * 0.20
         box("RoofVentLouver", (1.44, 0.075, 0.12), (x, y, 7.87), "alloy", 0.012)
-    box("RoofVentAccessPanel", (0.42, 0.09, 0.26), (x + 0.56, 0.74, 7.55), "amber", 0.018)
+    box("RoofVentAccessPanel", (0.42, 0.09, 0.26), (x + 0.56, 0.84, 7.55), "amber", 0.018)
 
 # 9) Two tapered exhaust stacks with a broad cap and service rings.
 for side in (-1, 1):
@@ -145,9 +144,9 @@ for x in (-9.20, -8.40):
 for side in (-1, 1):
     x = side * 7.96
     for z in (1.55, 2.70, 3.85, 5.00):
-        box("FrontServicePanelFrame", (0.78, 0.13, 0.48), (x, -5.38, z), "dark", 0.02)
-        box("FrontServicePanelInset", (0.61, 0.065, 0.31), (x, -5.47, z), "cladding", 0.012)
+        box("FrontServicePanelFrame", (0.78, 0.13, 0.48), (x, -5.32, z), "dark", 0.02)
+        box("FrontServicePanelInset", (0.61, 0.065, 0.31), (x, -5.43, z), "cladding", 0.012)
         for bolt in (-0.25, 0.25):
-            cylinder("FrontServicePanelBolt", 0.035, 0.055, (x + bolt, -5.53, z),
+            cylinder("FrontServicePanelBolt", 0.035, 0.055, (x + bolt, -5.49, z),
                      "amber", rotation=(math.pi / 2, 0, 0), segments=10)
 
