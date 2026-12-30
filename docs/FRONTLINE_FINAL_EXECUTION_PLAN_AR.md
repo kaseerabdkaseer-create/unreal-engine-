@@ -202,7 +202,7 @@ Naval Base / Shipyard وDock والسفن وحاملة طائرات أصلية �
 - أُضيفت وصفات Blender الأولية للـ36 هوية مبنى الرسمية الناقصة؛ فأصبح هدف خط الإنتاج 47 mesh مبنى (46 رسمياً + Bastion محفوظ مؤقتاً)، و8 وحدات، و9 بيئات = 64 أصلاً.
 - Source Contract نجح على تحديث المستورد وتوقعات 64 أصلاً في run [52757193494](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52757193494). هذا فحص مصدر واختبارات Python، وليس ترجمة Unreal أو إثباتاً أن المجسمات الجديدة تم توليدها.
 - التوليد الموسع يجري في Blender run [52757346362](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52757346362). آخر فحص أظهر أن تثبيت Blender اكتمل وأن خطوة توليد النماذج قيد التشغيل؛ لم تصل بعد إلى فحوص GLB/PBR أو رفع Artifact. التشغيل السابق [52756988749](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52756988749) أُلغي بسبب تشغيل أحدث في مجموعة التزامن نفسها، وليس بسبب فشل توليد النماذج.
-- يوجد Source Contract لاحق بعد تحديث اختبار README في run [52757541570](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52757541570)؛ كان في قائمة الانتظار عند آخر فحص.
+- نجح Source Contract مرة أخرى بعد تحديث اختبار README في run [52757541570](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52757541570)، مع نجاح اختبارات التركيب والمستورد وبقية عقود المصدر.
 - FRONTLINEEditor run [52741381238](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52741381238) ما زال قيد التشغيل في خطوة ترجمة هدف Linux Development. الاستيراد وحفظ UAsset لم يبدآ، ويستخدم التشغيل Artifact تاريخياً أقدم؛ لا نغير ملفه حتى ينتهي.
 - لم يثبت بعد نجاح ترجمة FRONTLINEEditor، أو استيراد الـ64 أصلاً إلى Unreal، أو حفظ UAssets، أو APK معاينة للمباني، أو APK نهائي للعبة، أو اختبار تشغيل وحفظ على هاتف.
 
