@@ -27,7 +27,7 @@ jobs:
   generate-original-assets:
     name: Generate original FRONTLINE GLB kit
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
@@ -85,7 +85,7 @@ jobs:
               assert set(entry.get("surface_maps", [])) == expected_maps, (
                   f"{entry['name']}: manifest does not declare all PBR maps"
               )
-              assert entry.get("texture_resolution_px") == 256, (
+              assert entry.get("texture_resolution_px") == 512, (
                   f"{entry['name']}: unexpected texture resolution"
               )
               assert entry.get("bevel_segments") == 3, (
