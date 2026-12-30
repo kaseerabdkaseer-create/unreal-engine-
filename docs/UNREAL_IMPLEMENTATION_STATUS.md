@@ -484,3 +484,13 @@ These are source implementation and contract checks. They do not prove a full Un
 Latest Phase 7 Source Contract validation: run 52229855637 passed on source commit 95a1aee9a73a6cf0b63776c3a9ac2f919af6dd17. The new research contract suite ran 11 tests successfully. CI explicitly reports that this is not a C++ or Unreal Engine compile.
 
 Unreal 5.9 BuildTool smoke: run 52230422371 passed. It compiled UnrealBuildTool.dll (3.2 MB) from the official 5.9.0 release source. This verifies the C# build-tool toolchain only; the FRONTLINE C++ module and Android target have not yet been compiled. The runner reported 85 GB free disk and 15 GiB RAM during this run.
+
+## Verification update — 30 Dec 2026
+
+- Fixed the confirmed UnrealHeaderTool error in `FrontlineUnit.h`: the private `Experience` and `VeterancyRank` properties are Blueprint-readable with `AllowPrivateAccess=true`.
+- Added `tests/test_uht_private_blueprint_visibility.py` to detect private `UPROPERTY` declarations exposed to Blueprint without the required metadata. The test respects C++ access defaults for both `class` and `struct`.
+- The new UHT visibility test and the repository's focused source-contract suites passed on feature-branch commit `7b298f2ca6c46e758fd2471e154bbd9f6c595b2e` (GitHub Actions run [52665304628](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52665304628)).
+- The UnrealBuildTool smoke workflow compiled `UnrealBuildTool.dll` successfully using UE 5.9 source (run [52665167503](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52665167503)).
+- A full `FRONTLINEEditor Linux Development` target build against Unreal Engine 5.9 was started on commit `2ee99c98a7929fb1ba0e16a3a318e4cfe148d5bd` (run [52665167394](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52665167394)). At the latest check, engine setup and UnrealBuildTool compilation had completed, while the actual FRONTLINEEditor target compilation remained in progress.
+- The 27 original meshes and 27 preview textures have not yet been confirmed imported into Unreal Content. The Android Development target, Unreal packaging, physical-device gameplay test and final FRONTLINE APK remain pending.
+- The separate `FRONTLINE-Android-3D-Preview` APK is only the working visual asset catalog; it is not the packaged Unreal game and does not close any game release gate.
