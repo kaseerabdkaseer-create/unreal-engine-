@@ -19,26 +19,26 @@ AFrontlineVisualPreviewGameMode::AFrontlineVisualPreviewGameMode()
     PlayerControllerClass = APlayerController::StaticClass();
     DefaultPawnClass = nullptr;
 
-    static ConstructorHelpers::FObjectFinder<UStaticMesh> CommandHub(TEXT("/Game/FRONTLINE/Buildings/SM_CommandHub.SM_CommandHub"));
-    static ConstructorHelpers::FObjectFinder<UStaticMesh> Workshop(TEXT("/Game/FRONTLINE/Buildings/SM_Workshop.SM_Workshop"));
-    static ConstructorHelpers::FObjectFinder<UStaticMesh> Generator(TEXT("/Game/FRONTLINE/Buildings/SM_Generator.SM_Generator"));
-    static ConstructorHelpers::FObjectFinder<UStaticMesh> Extractor(TEXT("/Game/FRONTLINE/Buildings/SM_Extractor.SM_Extractor"));
-    static ConstructorHelpers::FObjectFinder<UStaticMesh> RelayBeacon(TEXT("/Game/FRONTLINE/Buildings/SM_RelayBeacon.SM_RelayBeacon"));
-    static ConstructorHelpers::FObjectFinder<UStaticMesh> Bastion(TEXT("/Game/FRONTLINE/Buildings/SM_Bastion.SM_Bastion"));
-    static ConstructorHelpers::FObjectFinder<UStaticMesh> ResearchLab(TEXT("/Game/FRONTLINE/Buildings/SM_ResearchLab.SM_ResearchLab"));
-    static ConstructorHelpers::FObjectFinder<UStaticMesh> Hangar(TEXT("/Game/FRONTLINE/Buildings/SM_Hangar.SM_Hangar"));
-    static ConstructorHelpers::FObjectFinder<UStaticMesh> Warehouse(TEXT("/Game/FRONTLINE/Buildings/SM_Warehouse.SM_Warehouse"));
-    static ConstructorHelpers::FObjectFinder<UStaticMesh> TradeExchange(TEXT("/Game/FRONTLINE/Buildings/SM_TradeExchange.SM_TradeExchange"));
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> CommandHub(TEXT("/Game/FRONTLINE/Buildings/CommandHub/StaticMeshes/SM_CommandHub.SM_CommandHub"));
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> Workshop(TEXT("/Game/FRONTLINE/Buildings/Workshop/StaticMeshes/SM_Workshop.SM_Workshop"));
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> Generator(TEXT("/Game/FRONTLINE/Buildings/Generator/StaticMeshes/SM_Generator.SM_Generator"));
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> Extractor(TEXT("/Game/FRONTLINE/Buildings/Extractor/StaticMeshes/SM_Extractor.SM_Extractor"));
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> RelayBeacon(TEXT("/Game/FRONTLINE/Buildings/RelayBeacon/StaticMeshes/SM_RelayBeacon.SM_RelayBeacon"));
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> Bastion(TEXT("/Game/FRONTLINE/Buildings/Bastion/StaticMeshes/SM_Bastion.SM_Bastion"));
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> ResearchLab(TEXT("/Game/FRONTLINE/Buildings/ResearchLab/StaticMeshes/SM_ResearchLab.SM_ResearchLab"));
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> Hangar(TEXT("/Game/FRONTLINE/Buildings/Hangar/StaticMeshes/SM_Hangar.SM_Hangar"));
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> Warehouse(TEXT("/Game/FRONTLINE/Buildings/Warehouse/StaticMeshes/SM_Warehouse.SM_Warehouse"));
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> TradeExchange(TEXT("/Game/FRONTLINE/Buildings/TradeExchange/StaticMeshes/SM_TradeExchange.SM_TradeExchange"));
 
-    static ConstructorHelpers::FObjectFinder<UStaticMesh> AlloyDeposit(TEXT("/Game/FRONTLINE/Environment/SM_AlloyDeposit.SM_AlloyDeposit"));
-    static ConstructorHelpers::FObjectFinder<UStaticMesh> RoadStraight(TEXT("/Game/FRONTLINE/Environment/SM_RoadStraight.SM_RoadStraight"));
-    static ConstructorHelpers::FObjectFinder<UStaticMesh> BridgeSpan(TEXT("/Game/FRONTLINE/Environment/SM_BridgeSpan.SM_BridgeSpan"));
-    static ConstructorHelpers::FObjectFinder<UStaticMesh> RockyCover(TEXT("/Game/FRONTLINE/Environment/SM_RockyCover.SM_RockyCover"));
-    static ConstructorHelpers::FObjectFinder<UStaticMesh> IndustrialBarrier(TEXT("/Game/FRONTLINE/Environment/SM_IndustrialBarrier.SM_IndustrialBarrier"));
-    static ConstructorHelpers::FObjectFinder<UStaticMesh> WaterSurface(TEXT("/Game/FRONTLINE/Environment/SM_WaterSurface.SM_WaterSurface"));
-    static ConstructorHelpers::FObjectFinder<UStaticMesh> AirfieldRunway(TEXT("/Game/FRONTLINE/Environment/SM_AirfieldRunway.SM_AirfieldRunway"));
-    static ConstructorHelpers::FObjectFinder<UStaticMesh> AirfieldApron(TEXT("/Game/FRONTLINE/Environment/SM_AirfieldApron.SM_AirfieldApron"));
-    static ConstructorHelpers::FObjectFinder<UStaticMesh> AirTrafficTower(TEXT("/Game/FRONTLINE/Environment/SM_AirTrafficControlTower.SM_AirTrafficControlTower"));
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> AlloyDeposit(TEXT("/Game/FRONTLINE/Environment/AlloyDeposit/StaticMeshes/SM_AlloyDeposit.SM_AlloyDeposit"));
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> RoadStraight(TEXT("/Game/FRONTLINE/Environment/RoadStraight/StaticMeshes/SM_RoadStraight.SM_RoadStraight"));
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> BridgeSpan(TEXT("/Game/FRONTLINE/Environment/BridgeSpan/StaticMeshes/SM_BridgeSpan.SM_BridgeSpan"));
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> RockyCover(TEXT("/Game/FRONTLINE/Environment/RockyCover/StaticMeshes/SM_RockyCover.SM_RockyCover"));
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> IndustrialBarrier(TEXT("/Game/FRONTLINE/Environment/IndustrialBarrier/StaticMeshes/SM_IndustrialBarrier.SM_IndustrialBarrier"));
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> WaterSurface(TEXT("/Game/FRONTLINE/Environment/WaterSurface/StaticMeshes/SM_WaterSurface.SM_WaterSurface"));
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> AirfieldRunway(TEXT("/Game/FRONTLINE/Environment/AirfieldRunway/StaticMeshes/SM_AirfieldRunway.SM_AirfieldRunway"));
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> AirfieldApron(TEXT("/Game/FRONTLINE/Environment/AirfieldApron/StaticMeshes/SM_AirfieldApron.SM_AirfieldApron"));
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> AirTrafficTower(TEXT("/Game/FRONTLINE/Environment/AirTrafficControlTower/StaticMeshes/SM_AirTrafficControlTower.SM_AirTrafficControlTower"));
 
     const TArray<UStaticMesh*> Assets = {
         CommandHub.Object, Workshop.Object, Generator.Object, Extractor.Object,
