@@ -108,8 +108,14 @@ def build_hangar():
         x = side * 9.25
         box("Hangar_side_service_wing", (3.4, 10.8, 3.5), (x, 0.4, 2.55), material, 0.11)
         box("Hangar_side_wing_roof", (3.65, 11.1, 0.22), (x, 0.4, 4.42), "dark", 0.035)
+        # Service panels mount on the outer vertical face, not inside the wing volume.
         for y in (-3.0, 0.2, 3.4):
-            panel("Hangar_side_service_panel", (x, y, 2.65), (1.2, 0.13, 1.35), "glass", "dark")
+            frame_x = side * 10.96
+            inset_x = side * 11.04
+            box("Hangar_side_service_panel_frame",
+                (0.13, 1.20, 1.35), (frame_x, y, 2.65), "dark", 0.025)
+            box("Hangar_side_service_panel_inset",
+                (0.05, 0.92, 1.05), (inset_x, y, 2.65), "glass", 0.012)
     # Wide production portal, deeply framed shutter and recessed guide channel.
     box("Hangar_portal_recess", (14.2, 0.18, 5.45), (0.0, -6.58, 3.55), "dark", 0.035)
     for x in (-7.55, 7.55):
@@ -119,7 +125,7 @@ def build_hangar():
             box("Hangar_portal_marker", (0.12, 0.09, 0.30), (x, -6.99, z), "amber", 0.012)
     box("Hangar_portal_lintel", (15.8, 0.70, 0.48), (0, -6.65, 7.05), "steel", 0.055)
     for x in (-6.4, -5.3, -4.2, -3.1, -2.0, -0.9, 0.2, 1.3, 2.4, 3.5, 4.6, 5.7, 6.8):
-        box("Hangar_shutter_rib", (0.08, 0.11, 5.1), (x, -6.76, 3.45), "alloy", 0.012)
+        box("Hangar_shutter_rib", (0.08, 0.11, 5.1), (x, -6.70, 3.45), "alloy", 0.012)
     for z in (1.0, 1.8, 2.6, 3.4, 4.2, 5.0):
         beam("Hangar_shutter_guide", (-6.9, -6.82, z), (6.9, -6.82, z), 0.035, "steel", 8)
     # Six arched roof ribs; the ridge rises above the broad hall instead of a flat box.
@@ -153,6 +159,8 @@ def build_hangar():
     # Side catwalk, two-level rail and stair access.
     box("Hangar_side_catwalk_deck", (1.15, 8.2, 0.18), (10.85, 0.0, 4.9), "dark", 0.03)
     for y in (-3.6, -1.2, 1.2, 3.6):
+        # Cantilever brackets tie the outer deck back into the service-wing roof.
+        beam("Hangar_catwalk_cantilever", (10.15, y, 4.58), (10.85, y, 4.58), 0.09, "alloy", 10)
         box("Hangar_catwalk_post", (0.12, 0.12, 1.1), (11.35, y, 5.45), "steel", 0.012)
     beam("Hangar_catwalk_upper_rail", (11.35, -4.1, 6.0), (11.35, 4.1, 6.0), 0.06, "alloy", 10)
     beam("Hangar_catwalk_mid_rail", (11.35, -4.1, 5.55), (11.35, 4.1, 5.55), 0.045, "steel", 8)
