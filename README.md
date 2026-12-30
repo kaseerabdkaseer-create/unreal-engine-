@@ -28,19 +28,19 @@ The repository/workspace is named **Unreal**. The internal C++ game module remai
 
 The repository contains Unreal source and asset-generation tools. It is **not yet a verified playable Unreal build**:
 
-- The Unreal game module has not yet been compiled against a complete Unreal Engine 5.9 installation.
-- The Unreal Editor import has not yet been verified against the current 64-model asset package. The historical cloud Editor workflow still targets an older 27-mesh package; Unreal import and C++ integration are deferred to the later laptop stage. The standalone phone preview uses GLB directly and does not use this importer.
-- Runtime play, physical Android touch/performance testing and APK packaging are still pending.
-- Blender's current 512px base-colour, roughness and normal-map pipeline passed GLB/PBR validation in run `52765072285`; visual acceptance still requires the separate phone preview and art review.
+- The Unreal game module has not yet been compiled against the complete Unreal Engine 5.9 installation on the laptop.
+- The latest full 64-asset production run, `52850252360`, passed GLB, PBR-map and mobile-metadata validation. It includes the Q4 Batch2 building updates only; the newer Batch3, Batch4, Batch5 and fictional-equipment studies are still being checked and have not yet been merged into the production package.
+- Unreal Editor import, C++ integration, runtime play, Android touch/performance testing and game APK packaging remain pending for the laptop stage.
+- Q4 is **not** being packaged as a phone-preview APK. Its source models and review sheets are being completed for direct Unreal integration.
 
-Source-contract and runner-preflight checks do not replace a full engine compile, Editor launch, device test or APK.
+Source-contract and runner-preflight checks do not replace a full engine compile, Editor launch, device test or final game APK.
 
 ## Build and asset workflow
 
-1. Run **FRONTLINE Blender Asset Pipeline** in GitHub Actions. The latest verified 64-model package is from run `52765072285` (asset artifact ID `18246593780`).
-2. For the immediate phone review, prepare a lightweight package containing GLB models, PNG previews and a preview manifest only; keep `.blend` sources in the full source artifact. Follow `docs/FRONTLINE_PHONE_ASSET_PREVIEW_AR.md` and create the standalone preview APK from the phone.
-3. Do not use the historical `frontline-android-build.yml` workflow for the preview APK: it compiles Unreal and packages the actual game, not the small model-gallery app.
-4. Later, when the laptop stage begins, import the 64 assets with `Unreal/BuildScripts/import_frontline_glb_assets.py`, complete the C++ registry, compile and launch Unreal Engine 5.9, then perform full Android game QA and final APK packaging.
+1. The latest completed full production package is from run `52850252360`. It validates the 64-asset GLB/PBR baseline and currently includes Q4 Batch2 integration only.
+2. Finish and accept the Q4 building, environment and fictional-equipment study batches. Merge the accepted models into the production generator together, then produce one consolidated GLB/source package.
+3. When the laptop stage begins, import the consolidated assets with `Unreal/BuildScripts/import_frontline_glb_assets.py`, complete the C++ asset registry, compile and launch Unreal Engine 5.9, then review scale, materials, LODs, collisions and the RTS camera.
+4. No Q4 phone-preview APK is planned. The actual game APK comes only after Unreal integration, gameplay validation and Android performance testing.
 
 ## Platform direction
 
