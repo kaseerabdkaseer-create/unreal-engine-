@@ -187,7 +187,7 @@ def build_repair_depot():
     # as a maintenance facility rather than a plain rectangular warehouse.
     box(n+"_gantry_trolley",(1.60,0.78,0.42),(0,-2.9,6.95),"dark",0.05)
     for x in (-0.55,0.55):
-        cylinder(n+"_trolley_wheel",0.16,0.20,(x,-3.0,6.80),"amber",16,rotation=(0,90,0))
+        box(n+"_trolley_endcap",(0.20,0.25,0.24),(x,-3.0,6.80),"amber",0.025)
     for side in (-1,1):
         xx=side*10.22
         for y in (0.25,1.55,2.85):
