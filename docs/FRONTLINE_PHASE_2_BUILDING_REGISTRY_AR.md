@@ -49,6 +49,66 @@
 - اختبار تحميل ملف قديم يحتوي الأنواع الحالية، واختبار حفظ/تحميل كل نوع جديد.
 - لا يُرفع `CurrentSaveVersion` لمجرد إضافة قيم enum إذا لم يتغير مخطط البيانات؛ أما عند إضافة حقول محفوظة جديدة فيجب رفع الإصدار وإضافة مسار ترحيل واضح.
 
+### 3.1 خريطة أرقام الحفظ الثابتة (Stable uint8 IDs)
+
+عند توسيع `EFrontlineBuildingType : uint8`، تُثبّت القيم القديمة كما هي ولا يُعاد ترتيبها:
+
+| القيمة | النوع المحفوظ | القرار |
+|---:|---|---|
+| 0 | CommandHub | قيمة قديمة ثابتة |
+| 1 | Workshop | قيمة قديمة ثابتة |
+| 2 | Generator | قيمة قديمة ثابتة |
+| 3 | Extractor | قيمة قديمة ثابتة |
+| 4 | RelayBeacon | قيمة قديمة ثابتة |
+| 5 | Bastion | legacy ثابت؛ خارج roster الرسمي |
+| 6 | ResearchLab | قيمة قديمة ثابتة |
+| 7 | Hangar | قيمة قديمة ثابتة |
+| 8 | Warehouse | قيمة قديمة ثابتة |
+| 9 | TradeExchange | قيمة قديمة ثابتة |
+| 10–46 | المباني الرسمية الجديدة | تضاف صراحةً بعد القيم القديمة، وفق الترتيب أدناه |
+
+| القيمة | النوع الجديد |
+|---:|---|
+| 10 | OperationsCenter |
+| 11 | Refinery |
+| 12 | ResourceSilo |
+| 13 | AirfieldControlTower |
+| 14 | RepairDepot |
+| 15 | ForwardOutpost |
+| 16 | StrategicSystemsComplex |
+| 17 | HeavyFabricator |
+| 18 | PrecisionAssemblyHall |
+| 19 | MaterialsFoundry |
+| 20 | PowerSubstation |
+| 21 | GridControlPlant |
+| 22 | ReinforcedWarehouse |
+| 23 | AutomatedServiceWorks |
+| 24 | InfrastructureBureau |
+| 25 | HeavyTransportDepot |
+| 26 | IndustrialResearchAnnex |
+| 27 | DispatchCenter |
+| 28 | ForwardSupplyDepot |
+| 29 | TransitHub |
+| 30 | MobileWorkshopStation |
+| 31 | CargoTerminal |
+| 32 | RouteCoordinationCenter |
+| 33 | FieldEngineeringBase |
+| 34 | SupplyRelayStation |
+| 35 | ExpansionCommandPost |
+| 36 | LogisticsPlanningOffice |
+| 37 | AdvancedResearchCenter |
+| 38 | DataCenter |
+| 39 | SensorArray |
+| 40 | CommunicationsAmplifier |
+| 41 | SimulationCenter |
+| 42 | MaterialsLab |
+| 43 | SignalAnalysisLab |
+| 44 | RemoteSurveyStation |
+| 45 | ExperimentalSystemsLab |
+| 46 | CommandArchive |
+
+**قرار تنفيذي:** تُكتب الأرقام صراحةً داخل enum عند التنفيذ؛ لا نعتمد على الترتيب الضمني. يظل `uint8` صالحاً لهذا النطاق. إضافة قيم enum وحدها لا تتطلب ترقية `CurrentSaveVersion=18` إذا لم يتغير مخطط الحفظ؛ أما أي حقل محفوظ جديد فيتطلب إصداراً جديداً ومسار ترحيل واختباراً منفصلين. كذلك يجب إزالة افتراض أن `TradeExchange` هو أكبر enum صالح في استعادة طوابير الإنتاج، واستبداله بتحقق صحيح من المجال 0–46 مع رفض القيم غير المعروفة بدلاً من تحويلها إلى نوع عشوائي.
+
 ## 4. مصدر تعريف موحّد لكل مبنى
 
 يجب أن يوجد سجل واحد لكل نوع، تستخدمه أنظمة البناء والواجهة والسعة والتحميل. لا نكرر البيانات نفسها في عدة switch blocks أو أزرار يدوية.
