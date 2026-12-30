@@ -156,8 +156,8 @@ def main():
         manifest = json.load(handle)
 
     records = manifest.get("assets", [])
-    if len(records) != 28:
-        raise RuntimeError(f"Expected 28 generated assets, found {len(records)}")
+    if len(records) != 64:
+        raise RuntimeError(f"Expected 64 generated assets, found {len(records)}")
 
     if not hasattr(unreal, "InterchangeManager"):
         raise RuntimeError("Unreal Interchange Python API is unavailable. Enable Interchange plugins.")
@@ -175,7 +175,7 @@ def main():
         imported_paths.append(import_one(manager, asset_root, record))
         preview_paths.append(import_preview(asset_root, record))
 
-    if len(imported_paths) != 28 or len(preview_paths) != 28:
+    if len(imported_paths) != 64 or len(preview_paths) != 64:
         raise RuntimeError(
             f"Imported {len(imported_paths)} of 28 Static Meshes and "
             f"{len(preview_paths)} of 28 preview textures."
