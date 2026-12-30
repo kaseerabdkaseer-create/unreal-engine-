@@ -41,7 +41,9 @@ Source-contract and runner-preflight checks do not replace a full engine compile
 
 ## Development roadmap
 
-Read `docs/FRONTLINE_FINAL_DEVELOPMENT_ROADMAP_AR.md` for the authoritative phased plan, Generals/Zero Hour design translation, asset-quality gates, Android acceptance and release criteria. The detailed research is in `docs/GENERALS_REFERENCE_RESEARCH_AR.md`.
+Read `docs/FRONTLINE_FINAL_DEVELOPMENT_ROADMAP_AR.md` for the authoritative phased plan (v1.2), Generals/Zero Hour design translation, asset-quality gates, Android acceptance and release criteria. The detailed research is in `docs/GENERALS_REFERENCE_RESEARCH_AR.md`.
+
+The full player-facing experience — first launch, brand opening, local profile, optional accounts, in-game privacy, menus, deployment, audio, graphics, accessibility and professional polish — is specified in `docs/FRONTLINE_PLAYER_EXPERIENCE_AND_POLISH_SPEC_AR.md`, with the screen journey in `docs/FRONTLINE_SCREEN_FLOW.md`.
 
 The official website is a separate required launch workstream. Its scope is documented in `docs/FRONTLINE_OFFICIAL_WEBSITE_PLAN_AR.md`; implementation is intentionally deferred until the current visual-preview APK task is closed.
 
