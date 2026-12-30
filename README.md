@@ -29,7 +29,7 @@ The repository/workspace is named **Unreal**. The internal C++ game module remai
 The repository contains Unreal source and asset-generation tools. It is **not yet a verified playable Unreal build**:
 
 - The Unreal game module has not yet been compiled against the complete Unreal Engine 5.9 installation on the laptop.
-- The latest full 64-asset production run, `52850252360`, passed GLB, PBR-map and mobile-metadata validation. It includes the Q4 Batch2 building updates only; the newer Batch3, Batch4, Batch5 and fictional-equipment studies are still being checked and have not yet been merged into the production package.
+- The latest full 64-asset production run, `52850252360`, passed GLB, PBR-map and mobile-metadata validation and includes Q4 Batch2 integration only. Batch3, Batch4 and polished Batch5 studies have separately passed geometry validation. Batch6 fictional modules and Batch7's 24 specialist-unit studies are still being tested and are not yet merged into the production package.
 - Unreal Editor import, C++ integration, runtime play, Android touch/performance testing and game APK packaging remain pending for the laptop stage.
 - Q4 is **not** being packaged as a phone-preview APK. Its source models and review sheets are being completed for direct Unreal integration.
 
@@ -66,4 +66,4 @@ The Blender generator now defines six Environment entries: AlloyDeposit, RoadStr
 - [Workshop Q4 hero-study postmortem](docs/FRONTLINE_Q4_WORKSHOP_HERO_STUDY_POSTMORTEM_AR.md) records verified causes, fixes and pending checks without marking the model accepted prematurely.
 - [Q4 Blender skill research](docs/FRONTLINE_Q4_SKILL_RESEARCH_AR.md) records the skills reviewed and why only Blender 5.0.1-compatible helpers are executable in the current pipeline.
 - [FRONTLINE Blender Modeler skill](.agents/skills/blender-modeler/SKILL.md) provides editable-source iteration, measured geometry checks and fixed eight-view review sheets. Its smoke test passed on Blender 5.0.1 in run [52830393790](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52830393790).
-- Q4 asset generation is isolated on `feature/frontline-asset-art-q4`. It does not change the phone-preview APK branch. Per-asset review sheets are added to the source/review artifacts only, not to the APK payload.
+- Q4 asset generation is isolated on `feature/frontline-asset-art-q4`. No Q4 APK is planned: the Blender source and accepted GLB assets will be integrated directly in Unreal Engine 5.9 on the laptop. The actual game APK is a later release step after Unreal integration and device validation.
