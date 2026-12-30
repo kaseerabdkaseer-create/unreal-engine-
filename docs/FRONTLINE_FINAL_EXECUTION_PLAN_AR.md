@@ -294,4 +294,7 @@ Naval Base / Shipyard وDock والسفن وحاملة طائرات أصلية �
 **قاعدة الفصل:** معاينة المجسمات على الهاتف الآن؛ استيراد Unreal وربط C++ وترجمة اللعبة لاحقاً على اللابتوب. لا يُعدّ أي منهما إثباتاً لنجاح الآخر.
 
 
-تحديث تجهيز الحزمة: أضيف مخرج `frontline-phone-asset-preview-kit` إلى Workflow Blender. التشغيل [52775174535](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52775174535) بدأ على commit `a9f2513f2302cdd6858a599c7fb778a212a14654`؛ حالته عند آخر فحص `in_progress`، ولذلك لم نثبت بعد أن Artifact الهاتف أصبح جاهزاً للتنزيل.
+تحديث تجهيز الهاتف: نجح Workflow المستقل [run 52776039363](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52776039363) في تنزيل Artifact Blender الناجح السابق وتجهيز حزمة الهاتف ورفعها. Artifact `frontline-phone-asset-preview-kit` ID `18251067672` بحجم `206,044,893` بايت. تم تنزيل ZIP وفحصه: 64 GLB + 64 PNG + manifest + README؛ لا توجد ملفات `.blend`، والأعداد 46 canonical + Bastion legacy + 8 vehicles + 9 environment صحيحة. انتهى التشغيل `success`.
+
+
+**بوابة المعاينة على الهاتف:** حزمة المحتوى أصبحت جاهزة ومتحققاً منها؛ لا نعتبر APK المعرض نفسه منجزاً بعد. المرحلة التالية استخدام هذه الحزمة على هاتف المستخدم في أداة/مشروع عرض GLB مناسب، ثم التحقق من فتح النماذج وحركتها وخاماتها قبل مراجعة الشكل. لا يتطلب ذلك Unreal أو اللابتوب.
