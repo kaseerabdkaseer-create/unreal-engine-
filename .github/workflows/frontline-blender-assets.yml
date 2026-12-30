@@ -343,6 +343,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: frontline-phone-asset-preview-kit
-          path: \${{ runner.temp }}/frontline-phone-preview/
+          path: ${{ runner.temp }}/frontline-phone-preview/
           if-no-files-found: error
           retention-days: 30
