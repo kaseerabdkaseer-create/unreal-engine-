@@ -39,16 +39,16 @@ for folder in (BUILDINGS, VEHICLES, ENVIRONMENT, PREVIEWS, BLEND_SOURCES):
 PALETTE = {
     # Mid-tone industrial palette: readable on mobile screens without losing
     # dark trims, glass contrast or the cyan FRONTLINE identity.
-    "concrete": (0.36, 0.40, 0.41, 1),
-    "dark": (0.105, 0.135, 0.16, 1),
-    "steel": (0.31, 0.40, 0.47, 1),
+    "concrete": (0.46, 0.49, 0.50, 1),
+    "dark": (0.13, 0.16, 0.19, 1),
+    "steel": (0.42, 0.50, 0.56, 1),
     "alloy": (0.57, 0.66, 0.69, 1),
     "ore": (0.20, 0.64, 0.70, 1),
     "sand": (0.66, 0.58, 0.42, 1),
-    "olive": (0.31, 0.42, 0.31, 1),
+    "olive": (0.40, 0.48, 0.36, 1),
     "hazard": (0.96, 0.64, 0.19, 1),
     "cyan": (0.13, 0.79, 0.86, 1),
-    "blue": (0.13, 0.42, 0.64, 1),
+    "blue": (0.19, 0.48, 0.68, 1),
     "water": (0.025, 0.19, 0.28, 1),
     "glass": (0.17, 0.45, 0.52, 1),
     "warm": (0.86, 0.47, 0.23, 1),
@@ -904,6 +904,305 @@ FACILITY_PROFILES = {
 }
 
 
+FACILITY_VISUAL_SIGNATURES = {
+    # Shared
+    "OperationsCenter": "ops_command_spire",
+    "Refinery": "refinery_tank_gallery",
+    "ResourceSilo": "resource_silo_cluster",
+    "AirfieldControlTower": "airfield_observation_cab",
+    "RepairDepot": "repair_triple_service_frame",
+    "ForwardOutpost": "fortress_perimeter",
+    # Industrial doctrine
+    "HeavyFabricator": "heavy_fabrication_gantry",
+    "PrecisionAssemblyHall": "precision_clean_spine",
+    "MaterialsFoundry": "foundry_furnace_cluster",
+    "PowerSubstation": "power_substation_bus_frame",
+    "GridControlPlant": "grid_control_truss",
+    "ReinforcedWarehouse": "reinforced_warehouse_gate",
+    "AutomatedServiceWorks": "automated_robotic_service_line",
+    "InfrastructureBureau": "infrastructure_stepped_tower",
+    "HeavyTransportDepot": "heavy_transport_freight_rack",
+    "IndustrialResearchAnnex": "industrial_research_terrace",
+    # Rapid-supply doctrine
+    "DispatchCenter": "dispatch_portal",
+    "ForwardSupplyDepot": "forward_supply_canopy",
+    "TransitHub": "transit_docking_spine",
+    "MobileWorkshopStation": "mobile_modular_workshop",
+    "CargoTerminal": "cargo_loading_arch",
+    "RouteCoordinationCenter": "route_coordination_bridge",
+    "FieldEngineeringBase": "field_engineering_crane_yard",
+    "SupplyRelayStation": "supply_relay_spire",
+    "ExpansionCommandPost": "expansion_modular_command",
+    "LogisticsPlanningOffice": "logistics_elevated_planner",
+    # Signal and research doctrine
+    "AdvancedResearchCenter": "advanced_observatory_crown",
+    "DataCenter": "data_cooling_farm",
+    "SensorArray": "sensor_radial_array",
+    "CommunicationsAmplifier": "communications_signal_frame",
+    "SimulationCenter": "simulation_resonance_ring",
+    "MaterialsLab": "materials_test_platform",
+    "SignalAnalysisLab": "signal_analysis_dish",
+    "RemoteSurveyStation": "remote_survey_tripod",
+    "ExperimentalSystemsLab": "experimental_globe_ring",
+    "CommandArchive": "command_archive_stack",
+}
+
+
+def apply_facility_visual_signature(
+    name, body_w, body_d, footprint_x, footprint_y, base_z, height, primary, accent
+):
+    """Add a function-led, large-scale silhouette cue to a profiled facility."""
+    signature = FACILITY_VISUAL_SIGNATURES[name]
+    top = base_z + height
+    center = base_z + height * 0.5
+
+    # These four have distinctive primary geometry in their base recipes already.
+    if signature in {
+        "refinery_tank_gallery",
+        "resource_silo_cluster",
+        "foundry_furnace_cluster",
+        "sensor_radial_array",
+        "simulation_resonance_ring",
+        "experimental_globe_ring",
+    }:
+        return
+
+    if signature == "ops_command_spire":
+        box(name + "_sig_command_spine", (0, 0.3, center), (body_w * 0.34, body_d * 0.36, height * 1.05), "dark", 0.12)
+        box(name + "_sig_command_bridge", (0, 0.3, base_z + height * 0.82), (body_w * 0.96, body_d * 0.20, 0.62), "steel", 0.07)
+        for side in (-1, 1):
+            x = side * body_w * 0.43
+            beam(name + "_sig_command_mast", (x, body_d * 0.30, 2.0), (x, body_d * 0.30, top + 3.2), 0.11, "alloy")
+            torus(name + "_sig_command_ring", (x, body_d * 0.30, top + 2.55), 0.48, 0.07, accent)
+        cyl(name + "_sig_command_beacon", (0, 0.3, top + 1.0), 0.48, 0.42, accent, 20)
+
+    elif signature == "airfield_observation_cab":
+        box(name + "_sig_control_stem", (0, 0.25, base_z + height * 0.47), (body_w * 0.24, body_d * 0.25, height * 0.96), "steel", 0.10)
+        box(name + "_sig_control_cabin", (0, 0.25, base_z + height * 0.93), (body_w * 0.92, body_d * 0.86, height * 0.26), "glass", 0.10)
+        box(name + "_sig_control_canopy", (0, 0.25, base_z + height * 1.08), (body_w * 1.04, body_d * 0.98, 0.34), "dark", 0.06)
+        box(name + "_sig_control_gallery", (0, -body_d * 0.54, base_z + height * 0.86), (body_w * 1.18, 0.42, 0.30), accent, 0.05)
+        beam(name + "_sig_control_radar", (0, 0.25, top + 0.2), (0, 0.25, top + 2.8), 0.08, "alloy")
+
+    elif signature == "repair_triple_service_frame":
+        for x in (-body_w * 0.34, 0, body_w * 0.34):
+            for side in (-1, 1):
+                beam(name + "_sig_repair_leg", (x + side * body_w * 0.11, -body_d * 0.12, 0.9), (x + side * body_w * 0.11, -body_d * 0.12, top + 1.2), 0.14, "alloy")
+            beam(name + "_sig_repair_crossbar", (x - body_w * 0.11, -body_d * 0.12, top + 1.2), (x + body_w * 0.11, -body_d * 0.12, top + 1.2), 0.16, accent)
+            box(name + "_sig_repair_pad", (x, -body_d * 0.18, 0.82), (body_w * 0.22, body_d * 0.60, 0.18), "dark", 0.04)
+
+    elif signature == "fortress_perimeter":
+        for x in (-footprint_x * 0.40, footprint_x * 0.40):
+            for y in (-footprint_y * 0.36, footprint_y * 0.36):
+                box(name + "_sig_guard_tower", (x, y, base_z + height * 0.47), (1.55, 1.55, height * 0.98), "dark", 0.08)
+                box(name + "_sig_guard_cap", (x, y, base_z + height * 0.98), (2.05, 2.05, 0.42), accent, 0.05)
+        for y in (-footprint_y * 0.36, footprint_y * 0.36):
+            box(name + "_sig_reinforced_wall", (0, y, 1.65), (footprint_x * 0.78, 0.58, 2.25), "concrete", 0.08)
+        box(name + "_sig_gatehouse", (0, -footprint_y * 0.37, base_z + 2.0), (body_w * 0.42, 0.78, 3.6), "steel", 0.08)
+
+    elif signature == "heavy_fabrication_gantry":
+        for y in (-body_d * 0.30, body_d * 0.30):
+            for x in (-body_w * 0.43, body_w * 0.43):
+                beam(name + "_sig_fabricator_leg", (x, y, 0.95), (x, y, top + 2.7), 0.18, "alloy")
+            beam(name + "_sig_fabricator_girder", (-body_w * 0.43, y, top + 2.7), (body_w * 0.43, y, top + 2.7), 0.22, accent)
+            box(name + "_sig_fabricator_trolley", (0, y, top + 1.7), (2.25, 1.55, 1.45), "dark", 0.07)
+            beam(name + "_sig_fabricator_hoist", (0, y, top + 1.0), (0, y, top - 1.8), 0.09, "alloy")
+
+    elif signature == "precision_clean_spine":
+        box(name + "_sig_precision_spine", (0, 0.22, base_z + height * 0.66), (body_w * 0.32, body_d * 0.40, height * 0.82), "glass", 0.10)
+        for side in (-1, 1):
+            x = side * body_w * 0.34
+            box(name + "_sig_clean_wing", (x, 0.35, base_z + height * 0.33), (body_w * 0.34, body_d * 0.72, height * 0.62), "white", 0.10)
+            box(name + "_sig_clean_roof", (x, 0.35, base_z + height * 0.66), (body_w * 0.38, body_d * 0.78, 0.28), accent, 0.035)
+        beam(name + "_sig_clean_conveyor", (-body_w * 0.46, -body_d * 0.36, 1.2), (body_w * 0.46, -body_d * 0.36, 1.2), 0.13, "alloy")
+
+    elif signature == "power_substation_bus_frame":
+        for x in (-body_w * 0.40, body_w * 0.40):
+            beam(name + "_sig_substation_pylon", (x, body_d * 0.30, 0.8), (x, body_d * 0.30, top + 2.4), 0.14, "alloy")
+        for z in (top + 0.55, top + 1.65):
+            beam(name + "_sig_substation_bus", (-body_w * 0.48, body_d * 0.30, z), (body_w * 0.48, body_d * 0.30, z), 0.12, accent)
+        for x in (-body_w * 0.26, 0, body_w * 0.26):
+            box(name + "_sig_substation_transformer", (x, -body_d * 0.28, 1.9), (2.5, 2.5, 2.2), "steel", 0.08)
+
+    elif signature == "grid_control_truss":
+        for x in (-body_w * 0.42, body_w * 0.42):
+            for y in (-body_d * 0.32, body_d * 0.32):
+                beam(name + "_sig_grid_leg", (x, y, 0.8), (x, y, top + 2.5), 0.12, "alloy")
+        for z in (top + 0.5, top + 1.8):
+            beam(name + "_sig_grid_crossbar", (-body_w * 0.44, 0, z), (body_w * 0.44, 0, z), 0.13, accent)
+        beam(name + "_sig_grid_diagonal_a", (-body_w * 0.42, -body_d * 0.32, top + 0.5), (body_w * 0.42, body_d * 0.32, top + 1.8), 0.07, "steel")
+        beam(name + "_sig_grid_diagonal_b", (body_w * 0.42, -body_d * 0.32, top + 0.5), (-body_w * 0.42, body_d * 0.32, top + 1.8), 0.07, "steel")
+
+    elif signature == "reinforced_warehouse_gate":
+        for x in (-body_w * 0.48, body_w * 0.48):
+            box(name + "_sig_warehouse_buttress", (x, -body_d * 0.10, center), (1.25, body_d * 0.95, height * 1.02), "dark", 0.08)
+        box(name + "_sig_warehouse_gate", (0, -body_d * 0.53, base_z + height * 0.32), (body_w * 0.54, 0.30, height * 0.56), "steel", 0.07)
+        box(name + "_sig_warehouse_armour_cap", (0, 0.20, top + 0.35), (body_w * 1.12, body_d * 1.12, 0.56), "dark", 0.06)
+
+    elif signature == "automated_robotic_service_line":
+        beam(name + "_sig_robot_overhead_rail", (-body_w * 0.43, 0.25, top + 1.9), (body_w * 0.43, 0.25, top + 1.9), 0.18, "alloy")
+        for x in (-body_w * 0.30, body_w * 0.30):
+            beam(name + "_sig_robot_arm_upper", (x, 0.25, top + 1.7), (x * 0.78, -body_d * 0.20, base_z + height * 0.52), 0.20, accent)
+            beam(name + "_sig_robot_arm_lower", (x * 0.78, -body_d * 0.20, base_z + height * 0.52), (x * 0.52, -body_d * 0.40, 2.2), 0.16, "alloy")
+            cyl(name + "_sig_robot_joint", (x * 0.78, -body_d * 0.20, base_z + height * 0.52), 0.38, 0.45, "dark", 16)
+        box(name + "_sig_robot_service_lane", (0, -body_d * 0.42, 0.95), (body_w * 0.62, body_d * 0.24, 0.22), "dark", 0.03)
+
+    elif signature == "infrastructure_stepped_tower":
+        for index, scale in enumerate((1.0, 0.78, 0.56)):
+            z = base_z + height * (0.25 + index * 0.24)
+            box(name + "_sig_bureau_tier", (0, 0.28 + index * 0.20, z), (body_w * scale, body_d * scale, height * 0.34), "concrete" if index == 0 else "steel", 0.10)
+        for x in (-body_w * 0.30, 0, body_w * 0.30):
+            box(name + "_sig_bureau_pillar", (x, -body_d * 0.54, base_z + 1.8), (0.58, 0.58, 3.6), "alloy", 0.04)
+
+    elif signature == "heavy_transport_freight_rack":
+        for x in (-body_w * 0.43, body_w * 0.43):
+            for y in (-body_d * 0.28, body_d * 0.28):
+                beam(name + "_sig_freight_rack_post", (x, y, 0.8), (x, y, top + 1.8), 0.15, "alloy")
+            for z in (base_z + 2.2, base_z + 4.4, top + 1.8):
+                beam(name + "_sig_freight_shelf", (x, -body_d * 0.32, z), (x, body_d * 0.32, z), 0.13, accent)
+        beam(name + "_sig_freight_gantry", (-body_w * 0.43, body_d * 0.28, top + 1.8), (body_w * 0.43, body_d * 0.28, top + 1.8), 0.20, "steel")
+
+    elif signature == "industrial_research_terrace":
+        for index, x in enumerate((-body_w * 0.36, 0, body_w * 0.36)):
+            scale = (0.34, 0.46, 0.30)[index]
+            z = base_z + height * (0.35 if index != 1 else 0.55)
+            box(name + "_sig_annex_terrace", (x, 0.22, z), (body_w * scale, body_d * 0.62, height * (0.58 if index == 1 else 0.72)), "glass" if index == 1 else "steel", 0.09)
+        beam(name + "_sig_annex_bridge", (-body_w * 0.30, -0.10, base_z + height * 0.74), (body_w * 0.30, -0.10, base_z + height * 0.74), 0.14, accent)
+
+    elif signature == "dispatch_portal":
+        for x in (-body_w * 0.42, body_w * 0.42):
+            box(name + "_sig_dispatch_leg", (x, -body_d * 0.08, base_z + height * 0.52), (1.2, 1.35, height * 1.10), "steel", 0.08)
+        beam(name + "_sig_dispatch_header", (-body_w * 0.42, -body_d * 0.08, top + 1.2), (body_w * 0.42, -body_d * 0.08, top + 1.2), 0.22, accent)
+        box(name + "_sig_dispatch_control_capsule", (0, -body_d * 0.08, top + 2.0), (body_w * 0.42, body_d * 0.42, 1.45), "glass", 0.10)
+
+    elif signature == "forward_supply_canopy":
+        for x in (-body_w * 0.43, body_w * 0.43):
+            for y in (-body_d * 0.35, body_d * 0.35):
+                beam(name + "_sig_supply_canopy_leg", (x, y, 0.8), (x, y, top + 0.6), 0.13, "alloy")
+        box(name + "_sig_supply_canopy_roof", (0, 0.10, top + 0.8), (body_w * 1.10, body_d * 1.12, 0.30), "steel", 0.05)
+        for x in (-body_w * 0.28, 0, body_w * 0.28):
+            box(name + "_sig_supply_stack", (x, 0.25, 1.6), (body_w * 0.16, body_d * 0.32, 2.5), "sand", 0.06)
+
+    elif signature == "transit_docking_spine":
+        box(name + "_sig_transit_spine", (0, 0.22, base_z + height * 0.58), (body_w * 0.26, body_d * 0.92, height * 0.82), "steel", 0.10)
+        for x in (-body_w * 0.42, body_w * 0.42):
+            for y in (-body_d * 0.28, body_d * 0.28):
+                box(name + "_sig_transit_dock", (x, y, base_z + height * 0.26), (body_w * 0.24, body_d * 0.30, height * 0.44), "concrete", 0.08)
+        beam(name + "_sig_transit_link", (-body_w * 0.45, -body_d * 0.10, base_z + height * 0.74), (body_w * 0.45, -body_d * 0.10, base_z + height * 0.74), 0.13, accent)
+
+    elif signature == "mobile_modular_workshop":
+        for index, (x, y, z, scale) in enumerate((
+            (-body_w * 0.25, 0.25, 1.9, 0.72),
+            (body_w * 0.25, 0.25, 2.7, 0.82),
+            (0, body_d * 0.32, 3.4, 0.48),
+        )):
+            box(name + "_sig_workshop_module", (x, y, z), (body_w * 0.42 * scale, body_d * 0.48 * scale, 2.4 * scale), "steel" if index != 2 else "olive", 0.07)
+        beam(name + "_sig_workshop_service_pipe", (-body_w * 0.42, -body_d * 0.30, 2.8), (body_w * 0.42, -body_d * 0.30, 2.8), 0.14, accent)
+
+    elif signature == "cargo_loading_arch":
+        for x in (-body_w * 0.45, body_w * 0.45):
+            beam(name + "_sig_cargo_arch_leg", (x, -body_d * 0.20, 0.9), (x, -body_d * 0.20, top + 2.0), 0.22, "alloy")
+        beam(name + "_sig_cargo_arch_roof", (-body_w * 0.45, -body_d * 0.20, top + 2.0), (body_w * 0.45, -body_d * 0.20, top + 2.0), 0.26, accent)
+        for x in (-body_w * 0.28, 0, body_w * 0.28):
+            box(name + "_sig_cargo_loading_bay", (x, -body_d * 0.30, base_z + height * 0.40), (body_w * 0.18, 0.24, height * 0.65), "dark", 0.04)
+
+    elif signature == "route_coordination_bridge":
+        for x in (-body_w * 0.44, body_w * 0.44):
+            beam(name + "_sig_route_pylon", (x, 0.30, 0.8), (x, 0.30, top + 2.4), 0.15, "alloy")
+        beam(name + "_sig_route_bridge", (-body_w * 0.52, 0.30, top + 2.0), (body_w * 0.52, 0.30, top + 2.0), 0.22, accent)
+        box(name + "_sig_route_control_deck", (0, 0.30, top + 2.5), (body_w * 0.32, body_d * 0.40, 1.1), "glass", 0.08)
+        for x in (-body_w * 0.30, 0, body_w * 0.30):
+            beam(name + "_sig_route_drop", (x, 0.30, top + 1.6), (x, 0.30, top + 0.1), 0.08, "steel")
+
+    elif signature == "field_engineering_crane_yard":
+        for x in (-body_w * 0.42, body_w * 0.42):
+            beam(name + "_sig_engineering_crane_leg", (x, body_d * 0.30, 0.7), (x, body_d * 0.30, top + 3.0), 0.18, "alloy")
+        beam(name + "_sig_engineering_crane_boom", (-body_w * 0.45, body_d * 0.30, top + 3.0), (body_w * 0.45, body_d * 0.30, top + 3.0), 0.20, accent)
+        beam(name + "_sig_engineering_hook", (body_w * 0.20, body_d * 0.30, top + 2.8), (body_w * 0.20, body_d * 0.30, top - 1.0), 0.09, "dark")
+
+    elif signature == "supply_relay_spire":
+        cyl(name + "_sig_supply_relay_core", (0, 0.25, base_z + height * 0.58), body_w * 0.13, height * 1.18, "steel", 24)
+        for z, radius in ((base_z + height * 0.42, body_w * 0.22), (base_z + height * 0.72, body_w * 0.30), (base_z + height * 0.96, body_w * 0.36)):
+            torus(name + "_sig_supply_relay_ring", (0, 0.25, z), radius, 0.13, accent)
+        for angle in (0, 120, 240):
+            a = math.radians(angle)
+            x, y = math.cos(a) * body_w * 0.42, 0.25 + math.sin(a) * body_d * 0.42
+            beam(name + "_sig_supply_relay_mast", (x, y, 1.0), (x, y, top + 1.1), 0.10, "alloy")
+
+    elif signature == "expansion_modular_command":
+        for x in (-body_w * 0.30, body_w * 0.30):
+            for y in (-body_d * 0.28, body_d * 0.28):
+                beam(name + "_sig_expansion_stilt", (x, y, 0.75), (x, y, base_z + height * 0.72), 0.16, "alloy")
+        box(name + "_sig_expansion_command_pod", (0, 0.10, base_z + height * 0.84), (body_w * 0.58, body_d * 0.62, height * 0.42), "glass", 0.08)
+        for side in (-1, 1):
+            beam(name + "_sig_expansion_arm", (side * body_w * 0.22, 0.10, base_z + height * 0.64), (side * body_w * 0.58, 0.10, base_z + height * 0.64), 0.16, accent)
+            box(name + "_sig_expansion_pod", (side * body_w * 0.60, 0.10, base_z + height * 0.48), (body_w * 0.20, body_d * 0.28, 1.3), "steel", 0.06)
+
+    elif signature == "logistics_elevated_planner":
+        for x in (-body_w * 0.36, body_w * 0.36):
+            for y in (-body_d * 0.25, body_d * 0.25):
+                beam(name + "_sig_logistics_pillar", (x, y, 0.8), (x, y, base_z + height * 0.72), 0.13, "alloy")
+        box(name + "_sig_logistics_control_deck", (0, 0.20, base_z + height * 0.80), (body_w * 0.78, body_d * 0.68, height * 0.40), "glass", 0.10)
+        torus(name + "_sig_logistics_route_ring", (0, 0.20, base_z + height * 0.54), body_w * 0.40, 0.12, accent)
+
+    elif signature == "advanced_observatory_crown":
+        cyl(name + "_sig_observatory_base", (0, 0.20, base_z + height * 0.74), body_w * 0.30, 1.0, "dark", 28)
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=12, radius=body_w * 0.23, location=(0, 0.20, top + body_w * 0.16))
+        finish_obj(bpy.context.object, "glass", 0.0, True).name = name + "_sig_observatory_dome"
+        torus(name + "_sig_observatory_ring", (0, 0.20, top + body_w * 0.16), body_w * 0.25, 0.12, accent)
+        for angle in (0, 90, 180, 270):
+            a = math.radians(angle)
+            x, y = math.cos(a) * body_w * 0.42, 0.20 + math.sin(a) * body_d * 0.42
+            box(name + "_sig_observatory_pod", (x, y, base_z + height * 0.36), (2.2, 2.6, height * 0.48), "steel", 0.08)
+
+    elif signature == "data_cooling_farm":
+        for x in (-body_w * 0.35, 0, body_w * 0.35):
+            cyl(name + "_sig_data_cooling_tower", (x, body_d * 0.28, base_z + 2.8), 1.45, 5.5, "concrete", 24)
+            torus(name + "_sig_data_cooling_lip", (x, body_d * 0.28, base_z + 5.5), 1.32, 0.10, accent)
+            cyl(name + "_sig_data_fan", (x, body_d * 0.28, base_z + 5.65), 0.85, 0.18, "dark", 20)
+        beam(name + "_sig_data_pipe", (-body_w * 0.48, body_d * 0.28, base_z + 1.8), (body_w * 0.48, body_d * 0.28, base_z + 1.8), 0.12, "alloy")
+
+    elif signature == "materials_test_platform":
+        box(name + "_sig_materials_test_platform", (0, 0.22, 1.1), (body_w * 0.88, body_d * 0.66, 0.42), "dark", 0.05)
+        for x in (-body_w * 0.30, 0, body_w * 0.30):
+            cyl(name + "_sig_materials_vessel", (x, body_d * 0.22, base_z + 3.4), 1.08, 5.7, "glass", 24)
+            torus(name + "_sig_materials_collar", (x, body_d * 0.22, base_z + 4.5), 1.12, 0.08, accent)
+            beam(name + "_sig_materials_pipe", (x, body_d * 0.22, base_z + 6.0), (x, -body_d * 0.34, base_z + 6.0), 0.10, "alloy")
+
+    elif signature == "communications_signal_frame":
+        for x in (-body_w * 0.44, body_w * 0.44):
+            beam(name + "_sig_comms_pylon", (x, 0.25, 0.8), (x, 0.25, top + 3.8), 0.14, "alloy")
+            for z in (top + 1.0, top + 2.6, top + 3.6):
+                torus(name + "_sig_comms_ring", (x, 0.25, z), 0.62, 0.07, accent)
+        for z in (top + 1.8, top + 3.4):
+            beam(name + "_sig_comms_bridge", (-body_w * 0.44, 0.25, z), (body_w * 0.44, 0.25, z), 0.13, "steel")
+
+    elif signature == "signal_analysis_dish":
+        beam(name + "_sig_analysis_support", (body_w * 0.10, body_d * 0.18, base_z + 2.0), (body_w * 0.10, body_d * 0.18, top + 3.5), 0.16, "alloy")
+        torus(name + "_sig_analysis_dish_rim", (body_w * 0.10, -body_d * 0.18, top + 2.2), body_w * 0.23, 0.18, accent, rotation=(math.pi / 2.0, 0, 0))
+        cyl(name + "_sig_analysis_dish_face", (body_w * 0.10, -body_d * 0.24, top + 2.2), body_w * 0.20, 0.16, "glass", 28, rotation=(math.pi / 2.0, 0, 0))
+        beam(name + "_sig_analysis_feed", (body_w * 0.10, -body_d * 0.42, top + 2.2), (body_w * 0.10, -body_d * 0.42, top + 1.0), 0.08, "alloy")
+
+    elif signature == "remote_survey_tripod":
+        apex = Vector((0, 0.20, top + 1.4))
+        for angle in (0, 120, 240):
+            a = math.radians(angle)
+            foot = Vector((math.cos(a) * body_w * 0.42, 0.20 + math.sin(a) * body_d * 0.42, 0.75))
+            beam(name + "_sig_survey_leg", foot, apex, 0.18, "alloy")
+        cyl(name + "_sig_survey_platform", (0, 0.20, top + 1.25), body_w * 0.25, 0.48, "steel", 24)
+        torus(name + "_sig_survey_dish", (0, 0.20, top + 2.0), body_w * 0.22, 0.12, accent, rotation=(math.pi / 2.0, 0, 0))
+        beam(name + "_sig_survey_mast", (0, 0.20, top + 1.4), (0, 0.20, top + 5.0), 0.10, "alloy")
+
+    elif signature == "command_archive_stack":
+        for x in (-body_w * 0.32, 0, body_w * 0.32):
+            for level in range(3):
+                box(name + "_sig_archive_block", (x, body_d * 0.28, base_z + 1.7 + level * height * 0.27), (body_w * 0.22, body_d * 0.28, height * 0.28), "dark", 0.06)
+            for z in (base_z + 2.2, base_z + 4.2, base_z + 6.2):
+                box(name + "_sig_archive_index", (x, -body_d * 0.20, z), (body_w * 0.12, 0.12, 0.18), accent, 0.02)
+
+    else:
+        raise RuntimeError(f"No architectural signature builder for {name}: {signature}")
+
+
 def make_profiled_facility(name):
     """Build a distinct first-pass architectural silhouette for a canonical facility."""
     form, detail, footprint_x, footprint_y, height, primary, accent = FACILITY_PROFILES[name]
@@ -1063,6 +1362,10 @@ def make_profiled_facility(name):
             box(name + "_archive_stack", (x, body_d * 0.30, base_z + height * 0.30), (2.0, 1.7, height * 0.55), "dark", 0.05)
             for z in range(1, int(height * 0.55), 2):
                 box(name + "_archive_index_light", (x, -body_d * 0.57, base_z + z + 0.6), (1.1, 0.06, 0.12), accent, 0.01)
+
+    apply_facility_visual_signature(
+        name, body_w, body_d, footprint_x, footprint_y, base_z, height, primary, accent
+    )
 
 BUILDING_GENERATORS = [
     ("CommandHub", make_command_hub, "Large central HQ with cyan signal rings and twin antennas."),
@@ -1381,7 +1684,7 @@ def setup_preview(name, objects, output_path):
     scene.render.film_transparent = False
     scene.view_settings.view_transform = "AgX"
     scene.view_settings.look = "AgX - Medium High Contrast"
-    scene.view_settings.exposure = 1.25
+    scene.view_settings.exposure = 1.55
     scene.view_settings.gamma = 1.0
     scene.display.shading.light = "STUDIO"
 
@@ -1391,7 +1694,7 @@ def setup_preview(name, objects, output_path):
     background = scene.world.node_tree.nodes.get("Background")
     if background:
         background.inputs["Color"].default_value = (0.22, 0.26, 0.32, 1.0)
-        background.inputs["Strength"].default_value = 1.55
+        background.inputs["Strength"].default_value = 1.80
 
     # A preview-only floor is added after GLB export, so it is not included in
     # the runtime model sent to Unreal.
@@ -1403,7 +1706,7 @@ def setup_preview(name, objects, output_path):
 
     bpy.ops.object.light_add(type="AREA", location=(camera.location.x * 0.72, camera.location.y * 0.72, target.z + max_dimension * 1.85))
     key = bpy.context.object
-    key.data.energy = 30000
+    key.data.energy = 36000
     key.data.shape = "DISK"
     key.data.size = max_dimension * 1.2
     key_direction = target - key.location
@@ -1411,7 +1714,7 @@ def setup_preview(name, objects, output_path):
 
     bpy.ops.object.light_add(type="AREA", location=(-max_dimension * 1.6, max_dimension * 0.95, target.z + max_dimension * 0.9))
     fill = bpy.context.object
-    fill.data.energy = 40000
+    fill.data.energy = 52000
     fill.data.shape = "DISK"
     fill.data.size = max_dimension * 1.0
     fill_direction = target - fill.location
@@ -1419,7 +1722,7 @@ def setup_preview(name, objects, output_path):
 
     bpy.ops.object.light_add(type="AREA", location=(0.0, max_dimension * 1.7, target.z + max_dimension * 1.65))
     rim = bpy.context.object
-    rim.data.energy = 18000
+    rim.data.energy = 22000
     rim.data.shape = "DISK"
     rim.data.size = max_dimension * 0.85
     rim_direction = target - rim.location
@@ -1429,7 +1732,7 @@ def setup_preview(name, objects, output_path):
     # area-light positions scale differently for small units and large bases.
     bpy.ops.object.light_add(type="SUN", location=(max_dimension * 1.4, -max_dimension * 2.0, max_dimension * 2.8))
     sun = bpy.context.object
-    sun.data.energy = 2.0
+    sun.data.energy = 2.3
     sun.data.angle = math.radians(24.0)
     sun_direction = target - sun.location
     sun.rotation_euler = sun_direction.to_track_quat("-Z", "Y").to_euler()
@@ -1497,6 +1800,7 @@ def export_asset(name, builder, description, folder):
         "blend_source": os.path.relpath(blend_source_path, OUT).replace(os.sep, "/"),
         "preview": os.path.relpath(preview_path, OUT).replace(os.sep, "/"),
         "description": description,
+        "visual_signature": FACILITY_VISUAL_SIGNATURES.get(name, "bespoke_" + name),
         "movement_domain": "air" if folder == VEHICLES and name == "Wraith" else ("ground" if folder == VEHICLES else "static"),
         "mesh_object_count": len(mesh_objects),
         "vertex_count": vertex_count,
