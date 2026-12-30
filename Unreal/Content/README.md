@@ -6,7 +6,7 @@ The checked-in generator and latest validated GitHub Actions artifact contain **
 - **8 vehicles:** Surveyor, Engineer, Sentinel, Bulwark, Aegis, Vanguard, Skyguard, Wraith.
 - **9 environment modules:** AlloyDeposit, RoadStraight, BridgeSpan, RockyCover, IndustrialBarrier, WaterSurface, AirfieldRunway, AirfieldApron, AirTrafficControlTower.
 
-Each model is delivered as a combined GLB Static Mesh with embedded 256×256 Base Color/Roughness/Normal PBR textures, one editable `.blend` source project and one PNG preview.
+Each model is delivered as a combined GLB Static Mesh with embedded 512×512 Base Color/Roughness/Normal PBR textures, one editable `.blend` source project and one PNG preview.
 
 ## Automated cloud import
 
