@@ -525,3 +525,33 @@ Unreal 5.9 BuildTool smoke: run 52230422371 passed. It compiled UnrealBuildTool.
 - No successful FRONTLINEEditor compile, successful import of the 28-model package, UAsset persistence, live gameplay, Android APK, installation, or device save/load test is claimed yet.
 
 The next acceptance sequence is: finish the active Editor compile without interruption; rerun it against the 28-model artifact; verify all 28 meshes and 28 textures are saved as UAssets; add StrategicSystemsComplex's runtime building mapping and implementation; validate mobile LOD/collision; inspect the four-asset visual sample in the RTS camera; then resume the full match/runtime and Android release gates.
+
+
+## Production update — round 3 assets and active Editor compile — 30 Dec 2026
+
+### Blender round 3 — verified
+
+- Blender run [52765072285](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52765072285) completed successfully, including generation, GLB validation, PBR/mobile geometry checks, contact sheets and both artifact uploads.
+- The manifest inside the visual-review package was independently read and counted: 64 assets = 47 building meshes (46 canonical + retained Bastion), 8 vehicles and 9 environment assets; 391,816 triangles total.
+- All 64 records contain Base Color, Roughness and Normal surface maps at 512px.
+- Blender artifacts: visual review ID `18248255615` (4,364,148 bytes); original assets ID `18246593780` (595,044,441 bytes).
+- Side-by-side contact-sheet review confirms that the 11 targeted buildings received visible geometric additions. DataCenter, Refinery, MaterialsFoundry, HeavyTransportDepot, ForwardSupplyDepot, TransitHub and ReinforcedWarehouse are more readable than in round 2. Remaining similarity clusters include command/communications facilities, research/technology facilities and forward bases. Vehicles Aegis/Sentinel/Skyguard/Vanguard remain too close in their tracked-vehicle silhouette; Engineer and Surveyor also need stronger role distinction. The 9 environment shapes are visually identifiable, but that does not validate their collision or navigability.
+- Decision: round 3 is a technical success and a partial visual improvement, not final visual acceptance. Do not start a fourth generation round until the 64-pack is inspected in Unreal from RTS gameplay distances.
+
+### Active FRONTLINEEditor run — still in progress
+
+- Run [52741381238](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52741381238) remains `in_progress`; step 13, compiling `FRONTLINEEditor Linux Development`, is active. The latest compiler line currently available is `[2573/3840]` at 14:16:20 UTC. No fatal FRONTLINE C++ compile error is visible up to that point, but there have been no newer compile progress lines in the retrieved log as of 14:32 UTC. This is not enough evidence to declare the task stalled or successful.
+- This run checked out commit `44eba890f5db2a2b4dc75934666c28cf646950d9`. Its workflow and importer are mutually consistent with the older artifact run `52232233320` containing 27 assets. That run does not yet import the latest 64-asset package.
+- Steps 14 (import 27 meshes + 27 textures) and 15 (persist UAssets) are still pending; this run has not produced an Unreal-content artifact.
+- Do not cancel or edit `.github/workflows/frontline-editor-cloud-build.yml`, `Unreal/FRONTLINE.uproject` or `Unreal/Source/**` while the run is active. Once it finishes, update the editor workflow to select the successful 64-asset Blender artifact, assert 47 buildings + 8 vehicles + 9 environment assets and 64 previews, and then run the import/persistence gate.
+
+### APK responsibility boundary
+
+- The standalone buildings-preview APK is a separate visual catalog and is to be created/launched by the user from their device as agreed. It is not the packaged Unreal game and does not prove that the Unreal content is imported or playable.
+- Other APK builds and development tasks that cannot be completed in GitHub/cloud tooling will be handled on the laptop when those gates are reached. Do not conflate the standalone catalog APK with the Unreal Android Development/Shipping game package.
+
+### Current references
+
+- Main execution plan: `docs/FRONTLINE_FINAL_EXECUTION_PLAN_AR.md`.
+- Building visual report: `docs/FRONTLINE_BUILDING_VISUAL_REVIEW_64_AR.md`.
+- Phase 7 physics plan: `docs/FRONTLINE_PHASE_7_PHYSICS_SIMULATION_AR.md`.
