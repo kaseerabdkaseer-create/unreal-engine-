@@ -14,7 +14,9 @@ Updated: 30 December 2026
 - Three selectable command doctrines, local career totals/recent matches and a persistent preferences subset have been added to the source.
 - The 27-model Blender source package passed generation/asset checks; Unreal Editor import and in-game visual acceptance remain unverified.
 - Product design target: 46 distinct buildable buildings (16 shared + 10 unique for each of three command doctrines). Current Unreal source implements ten building types; the other 36 remain planned, not implemented.
-- Army organization, reserve groups, decisive-force muster and StrategicSystemsComplex/superweapon abilities are design-only in `docs/FRONTLINE_ARMY_ORGANIZATION_AND_STRATEGIC_ABILITIES_AR.md`; no C++ implementation or asset is claimed.
+- Army organization, reserve groups, decisive-force muster and strategic abilities remain design-only in `docs/FRONTLINE_ARMY_ORGANIZATION_AND_STRATEGIC_ABILITIES_AR.md`; no C++ implementation is claimed. The controller already has four tactical quick-selection groups (`ControlGroups[4]`), formations and waypoints; the new force assignment/reserve layer must remain separate from those quick groups.
+- A procedural art model for `StrategicSystemsComplex` has been added as the eleventh building entry in the Blender generator. The 28-asset Blender validation run [52753264845](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52753264845) is still generating at the latest check; no GLB/PBR pass, Artifact, Unreal import or C++ visual mapping is claimed yet.
+- Updated source-contract run [52753422675](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52753422675) passed after the 28-asset importer and test contracts were synchronized.
 
 ## Current stage state — phases 1–7
 
