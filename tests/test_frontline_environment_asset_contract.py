@@ -84,6 +84,30 @@ class FrontlineEnvironmentAssetContractTests(unittest.TestCase):
             for token in tokens:
                 self.assertIn(token, block, f"{function_name} missing {token}")
 
+    def test_hero_visual_assets_have_the_first_high_detail_mobile_pass(self):
+        def function_block(function_name):
+            start = self.generator.index(f"def {function_name}(")
+            next_function = self.generator.find("\\ndef ", start + 5)
+            return self.generator[start: next_function if next_function >= 0 else len(self.generator)]
+
+        self.assertIn("def create_surface_texture(name, color, size=512):", self.generator)
+        self.assertIn("create_surface_texture(_material_name, _material_color, 512)", self.generator)
+        self.assertIn('"texture_resolution_px": 512', self.generator)
+        self.assertIn('== 512', self.workflow)
+
+        checks = {
+            "make_workshop": ("Workshop_roof_vent_louvre", "Workshop_bay_bolt", "Workshop_service_pipe"),
+            "make_tracks": ("_track_belt", "_roadwheel_rim", "_drive_sprocket"),
+            "make_vehicle": ("_front_glacis", "_engine_vent_fin", "_commander_hatch"),
+            "make_sentinel": ("Sentinel_sensor_shroud", "Sentinel_optic_guard"),
+            "make_wraith": ("Wraith_fan_blade", "Wraith_wing_signal_panel", "Wraith_canopy_sill"),
+            "make_rocky_cover": ("Eroded mineral surface", "RockyCover_talus", "subdivisions=3"),
+        }
+        for function_name, tokens in checks.items():
+            block = function_block(function_name)
+            for token in tokens:
+                self.assertIn(token, block, f"{function_name} missing {token}")
+
     def test_environment_assets_use_supported_unreal_import_category(self):
         self.assertIn('"environment": "Environment"', self.importer)
         self.assertIn('content_path = f"/Game/FRONTLINE/{category}"', self.importer)
