@@ -914,3 +914,15 @@ Date: 2026-12-30
 - **Important size note:** APK is approximately 782 MB because all 64 GLBs, embedded PBR maps and previews are bundled offline. It is an inspection build, not the production game. For downloading, user should ensure enough device storage and preferably use a reliable Wi-Fi connection.
 - **What remains:** install the APK on a physical Android device and verify first launch, Arabic catalog, category filters, search, one-at-a-time GLB loading, rotate/pinch zoom/pan/reset across all 64 models, memory stability and no crash. User visual feedback is still required; no asset is finally art-approved from the APK build alone.
 - **Next:** obtain user device test and per-asset notes; create/extend VISUAL issue log; schedule focused Q4/bespoke redesign for box-dominant buildings and visually similar vehicles; keep formal feature discussion stage 3.5 after review.
+
+
+## KB-038 — Q3 contact-sheet review: preliminary visual differentiation findings
+- **التاريخ:** 2026-12-30.
+- **المصدر:** Artifact مراجعة Q3 رقم `18266219106`، ويحتوي `contact-sheet-buildings.png` و`contact-sheet-vehicles.png` و`contact-sheet-environment.png` و`asset-manifest.json`.
+- **نطاق الدليل:** 64 أصلاً: 47 مبنى (46 أساسياً + Bastion legacy)، و8 وحدات/مركبات، و9 عناصر بيئية. هذه مراجعة Contact Sheets من زاوية واحدة وحجم مصغر؛ لا تُعد فحصاً فردياً كاملاً للنماذج ولا بديلاً عن اختبار APK على هاتف فعلي.
+- **المباني — ملاحظة أولية:** توجد أشكال مميزة بالفعل، منها أبراج ومصفوفات استشعار وصوامع/منشآت أسطوانية ومنشآت ذات حلقات أو قباب. مع ذلك، يظهر في مجموعة واسعة من المباني تكرار بصري لقلب مستطيل داكن منخفض فوق قاعدة/منصة، محاط بإطار معدني مكشوف أو وحدات خدمات سطحية. يلزم في المراجعة الفردية فحص silhouette من الجهات الأربع وتحديد المباني التي تحتاج إعادة تكوين معماري، لا مجرد إضافة قطع صغيرة.
+- **المركبات — ملاحظة أولية:** Aegis وBulwark وSentinel وSkyguard وVanguard تتقارب في silhouette العام: هيكل مدرع منخفض عريض مع أجزاء علوية مركبة. يلزم تمييز وظيفي واضح في عرض الهيكل، ارتفاعه، توزيع الكتل، وأنظمة السطح، لا الاكتفاء بتبديل قطعة السطح أو اللون. Engineer وSurveyor يظهران كفئة مركبات خدمة، بينما Wraith يملك silhouette جويّاً منفصلاً.
+- **البيئة — ملاحظة أولية:** BridgeSpan وAirTrafficControlTower أكثر وضوحاً كبنى ثلاثية الأبعاد في الصورة العامة. AirfieldApron وAirfieldRunway وRoadStraight وWaterSurface عناصر سطحية وظيفية بطبيعتها ويجب تقييمها ضمن مشهد مركب مع علامات/حواف/وصلات مناسبة؛ IndustrialBarrier يبدو رفيعاً، وRockyCover يحتاج مراجعة مقياس وتكوين عند التكبير.
+- **حدود الحكم:** contact sheets لا تكفي للحكم على الخامات من جميع الزوايا، أو التداخلات والـpivot، أو دقة السطوح داخل الهاتف، أو قراءة الأصل في كاميرا RTS. وجود خرائط PBR في manifest لا يثبت وحده صحة مظهرها.
+- **الخطوة التالية:** بعد تثبيت APK Q3 وتشغيله على Android، نراجع الأصول فردياً بالتدوير والتقريب، ونحوّل ملاحظات المستخدم إلى VISUAL IDs مع المتوقع/المشاهد والأولوية ومعيار القبول. لا يبدأ Q4 redesign قبل تسجيل الملاحظات واعتماد اتجاه المعالجة.
+- **الحالة:** Preliminary desk review complete; device review and user acceptance pending.
