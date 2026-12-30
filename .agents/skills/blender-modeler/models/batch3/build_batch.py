@@ -244,11 +244,14 @@ def build_refinery():
     for x, radius, height in ((8.8, 0.72, 3.8), (10.4, 0.58, 2.8)):
         cylinder(name + "_side_vessel", radius, height,
                  (x, 1.0, 0.82 + height * 0.5), "concrete", 24)
-        beam(name + "_vessel_brace", (x, 0.25, 1.1), (x, 0.25, 3.8),
+        beam(name + "_vessel_brace", (x, 0.45, 1.1), (x, 0.45, 3.8),
              0.055, "alloy", 8)
     beam(name + "_refinery_signal_spire", (4.2, 3.2, 11.2), (4.2, 3.2, 13.306),
          0.06, "cyan", 10)
     ring(name + "_refinery_signal_ring", 0.27, 0.04, (4.2, 3.2, 12.65), "amber")
+    for dx, dy in ((0.25, 0.0), (-0.25, 0.0), (0.0, 0.25), (0.0, -0.25)):
+        beam(name + "_refinery_signal_ring_spoke", (4.2, 3.2, 12.65),
+             (4.2 + dx, 3.2 + dy, 12.65), 0.04, "alloy", 8)
 
 def build_materials_foundry():
     name = "MaterialsFoundry"
