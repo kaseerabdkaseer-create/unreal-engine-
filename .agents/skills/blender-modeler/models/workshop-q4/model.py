@@ -58,14 +58,14 @@ for side in (-1, 1):
     for z in (1.35, 2.15, 2.95, 3.75, 4.55, 5.35):
         box("PortalAmberMarker", (0.10, 0.065, 0.34), (x + side * 0.25, -5.67, z), "amber", 0.012)
 box("PortalHeader", (9.95, 0.44, 0.42), (0.0, -5.37, 6.48), "alloy", 0.045)
-box("PortalRecess", (8.90, 0.16, 4.65), (0.0, -5.34, 3.72), "dark", 0.035)
+box("PortalRecess", (8.90, 0.16, 4.65), (0.0, -5.23, 3.72), "dark", 0.035)
 box("ShutterTopHousing", (8.80, 0.34, 0.48), (0.0, -5.58, 6.02), "steel", 0.045)
 for index in range(9):
     x = -4.0 + index * 1.0
-    box("ShutterVerticalRib", (0.075, 0.105, 4.15), (x, -5.48, 3.58), "alloy", 0.012)
+    box("ShutterVerticalRib", (0.075, 0.105, 4.15), (x, -5.33, 3.58), "alloy", 0.012)
 for x in (-3.9, -2.7, -1.3, 0.0, 1.3, 2.7, 3.9):
     for z in (1.72, 5.45):
-        cylinder("ShutterLatch", 0.042, 0.055, (x, -5.56, z), "amber",
+        cylinder("ShutterLatch", 0.042, 0.055, (x, -5.41, z), "amber",
                  rotation=(math.pi / 2, 0, 0), segments=12)
 
 # 4) Structural facade ribs and separated cladding fields.
@@ -81,7 +81,7 @@ for x in (-6.35, 6.35):
 # 5) An overhead service gantry in front of the hall; it stays within the yard.
 for side in (-1, 1):
     x = side * 5.50
-    box("OverheadGantryLeg", (0.38, 0.42, 7.55), (x, -6.72, 4.53), "alloy", 0.045)
+    box("OverheadGantryLeg", (0.38, 0.42, 7.55), (x, -6.72, 4.475), "alloy", 0.045)
     box("GantryFoot", (0.78, 0.70, 0.22), (x, -6.72, 0.88), "dark", 0.03)
 box("OverheadGantryHeader", (11.45, 0.48, 0.42), (0.0, -6.72, 8.20), "steel", 0.045)
 box("GantryTopSafetyRail", (11.20, 0.10, 0.11), (0.0, -6.72, 8.47), "amber", 0.02)
@@ -107,11 +107,11 @@ for y in (-2.5, 2.5):
 
 # 7) A separate west-side pipe gallery, visibly different from the catwalk.
 for y in (-3.25, 0.0, 3.25):
-    box("WestPipeRackUpright", (0.20, 0.20, 4.75), (-9.60, y, 3.10), "steel", 0.025)
+    box("WestPipeRackUpright", (0.20, 0.20, 4.75), (-9.60, y, 3.075), "steel", 0.025)
     for z in (1.45, 2.35, 3.25, 4.15):
         box("WestPipeRackArm", (0.90, 0.17, 0.13), (-9.25, y, z), "alloy", 0.018)
 for z, material in ((1.45, "steel"), (2.35, "amber"), (3.25, "alloy"), (4.15, "dark")):
-    box("WestServicePipe", (0.14, 6.4, 0.14), (-9.43, 0.0, z), material, 0.03)
+    box("WestServicePipe", (0.14, 6.4, 0.14), (-9.46, 0.0, z), material, 0.03)
 
 # 8) Three roof service modules: each has an enclosure, louvers and an access lip.
 for index, x in enumerate((-4.2, 0.0, 4.2)):
@@ -119,24 +119,24 @@ for index, x in enumerate((-4.2, 0.0, 4.2)):
     box("RoofVentBase", (1.88, 1.46, 0.12), (x, 1.5, 7.25), "dark", 0.022)
     for fin in range(6):
         y = 0.98 + fin * 0.20
-        box("RoofVentLouver", (1.44, 0.075, 0.12), (x, y, 7.62), "alloy", 0.012)
+        box("RoofVentLouver", (1.44, 0.075, 0.12), (x, y, 7.87), "alloy", 0.012)
     box("RoofVentAccessPanel", (0.42, 0.09, 0.26), (x + 0.56, 0.74, 7.55), "amber", 0.018)
 
 # 9) Two tapered exhaust stacks with a broad cap and service rings.
 for side in (-1, 1):
     x = side * 6.75
-    cylinder("ExhaustStack", 0.70, 2.95, (x, 4.0, 8.42), "steel", segments=24, radius_top=0.53)
+    cylinder("ExhaustStack", 0.70, 4.00, (x, 4.0, 8.55), "steel", segments=24, radius_top=0.53)
     cylinder("ExhaustStackFoot", 0.82, 0.22, (x, 4.0, 6.96), "dark", segments=24)
-    cylinder("ExhaustStackCap", 0.66, 0.20, (x, 4.0, 9.99), "alloy", segments=24)
-    cylinder("ExhaustStackRim", 0.59, 0.10, (x, 4.0, 10.14), "amber", segments=24)
+    cylinder("ExhaustStackCap", 0.66, 0.20, (x, 4.0, 10.59), "alloy", segments=24)
+    cylinder("ExhaustStackRim", 0.59, 0.10, (x, 4.0, 10.74), "amber", segments=24)
 
 # 10) Access stair at the front-left corner. Each step overlaps its stringer.
 for index in range(7):
     y = -7.20 + index * 0.34
-    z = 0.86 + index * 0.22
+    z = 0.75 + index * 0.22
     box("AccessStairStep", (0.82, 0.42, 0.18), (-8.80, y, z), "alloy", 0.025)
 for x in (-9.20, -8.40):
-    box("AccessStairStringer", (0.11, 2.65, 1.55), (x, -6.20, 1.72), "steel", 0.02)
+    box("AccessStairStringer", (0.11, 2.65, 1.55), (x, -6.20, 1.48), "steel", 0.02)
 
 # 11) Small functional surface layers: recessed service labels, vents and anchor plates.
 for side in (-1, 1):
