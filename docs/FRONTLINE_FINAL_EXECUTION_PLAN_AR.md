@@ -171,6 +171,8 @@ Naval Base / Shipyard وDock والسفن وحاملة طائرات أصلية �
 
 ## 8. تفاصيل تنفيذ المرحلة السابعة — تحسين فيزياء اللعبة والمحاكاة
 
+**وثيقة التنفيذ والاختبارات التفصيلية:** [المرحلة السابعة — فيزياء اللعبة والمحاكاة](FRONTLINE_PHASE_7_PHYSICS_SIMULATION_AR.md). تتضمن التدقيق الحالي للحركة الأرضية والجوية، وعقد التصادم، وخريطة الاختبار، وبوابات القبول. 
+
 تأتي هذه المرحلة بعد تجهيز الوحدات والخرائط الأساسية، وقبل استكمال أنظمة اللعب والقتال والاقتصاد والخصم. الهدف أن تبدو الحركة والتفاعلات ثابتة ومقنعة وممتعة من منظور RTS، من دون محاكاة ثقيلة لا يحتاجها أسلوب اللعب أو تضر بأداء Android.
 
 ### نطاق العمل
@@ -235,6 +237,7 @@ Naval Base / Shipyard وDock والسفن وحاملة طائرات أصلية �
 - Blender run [52765072285](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52765072285) للجولة الثالثة ما زال قيد التوليد في آخر تحقق؛ لم تصل بعد إلى فحوص GLB/PBR أو Contact Sheets. لا يوجد Artifact لهذه الجولة بعد.
 - FRONTLINEEditor run [52741381238](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52741381238) ما زال عند ترجمة هدف `FRONTLINEEditor Linux Development` في آخر تحقق. يستخدم Artifact تاريخياً من 27 Mesh/27 Preview؛ لم يصل إلى الاستيراد أو حفظ UAssets. لا نعدّل workflow المحرر أو `Unreal/FRONTLINE.uproject` أو `Unreal/Source/**` حتى ينتهي، لأن تغييرات هذه المسارات قد تلغي التشغيل.
 - التدقيق البرمجي أثبت أن enum المباني الحالي يحتوي 10 قيم فقط، وأن واجهة البناء ثابتة بتسعة خيارات. كما كشف موضعي تحميل يحوّلان أي رقم مبنى أكبر من TradeExchange إلى TradeExchange؛ وثّقنا الإصلاح المطلوب وخريطة الأرقام الثابتة 0–46 في وثيقة المرحلة الثانية.
+- **تدقيق فيزياء مبدئي للمصدر:** الحركة الأرضية تستخدم حركة محجوبة وإعادة مسار عند الاصطدام، بينما حركة Wraith الجوية الحالية تنفذ `SetActorLocation(..., false)` دون Sweep؛ كما أن جذر الوحدة يستخدم `BlockAll` عاماً. وثّقنا هذه الفجوات وخطة معالجتها واختبارها في [وثيقة المرحلة السابعة](FRONTLINE_PHASE_7_PHYSICS_SIMULATION_AR.md). هذا تدقيق للمصدر فقط، وليس إثباتاً لسلوك داخل المحرك.
 - لم يبدأ بعد تعديل C++ للـ46، ولم يثبت استيراد حزمة الـ64 داخل Unreal، أو حفظ UAssets، أو APK معاينة، أو اختبار Android. هذه بوابات مستقلة لا تُعد ناجحة بنتيجة Blender أو Source Contract.
 
 ### ترتيب العمل التالي
@@ -250,7 +253,7 @@ Naval Base / Shipyard وDock والسفن وحاملة طائرات أصلية �
 
 ## 13. الوثائق المرجعية
 
-هذه الوثيقة هي المرجع التنفيذي الأعلى. التنفيذ الحالي للمباني مفصل في [المرحلة الأولى: إنتاج النماذج](FRONTLINE_PHASE_1_BUILD_46_BUILDINGS_AR.md) و[المرحلة الثانية: سجل المباني وربطها](FRONTLINE_PHASE_2_BUILDING_REGISTRY_AR.md). تفاصيل تنظيم الجيش والاحتياط والهجمة الحاسمة والقدرات الاستراتيجية في `docs/FRONTLINE_ARMY_ORGANIZATION_AND_STRATEGIC_ABILITIES_AR.md`. مرجع تعريف المنتج وحجم المحتوى والـ46 مبنى وأنماط اللعب والواجهة والخصوصية والدعم هو [FRONTLINE_PRODUCT_VISION_AND_CONTENT_MASTER_AR.md](FRONTLINE_PRODUCT_VISION_AND_CONTENT_MASTER_AR.md). الوثائق التالية مراجع متخصصة لا تضع خطة منافسة:
+هذه الوثيقة هي المرجع التنفيذي الأعلى. تفاصيل فيزياء اللعبة ومحاكاة الحركة والتصادم والقبول موثقة في [المرحلة السابعة — فيزياء اللعبة والمحاكاة](FRONTLINE_PHASE_7_PHYSICS_SIMULATION_AR.md). التنفيذ الحالي للمباني مفصل في [المرحلة الأولى: إنتاج النماذج](FRONTLINE_PHASE_1_BUILD_46_BUILDINGS_AR.md) و[المرحلة الثانية: سجل المباني وربطها](FRONTLINE_PHASE_2_BUILDING_REGISTRY_AR.md). تفاصيل تنظيم الجيش والاحتياط والهجمة الحاسمة والقدرات الاستراتيجية في `docs/FRONTLINE_ARMY_ORGANIZATION_AND_STRATEGIC_ABILITIES_AR.md`. مرجع تعريف المنتج وحجم المحتوى والـ46 مبنى وأنماط اللعب والواجهة والخصوصية والدعم هو [FRONTLINE_PRODUCT_VISION_AND_CONTENT_MASTER_AR.md](FRONTLINE_PRODUCT_VISION_AND_CONTENT_MASTER_AR.md). الوثائق التالية مراجع متخصصة لا تضع خطة منافسة:
 - `docs/ANDROID_ONLY_GAMEPLAY_MASTER_PLAN.md` — تفاصيل أنظمة Android والاقتصاد والعمليات.
 - `docs/GENERALS_MECHANICS_RESEARCH.md` و`docs/GENERALS_INSPIRED_FEATURE_BLUEPRINT.md` — تحليل أنماط RTS وترجمتها إلى FRONTLINE.
 - `docs/GENERALS_BUILDING_REFERENCE_MATRIX.md` — وظيفة كل عائلة مبانٍ ومتطلبات شكلها.
