@@ -24,8 +24,11 @@ def box(name, size, location, material="steel", bevel=0.025, rotation=(0, 0, 0))
     mk.finish(obj, bevel=bevel, segments=3 if bevel >= 0.02 else 1, angle=32)
     return obj
 
-def cylinder(name, radius, depth, location, material="steel", rotation=(0, 0, 0), segments=20):
-    obj = mk.cylinder(name, radius, depth, location=location, rotation=rotation, segments=segments)
+def cylinder(name, radius, depth, location, material="steel", rotation=(0, 0, 0), segments=20, radius_top=None):
+    obj = mk.cylinder(
+        name, radius, depth, location=location, rotation=rotation,
+        segments=segments, radius_top=radius_top
+    )
     obj.data.materials.append(MATS[material])
     mk.finish(obj, bevel=0.012 if radius > 0.05 else 0.006, segments=2, angle=38)
     return obj
