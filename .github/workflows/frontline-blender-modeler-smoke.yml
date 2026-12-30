@@ -1,0 +1,67 @@
+name: FRONTLINE Blender Modeler Skill Smoke Test
+
+on:
+  push:
+    branches:
+      - feature/frontline-asset-art-q4
+    paths:
+      - ".agents/skills/blender-modeler/**"
+      - ".github/workflows/frontline-blender-modeler-smoke.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: frontline-blender-modeler-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  blender-modeler-smoke:
+    name: Verify measured checks and eight-view review on Blender 5.0.1
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install project-pinned Blender and NumPy
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y blender python3-numpy python3-pil
+          blender --version | head -n 2
+          blender --background --python-expr "import numpy; print('BLENDER_NUMPY=available', numpy.__version__)"
+          test "$(blender --version | head -n 1)" = "Blender 5.0.1"
+
+      - name: Run modelling, geometry and eight-view smoke test
+        shell: bash
+        run: |
+          set -euo pipefail
+          OUT="$RUNNER_TEMP/frontline-blender-modeler-smoke"
+          mkdir -p "$OUT"
+          blender --background --factory-startup --python-exit-code 1 \
+            --python .agents/skills/blender-modeler/scripts/run_pipeline.py -- \
+            --model .agents/skills/blender-modeler/tests/frontline_smoke_model.py \
+            --spec .agents/skills/blender-modeler/tests/frontline_smoke_spec.json \
+            --out "$OUT" --mode both --res 256
+          test -s "$OUT/report.json"
+          test -s "$OUT/clay_sheet.png"
+          test -s "$OUT/shaded_sheet.png"
+          test -s "$OUT/model.blend"
+          python3 - "$OUT/report.json" <<'PY'
+          import json, sys
+          report=json.load(open(sys.argv[1], encoding="utf-8"))
+          summary=report.get("summary", {})
+          print("GEOMETRY_SUMMARY", json.dumps(summary, sort_keys=True))
+          assert summary.get("errors", 0) == 0, "Geometry report contains errors"
+          print("FRONTLINE_BLENDER_MODELER_SMOKE=PASS")
+          PY
+
+      - name: Upload smoke evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: FRONTLINE-Blender-Modeler-Smoke
+          path: ${{ runner.temp }}/frontline-blender-modeler-smoke/
+          if-no-files-found: error
+          retention-days: 14
