@@ -4,7 +4,7 @@
 **Target:** Android only, landscape, touch-first  
 **Engine:** Unreal Engine 5.9 / C++  
 **Reference studied:** Command & Conquer: Generals UK PC manual, especially printed pages 13–20 and 26–46, plus public gameplay screenshots.  
-**Originality rule:** Recreate broad RTS functions and player experience, not Generals' copyrighted art, text, icons, faction names, unit names, exact UI layout, sound, maps or models. All production assets and FRONTLINE presentation must be original.\n\n> **Execution precedence:** the phase order and current acceptance gates are controlled by [FRONTLINE_FINAL_EXECUTION_PLAN_AR.md](FRONTLINE_FINAL_EXECUTION_PLAN_AR.md). This blueprint remains the detailed Generals-to-FRONTLINE feature mapping.
+**Originality rule:** Recreate broad RTS functions and player experience, not Generals' copyrighted art, text, icons, faction names, unit names, exact UI layout, sound, maps or models. All production assets and FRONTLINE presentation must be original.\n\n> **Product scope:** [FRONTLINE_PRODUCT_VISION_AND_CONTENT_MASTER_AR.md](FRONTLINE_PRODUCT_VISION_AND_CONTENT_MASTER_AR.md) defines the 45-building roster, modes, launch shell, privacy and support. **Execution precedence:** the phase order and current acceptance gates are controlled by [FRONTLINE_FINAL_EXECUTION_PLAN_AR.md](FRONTLINE_FINAL_EXECUTION_PLAN_AR.md). This blueprint remains the detailed Generals-to-FRONTLINE feature mapping.
 
 ---
 
@@ -98,7 +98,7 @@ These are original names/functions; costs and performance are balance data, not 
 | Bastion | Defensive facility and local protection | Heavy fortified shape and clear allegiance |
 | Repair Bay | Restores eligible friendly vehicles/units | Repair bay and service animation |
 
-The existing Godot building set remains the minimum migration baseline. New building families above are additions only after the existing ten building types and their gameplay loops work.
+The ten modeled buildings are the current art/source baseline, not the final product limit. The complete product target is 45 distinct buildable buildings: 15 shared plus ten unique buildings for each of the three original command doctrines. Implement the shared gameplay-critical buildings first, then the doctrine-specific branches; each entry must add a real gameplay service or decision.
 
 ## 4. Economy, supply and power
 
@@ -240,15 +240,16 @@ These are draft design profiles, not approved balance. Each doctrine must use FR
 ## 10. Game modes and screens
 
 First playable Android delivery:
-- Main Menu with illustrated Play, Continue, Training, Settings and Exit cards.
-- Operation/Map/Difficulty selection using large map thumbnails and concise mission objective cards.
-- Offline Skirmish with a selectable rival AI difficulty.
+- Main Menu with original FRONTLINE identity, illustrated/3D background and Continue, Operations, Skirmish, Training, Career and Settings.
+- Operation/Map/Difficulty selection using original map thumbnails and concise objective cards.
+- Offline Skirmish with a selectable rival AI difficulty and only implemented map/rule options.
 - Training mission with contextual visual prompts.
-- Pause/Resume/Save/Load.
-- Results screen with outcome, score breakdown, objective control, resources, buildings, units and match duration.
+- Pause/Resume/Save/Load and Results screen with outcome, score breakdown, objective control, resources, buildings, units and match duration.
 - Local career/history and saved match list.
+- Help & Support, Privacy Policy, Terms/Legal, Credits and Open-source Notices reachable from the main menu or settings.
+- Story Campaign is a planned final production phase after the core RTS, doctrines, operations, AI, interface and release foundations are stable. Do not expose a nonfunctional campaign button in a public build.
 
-Online multiplayer and replay sharing are later scope, not requirements for the first installable offline APK.
+Online multiplayer and replay sharing remain later scope, not requirements for the first installable offline APK. The complete building target is 45 types, staged as 15 shared and ten unique buildings for each doctrine.
 
 ## 11. Art direction and visual presentation gate
 
@@ -267,9 +268,9 @@ The game must read as a game at first glance:
 
 ### Current Phase A/B parallel delivery
 
-The current Blender generator defines 27 original assets: 10 facilities, 8 unit/vehicle roles (including a VTOL Wraith model), and 9 environment modules. The latest visual source pass upgrades selected hero models and targets 512px PBR maps; the refreshed package still requires its latest Blender pipeline run and Artifact validation. The assets are original stylized industrial art, not final AAA-quality art. The Android build/production panels use image-first card layouts with preview Texture2D paths; until Unreal Editor import is executed, the card may display a compact fallback tile.
+The current Blender generator defines 27 original assets: 10 modeled facilities, 8 unit/vehicle roles (including a VTOL Wraith model), and 9 environment modules. The second 512px PBR package passed Blender/GLB/PBR/mobile-geometry checks in run 52747682940 (Artifact 18240635775). The 45-building product roster is a larger design target and is not represented by these ten current facility meshes. The assets are original stylized industrial art, not final AAA-quality art. The Android build/production panels use image-first card layouts with preview Texture2D paths; until Unreal Editor import is executed, the card may display a compact fallback tile.
 
-The UE import script is designed to create 27 Static Mesh assets (10 buildings, 8 vehicles/units and 9 environment modules) and 27 Texture2D previews in `/Game/FRONTLINE`. The current import workflow still needs a successful full Unreal Engine 5.9 Editor run and a fresh Artifact reference for the upgraded pack. C++ references the future asset paths and keeps temporary mesh fallbacks if import is unavailable.
+The UE import script is designed to create 27 Static Mesh assets (10 buildings, 8 vehicles/units and 9 environment modules) and 27 Texture2D previews in `/Game/FRONTLINE`. The current import workflow still needs a successful full Unreal Engine 5.9 Editor run using the second validated Artifact 18240635775. C++ references the future asset paths and keeps temporary mesh fallbacks if import is unavailable.
 
 
 ### Deployment screen acceptance
