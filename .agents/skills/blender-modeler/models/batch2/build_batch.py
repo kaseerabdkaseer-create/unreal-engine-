@@ -18,6 +18,11 @@ def cli_output():
 OUT = cli_output()
 OUT.mkdir(parents=True, exist_ok=True)
 
+# Reuse the tested Blender 5.0.1-compatible helpers from this skill.
+SKILL_ROOT = HERE.parents[1]
+SCRIPTS = SKILL_ROOT / "scripts"
+sys.path.insert(0, str(SCRIPTS))
+
 import modelkit as mk
 import check_geometry
 import render_views
