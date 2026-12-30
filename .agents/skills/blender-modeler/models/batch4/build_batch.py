@@ -94,13 +94,13 @@ def panel(name, center, size, face="glass", frame="dark"):
 
 def build_road_straight():
     name = "RoadStraight"
-    box(name + "_asphalt_base", (8.0, 20.0, 0.24), (0, 0, 0.12), "dark", 0.08)
-    box(name + "_asphalt_wearing_layer", (7.82, 19.74, 0.055), (0, 0, 0.2675), "steel", 0.035)
+    box(name + "_asphalt_base", (8.0, 20.0, 0.48), (0, 0, 0.24), "dark", 0.08)
+    box(name + "_asphalt_wearing_layer", (7.82, 19.74, 0.055), (0, 0, 0.5075), "steel", 0.035)
     for side in (-1, 1):
         x = side * 4.2
         box(name + "_concrete_shoulder", (0.55, 20.0, 0.38), (x, 0, 0.19), "concrete", 0.045)
         box(name + "_outer_edge_trim", (0.16, 19.6, 0.08), (side * 4.34, 0, 0.42), "alloy", 0.012)
-        box(name + "_edge_line", (0.10, 19.2, 0.025), (side * 3.72, 0, 0.505), "white", 0.006)
+        box(name + "_edge_line", (0.10, 19.2, 0.025), (side * 3.72, 0, 0.548), "white", 0.006)
         for y in (-8.0, -4.0, 0.0, 4.0, 8.0):
             box(name + "_drain_grate", (0.18, 0.95, 0.035), (side * 4.42, y, 0.405),
                 "dark", 0.006)
@@ -110,7 +110,7 @@ def build_road_straight():
             box(name + "_reflector_cap", (0.09, 0.18, 0.042), (side * 3.45, y, 0.566),
                 "amber", 0.005)
     for y in (-7.5, -2.5, 2.5, 7.5):
-        box(name + "_center_dash", (0.12, 1.7, 0.03), (0, y, 0.505), "white", 0.006)
+        box(name + "_center_dash", (0.12, 1.7, 0.03), (0, y, 0.548), "white", 0.006)
     for y in (-9.65, 9.65):
         box(name + "_end_joint", (7.7, 0.12, 0.035), (0, y, 0.29), "alloy", 0.006)
     box(name + "_height_marker", (0.055, 0.055, 0.077), (0, 9.7, 0.5485), "amber", 0.004)
@@ -192,11 +192,10 @@ def build_airfield_apron():
                 cylinder(name + "_stand_light_base", 0.16, 0.14,
                          (x + sx, y + sy, 0.67), "dark", 10)
                 cylinder(name + "_stand_light", 0.10, 0.12,
-                         (x + sx, y + sy, 0.79), "cyan", 10)
+                         (x + sx, y + sy, 0.73), "cyan", 10)
     for x in (-21.0, 21.0):
         for y in (-15.0, 0.0, 15.0):
-            box(name + "_yard_marker", (0.22, 1.2, 0.08), (x, y, 0.70), "amber", 0.01)
-    box(name + "_height_cap", (0.10, 0.10, 0.02), (0, 0, 0.78), "white", 0.002)
+            box(name + "_yard_marker", (0.22, 1.2, 0.08), (x, y, 0.635), "amber", 0.01)
 
 def build_industrial_barrier():
     name = "IndustrialBarrier"
@@ -222,7 +221,7 @@ def build_industrial_barrier():
 def build_alloy_deposit():
     name = "AlloyDeposit"
     core = ico(name + "_stone_core", (10.68, 7.498, 2.0), (0, 0, 1.0),
-               "concrete", 3, (0, 0, 8))
+               "concrete", 3, (0, 0, 0))
     # Layered outcrops overlap the core; the tallest vein defines the old envelope.
     for x, y, dims, z, material in (
         (-2.8, -1.0, (3.4, 2.6, 1.6), 1.05, "sand"),
@@ -251,7 +250,7 @@ def build_alloy_deposit():
 def build_rocky_cover():
     name = "RockyCover"
     ico(name + "_main_berm", (14.131, 10.307, 2.25), (0, 0, 1.125),
-        "concrete", 3, (3.0, -2.0, 7.0))
+        "concrete", 3, (0.0, 0.0, 0.0))
     ico(name + "_west_boulder", (6.2, 5.4, 3.5), (-3.4, -0.7, 1.75),
         "sand", 3, (8.0, 11.0, 19.0))
     ico(name + "_east_boulder", (6.8, 5.2, 4.256), (2.6, 0.5, 2.128),
