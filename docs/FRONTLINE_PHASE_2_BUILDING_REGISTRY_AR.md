@@ -38,6 +38,25 @@
 
 **الاستنتاج:** تحديث enum وحده غير كافٍ. يجب توسيع واجهة البناء والبيانات والمساحة والسعة والمظهر والحفظ والوظائف المرتبطة.
 
+### 2.1 عوائق مصدر مثبتة يجب إغلاقها قبل فتح كتالوج الـ46
+
+إعادة فحص ملفات المصدر الحالية أثبتت وجود هذه النقاط المحددة:
+
+| الملف/الدالة | الوضع الحالي | المطلوب |
+|---|---|---|
+| `FrontlineBuilding.h / EFrontlineBuildingType` | 10 قيم فقط | تثبيت القيم 0–9 وإضافة القيم 10–46 صراحةً |
+| `FrontlineBuilding.cpp / constructor` | مراجع Mesh وخرائط `BuildingVisuals` لعشرة أنواع فقط | مرجع أصل لكل نوع رسمي، والتحقق من غياب fallback المكعب |
+| `FrontlineBuildSubsystem.cpp / FindBuildingPlan` | وصفات لـ9 أنواع قابلة للبناء؛ لا توجد وصفات الـ36 ولا StrategicSystemsComplex | قراءة خطة البناء من سجل موحد |
+| `FrontlineCapacitySubsystem.cpp / GetBuildingLimit` | حدود لعشرة أنواع قديمة فقط؛ أي نوع جديد يعيد 0 ويُرفض | حد لكل نوع رسمي وفق قواعد التوازن المعتمدة |
+| `FrontlineBuildWidget.cpp / NativeConstruct` | أزرار ثابتة لتسعة أنواع، بينها Bastion legacy؛ لا تبويبات عقائد | توليد الكتالوج من البيانات وإخراج Bastion من القائمة الرسمية |
+| `FrontlineBuilding.cpp / GetDefaultModelHeight, UpdateVisualScale` | مقاييس وارتفاعات صريحة لعشرة أنواع فقط | بيانات أبعاد مستندة إلى manifest/mesh bounds لكل أصل |
+| `FrontlineProductionSubsystem.cpp / RestoreQueueState` | يحد نوع المنشأة المحفوظ إلى قيمة TradeExchange | تحقق من المجال الجديد مع رفض القيم غير المعروفة |
+| `FrontlineSaveSubsystem.cpp / LoadGame` | يحد BuildingType المحفوظ إلى TradeExchange | استعادة كل القيم الصحيحة وعدم تحويل الأنواع الجديدة إلى TradeExchange |
+
+**خلل الحفظ الحرج:** هناك استعمالان لـ`FMath::Min<uint8>(..., static_cast<uint8>(EFrontlineBuildingType::TradeExchange))`؛ واحد عند استعادة طوابير الإنتاج وواحد عند تحميل المباني. بعد إضافة الأنواع 10–46 سيحوّل هذا السلوك أي قيمة جديدة إلى TradeExchange. يجب إصلاح الموضعين واختبار round-trip لكل نوع.
+
+**خلل الكتالوج الحالي:** تظهر تسعة أزرار ثابتة، أحدها Bastion legacy. لا يكفي إضافة 37 زرّاً بالطريقة اليدوية؛ يجب بناء عرض بيانات واحد من سجل المباني مع تبويبات Shared / Industrial / Rapid Logistics / Signal & Research، وإظهار غير المفتوح بحالة مقفلة لا كخيار متاح.
+
 ## 3. قرار التوافق والحفظ
 
 القيم الحالية يجب أن تبقى ثابتة رقمياً حتى لا تتحول أنواع المباني الموجودة في ملفات الحفظ القديمة إلى أنواع أخرى.
