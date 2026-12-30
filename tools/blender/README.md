@@ -4,7 +4,7 @@ The generator is designed for headless execution on GitHub Actions. No local Ble
 
 ## Generated package
 
-- 11 original building/facility meshes (including StrategicSystemsComplex)
+- 47 original building/facility meshes: the 46 canonical building types plus the retained Bastion legacy/source asset pending product-catalog reconciliation
 - 7 original ground-support/vehicle role meshes
 - 1 original VTOL reconnaissance aircraft (Wraith)
 - 9 original environment/static modules: AlloyDeposit, RoadStraight, BridgeSpan, RockyCover, IndustrialBarrier, WaterSurface, AirfieldRunway, AirfieldApron and AirTrafficControlTower
@@ -13,7 +13,7 @@ The generator is designed for headless execution on GitHub Actions. No local Ble
 - One PNG preview per model
 - One manifest with mesh complexity and surface-map metadata
 
-The 28-model package is an art/content milestone, not a fully implemented gameplay roster. StrategicSystemsComplex is staged as a new facility model; its Unreal enum/runtime mapping and strategic charge subsystem are separate implementation gates.
+The 64-model package is an art/content milestone, not a fully implemented gameplay roster. Thirty-six additional canonical facility profiles are being generated to complete the 46-type product catalog. Bastion remains preserved as a legacy/source asset outside the current canonical name list. StrategicSystemsComplex is staged as a facility model; its Unreal enum/runtime mapping and strategic charge subsystem are separate implementation gates.
 
 ## Material, geometry and UV pipeline
 
