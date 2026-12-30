@@ -1,0 +1,15 @@
+{
+  "name": "frontline-visual-preview-web",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/main.js --bundle --minify --format=iife --target=chrome100 --outfile=../app/src/main/assets/js/app.bundle.js"
+  },
+  "dependencies": {
+    "three": "0.171.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.24.2"
+  }
+}
