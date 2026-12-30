@@ -59,7 +59,7 @@ for side in (-1, 1):
         box("PortalAmberMarker", (0.10, 0.065, 0.34), (x + side * 0.25, -5.67, z), "amber", 0.012)
 box("PortalHeader", (9.95, 0.44, 0.42), (0.0, -5.37, 6.48), "alloy", 0.045)
 box("PortalRecess", (8.90, 0.16, 4.65), (0.0, -5.23, 3.72), "dark", 0.035)
-box("ShutterTopHousing", (8.80, 0.34, 0.48), (0.0, -5.58, 6.02), "steel", 0.045)
+box("ShutterTopHousing", (8.80, 0.34, 0.48), (0.0, -5.35, 6.02), "steel", 0.045)
 for index in range(9):
     x = -4.0 + index * 1.0
     box("ShutterVerticalRib", (0.075, 0.105, 4.15), (x, -5.33, 3.58), "alloy", 0.012)
@@ -82,7 +82,7 @@ for x in (-6.35, 6.35):
 for side in (-1, 1):
     x = side * 5.50
     box("OverheadGantryLeg", (0.38, 0.42, 7.55), (x, -6.72, 4.475), "alloy", 0.045)
-    box("GantryFoot", (0.78, 0.70, 0.22), (x, -6.72, 0.88), "dark", 0.03)
+    box("GantryFoot", (0.78, 0.70, 0.22), (x, -6.72, 0.79), "dark", 0.03)
 box("OverheadGantryHeader", (11.45, 0.48, 0.42), (0.0, -6.72, 8.20), "steel", 0.045)
 box("GantryTopSafetyRail", (11.20, 0.10, 0.11), (0.0, -6.72, 8.47), "amber", 0.02)
 box("GantryTrolleyBody", (1.55, 0.95, 0.62), (1.25, -6.72, 7.88), "dark", 0.07)
