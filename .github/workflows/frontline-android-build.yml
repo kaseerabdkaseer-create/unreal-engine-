@@ -8,9 +8,14 @@ on:
         required: true
         type: boolean
         default: false
+      editor_content_run_id:
+        description: "Successful FRONTLINE Editor workflow run that contains the frontline-unreal-imported-content artifact."
+        required: true
+        type: string
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: frontline-ue59-android-build
@@ -26,6 +31,32 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: feature/air-domain-wraith-flight
+
+      - name: Download the imported Unreal content from the successful Editor workflow
+        uses: actions/download-artifact@v4
+        with:
+          name: frontline-unreal-imported-content
+          path: Unreal/Content/FRONTLINE
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.editor_content_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Validate the imported Unreal assets before Android packaging
+        shell: bash
+        run: |
+          set -euo pipefail
+          ROOT="Unreal/Content/FRONTLINE"
+          test -d "$ROOT/Buildings"
+          test -d "$ROOT/Vehicles"
+          test -d "$ROOT/Environment"
+          test -d "$ROOT/Previews"
+          MESHES="$(find "$ROOT/Buildings" "$ROOT/Vehicles" "$ROOT/Environment" -type f -name 'SM_*.uasset' | wc -l)"
+          PREVIEWS="$(find "$ROOT/Previews" -type f -name 'T_*.uasset' | wc -l)"
+          echo "Imported static meshes: $MESHES"
+          echo "Imported preview textures: $PREVIEWS"
+          test "$MESHES" -eq 27
+          test "$PREVIEWS" -eq 27
+          echo "FRONTLINE_IMPORTED_CONTENT=PASS (27 meshes + 27 preview textures)" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Inspect cloud runner capacity
         shell: bash
@@ -111,26 +142,53 @@ jobs:
           test -s Engine/Binaries/DotNET/UnrealBuildTool/UnrealBuildTool.dll
           echo "UE 5.9 UnrealBuildTool compilation passed." | tee -a "$GITHUB_STEP_SUMMARY"
 
-      - name: Compile the actual FRONTLINE Android Development target
+      - name: Compile the host FRONTLINEEditor required for cooking
         shell: bash
         run: |
           set -euo pipefail
           cd "$UE_ROOT"
           PROJECT="$GITHUB_WORKSPACE/Unreal/FRONTLINE.uproject"
-          test -s "$PROJECT"
-          Engine/Build/BatchFiles/Linux/Build.sh FRONTLINE Android Development \
+          Engine/Build/BatchFiles/Linux/Build.sh FRONTLINEEditor Linux Development \
             -Project="$PROJECT" \
             -WaitMutex \
             -MaxParallelActions=2 \
             -NoXGE \
-            2>&1 | tee "$RUNNER_TEMP/frontline-android-build.log"
-          echo "FRONTLINE_ANDROID_CPP_BUILD=success" | tee -a "$GITHUB_STEP_SUMMARY"
-          echo "This is a real UE 5.9 FRONTLINE Android target build, not a UBT-only smoke check." >> "$GITHUB_STEP_SUMMARY"
-          find "$GITHUB_WORKSPACE/Unreal/Binaries" -maxdepth 4 -type f \
-            \( -name '*.so' -o -name '*.a' \) -printf '%p (%s bytes)\n' \
-            | tee -a "$GITHUB_STEP_SUMMARY" || true
+            2>&1 | tee "$RUNNER_TEMP/frontline-editor-build.log"
+          echo "FRONTLINE_EDITOR_CPP_BUILD=success" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Cook, compile and package the real FRONTLINE Android APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$UE_ROOT"
+          PROJECT="$GITHUB_WORKSPACE/Unreal/FRONTLINE.uproject"
+          ARCHIVE="$GITHUB_WORKSPACE/frontline-android-archive"
+          mkdir -p "$ARCHIVE"
+          Engine/Build/BatchFiles/RunUAT.sh BuildCookRun \
+            -project="$PROJECT" \
+            -target=FRONTLINE \
+            -platform=Android \
+            -cookflavor=ETC2 \
+            -clientconfig=Development \
+            -build -cook -stage -pak -package -archive \
+            -archivedirectory="$ARCHIVE" \
+            -nop4 -unattended -utf8output \
+            2>&1 | tee "$RUNNER_TEMP/frontline-android-package.log"
+          mapfile -t APKS < <(find "$ARCHIVE" -type f -name '*.apk' -size +0c)
+          test "${#APKS[@]}" -ge 1
+          printf '%s\n' "${APKS[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
+          sha256sum "${APKS[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "FRONTLINE_ANDROID_APK_PACKAGE=success" | tee -a "$GITHUB_STEP_SUMMARY"
           free -h | tee -a "$GITHUB_STEP_SUMMARY"
           df -h / | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the packaged FRONTLINE Android APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontline-android-development-apk
+          path: frontline-android-archive/**/*.apk
+          if-no-files-found: error
+          retention-days: 7
 
       - name: Upload compiler and setup logs
         if: always()
@@ -139,6 +197,7 @@ jobs:
           name: frontline-ue59-android-build-logs
           path: |
             ${{ runner.temp }}/ue-setup.log
-            ${{ runner.temp }}/frontline-android-build.log
+            ${{ runner.temp }}/frontline-editor-build.log
+            ${{ runner.temp }}/frontline-android-package.log
           if-no-files-found: warn
           retention-days: 7
