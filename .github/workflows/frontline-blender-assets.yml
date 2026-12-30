@@ -55,11 +55,13 @@ jobs:
           import json, pathlib, sys
           root = pathlib.Path(sys.argv[1])
           manifest = json.loads((root / "asset-manifest.json").read_text())
-          assert len(manifest["assets"]) == 28, f"Expected 28 assets, got {len(manifest['assets'])}"
+          assert len(manifest["assets"]) == 64, f"Expected 64 assets, got {len(manifest['assets'])}"
           expected_environment = {"AlloyDeposit", "RoadStraight", "BridgeSpan", "RockyCover", "IndustrialBarrier", "WaterSurface", "AirfieldRunway", "AirfieldApron", "AirTrafficControlTower"}
-          expected_buildings = {"CommandHub", "Workshop", "Generator", "Extractor", "RelayBeacon", "Bastion", "ResearchLab", "Hangar", "Warehouse", "TradeExchange", "StrategicSystemsComplex"}
+          expected_buildings = {"CommandHub", "Workshop", "Generator", "Extractor", "RelayBeacon", "Bastion", "ResearchLab", "Hangar", "Warehouse", "TradeExchange", "StrategicSystemsComplex", "OperationsCenter", "Refinery", "ResourceSilo", "AirfieldControlTower", "RepairDepot", "ForwardOutpost", "HeavyFabricator", "PrecisionAssemblyHall", "MaterialsFoundry", "PowerSubstation", "GridControlPlant", "ReinforcedWarehouse", "AutomatedServiceWorks", "InfrastructureBureau", "HeavyTransportDepot", "IndustrialResearchAnnex", "DispatchCenter", "ForwardSupplyDepot", "TransitHub", "MobileWorkshopStation", "CargoTerminal", "RouteCoordinationCenter", "FieldEngineeringBase", "SupplyRelayStation", "ExpansionCommandPost", "LogisticsPlanningOffice", "AdvancedResearchCenter", "DataCenter", "SensorArray", "CommunicationsAmplifier", "SimulationCenter", "MaterialsLab", "SignalAnalysisLab", "RemoteSurveyStation", "ExperimentalSystemsLab", "CommandArchive"}
+
           actual_buildings = {entry["name"] for entry in manifest["assets"] if entry["type"] == "building"}
           assert actual_buildings == expected_buildings, f"Building asset registry mismatch: {actual_buildings}"
+          assert len(actual_buildings) == 47, f"Expected 47 building meshes (46 canonical + retained Bastion legacy asset), got {len(actual_buildings)}"
           actual_environment = {entry["name"] for entry in manifest["assets"] if entry["type"] == "environment"}
           assert actual_environment == expected_environment, f"Environment asset registry mismatch: {actual_environment}"
           wraith = next((entry for entry in manifest["assets"] if entry["name"] == "Wraith"), None)
@@ -72,7 +74,7 @@ jobs:
               assert model.exists() and model.stat().st_size > 1000, f"Missing/empty GLB model: {model}"
               assert blend_source.exists() and blend_source.stat().st_size > 1000, f"Missing/empty editable Blender source: {blend_source}"
               assert preview.exists() and preview.stat().st_size > 1000, f"Missing/empty preview: {preview}"
-          print(f"Validated {len(manifest['assets'])} original GLB models, editable .blend sources and PNG previews.")
+          print(f"Validated {len(manifest['assets'])} original GLB models, editable .blend sources and PNG previews (46 canonical buildings plus retained Bastion asset, 8 units, 9 environment assets).")
           PY
 
       - name: Verify GLB PBR maps and mobile geometry metadata
