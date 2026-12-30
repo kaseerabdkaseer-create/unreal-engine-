@@ -106,7 +106,8 @@ def build_generator():
             for y in (0.7, 1.35, 2.0, 2.65):
                 box(name + "_radiator_fin", (0.12, 0.36, 1.55),
                     (face_x, y, z), "alloy", 0.015)
-        panel(name + "_service_access", (x, -0.225, z),
+        front_y = 1.8 - dims[1] * 0.5
+        panel(name + "_service_access", (x, front_y - 0.025, z),
               (min(1.35, dims[0] * 0.52), 0.10, 0.95), "glass", "dark")
 
     for x in (-7.1, 6.9):
@@ -122,15 +123,20 @@ def build_generator():
                  0.10, "alloy", 10)
     for x in (-5.0, -1.0, 3.0, 5.0):
         for y in (-1.8, 3.8):
+            beam(name + "_insulator_support", (x, y, 0.82), (x, y, 5.68),
+                 0.14, "steel", 10)
             cylinder(name + "_insulator_stack", 0.22, 0.62,
                      (x, y, 5.95), "white", 16)
-            cylinder(name + "_insulator_cap", 0.31, 0.12,
-                     (x, y, 6.31), "dark", 20)
+            cylinder(name + "_insulator_cap", 0.31, 0.18,
+                     (x, y, 6.34), "dark", 20)
         beam(name + "_bus_link", (x, -1.8, 6.46), (x, 3.8, 6.46),
              0.055, "amber", 10)
     beam(name + "_telemetry_mast", (0.0, 5.2, 7.18), (0.0, 5.2, 8.301),
          0.065, "alloy", 12)
     ring(name + "_telemetry_ring", 0.31, 0.045, (0.0, 5.2, 7.92), "cyan")
+    for dx, dy in ((0.265, 0.0), (-0.265, 0.0), (0.0, 0.265), (0.0, -0.265)):
+        beam(name + "_telemetry_ring_spoke", (0.0, 5.2, 7.92),
+             (dx, 5.2 + dy, 7.92), 0.04, "alloy", 8)
     box(name + "_service_kiosk", (2.1, 1.45, 1.9), (6.8, -4.85, 1.78),
         "pale", 0.08)
     panel(name + "_kiosk_panel", (6.8, -5.60, 1.95), (0.92, 0.10, 0.85),
