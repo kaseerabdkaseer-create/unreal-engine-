@@ -244,7 +244,8 @@ def build_refinery():
     for x, radius, height in ((8.8, 0.72, 3.8), (10.4, 0.58, 2.8)):
         cylinder(name + "_side_vessel", radius, height,
                  (x, 1.0, 0.82 + height * 0.5), "concrete", 24)
-        beam(name + "_vessel_brace", (x, 0.45, 1.1), (x, 0.45, 3.8),
+        brace_y = 1.0 - radius + 0.02
+        beam(name + "_vessel_brace", (x, brace_y, 1.1), (x, brace_y, 3.8),
              0.055, "alloy", 8)
     beam(name + "_refinery_signal_spire", (4.2, 3.2, 11.2), (4.2, 3.2, 13.306),
          0.06, "cyan", 10)
