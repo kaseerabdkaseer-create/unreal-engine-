@@ -506,3 +506,11 @@ Unreal 5.9 BuildTool smoke: run 52230422371 passed. It compiled UnrealBuildTool.
 - UBT smoke run 52746251008 succeeded on commit cefbbf2534035c9f458b525ef14a948aa0914822; it compiles UnrealBuildTool only.
 - Full FRONTLINEEditor build run 52741381238 remains in progress on commit 44eba890... at the latest check. Its asset step is still pending and it is pinned to older artifact run 52232233320. Do not modify its workflow while active; after it ends, switch to asset run 52745266785 and rerun the Editor/import workflow.
 - Unreal Editor import of the refreshed meshes, .uasset persistence for this new pack, actual game runtime, Android packaging, and physical-device tests remain outstanding.
+
+## Latest generator revision — 30 December 2026
+
+- Source contract [run 52747682750](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52747682750) passed on commit `10d84cd2b0430b98d066bd23226d2cabc55d8653`.
+- UnrealBuildTool smoke [run 52747549142](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52747549142) passed on commit `49b9cba16ce61feeca3a76245ffdad7ec7f6e911`; this is BuildTool only.
+- Blender asset pipeline [run 52747682940](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52747682940) is still generating the revised 27-asset package. The revision softens preview lighting and lowers micro-geometry density on tracks/wheels; no second-artifact result is claimed yet.
+- The first validated 512px package remains run 52745266785 / artifact 18239336138.
+- Full FRONTLINEEditor run 52741381238 remains in progress on older commit 44eba890...; its later import step is still pending and the workflow remains pinned to the older asset run 52232233320.
