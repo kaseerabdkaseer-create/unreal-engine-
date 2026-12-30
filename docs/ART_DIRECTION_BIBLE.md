@@ -6,6 +6,16 @@ A grounded near-future industrial plateau: monumental infrastructure, weathered 
 
 This is an original visual language. Do not copy identifiable units, factions, logos, maps, screens, dialogue or proprietary assets from existing games.
 
+
+
+## Preview viewer is not the final game look
+
+The standalone AndroidPreview app is an inspection tool. Its dark interface, grid, background, preview lighting, cyan interface accents and the colours visible in its viewport are presentation choices for inspecting and comparing GLB assets. They are **not** approval of production building colours, faction palettes, final materials, world lighting or in-game atmosphere.
+
+Do not copy the viewer's background, stage lighting, grid or temporary display settings into the production game by default. Final asset colours and material response must be judged separately in Unreal, under the intended FRONTLINE world lighting and the actual RTS gameplay camera. Keep the industrial art pillars and controlled faction/readability accents in this Bible as the production reference.
+
+A model may pass the phone viewer's load/rotation check while still failing production-art acceptance. Production acceptance also requires silhouette, scale, function, geometry, UV/PBR quality, camera-distance readability, Unreal integration and Android performance evidence.
+
 ## Art pillars
 
 1. **Silhouette first.** A unit or structure must remain recognizable at default gameplay zoom before surface detail is added.
