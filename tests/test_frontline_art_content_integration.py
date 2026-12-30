@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Source-level consistency tests for the FRONTLINE 27-asset art pipeline.
+"""Source-level consistency tests for the FRONTLINE 64-asset art pipeline.
 
 These tests do not replace Blender generation, Unreal import, Editor rendering,
 or Android device acceptance. They catch registry/path drift before those gates.
@@ -61,18 +61,17 @@ class FrontlineArtContentIntegrationTests(unittest.TestCase):
         cls.importer = read(IMPORTER)
         cls.workflow = read(BLENDER_WORKFLOW)
 
-    def test_asset_registry_is_exactly_11_buildings_8_units_9_environment(self):
+    def test_asset_registry_is_47_building_meshes_8_units_9_environment(self):
         buildings = registry_names(self.tree, "BUILDING_GENERATORS")
         vehicles = registry_names(self.tree, "VEHICLE_GENERATORS")
         environment = registry_names(self.tree, "ENVIRONMENT_GENERATORS")
 
-        self.assertEqual(len(buildings), 11)
+        self.assertEqual(len(buildings), 47)
         self.assertEqual(len(vehicles), 8)
         self.assertEqual(len(environment), 9)
         self.assertEqual(len(set(buildings + vehicles + environment)), 28)
         self.assertEqual(set(buildings), {
-            "CommandHub", "Workshop", "Generator", "Extractor", "RelayBeacon",
-            "Bastion", "ResearchLab", "Hangar", "Warehouse", "TradeExchange", "StrategicSystemsComplex"
+            "CommandHub", "Workshop", "Generator", "Extractor", "RelayBeacon", "Bastion", "ResearchLab", "Hangar", "Warehouse", "TradeExchange", "StrategicSystemsComplex", "OperationsCenter", "Refinery", "ResourceSilo", "AirfieldControlTower", "RepairDepot", "ForwardOutpost", "HeavyFabricator", "PrecisionAssemblyHall", "MaterialsFoundry", "PowerSubstation", "GridControlPlant", "ReinforcedWarehouse", "AutomatedServiceWorks", "InfrastructureBureau", "HeavyTransportDepot", "IndustrialResearchAnnex", "DispatchCenter", "ForwardSupplyDepot", "TransitHub", "MobileWorkshopStation", "CargoTerminal", "RouteCoordinationCenter", "FieldEngineeringBase", "SupplyRelayStation", "ExpansionCommandPost", "LogisticsPlanningOffice", "AdvancedResearchCenter", "DataCenter", "SensorArray", "CommunicationsAmplifier", "SimulationCenter", "MaterialsLab", "SignalAnalysisLab", "RemoteSurveyStation", "ExperimentalSystemsLab", "CommandArchive"
         })
         self.assertEqual(set(vehicles), {
             "Surveyor", "Engineer", "Sentinel", "Bulwark",
