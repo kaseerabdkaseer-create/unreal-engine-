@@ -1,0 +1,68 @@
+name: FRONTLINE Q4 Three-Army Unit Model Studies
+
+on:
+  push:
+    branches:
+      - feature/frontline-asset-art-q4
+    paths:
+      - ".agents/skills/blender-modeler/models/batch7/**"
+      - ".github/workflows/frontline-q4-three-army-unit-studies.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: frontline-q4-three-army-unit-studies-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit-studies:
+    name: Build eight ${{ matrix.army }} unit silhouettes
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        army: [industrial, rapid, signal]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install project-pinned Blender and headless rendering dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y blender python3-numpy python3-pil libegl1 libgl1
+          blender --version | head -n 2
+          test "$(blender --version | head -n 1)" = "Blender 5.0.1"
+          blender --background --python-expr "import numpy; print('BLENDER_NUMPY=available', numpy.__version__)"
+      - name: Build, measure and render eight ${{ matrix.army }} unit models
+        shell: bash
+        run: |
+          set -euo pipefail
+          OUT="$RUNNER_TEMP/frontline-q4-units-${{ matrix.army }}"
+          mkdir -p "$OUT"
+          blender --background --factory-startup --python-exit-code 1 \
+            --python .agents/skills/blender-modeler/models/batch7/build_batch.py -- \
+            --army "${{ matrix.army }}" --out "$OUT"
+          python3 - "$OUT" <<'PY'
+          import json, pathlib, sys
+          root=pathlib.Path(sys.argv[1])
+          data=json.loads((root/"summary.json").read_text())
+          assert len(data)==8, f"Expected 8 units, got {len(data)}"
+          for item in data:
+              folder=root/item["name"]
+              for filename in ("report.json","clay_sheet.png","shaded_sheet.png","model.blend"):
+                  p=folder/filename
+                  assert p.exists() and p.stat().st_size>1000, f"Missing {item['name']}/{filename}"
+              assert item["summary"].get("errors",0)==0
+              assert item["summary"].get("warnings",0)==0
+          print("FRONTLINE_Q4_UNIT_STUDIES=PASS")
+          PY
+      - name: Upload eight ${{ matrix.army }} unit studies
+        uses: actions/upload-artifact@v4
+        with:
+          name: FRONTLINE-Q4-Units-${{ matrix.army }}
+          path: ${{ runner.temp }}/frontline-q4-units-${{ matrix.army }}/
+          if-no-files-found: error
+          retention-days: 30
