@@ -31,7 +31,6 @@
 
 - 11 نموذج مبنى: CommandHub، Workshop، Generator، Extractor، RelayBeacon، Bastion، ResearchLab، Hangar، Warehouse، TradeExchange، StrategicSystemsComplex.
 - 8 مركبات/أدوار وحدات: Surveyor، Engineer، Sentinel، Bulwark، Aegis، Vanguard، Skyguard، Wraith.
-- 8 مركبات/أدوار وحدات: Surveyor، Engineer، Sentinel، Bulwark، Aegis، Vanguard، Skyguard، Wraith.
 - 9 أصول بيئية: AlloyDeposit، RoadStraight، BridgeSpan، RockyCover، IndustrialBarrier، WaterSurface، AirfieldRunway، AirfieldApron، AirTrafficControlTower.
 
 اجتازت الحزمة Blender run 52753264845 وGLB/PBR/mobile-geometry checks، وأُنشئ Artifact 18242113202. تضم 28 GLB و28 مصدر Blender و28 معاينة PNG وmanifest (85 ملفاً)، مع خرائط 512px Base Color/Roughness/Normal لجميع الأصول.
@@ -56,7 +55,7 @@
 
 ### نتيجة التدقيق
 
-**العدد 27 يصف سجل الأصول الحالي، وليس اكتمال المحتوى أو الجودة النهائية.** يجب عدم إعلان اكتمال أي مجال حتى تتوفر الأصول المستوردة وسلوك اللعب والواجهة والاختبارات المطلوبة.
+**العدد 28 يصف مكتبة الفن الحالية، وليس اكتمال المحتوى أو الجودة النهائية.** منها 11 نموذج مبنى، لكن عشرة فقط مرتبطة حالياً بكود Unreal؛ StrategicSystemsComplex أصل فني جديد لم يُربط بعد. يجب عدم إعلان اكتمال أي مجال حتى تتوفر الأصول المستوردة وسلوك اللعب والواجهة والاختبارات المطلوبة.
 
 ## 3. نطاق الإصدار الأول القابل للعب
 
