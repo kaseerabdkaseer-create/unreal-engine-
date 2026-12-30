@@ -10,9 +10,9 @@ on:
   workflow_dispatch:
     inputs:
       source_run_id:
-        description: "Successful run containing frontline-phone-asset-preview-kit (default: 52776039363)"
+        description: "Successful Q3 run containing the validated 64-model phone package (default: 52803826562)"
         required: true
-        default: "52776039363"
+        default: "52803826562"
         type: string
       confirm_android_sdk_licenses:
         description: "I (or my guardian, where required) have personally reviewed and accepted the Google Android SDK license terms."
@@ -50,7 +50,7 @@ jobs:
           name: frontline-phone-asset-preview-kit
           path: ${{ runner.temp }}/frontline-phone-assets
           repository: ${{ github.repository }}
-          run-id: ${{ inputs.source_run_id || '52776039363' }}
+          run-id: ${{ inputs.source_run_id || '52803826562' }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Validate every model and preview image
@@ -83,17 +83,17 @@ jobs:
               assert {"baseColor", "roughness", "normal"}.issubset(set(item.get("surface_maps", []))), item["name"]
               resolutions = item.get("surface_map_resolutions_px", {})
               quality_pass = item.get("quality_pass_version", "")
-              if quality_pass == "2.0":
-                  assert item.get("texture_resolution_px") == 1024, item["name"]
-                  assert resolutions == {
-                      "baseColor": 1024, "roughness": 512, "normal": 512
-                  }, (item["name"], resolutions)
-                  dimensions = item.get("dimensions_m", {})
-                  assert all(float(dimensions.get(axis, 0)) > 0 for axis in ("x", "y", "z")), (item["name"], dimensions)
-              else:
-                  assert item.get("texture_resolution_px") in (512, 1024), item["name"]
+              assert quality_pass == "3.0", (
+                  f"{item['name']}: APK source must be Q3, got {quality_pass!r}"
+              )
+              assert item.get("texture_resolution_px") == 1024, item["name"]
+              assert resolutions == {
+                  "baseColor": 1024, "roughness": 512, "normal": 512
+              }, (item["name"], resolutions)
+              dimensions = item.get("dimensions_m", {})
+              assert all(float(dimensions.get(axis, 0)) > 0 for axis in ("x", "y", "z")), (item["name"], dimensions)
           print("FRONTLINE_PHONE_SOURCE_ASSETS=PASS (46 canonical buildings + 1 legacy + 8 vehicles + 9 environment)")
-          print("FRONTLINE_GLB_PNG_PBR_VALIDATION=PASS (64 models + 64 preview images)")
+          print("FRONTLINE_GLB_PNG_PBR_VALIDATION=PASS (64 Q3 models + 64 preview images; 1024/512/512 maps)")
           PY
 
       - name: Set up Node.js for viewer validation
@@ -130,7 +130,7 @@ jobs:
           name: frontline-phone-asset-preview-kit
           path: ${{ runner.temp }}/frontline-phone-assets
           repository: ${{ github.repository }}
-          run-id: ${{ inputs.source_run_id || '52776039363' }}
+          run-id: ${{ inputs.source_run_id || '52803826562' }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Prepare the 64 models, thumbnails and Arabic catalog
