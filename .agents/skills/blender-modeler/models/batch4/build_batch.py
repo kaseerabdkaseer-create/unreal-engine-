@@ -249,18 +249,30 @@ def build_alloy_deposit():
 
 def build_rocky_cover():
     name = "RockyCover"
-    ico(name + "_main_berm", (14.131, 10.307, 2.25), (0, 0, 1.125),
+    berm_x, berm_y, berm_h = 14.131, 10.307, 2.25
+    berm_cz = berm_h * 0.5
+    ico(name + "_main_berm", (berm_x, berm_y, berm_h), (0, 0, berm_cz),
         "concrete", 3, (0.0, 0.0, 0.0))
+    # Keep the large rock masses axis-aligned so their measured envelope stays
+    # grounded and matches the declared 4.256 m silhouette height.
     ico(name + "_west_boulder", (6.2, 5.4, 3.5), (-3.4, -0.7, 1.75),
-        "sand", 3, (8.0, 11.0, 19.0))
+        "sand", 3, (0.0, 0.0, 0.0))
     ico(name + "_east_boulder", (6.8, 5.2, 4.256), (2.6, 0.5, 2.128),
-        "concrete", 3, (-6.0, 12.0, -8.0))
+        "concrete", 3, (0.0, 0.0, 0.0))
+    # Seat each talus rock into the berm surface by 0.25 m. This makes the
+    # contact intentional and visible instead of leaving small floating stones.
     for index, (x, y, scale) in enumerate((
         (-5.8, -2.8, 0.7), (-2.7, 3.1, 0.55), (3.4, 3.5, 0.72),
         (5.9, -2.6, 0.62), (0.0, -4.4, 0.5), (-6.1, 1.0, 0.45),
     )):
+        half_h = 0.325 * scale
+        nx = x / (berm_x * 0.5)
+        ny = y / (berm_y * 0.5)
+        surface_factor = max(0.0, 1.0 - nx * nx - ny * ny)
+        berm_surface_z = berm_cz + berm_cz * math.sqrt(surface_factor)
+        center_z = berm_surface_z + half_h - 0.25
         ico(name + "_talus", (1.4 * scale, 1.0 * scale, 0.65 * scale),
-            (x, y, 0.325 * scale), "dark" if index % 2 == 0 else "sand",
+            (x, y, center_z), "dark" if index % 2 == 0 else "sand",
             1, (index * 9.0, index * 6.0, index * 21.0))
     for x in (-5.8, 5.8):
         box(name + "_warning_stake", (0.20, 0.20, 1.7), (x, 0, 0.85),

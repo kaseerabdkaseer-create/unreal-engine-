@@ -179,11 +179,12 @@ def build_precision_assembly_hall():
     # Roof service cabinets overlap the roof skin.
     for x in (-5.0,0.0,5.0):
         box(n+"_roof_control_cabinet",(1.6,1.2,0.85),(x,3.8,6.0),"steel",0.045)
-    # A supported status mast provides the exact 10.15 m top.
-    beam(n+"_assembly_status_mast",(0,4.8,8.55),(0,4.8,10.15),0.065,"cyan")
-    ring(n+"_status_ring",0.30,0.045,(0,4.8,9.55),"amber")
+    # Anchor the status mast through the middle roof-control cabinet while
+    # preserving the approved overall height of 10.15 m.
+    beam(n+"_assembly_status_mast",(0,3.8,6.38),(0,3.8,10.15),0.065,"cyan")
+    ring(n+"_status_ring",0.30,0.045,(0,3.8,9.55),"amber")
     for dx,dy in ((0.25,0),(-0.25,0),(0,0.25),(0,-0.25)):
-        beam(n+"_status_spoke",(0,4.8,9.55),(dx,4.8+dy,9.55),0.035,"alloy")
+        beam(n+"_status_spoke",(0,3.8,9.55),(dx,3.8+dy,9.55),0.035,"alloy")
 
 BUILDERS = [
     ("ResearchLab",(20.18,15.18,13.2),build_research_lab),
