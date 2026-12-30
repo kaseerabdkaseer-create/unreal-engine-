@@ -80,8 +80,18 @@ jobs:
                   magic, version, length = struct.unpack("<4sII", stream.read(12))
               assert magic == b"glTF" and version == 2 and length == model.stat().st_size, model
               assert (root / item["preview"]).read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
-              assert item.get("texture_resolution_px") == 512, item["name"]
               assert {"baseColor", "roughness", "normal"}.issubset(set(item.get("surface_maps", []))), item["name"]
+              resolutions = item.get("surface_map_resolutions_px", {})
+              quality_pass = item.get("quality_pass_version", "")
+              if quality_pass == "2.0":
+                  assert item.get("texture_resolution_px") == 1024, item["name"]
+                  assert resolutions == {
+                      "baseColor": 1024, "roughness": 512, "normal": 512
+                  }, (item["name"], resolutions)
+                  dimensions = item.get("dimensions_m", {})
+                  assert all(float(dimensions.get(axis, 0)) > 0 for axis in ("x", "y", "z")), (item["name"], dimensions)
+              else:
+                  assert item.get("texture_resolution_px") in (512, 1024), item["name"]
           print("FRONTLINE_PHONE_SOURCE_ASSETS=PASS (46 canonical buildings + 1 legacy + 8 vehicles + 9 environment)")
           print("FRONTLINE_GLB_PNG_PBR_VALIDATION=PASS (64 models + 64 preview images)")
           PY
@@ -248,8 +258,24 @@ jobs:
               if isinstance(triangles, int):
                   details.append(f"{triangles:,} مثلثاً")
               resolution = item.get("texture_resolution_px")
-              if isinstance(resolution, int):
+              map_resolutions = item.get("surface_map_resolutions_px", {})
+              if map_resolutions:
+                  details.append(
+                      "دقة PBR: Base Color {baseColor}px / Roughness {roughness}px / Normal {normal}px".format(
+                          baseColor=map_resolutions.get("baseColor", "؟"),
+                          roughness=map_resolutions.get("roughness", "؟"),
+                          normal=map_resolutions.get("normal", "؟")
+                      )
+                  )
+              elif isinstance(resolution, int):
                   details.append(f"خرائط PBR بدقة {resolution}px")
+              dimensions = item.get("dimensions_m", {})
+              if all(isinstance(dimensions.get(axis), (int, float)) for axis in ("x", "y", "z")):
+                  details.append(
+                      "الأبعاد: {x} × {y} × {z} م".format(
+                          x=dimensions["x"], y=dimensions["y"], z=dimensions["z"]
+                      )
+                  )
               maps = item.get("surface_maps", [])
               if maps:
                   details.append("خرائط: " + " / ".join(maps))
@@ -265,6 +291,9 @@ jobs:
                   "triangle_count": triangles,
                   "surface_maps": maps,
                   "texture_resolution_px": resolution,
+                  "surface_map_resolutions_px": map_resolutions,
+                  "dimensions_m": item.get("dimensions_m", {}),
+                  "quality_pass_version": item.get("quality_pass_version", ""),
                   "movement_domain": item.get("movement_domain", "")
               })
 
@@ -277,7 +306,7 @@ jobs:
           data_dir = app_assets / "data"
           data_dir.mkdir(parents=True, exist_ok=True)
           (data_dir / "catalog.json").write_text(
-              json.dumps({"schema_version": 2, "items": catalog_items}, ensure_ascii=False, indent=2) + "\n",
+              json.dumps({"schema_version": 3, "items": catalog_items}, ensure_ascii=False, indent=2) + "\n",
               encoding="utf-8"
           )
           print("FRONTLINE_ANDROID_ASSET_CATALOG=PASS (64 entries)")
