@@ -647,7 +647,16 @@ def make_rocky_cover():
         bpy.ops.object.modifier_apply(modifier=displacement.name)
         finish_obj(rock, "sand" if index % 2 == 0 else "concrete", 0.0, False)
         for band in (-0.34, 0.0, 0.34):
-            box("RockyCover_strata", (x, y, z + band*sz), (sx*0.86, sy*0.90, 0.075), "dark" if index % 2 == 0 else "sand", 0.03, rotation=index*13.0)
+            bpy.ops.mesh.primitive_ico_sphere_add(
+                subdivisions=2,
+                radius=1.0,
+                location=(x, y, z + band*sz))
+            strata = bpy.context.object
+            strata.name = "RockyCover_strata_%02d" % index
+            strata.dimensions = (sx*0.90, sy*0.94, 0.12)
+            strata.rotation_euler[2] = math.radians(index*13.0)
+            bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+            finish_obj(strata, "dark" if index % 2 == 0 else "sand", 0.0, False)
 
     for index, (x, y, scale) in enumerate((
         (-6.2, -2.4, 0.8), (-3.0, 3.1, 0.65), (3.4, 3.5, 0.75),
