@@ -4,7 +4,7 @@
 **Target:** Android only, landscape, touch-first  
 **Engine:** Unreal Engine 5.9 / C++  
 **Reference studied:** Command & Conquer: Generals UK PC manual, especially printed pages 13–20 and 26–46, plus public gameplay screenshots.  
-**Originality rule:** Recreate broad RTS functions and player experience, not Generals' copyrighted art, text, icons, faction names, unit names, exact UI layout, sound, maps or models. All production assets and FRONTLINE presentation must be original.
+**Originality rule:** Recreate broad RTS functions and player experience, not Generals' copyrighted art, text, icons, faction names, unit names, exact UI layout, sound, maps or models. All production assets and FRONTLINE presentation must be original.\n\n> **Execution precedence:** the phase order and current acceptance gates are controlled by [FRONTLINE_FINAL_EXECUTION_PLAN_AR.md](FRONTLINE_FINAL_EXECUTION_PLAN_AR.md). This blueprint remains the detailed Generals-to-FRONTLINE feature mapping.
 
 ---
 
@@ -267,9 +267,9 @@ The game must read as a game at first glance:
 
 ### Current Phase A/B parallel delivery
 
-The first Blender kit has been generated and validated on the cloud runner: 10 facility models + 8 unit/vehicle role models, each with a GLB mesh, editable `.blend` source and PNG preview. The current assets are original stylized industrial models, not final AAA-quality art. The Android build/production panels now use image-first card layouts with the matching preview Texture2D path; until the Unreal Editor import is executed, the card displays a compact fallback tile.
+The current Blender generator defines 27 original assets: 10 facilities, 8 unit/vehicle roles (including a VTOL Wraith model), and 9 environment modules. The latest visual source pass upgrades selected hero models and targets 512px PBR maps; the refreshed package still requires its latest Blender pipeline run and Artifact validation. The assets are original stylized industrial art, not final AAA-quality art. The Android build/production panels use image-first card layouts with preview Texture2D paths; until Unreal Editor import is executed, the card may display a compact fallback tile.
 
-The UE import script creates 19 Static Mesh assets (10 buildings, 8 vehicles/units, 1 resource outcrop) and 19 Texture2D previews in `/Game/FRONTLINE`. This import is prepared but not yet run because a full Unreal Engine 5.9 Editor environment is not provisioned. The C++ source references the future asset paths and uses temporary mesh fallbacks until import succeeds.
+The UE import script is designed to create 27 Static Mesh assets (10 buildings, 8 vehicles/units and 9 environment modules) and 27 Texture2D previews in `/Game/FRONTLINE`. The current import workflow still needs a successful full Unreal Engine 5.9 Editor run and a fresh Artifact reference for the upgraded pack. C++ references the future asset paths and keeps temporary mesh fallbacks if import is unavailable.
 
 
 ### Deployment screen acceptance
