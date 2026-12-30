@@ -197,7 +197,7 @@ private:
     void SelectVisibleUnitsOfRole(EFrontlineUnitRole Role, const TSubclassOf<AFrontlineUnit>& UnitClass);
     void CenterCameraOnFriendlyHub();
 
-    AFrontlineTouchContact* FindTouchContact(const FTouchId& TouchId);
+    FFrontlineTouchContact* FindTouchContact(const FTouchId& TouchId);
     void HandleTouchTap(const FVector2D& ScreenPosition);
     void HandleTouchEnd(FFrontlineTouchContact& Contact);
 };
