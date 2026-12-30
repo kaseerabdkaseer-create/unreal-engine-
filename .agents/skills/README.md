@@ -12,6 +12,8 @@ This library contains task-focused guidance for agents working on the Unreal Eng
 - frontline-game-quality and gamedev-performance: verification, profiling and release gates.
 
 ## Art and presentation
+- frontline-blender-asset-production: project-specific asset briefs, geometry/PBR checks and GLB/Unreal acceptance.
+- frontline-blender-modeler: editable-source iteration, measured mesh checks and fixed eight-view Blender review (Blender 5.0.1 compatible helpers).
 - frontline-world-art and gamedev-art-direction: coherent industrial identity, scale and silhouettes.
 - gamedev-procedural-modeling and gamedev-texture-authoring: original meshes and PBR materials.
 - gamedev-lighting, gamedev-camera and gamedev-animation: scene readability and presentation.
