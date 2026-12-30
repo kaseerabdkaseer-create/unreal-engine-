@@ -57,8 +57,6 @@ namespace FrontlineProductionUI
         Label->SetColorAndOpacity(FSlateColor(FLinearColor(0.96f, 0.98f, 1.0f, 1.0f)));
         Label->SetJustification(ETextJustify::Center);
         Button->AddChild(Label);
-        Button->SetIsFocusable(true);
-
         if (UVerticalBoxSlot* Slot = Parent->AddChildToVerticalBox(Button))
         {
             Slot->SetPadding(FMargin(0.0f, 3.0f));
@@ -79,9 +77,6 @@ namespace FrontlineProductionUI
         }
 
         UButton* Button = Tree->ConstructWidget<UButton>();
-        Button->SetIsFocusable(true);
-        Button->SetContentPadding(FMargin(6.0f));
-
         UHorizontalBox* Row = Tree->ConstructWidget<UHorizontalBox>();
         USizeBox* ThumbnailFrame = Tree->ConstructWidget<USizeBox>();
         ThumbnailFrame->SetWidthOverride(68.0f);
@@ -120,11 +115,14 @@ namespace FrontlineProductionUI
         Label->SetAutoWrapText(true);
         if (UHorizontalBoxSlot* TextSlot = Row->AddChildToHorizontalBox(Label))
         {
-            TextSlot->SetSize(FSlateChildSize(1.0f));
+            TextSlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
             TextSlot->SetVerticalAlignment(VAlign_Center);
         }
 
-        Button->AddChild(Row);
+        UBorder* PaddedContent = Tree->ConstructWidget<UBorder>();
+        PaddedContent->SetPadding(FMargin(6.0f));
+        PaddedContent->SetContent(Row);
+        Button->AddChild(PaddedContent);
         if (UVerticalBoxSlot* Slot = Parent->AddChildToVerticalBox(Button))
         {
             Slot->SetPadding(FMargin(0.0f, 3.0f));
@@ -270,7 +268,7 @@ void UFrontlineProductionWidget::NativeConstruct()
 
     if (UVerticalBoxSlot* ScrollSlot = Layout->AddChildToVerticalBox(UnitScroll))
     {
-        ScrollSlot->SetSize(FSlateChildSize(1.0f));
+        ScrollSlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
         ScrollSlot->SetPadding(FMargin(0.0f, 2.0f));
     }
 
