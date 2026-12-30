@@ -197,7 +197,7 @@ def add_ring_array(name,L,W,H,army,orientation="horizontal"):
         ring(name+"_energy_orbit",r,0.075,(0,0,z),ACCENT[army],(90,0,0))
         for x in (-r,r):
             beam(name+"_orbit_pylon",(x,0,1.32),(x,0,z),0.07,"alloy",8)
-        beam(name+"_orbit_spine",(0,0,1.35),(0,0,H-0.08),0.075,ACCENT[army],10)
+        beam(name+"_orbit_spine",(0,0,1.35),(0,0,H),0.075,ACCENT[army],10)
 
 def add_cargo_stack(name,L,W,H,army,count=3):
     accent=ACCENT[army]
@@ -431,7 +431,11 @@ def build_special(name,L,W,H,style,army):
     elif style=="observer":
         add_arch(name,L,W,H,army,"y")
         add_antenna_pair(name,L,W,H,army)
-        ring(name+"_observation_loop",min(L,W)*0.13,0.045,(0,0,H-0.58),"cyan")
+        obs_r=min(L,W)*0.13
+        obs_z=H-0.58
+        ring(name+"_observation_loop",obs_r,0.045,(0,0,obs_z),"cyan")
+        # Tie the survey loop into the overhead arch so it is structurally supported.
+        beam(name+"_observation_loop_support",(0,obs_r,obs_z),(0,obs_r,H-0.24),0.055,"alloy",8)
     else:
         raise ValueError("Unknown unit style: "+style)
 
