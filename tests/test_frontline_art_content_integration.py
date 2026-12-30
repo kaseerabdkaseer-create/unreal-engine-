@@ -42,6 +42,15 @@ def registry_names(tree: ast.AST, registry_name: str) -> list[str]:
     raise AssertionError(f"Missing registry {registry_name}")
 
 
+def literal_assignment(tree: ast.AST, assignment_name: str):
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Assign):
+            continue
+        if any(isinstance(target, ast.Name) and target.id == assignment_name for target in node.targets):
+            return ast.literal_eval(node.value)
+    raise AssertionError(f"Missing literal assignment {assignment_name}")
+
+
 def function_source(source: str, tree: ast.AST, function_name: str) -> str:
     lines = source.splitlines()
     for node in ast.walk(tree):
@@ -108,6 +117,41 @@ class FrontlineArtContentIntegrationTests(unittest.TestCase):
                 f"Missing runtime visual mapping for {asset_name}"
             )
 
+
+    def test_profiled_facilities_have_unique_function_led_silhouette_signatures(self):
+        profiles = literal_assignment(self.tree, "FACILITY_PROFILES")
+        signatures = literal_assignment(self.tree, "FACILITY_VISUAL_SIGNATURES")
+
+        self.assertEqual(len(profiles), 36)
+        self.assertEqual(set(signatures), set(profiles))
+        self.assertEqual(len(signatures), 36)
+        self.assertEqual(len(set(signatures.values())), 36)
+
+        signature_builder = function_source(
+            self.generator, self.tree, "apply_facility_visual_signature"
+        )
+        for signature in signatures.values():
+            self.assertIn(f'"{signature}"', signature_builder)
+
+        facility_builder = function_source(
+            self.generator, self.tree, "make_profiled_facility"
+        )
+        self.assertIn("apply_facility_visual_signature(", facility_builder)
+        self.assertIn(
+            '"visual_signature": FACILITY_VISUAL_SIGNATURES.get(name, "bespoke_" + name)',
+            self.generator
+        )
+
+        duplicate_profile_groups = {}
+        for name, profile in profiles.items():
+            duplicate_profile_groups.setdefault((profile[0], profile[1]), []).append(name)
+        for group in duplicate_profile_groups.values():
+            if len(group) > 1:
+                self.assertEqual(
+                    len({signatures[name] for name in group}),
+                    len(group),
+                    f"Repeated base profile lacks distinct signatures: {group}"
+                )
 
     def test_strategic_systems_complex_is_staged_as_an_original_building_asset(self):
         block = function_source(self.generator, self.tree, "make_strategic_systems_complex")
