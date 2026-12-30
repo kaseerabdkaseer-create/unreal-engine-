@@ -12,7 +12,7 @@ There is no second game project in this repository.
 
 - `Unreal/` — the Unreal project descriptor, Android configuration, C++ runtime module, gameplay systems, UI and GLB-to-Unreal import bridge.
 - `assets/` — the project's branding artwork and environment source models/textures.
-- `tools/blender/` — the Blender generator for 24 original game models (buildings, units/vehicles, and modular environment assets) and its asset pipeline documentation.
+- `tools/blender/` — the Blender generator for 27 original game models (buildings, units/vehicles, and modular environment assets) and its asset pipeline documentation.
 - `docs/` — the gameplay master plan, full-game vision/content roadmap, art direction, screen flow, mechanics, implementation status and rebuild contract.
 - Current movement-domain work separates Ground/Air/Naval classification; Wraith is the first VTOL flight prototype. Its Unreal runtime and Android validation are still pending.
 - `.agents/skills/` — selected game-development and FRONTLINE project skills.
@@ -29,7 +29,7 @@ The repository/workspace is named **Unreal**. The internal C++ game module remai
 The repository contains Unreal source and asset-generation tools. It is **not yet a verified playable Unreal build**:
 
 - The Unreal game module has not yet been compiled against a complete Unreal Engine 5.9 installation.
-- The Unreal Editor Interchange import has not yet been run in a complete Editor environment. The importer expects 24 GLB meshes and 24 PNG previews under `/Game/FRONTLINE`.
+- The Unreal Editor Interchange import has not yet been run in a complete Editor environment. The importer expects 27 GLB meshes and 27 PNG previews under `/Game/FRONTLINE`.
 - Runtime play, physical Android touch/performance testing and APK packaging are still pending.
 - Blender's upgraded 256px base-colour, roughness and normal-map pipeline must pass its CI validation before generated models are treated as verified.
 
