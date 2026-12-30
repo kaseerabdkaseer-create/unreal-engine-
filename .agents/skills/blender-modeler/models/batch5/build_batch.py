@@ -101,6 +101,19 @@ def build_research_lab():
         box(n+"_roof_plant",(1.2,1.15,0.75),(x,3.8,5.775),"steel",0.04)
         box(n+"_roof_plant_cap",(1.25,1.2,0.10),(x,3.8,6.20),"alloy",0.012)
 
+    # Large facade fins and luminous service bands give the lab a readable
+    # research identity at RTS distance without extending its footprint.
+    for x in (-6.5,-4.5,-2.5,0.0,4.6,6.6):
+        box(n+"_front_sunshade_fin",(0.16,0.16,3.70),(x,-2.70,2.55),"alloy",0.018)
+        for z in (1.35,2.55,3.75):
+            box(n+"_fin_status_lamp",(0.22,0.19,0.075),(x,-2.72,z),"cyan",0.01)
+    # East cleanroom service catwalk seats against the wing roof and is
+    # supported by visible posts, keeping the feature inside the asset bounds.
+    box(n+"_east_service_catwalk",(2.25,2.00,0.16),(8.10,2.80,4.84),"dark",0.025)
+    for x in (7.25,8.95):
+        beam(n+"_catwalk_support",(x,2.80,0.72),(x,2.80,4.82),0.065,"alloy")
+    beam(n+"_catwalk_guardrail",(7.25,1.78,5.30),(8.95,1.78,5.30),0.045,"cyan")
+
 def build_trade_exchange():
     n="TradeExchange"; base(n,18.18,15.59)
     box(n+"_exchange_hall",(10.8,6.1,4.2),(0.0,1.35,2.8),"pale",0.10)
@@ -126,6 +139,16 @@ def build_trade_exchange():
         box(n+"_roof_ledger",(1.4,0.8,0.35),(x,1.35,5.18),"alloy",0.03)
     # One central mast defines the tested 9.05 m envelope.
     beam(n+"_exchange_signal_mast",(0,3.0,8.77),(0,3.0,9.05),0.018,"cyan")
+
+    # Four deep-set public-facing glass bays break up the long exchange hall.
+    front=1.35-6.1/2
+    for x in (-3.6,-1.2,1.2,3.6):
+        wall_panel(n+"_public_exchange_window",x,3.15,front,1.45,1.55,"glass")
+    box(n+"_hall_front_sign_band",(9.7,0.15,0.18),(0,front-0.015,4.52),"amber",0.018)
+    # A supported side-side ledger canopy marks the dispatch wing, not a second entrance.
+    box(n+"_dispatch_ledger_canopy",(3.65,1.00,0.16),(6.05,-3.78,4.12),"dark",0.025)
+    for x in (4.65,7.45):
+        beam(n+"_dispatch_canopy_post",(x,-3.78,0.72),(x,-3.78,4.05),0.055,"alloy")
 
 def build_repair_depot():
     n="RepairDepot"; base(n,22.18,16.18)
@@ -158,6 +181,16 @@ def build_repair_depot():
     for dx,dy in ((0.23,0),(-0.23,0),(0,0.23),(0,-0.23)):
         beam(n+"_beacon_spoke",(0,4.2,8.3),(dx,4.2+dy,8.3),0.035,"alloy")
 
+    # A visible service trolley and side cooling ribs make the open depot read
+    # as a maintenance facility rather than a plain rectangular warehouse.
+    box(n+"_gantry_trolley",(1.60,0.78,0.42),(0,-2.9,6.95),"dark",0.05)
+    for x in (-0.55,0.55):
+        cylinder(n+"_trolley_wheel",0.16,0.20,(x,-3.0,6.80),"amber",16,rotation=(0,90,0))
+    for side in (-1,1):
+        xx=side*10.22
+        for y in (0.25,1.55,2.85):
+            box(n+"_tower_cooling_fin",(0.14,0.22,3.80),(xx,y,3.4),"alloy",0.018)
+
 def build_precision_assembly_hall():
     n="PrecisionAssemblyHall"; base(n,23.18,17.18)
     box(n+"_clean_assembly_hall",(14.0,9.0,4.8),(0,0.8,3.1),"pale",0.12)
@@ -185,6 +218,19 @@ def build_precision_assembly_hall():
     ring(n+"_status_ring",0.30,0.045,(0,3.8,9.55),"amber")
     for dx,dy in ((0.25,0),(-0.25,0),(0,0.25),(0,-0.25)):
         beam(n+"_status_spoke",(0,3.8,9.55),(dx,3.8+dy,9.55),0.035,"alloy")
+
+    # Deep facade pilasters and east cleanroom louvers strengthen the silhouette
+    # while staying inside the same 23.18 x 17.18 m foundation envelope.
+    for x in (-6.65,6.65):
+        box(n+"_front_structural_pilaster",(0.18,0.18,4.45),(x,-3.76,3.05),"alloy",0.018)
+        for z in (1.25,2.70,4.15):
+            box(n+"_pilaster_signal_band",(0.24,0.20,0.085),(x,-3.78,z),"cyan",0.01)
+    for y in (-1.25,1.55,3.55):
+        box(n+"_east_cleanroom_louver",(0.14,0.95,2.45),(10.88,y,2.60),"alloy",0.018)
+    # Roof-mounted filtration housings sit on the roof skin, with visible intake faces.
+    for x in (-3.8,3.8):
+        box(n+"_roof_filter_housing",(1.55,1.25,0.68),(x,2.15,6.05),"steel",0.045)
+        box(n+"_roof_filter_face",(1.18,0.08,0.42),(x,1.50,6.05),"cyan",0.015)
 
 BUILDERS = [
     ("ResearchLab",(20.18,15.18,13.2),build_research_lab),
