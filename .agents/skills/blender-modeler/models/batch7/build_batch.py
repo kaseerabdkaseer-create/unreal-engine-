@@ -44,6 +44,7 @@ PALETTES = {
         "olive": ((0.27,0.34,0.18),0.09,0.74),
         "blue": ((0.09,0.25,0.50),0.43,0.32),
         "cyan": ((0.06,0.51,0.63),0.31,0.28),
+        "glass": ((0.07,0.28,0.35),0.16,0.22),
         "white": ((0.88,0.88,0.79),0.05,0.66),
     },
     "signal": {
@@ -110,8 +111,10 @@ def base_unit(name,L,W,H,army):
     box(name+"_lower_frame",(L*0.84,W*0.80,0.34),(0,0,0.42),"alloy",0.035)
     box(name+"_main_hull",(L*0.70,W*0.64,0.72),(0,0,0.84),PRIMARY[army],0.085)
     box(name+"_upper_cabin",(L*0.39,W*0.43,0.56),(0,0.035,1.40),"steel" if army!="signal" else "glass",0.07)
-    # Deep-set front glazing is intentionally oversized for RTS readability.
-    box(name+"_front_glass",(L*0.22,0.055,0.22),(0,-W*0.184,1.43),"glass" if army!="industrial" else "amber",0.012)
+    # Glazing is seated against the actual cabin front, across all army widths.
+    cabin_front=0.035-W*0.215
+    glass_mat="amber" if army=="industrial" else "blue" if army=="rapid" else "glass"
+    box(name+"_front_glass",(L*0.22,0.055,0.22),(0,cabin_front-0.02,1.43),glass_mat,0.012)
     box(name+"_front_bumper",(L*0.46,0.18,0.18),(0,-W*0.32,0.58),ACCENT[army],0.02)
     for side in (-1,1):
         x=side*L*0.32
@@ -395,9 +398,9 @@ def build_special(name,L,W,H,style,army):
     else:
         raise ValueError("Unknown unit style: "+style)
 
-    # The role badge is inset into the front face of the cabin for readability.
+    # The role badge is seated in the cabin's front face, beside the glazing.
     cabin_front=0.035-W*0.215
-    box(name+"_role_badge",(L*0.16,0.08,0.12),(0,cabin_front-0.02,1.43),accent,0.012)
+    box(name+"_role_badge",(L*0.16,0.08,0.12),(0,cabin_front-0.02,1.68),accent,0.012)
 
 UNITS = {
     "industrial": [

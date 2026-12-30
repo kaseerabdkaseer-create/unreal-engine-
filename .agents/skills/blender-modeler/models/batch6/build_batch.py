@@ -144,14 +144,14 @@ def build_vector_burst():
             "cyan", 0.018)
         for z in (0.55, 0.91, 1.27):
             cylinder(n + "_rail_node", 0.10, 0.12, (x, 0, z), "white", 12)
-    beam(n + "_rear_bridge", (-0.78, 0.30, 1.48), (0.78, 0.30, 1.48),
+    beam(n + "_rear_bridge", (-0.78, 0.0, 1.48), (0.78, 0.0, 1.48),
          0.055, "blue", 8)
 
 def build_mark_prism():
     n = "MarkPrism"
     base(n, 2.0, 1.8, "blue")
     cylinder(n + "_crystal_pedestal", 0.38, 0.72, (0, 0, 0.67), "steel", 20)
-    cylinder(n + "_signal_crystal", 0.42, 1.16, (0, 0, 1.54),
+    cylinder(n + "_signal_crystal", 0.42, 1.04, (0, 0, 1.48),
              "cyan", 8, radius_top=0.055, bevel=0.0)
     ring(n + "_mark_halo", 0.56, 0.045, (0, 0, 1.22), "white")
     for x, y in ((0.56, 0), (-0.56, 0), (0, 0.56), (0, -0.56)):
@@ -166,13 +166,13 @@ def build_slipstream_arc():
     base(n, 2.8, 1.5, "blue")
     box(n + "_center_hub", (1.00, 0.72, 0.56), (0, 0, 0.62), "steel", 0.07)
     ring(n + "_flow_loop", 0.63, 0.075, (0, 0, 0.95), "cyan", (0, 90, 0))
-    for x in (-0.92, 0.92):
-        beam(n + "_swept_support", (x, 0, 0.30), (x * 0.58, 0, 1.38),
+    for side in (-1, 1):
+        y = side * 0.58
+        beam(n + "_swept_support", (0, y, 0.30), (0, y, 1.38),
              0.075, "alloy", 10)
-        box(n + "_side_fin", (0.18, 0.40, 0.82), (x, 0, 0.83),
+        box(n + "_side_fin", (0.18, 0.24, 0.82), (0, side * 0.51, 0.83),
             "blue", 0.025)
-    for x in (-0.36, 0.36):
-        cylinder(n + "_flow_node", 0.12, 0.20, (x, -0.18, 0.93), "white", 12)
+        cylinder(n + "_flow_node", 0.12, 0.20, (0, y, 0.93), "white", 12)
 
 def build_spectrum_pulse():
     n = "SpectrumPulse"
@@ -210,7 +210,7 @@ def build_echo_prism():
     n = "EchoPrism"
     base(n, 2.2, 2.0, "cyan")
     box(n + "_crystal_cradle", (1.42, 1.22, 0.34), (0, 0, 0.50), "steel", 0.06)
-    for x, height, radius in ((-0.48, 1.44, 0.25), (0.0, 1.70, 0.31), (0.48, 1.32, 0.23)):
+    for x, height, radius in ((-0.48, 1.44, 0.25), (0.0, 1.585, 0.31), (0.48, 1.32, 0.23)):
         cylinder(n + "_prism", radius, height, (x, 0, 0.34 + height * 0.5),
                  "cyan" if x == 0 else "glass", 7, radius_top=0.035, bevel=0.0)
         cylinder(n + "_prism_collar", radius * 1.18, 0.12,
