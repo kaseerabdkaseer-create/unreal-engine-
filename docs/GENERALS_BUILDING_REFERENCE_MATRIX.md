@@ -1,4 +1,6 @@
-# FRONTLINE — Building Families and Individual Art Matrix\n\n> نطاق المحتوى الكامل في [مرجع المنتج الرئيسي](FRONTLINE_PRODUCT_VISION_AND_CONTENT_MASTER_AR.md): 45 مبنى قابلاً للبناء (15 مشتركاً + 10 لكل عقيدة). ترتيب التنفيذ وحالة الاعتماد في [الخطة الموحدة](FRONTLINE_FINAL_EXECUTION_PLAN_AR.md) و[تدقيق الأصول](FRONTLINE_ASSET_AND_BUILDING_AUDIT_AR.md). هذه المصفوفة مرجع ترجمة وظيفية وفنية وليست قائمة المحتوى الكاملة.
+# FRONTLINE — Building Families and Individual Art Matrix
+
+> نطاق المحتوى الكامل في [مرجع المنتج الرئيسي](FRONTLINE_PRODUCT_VISION_AND_CONTENT_MASTER_AR.md): 45 مبنى قابلاً للبناء (15 مشتركاً + 10 لكل عقيدة). ترتيب التنفيذ وحالة الاعتماد في [الخطة الموحدة](FRONTLINE_FINAL_EXECUTION_PLAN_AR.md) و[تدقيق الأصول](FRONTLINE_ASSET_AND_BUILDING_AUDIT_AR.md). هذه المصفوفة مرجع ترجمة وظيفية وفنية وليست قائمة المحتوى الكاملة.
 
 **Reference reviewed:** Generals / Zero Hour public structure galleries and the EA Pacific game manual.  
 **Purpose:** study why each building exists and how it reads on the battlefield; do not copy source-game geometry, faction styling, colour coding, names, UI, prices or textures.
