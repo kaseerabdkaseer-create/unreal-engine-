@@ -150,3 +150,29 @@ First, make one production building, one ground vehicle, one aircraft and one te
 Five static modules were added to the Environment generator: RoadStraight, BridgeSpan, RockyCover, IndustrialBarrier and WaterSurface. Together with AlloyDeposit, the environment category contains six models. The 24-model package now consists of 10 building/facility meshes, 8 unit/vehicle role meshes and 6 Environment meshes. WaterSurface is a blue 120 × 20 m channel with sandy banks; it is static art, not water physics. See `docs/FRONTLINE_MODULAR_ENVIRONMENT_ASSET_KIT.md` for scale, silhouette and assembly guidance.
 
 These models are static art in the current pipeline. Review and add collision/nav/cover behaviour in Unreal deliberately; do not infer it from the mesh.
+
+
+## 1.12 — User-provided layered industrial architecture reference baseline — 30 December 2026
+
+The user's supplied visual board is an explicit style reference for FRONTLINE's facility and environment asset review. It shows the target design language through (a) a dense industrial platform with visible load-bearing frames, trusses, rails, pipes, vessels, access platforms and layered service equipment; (b) a multi-level processing facility with tall tanks, structural steel, elevated walkways and support systems; and (c) modular futuristic architecture with deeper panel construction, framed recesses, layered rooflines and varied geometric silhouettes.
+
+**Shape and construction requirements**
+- Do not let a facility read as a plain rectangular box with a few windows, stripes or decals attached.
+- Establish a recognizable primary mass, then add structurally plausible secondary masses: support frames, cross-bracing, columns, catwalks, stairs/ladders, pipe runs, tanks, ducts, cooling units, loading bays, service modules and access platforms as appropriate to the building's role.
+- Use purposeful shape variety where function supports it: cylindrical or faceted vessels, octagonal/rounded corners, chamfered and stepped masses, recessed bays, framed openings, angled braces, layered roof profiles and modular annexes.
+- Tertiary detail should include believable joints, brackets, fasteners, vents, access hatches, panel seams, guardrails, reflectors and maintenance markings. Prefer actual geometry for silhouette-defining structures; do not rely on flat texture lines to fake the whole construction.
+- Every asset gets its own architecture/function signature. Do not copy-paste the same façade pattern or rooftop arrangement across the library.
+- Increase perceived scale and visual presence through correct proportions, taller/more varied major masses and meaningful structural layers. Never apply a uniform scale multiplier to all models; preserve measured metre dimensions, gameplay footprint, pivots and placement clearances.
+
+**Material and lighting requirements**
+- Default production base: graphite/charcoal structure, neutral steel, light industrial concrete and restrained off-white cladding.
+- Bare steel, painted metal, concrete, rubber, dark glass and coated surfaces must have distinct physically based roughness/metallic response. Reflections should reveal form and material, not turn all surfaces into mirror chrome.
+- Use restrained amber/yellow hazard accents, small warm service lights and subtle cool technical indicators. Keep cyan/orange/green team signals localized to identification elements; never flood whole buildings with saturated faction colour or emissive trim.
+- Add measured edge wear, dust, grime accumulation around joints and contact points, and material variation that follows plausible use. Avoid uniform noise overlays, random scratches and over-saturated colour.
+- Preview-stage background, grid and lights remain inspection-only. The final palette is judged in Unreal under production world lighting and the actual RTS gameplay camera.
+
+**Review evidence**
+- For each of the 64 assets, compare front/side/rear/top/three-quarter views and close/default/far framing.
+- Contact sheets must show role, dimensions in metres, triangle count, map resolutions and PBR map presence.
+- A quality pass is not accepted solely because the mesh is larger, has more triangles, or has higher-resolution maps. It must show improved silhouette, functional construction, material separation, controlled reflections and phone-scale readability while meeting Android memory/performance budgets.
+- Use the supplied board as a construction and quality guide, not as permission to reproduce any pictured third-party mesh.
