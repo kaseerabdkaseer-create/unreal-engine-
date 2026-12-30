@@ -1,6 +1,6 @@
 # FRONTLINE Blender → Unreal content bridge
 
-The checked-in generator currently defines **27 original models** with editable Blender sources and PNG previews: 10 building meshes, 8 vehicles/units and 9 environment modules. This is the first art set, not the complete content roster. The full product target is **45 unique buildable buildings** (15 shared + 10 for each of three command doctrines); the additional 35 are planned and have not yet been modeled or integrated. The latest 512×512 PBR package passed validation in [FRONTLINE Blender Asset Pipeline run 52747682940](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52747682940):
+The checked-in generator currently defines **27 original models** with editable Blender sources and PNG previews: 10 building meshes, 8 vehicles/units and 9 environment modules. This is the first art set, not the complete content roster. The full product target is **46 unique buildable buildings** (16 shared + 10 for each of three command doctrines); the additional 36 are planned and have not yet been modeled or integrated. The latest 512×512 PBR package passed validation in [FRONTLINE Blender Asset Pipeline run 52747682940](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52747682940):
 
 - **10 facilities:** CommandHub, Workshop, Generator, Extractor, RelayBeacon, Bastion, ResearchLab, Hangar, Warehouse, TradeExchange.
 - **8 vehicles:** Surveyor, Engineer, Sentinel, Bulwark, Aegis, Vanguard, Skyguard, Wraith.
@@ -47,3 +47,8 @@ The revised Blender pipeline run [52747682940](https://github.com/kaseerabdkasee
 The active Editor build run 52741381238 is still compiling the actual FRONTLINEEditor target. Its import and UAsset persistence steps are pending, and that running job still references historical artifact run `52232233320`. Do not modify its workflow while the job is active. After it completes, update the workflow to download artifact `18240635775` from run `52747682940`, then rerun the Editor build/import.
 
 A successful Blender package validates source assets only. Unreal import, actual game runtime, Android cooking/packaging, device installation, gameplay and save/load persistence remain separate release gates.
+
+
+## Strategic army feature scope
+
+The full product includes a planned `StrategicSystemsComplex` as shared building 16 (46 total planned building types), plus army reserve/muster and fictional strategic abilities. None of these additions are in the current 27-model Blender package. Design reference: `docs/FRONTLINE_ARMY_ORGANIZATION_AND_STRATEGIC_ABILITIES_AR.md`.
