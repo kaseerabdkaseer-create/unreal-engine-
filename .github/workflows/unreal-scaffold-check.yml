@@ -36,6 +36,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          python3 tests/test_uht_private_blueprint_visibility.py
           python3 tests/test_air_domain_contract.py
           python3 tests/test_rival_ai_production_contract.py
           python3 tests/test_rival_ai_queue_contract.py
