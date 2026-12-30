@@ -112,7 +112,7 @@ def build_road_straight():
     for y in (-7.5, -2.5, 2.5, 7.5):
         box(name + "_center_dash", (0.12, 1.7, 0.03), (0, y, 0.548), "white", 0.006)
     for y in (-9.65, 9.65):
-        box(name + "_end_joint", (7.7, 0.12, 0.035), (0, y, 0.29), "alloy", 0.006)
+        box(name + "_end_joint", (8.0, 0.12, 0.035), (0, y, 0.29), "alloy", 0.006)
     box(name + "_height_marker", (0.055, 0.055, 0.077), (0, 9.7, 0.5485), "amber", 0.004)
 
 def build_water_surface():
