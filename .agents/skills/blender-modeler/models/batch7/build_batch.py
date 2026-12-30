@@ -311,7 +311,8 @@ def build_special(name,L,W,H,style,army):
     elif style=="courier":
         box(name+"_rear_cargo_shell",(L*0.36,W*0.34,H-1.36),(0,W*0.18,(H+1.36)*0.5),"sand",0.04)
         box(name+"_front_glass_canopy",(L*0.34,W*0.28,0.46),(0,-W*0.10,1.62),"glass",0.05)
-        add_beacon(name,L,W,H,(L*0.24,W*0.17),army)
+        # Seat the beacon on the upper cabin roof, not outside the cargo shell.
+        add_beacon(name,L,W,H,(0,0),army)
     elif style=="relay":
         add_antenna_pair(name,L,W,H,army)
         beam(name+"_relay_bridge",(-L*0.20,W*0.10,H-0.48),(L*0.20,W*0.10,H-0.48),0.055,"alloy",8)
