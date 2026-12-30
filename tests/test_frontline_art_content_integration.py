@@ -153,6 +153,29 @@ class FrontlineArtContentIntegrationTests(unittest.TestCase):
                     f"Repeated base profile lacks distinct signatures: {group}"
                 )
 
+    def test_exposed_silhouette_boosts_exist_for_generic_hall_buildings(self):
+        boost = function_source(
+            self.generator, self.tree, "apply_facility_silhouette_boost"
+        )
+        expected = {
+            "Refinery": ("silhouette_distillation_column", "silhouette_pipe_bridge"),
+            "MaterialsFoundry": ("silhouette_furnace_stack", "silhouette_furnace_lip"),
+            "DataCenter": ("silhouette_cooling_tower", "silhouette_fan_cap"),
+            "RepairDepot": ("silhouette_repair_gantry_header", "silhouette_service_pad"),
+            "ForwardSupplyDepot": ("silhouette_loading_canopy", "silhouette_supply_container"),
+            "HeavyTransportDepot": ("silhouette_freight_rack_post", "silhouette_freight_hoist"),
+            "InfrastructureBureau": ("silhouette_bureau_tower_tier", "silhouette_bureau_upright"),
+            "LogisticsPlanningOffice": ("silhouette_planning_bridge_deck", "silhouette_route_beacon"),
+            "ReinforcedWarehouse": ("silhouette_armour_buttress", "silhouette_armoured_gate_header"),
+            "MobileWorkshopStation": ("silhouette_mobile_service_module", "silhouette_mobile_workshop_crane"),
+            "TransitHub": ("silhouette_transit_portal_header", "silhouette_transit_dock_pad"),
+        }
+        for building, tokens in expected.items():
+            self.assertIn(f'name == "{building}"', boost, f"{building} needs an exposed silhouette branch")
+            for token in tokens:
+                self.assertIn(token, boost, f"{building} is missing visible silhouette geometry: {token}")
+        self.assertIn("apply_facility_silhouette_boost(", self.generator)
+
     def test_strategic_systems_complex_is_staged_as_an_original_building_asset(self):
         block = function_source(self.generator, self.tree, "make_strategic_systems_complex")
         for token in (
