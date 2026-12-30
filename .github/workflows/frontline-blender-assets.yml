@@ -66,6 +66,20 @@ jobs:
           assert len(actual_buildings) == 47, f"Expected 47 building meshes (46 canonical + retained Bastion legacy asset), got {len(actual_buildings)}"
           actual_environment = {entry["name"] for entry in manifest["assets"] if entry["type"] == "environment"}
           assert actual_environment == expected_environment, f"Environment asset registry mismatch: {actual_environment}"
+          expected_q4_dimensions = {
+              "Hangar": (25.18, 19.18, 9.236),
+              "Warehouse": (20.18, 16.18, 8.021),
+              "AdvancedResearchCenter": (23.18, 18.18, 14.211),
+              "IndustrialResearchAnnex": (21.18, 17.18, 9.75),
+          }
+          for name, expected in expected_q4_dimensions.items():
+              entry = next((a for a in manifest["assets"] if a["name"] == name), None)
+              assert entry is not None, f"Missing Q4 production asset: {name}"
+              actual = entry.get("dimensions_m", {})
+              values = tuple(float(actual.get(axis, 0)) for axis in ("x", "y", "z"))
+              assert all(abs(a - e) <= 0.03 for a, e in zip(values, expected)), (
+                  f"{name}: production dimensions {values} differ from Q4 skill envelope {expected}"
+              )
           wraith = next((entry for entry in manifest["assets"] if entry["name"] == "Wraith"), None)
           assert wraith is not None, "Wraith aircraft asset missing"
           assert wraith.get("movement_domain") == "air", "Wraith must be tagged as an air-domain asset"
@@ -110,8 +124,8 @@ jobs:
               assert entry.get("surface_map_resolutions_px") == {
                   "baseColor": 1024, "roughness": 512, "normal": 512
               }, f"{entry['name']}: unexpected PBR map resolution tier"
-              assert entry.get("quality_pass_version") == "3.0", (
-                  f"{entry['name']}: Q3 structural quality pass missing"
+              assert entry.get("quality_pass_version") == "4.0", (
+                  f"{entry['name']}: Q4 asset quality pass missing"
               )
               dimensions = entry.get("dimensions_m", {})
               assert all(float(dimensions.get(axis, 0)) > 0 for axis in ("x", "y", "z")), (

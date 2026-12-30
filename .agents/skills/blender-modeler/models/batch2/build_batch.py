@@ -12,9 +12,11 @@ HERE = Path(__file__).resolve().parent
 def cli_output():
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     if "--out" not in args:
-        raise RuntimeError("Pass --out <folder> after Blender's -- separator")
+        return Path(os.environ.get("FRONTLINE_Q4_STUDY_OUT", "/tmp/frontline-q4-study")).resolve()
     return Path(args[args.index("--out") + 1]).resolve()
 
+# A harmless default keeps the module importable by the production asset generator.
+# Running this file directly still honours --out and executes the full geometry QA.
 OUT = cli_output()
 OUT.mkdir(parents=True, exist_ok=True)
 
@@ -102,7 +104,7 @@ def panel(name, center, size, face="glass", frame="dark"):
     box(name + "_inset", inner, inside, face, 0.012)
 
 def build_hangar():
-    name = "Hangar_Q4_Study"
+    name = "Hangar"
     base(name, 25.0, 19.0)
     # Tall, broad service hall and separate side support volumes.
     box("Hangar_main_hall", (19.8, 13.8, 6.15), (0.0, 0.4, 3.77), "pale", 0.13)
@@ -175,7 +177,7 @@ def build_hangar():
     cylinder("Hangar_roof_beacon", 0.13, 0.372, (0.0, 0.4, 9.05), "light", 16)
 
 def build_warehouse():
-    name = "Warehouse_Q4_Study"
+    name = "Warehouse"
     base(name, 20.0, 16.0)
     box("Warehouse_main_storage_hall", (15.8, 10.8, 4.75), (0.0, 0.2, 3.10), "sand", 0.12)
     # Unequal roof volumes make it read as a working depot rather than a cube.
@@ -233,7 +235,7 @@ def build_warehouse():
     cylinder("Warehouse_roof_beacon", 0.11, 0.442, (0.0, 0.8, 7.80), "amber", 16)
 
 def build_advanced_research():
-    name = "AdvancedResearchCenter_Q4_Study"
+    name = "AdvancedResearchCenter"
     base(name, 23.0, 18.0)
     # Two unequal research wings and a raised central atrium.
     box("AdvancedResearch_west_laboratory", (6.3, 9.8, 3.8), (-7.0, 0.2, 2.65), "white", 0.11)
@@ -279,7 +281,7 @@ def build_advanced_research():
     cylinder("AdvancedResearch_globe_beacon", 0.12, 0.33, (0.0, 0.9, 14.045), "amber", 16)
 
 def build_industrial_research_annex():
-    name = "IndustrialResearchAnnex_Q4_Study"
+    name = "IndustrialResearchAnnex"
     base(name, 21.0, 17.0)
     # Three different research terraces; not a pair of mirror-image lab boxes.
     box("IndustrialAnnex_west_test_hall", (6.8, 10.0, 3.8), (-6.0, 0.15, 2.75), "steel", 0.10)
@@ -361,4 +363,5 @@ def main():
     (OUT / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     print("FRONTLINE_Q4_ARCHITECTURE_BATCH2=PASS")
 
-main()
+if __name__ == "__main__":
+    main()

@@ -11,6 +11,7 @@ import os
 import json
 import math
 import random
+import importlib.util
 from mathutils import Vector
 
 # Blender 4+/5 distributes import/export add-ons separately on some builds.
@@ -56,6 +57,8 @@ PALETTE = {
     "white": (0.87, 0.86, 0.81, 1),
     "rubber": (0.030, 0.036, 0.038, 1),
     "light": (0.96, 0.80, 0.53, 1),
+    "pale": (0.72, 0.73, 0.68, 1),
+    "amber": (0.82, 0.39, 0.10, 1),
 }
 
 MATERIAL_METALLIC = {
@@ -63,12 +66,14 @@ MATERIAL_METALLIC = {
     "ore": 0.06, "sand": 0.02, "olive": 0.18, "hazard": 0.48,
     "cyan": 0.58, "blue": 0.48, "water": 0.12, "glass": 0.12,
     "warm": 0.36, "white": 0.05, "rubber": 0.0, "light": 0.20,
+    "pale": 0.12, "amber": 0.28,
 }
 MATERIAL_ROUGHNESS = {
     "concrete": 0.90, "dark": 0.55, "steel": 0.36, "alloy": 0.29,
     "ore": 0.78, "sand": 0.84, "olive": 0.62, "hazard": 0.46,
     "cyan": 0.36, "blue": 0.43, "water": 0.16, "glass": 0.19,
     "warm": 0.55, "white": 0.72, "rubber": 0.91, "light": 0.34,
+    "pale": 0.67, "amber": 0.48,
 }
 MATERIAL_EMISSION = {"cyan": 0.12, "light": 0.30}
 
@@ -645,31 +650,91 @@ def make_strategic_systems_complex():
         box("StrategicSystemsComplex_perimeter_marker", (x, 0.0, 1.1), (0.38, 0.38, 1.9), "dark", 0.04)
         cyl("StrategicSystemsComplex_perimeter_light", (x, 0.0, 2.15), 0.20, 0.20, "light", 12)
 
+# Q4 hero architecture is imported from the Blender Modeler skill study module.
+# The same tested builders are used by both the study workflow and production GLB export.
+_Q4_ARCHITECTURE_MODULE = None
+Q4_ARCHITECTURE_ASSETS = {
+    "Hangar", "Warehouse", "AdvancedResearchCenter", "IndustrialResearchAnnex"
+}
+
+def _q4_architecture_module():
+    global _Q4_ARCHITECTURE_MODULE
+    if _Q4_ARCHITECTURE_MODULE is not None:
+        return _Q4_ARCHITECTURE_MODULE
+    helper_path = os.path.abspath(os.path.join(
+        os.path.dirname(__file__), "..", "..", ".agents", "skills",
+        "blender-modeler", "models", "batch2", "build_batch.py"
+    ))
+    if not os.path.isfile(helper_path):
+        raise RuntimeError("FRONTLINE Q4 architecture skill builder is missing: " + helper_path)
+    spec = importlib.util.spec_from_file_location("frontline_q4_architecture_skill", helper_path)
+    if spec is None or spec.loader is None:
+        raise RuntimeError("Could not load the FRONTLINE Q4 architecture skill module.")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    module.M = MATS
+
+    # Reuse production PBR materials and asset helpers while preserving the study's
+    # all-axis rotations, measured dimensions, roof frames and connected structure.
+    def q4_box(name, size, location, material="steel", bevel=0.025, rotation=(0, 0, 0)):
+        bpy.ops.mesh.primitive_cube_add(size=1, location=location)
+        obj = bpy.context.object
+        obj.name = name
+        obj.dimensions = size
+        obj.rotation_euler = tuple(math.radians(float(value)) for value in rotation)
+        bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+        return finish_obj(obj, material, min(float(bevel), min(size) * 0.18))
+
+    def q4_cylinder(name, radius, depth, location, material="steel",
+                    segments=24, rotation=(0, 0, 0), bevel=0.012):
+        rotation_radians = tuple(math.radians(float(value)) for value in rotation)
+        return cyl(name, location, radius, depth, material, segments,
+                   rotation=rotation_radians, bevel=bevel)
+
+    def q4_ring(name, major, minor, location, material="amber", rotation=(0, 0, 0)):
+        rotation_radians = tuple(math.radians(float(value)) for value in rotation)
+        return torus(name, location, major, minor, material, rotation=rotation_radians)
+
+    def q4_panel(name, center, size, face="glass", frame="dark"):
+        q4_box(name + "_frame", size, center, frame, 0.025)
+        inner = (size[0] * 0.82, max(0.045, size[1] * 0.34), size[2] * 0.78)
+        inside = (center[0], center[1] - size[1] * 0.26, center[2])
+        q4_box(name + "_inset", inner, inside, face, 0.012)
+
+    module.box = q4_box
+    module.cylinder = q4_cylinder
+    module.beam = beam
+    module.ring = q4_ring
+    module.panel = q4_panel
+    module.base = decorate_base
+    _Q4_ARCHITECTURE_MODULE = module
+    return module
+
+
+def _build_q4_architecture(builder_name):
+    module = _q4_architecture_module()
+    module.M = MATS
+    builder = getattr(module, builder_name, None)
+    if builder is None:
+        raise RuntimeError("Q4 architecture builder not found: " + builder_name)
+    builder()
+
+
 def make_hangar():
-    decorate_base("Hangar", 25, 19)
-    box("Hangar_main_shell", (0, 0.3, 4.3), (20, 14, 7.2), "olive", 0.16)
-    box("Hangar_roof", (0, 0.3, 8.0), (21.5, 15.2, 0.5), "dark", 0.09)
-    box("Hangar_front_bay", (0, -6.85, 3.5), (12.0, 0.2, 6.0), "steel", 0.03)
-    for x in (-5.5, -4.0, -2.5, -1.0, 0.5, 2.0, 3.5, 5.0):
-        box("Hangar_door_rib", (x, -7.0, 3.5), (0.12, 0.1, 5.8), "alloy", 0.01)
-    for x in (-8.7, 8.7):
-        for y in (-5.8, -2.0, 2.0, 5.8):
-            box("Hangar_roof_support", (x, y, 7.3), (0.25, 0.25, 1.3), "alloy", 0.02)
-    for x in (-6.0, 6.0):
-        box("Hangar_apron_light", (x, -9.0, 1.7), (0.3, 0.3, 2.3), "dark", 0.02)
-        cyl("Hangar_lamp", (x, -9.0, 2.9), 0.22, 0.3, "light", 12)
+    _build_q4_architecture("build_hangar")
+
 
 def make_warehouse():
-    decorate_base("Warehouse", 20, 16)
-    box("Warehouse_body", (0, 0, 3.2), (17, 11, 5.5), "sand", 0.15)
-    box("Warehouse_roof", (0, 0, 6.05), (18, 12, 0.35), "dark", 0.05)
-    for x in (-6.3, -2.1, 2.1, 6.3):
-        box("Warehouse_loading_door", (x, -5.6, 2.6), (2.5, 0.15, 3.8), "dark", 0.03)
-        box("Warehouse_door_highlight", (x, -5.72, 4.5), (2.1, 0.06, 0.18), "hazard", 0.01)
-    for x in (-5.0, 0.0, 5.0):
-        for y in (3.5, 5.1):
-            box("Warehouse_crate", (x, y, 1.2), (2.1, 1.5, 1.6), "olive", 0.06)
-            box("Warehouse_crate_band", (x, y-0.77, 1.2), (1.9, 0.06, 1.3), "alloy", 0.01)
+    _build_q4_architecture("build_warehouse")
+
+
+def make_advanced_research_center():
+    _build_q4_architecture("build_advanced_research")
+
+
+def make_industrial_research_annex():
+    _build_q4_architecture("build_industrial_research_annex")
+
 
 def make_alloy_deposit():
     # A readable surface resource landmark: layered stone, exposed alloy seams,
@@ -1779,8 +1844,8 @@ BUILDING_GENERATORS = [
     ("RelayBeacon", make_relay, "Tall communications landmark with radial signal sensors."),
     ("Bastion", make_bastion, "Perimeter defensive strongpoint with sensor mast."),
     ("ResearchLab", make_research, "Split-wing research facility with glass signal dome."),
-    ("Hangar", make_hangar, "Large aircraft/service hangar with open bay doors."),
-    ("Warehouse", make_warehouse, "Logistics depot with multiple loading bays and cargo stacks."),
+    ("Hangar", make_hangar, "Q4 arched service hall with connected roof ribs, segmented roof skin, deep loading portal, rear service gallery and side catwalk."),
+    ("Warehouse", make_warehouse, "Q4 logistics depot with distinct loading portals, covered dock, staggered cargo containers, elevated service racks and roof ventilation."),
     ("TradeExchange", make_trade, "Market exchange with illuminated pricing display and cargo conveyor."),
     ("StrategicSystemsComplex", make_strategic_systems_complex, "Strategic command and charge-management campus with a central signal core and four service pylons."),
     ("OperationsCenter", lambda n="OperationsCenter": make_profiled_facility(n), "Central command and operation coordination building with elevated control screens and antenna masts.."),
@@ -1798,7 +1863,7 @@ BUILDING_GENERATORS = [
     ("AutomatedServiceWorks", lambda n="AutomatedServiceWorks": make_profiled_facility(n), "Automated vehicle-service yard with multiple lifting stations and repair modules.."),
     ("InfrastructureBureau", lambda n="InfrastructureBureau": make_profiled_facility(n), "Multi-wing infrastructure bureau with a large status display.."),
     ("HeavyTransportDepot", lambda n="HeavyTransportDepot": make_profiled_facility(n), "Large freight depot with a gantry frame and heavy cargo staging.."),
-    ("IndustrialResearchAnnex", lambda n="IndustrialResearchAnnex": make_profiled_facility(n), "Twin-wing industrial research annex with glass research pods and a roof dome.."),
+    ("IndustrialResearchAnnex", make_industrial_research_annex, "Q4 multi-terrace research annex with a glass atrium, connected service bridges and a test-vessel gallery."),
     ("DispatchCenter", lambda n="DispatchCenter": make_profiled_facility(n), "Dispatch tower with broad command display and twin signal masts.."),
     ("ForwardSupplyDepot", lambda n="ForwardSupplyDepot": make_profiled_facility(n), "Forward supply yard with cargo stacks, loading bays and clear staging lanes.."),
     ("TransitHub", lambda n="TransitHub": make_profiled_facility(n), "Long transit terminal with multiple loading ports and a high gantry.."),
@@ -1809,7 +1874,7 @@ BUILDING_GENERATORS = [
     ("SupplyRelayStation", lambda n="SupplyRelayStation": make_profiled_facility(n), "Relay station with twin communication masts and stacked signal rings.."),
     ("ExpansionCommandPost", lambda n="ExpansionCommandPost": make_profiled_facility(n), "Modular expansion post with perimeter protection and a raised command module.."),
     ("LogisticsPlanningOffice", lambda n="LogisticsPlanningOffice": make_profiled_facility(n), "Planning office with a prominent operations display and service wings.."),
-    ("AdvancedResearchCenter", lambda n="AdvancedResearchCenter": make_profiled_facility(n), "Advanced research complex with glazed wings, twin pods and a central dome.."),
+    ("AdvancedResearchCenter", make_advanced_research_center, "Q4 asymmetric research campus with a supported observatory globe, unequal laboratory wings and elevated bridges."),
     ("DataCenter", lambda n="DataCenter": make_profiled_facility(n), "Data centre with server racks and three prominent cooling towers.."),
     ("SensorArray", lambda n="SensorArray": make_profiled_facility(n), "Radial sensor facility with a central core and an elevated signal ring.."),
     ("CommunicationsAmplifier", lambda n="CommunicationsAmplifier": make_profiled_facility(n), "Communications facility with twin antenna masts and stacked signal rings.."),
@@ -2709,10 +2774,13 @@ def apply_environment_structure_q3(name):
 
 
 def apply_asset_quality_pass(name, folder, mesh_objects):
-    """Apply Q2 surfacing plus Q3 structural differentiation before UVs and GLB export."""
+    """Apply Q4 hero builders or the established Q2/Q3 detail passes before GLB export."""
     if folder == BUILDINGS:
-        apply_building_surface_detail_pass(name, mesh_objects)
-        apply_building_architecture_q3(name, mesh_objects)
+        # The four Q4 hero builders already contain their complete reviewed structures.
+        # Avoid stacking generic Q2/Q3 frames on top or altering their measured envelopes.
+        if name not in Q4_ARCHITECTURE_ASSETS:
+            apply_building_surface_detail_pass(name, mesh_objects)
+            apply_building_architecture_q3(name, mesh_objects)
     elif folder == VEHICLES:
         apply_vehicle_surface_detail_pass(name, mesh_objects)
         apply_vehicle_identity_q3(name)
@@ -2846,7 +2914,7 @@ def export_asset(name, builder, description, folder):
             "normal": DETAIL_MAP_RESOLUTION,
         },
         "surface_maps": ["baseColor", "roughness", "normal"],
-        "quality_pass_version": "3.0",
+        "quality_pass_version": "4.0",
         "bevel_segments": 3,
         "format": "glTF Binary",
         "units": "meters",
