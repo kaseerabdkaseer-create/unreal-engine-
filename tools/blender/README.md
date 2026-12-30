@@ -2,19 +2,20 @@
 
 The generator is designed for headless execution on GitHub Actions. No local Blender installation is required.
 
-## Generated package
+## Current verified package and Phase 1 target
 
-- 47 original building/facility meshes: the 46 canonical building types plus the retained Bastion legacy/source asset pending product-catalog reconciliation
+The latest completed and verified artifact is still the earlier 28-model package: 11 building meshes (including Bastion and StrategicSystemsComplex), 8 unit/vehicle meshes and 9 environment modules. The expanded package has not been generated and validated yet.
+
+**Phase 1 target package:**
+- 47 building meshes: the 46 canonical building types plus the retained Bastion legacy/source asset pending product-catalog reconciliation
 - 7 original ground-support/vehicle role meshes
 - 1 original VTOL reconnaissance aircraft (Wraith)
 - 9 original environment/static modules: AlloyDeposit, RoadStraight, BridgeSpan, RockyCover, IndustrialBarrier, WaterSurface, AirfieldRunway, AirfieldApron and AirTrafficControlTower
-- One GLB runtime exchange file per model
-- One editable `.blend` source project per model
-- One PNG preview per model
-- One manifest with mesh complexity and surface-map metadata
+- 64 total GLB models, with editable `.blend` sources, PNG previews and one manifest
 
-The 64-model package is an art/content milestone, not a fully implemented gameplay roster. Thirty-six additional canonical facility profiles are being generated to complete the 46-type product catalog. Bastion remains preserved as a legacy/source asset outside the current canonical name list. StrategicSystemsComplex is staged as a facility model; its Unreal enum/runtime mapping and strategic charge subsystem are separate implementation gates.
+The 64-model target is an art/content milestone, not a fully implemented gameplay roster. Thirty-six additional canonical facility profiles are being generated to complete the 46-type product catalog. Bastion remains preserved as a legacy/source asset outside the current canonical name list. StrategicSystemsComplex has its own existing model but still needs Unreal C++ mapping.
 
+The expanded Blender pipeline run [52756988749](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52756988749) is currently generating the expanded package; do not treat it as complete until GLB, PBR and manifest validation pass and the artifact is uploaded.
 ## Material, geometry and UV pipeline
 
 The current asset pass gives each used industrial material three packed 512×512 maps: base colour, roughness and tangent-space normal. Their deterministic surface patterns distinguish brushed metal, painted panels, hazard stripes, concrete/sand grain, glass and signal materials. The normal map is built from a repeatable height field, and the roughness map varies by material family.
