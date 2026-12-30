@@ -131,8 +131,19 @@ jobs:
               )
               bin_header_offset = 20 + json_size
               bin_length, bin_type = struct.unpack_from("<I4s", data, bin_header_offset)
-              assert bin_type == b"BIN ", f"{entry['name']}: GLB binary chunk missing"
-              binary = data[bin_header_offset + 8:bin_header_offset + 8 + bin_length]
+              # Khronos GLB encodes the BIN chunk type as ASCII "BIN" plus a null byte.
+              assert bin_type == b"BIN\\x00", (
+                  f"{entry['name']}: GLB binary chunk missing/invalid: {bin_type!r}"
+              )
+              binary_start = bin_header_offset + 8
+              binary_end = binary_start + bin_length
+              assert binary_end <= declared_size, (
+                  f"{entry['name']}: GLB binary chunk exceeds declared file length"
+              )
+              binary = data[binary_start:binary_end]
+              assert len(binary) == bin_length, (
+                  f"{entry['name']}: GLB binary chunk is truncated"
+              )
               embedded_resolutions = set()
               for image in gltf.get("images", []):
                   view = gltf["bufferViews"][image["bufferView"]]
