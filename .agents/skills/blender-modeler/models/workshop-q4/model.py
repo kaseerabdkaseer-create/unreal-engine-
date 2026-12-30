@@ -34,7 +34,7 @@ def cylinder(name, radius, depth, location, material="steel", rotation=(0, 0, 0)
     return obj
 
 # 1) Foundation, main mass and roof. Ground pivot remains at (0,0,0).
-box("BaseFoundation", (22.0, 16.0, 0.70), (0.0, 0.0, 0.35), "concrete", 0.09)
+box("BaseFoundation", (22.18, 16.18, 0.70), (0.0, 0.0, 0.35), "concrete", 0.09)
 box("LowerPerimeterPlinth", (21.4, 15.4, 0.18), (0.0, 0.0, 0.78), "alloy", 0.035)
 box("MainProductionHall", (16.0, 10.5, 6.30), (0.0, 0.0, 3.85), "cladding", 0.10)
 box("MainRoofDeck", (16.55, 10.95, 0.32), (0.0, 0.0, 7.16), "dark", 0.06)
@@ -128,10 +128,10 @@ for index, x in enumerate((-4.2, 0.0, 4.2)):
 # 9) Two tapered exhaust stacks with a broad cap and service rings.
 for side in (-1, 1):
     x = side * 6.75
-    cylinder("ExhaustStack", 0.70, 4.00, (x, 4.0, 8.55), "steel", segments=24, radius_top=0.53)
+    cylinder("ExhaustStack", 0.70, 4.00, (x, 4.0, 8.775), "steel", segments=24, radius_top=0.53)
     cylinder("ExhaustStackFoot", 0.82, 0.22, (x, 4.0, 6.96), "dark", segments=24)
-    cylinder("ExhaustStackCap", 0.66, 0.20, (x, 4.0, 10.59), "alloy", segments=24)
-    cylinder("ExhaustStackRim", 0.59, 0.10, (x, 4.0, 10.74), "amber", segments=24)
+    cylinder("ExhaustStackCap", 0.66, 0.20, (x, 4.0, 10.825), "alloy", segments=24)
+    cylinder("ExhaustStackRim", 0.59, 0.10, (x, 4.0, 10.975), "amber", segments=24)
 
 # 10) Access stair at the front-left corner. Each step overlaps its stringer.
 for index in range(7):
