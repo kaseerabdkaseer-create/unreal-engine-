@@ -6,6 +6,7 @@ on:
       - unreal-cloud-migration
       - feature/air-domain-wraith-flight
       - feature/frontline-asset-quality-v2
+      - feature/frontline-asset-art-q4
     paths:
       - "tools/blender/**"
       - ".github/workflows/frontline-blender-assets.yml"
@@ -75,7 +76,19 @@ jobs:
               assert model.exists() and model.stat().st_size > 1000, f"Missing/empty GLB model: {model}"
               assert blend_source.exists() and blend_source.stat().st_size > 1000, f"Missing/empty editable Blender source: {blend_source}"
               assert preview.exists() and preview.stat().st_size > 1000, f"Missing/empty preview: {preview}"
+              review_sheet = entry.get("review_sheet")
+              if review_sheet:
+                  review_path = root / review_sheet
+                  assert review_path.exists() and review_path.stat().st_size > 1000, (
+                      f"{entry['name']}: missing eight-view review sheet: {review_path}"
+                  )
+          reviewed = [entry for entry in manifest["assets"] if entry.get("review_sheet")]
+          expected_review_count = 58  # 47 buildings + 9 environment pieces + 2 non-combat service vehicles
+          assert len(reviewed) == expected_review_count, (
+              f"Expected {expected_review_count} per-asset review sheets, got {len(reviewed)}"
+          )
           print(f"Validated {len(manifest['assets'])} original GLB models, editable .blend sources and PNG previews (46 canonical buildings plus retained Bastion asset, 8 units, 9 environment assets).")
+          print(f"Validated {len(reviewed)} dedicated eight-view art review sheets.")
           PY
 
       - name: Verify GLB PBR maps and mobile geometry metadata
@@ -234,13 +247,21 @@ jobs:
               print(f"FRONTLINE_CONTACT_SHEET={target} items={len(assets)} size={sheet.width}x{sheet.height}")
 
           shutil.copy2(root / "asset-manifest.json", out / "asset-manifest.json")
+          review_root = root / "review-sheets"
+          if not review_root.is_dir():
+              raise RuntimeError("Per-asset eight-view review-sheets directory missing")
+          shutil.copytree(review_root, out / "review-sheets", dirs_exist_ok=True)
+          review_count = sum(1 for path in review_root.rglob("*_8view.png") if path.is_file())
+          if review_count != 58:
+              raise RuntimeError(f"Expected 58 per-asset eight-view sheets, got {review_count}")
           summary = [
               "FRONTLINE visual review pack",
               f"Total assets: {len(manifest['assets'])}",
               f"Buildings: {sum(a['type'] == 'building' for a in manifest['assets'])} (46 canonical + retained Bastion legacy asset)",
               f"Vehicles: {sum(a['type'] == 'vehicle' for a in manifest['assets'])}",
               f"Environment: {sum(a['type'] == 'environment' for a in manifest['assets'])}",
-              "Contact sheets are for silhouette and visual-differentiation review; automated GLB/PBR validation is recorded in the workflow logs."
+              "Contact sheets are for silhouette and visual-differentiation review; automated GLB/PBR validation is recorded in the workflow logs.",
+              f"Per-asset eight-view review sheets: {review_count}."
           ]
           (out / "README.txt").write_text("\n".join(summary) + "\n", encoding="utf-8")
           PY
