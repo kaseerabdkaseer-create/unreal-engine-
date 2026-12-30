@@ -1203,6 +1203,187 @@ def apply_facility_visual_signature(
         raise RuntimeError(f"No architectural signature builder for {name}: {signature}")
 
 
+def apply_facility_silhouette_boost(
+    name, body_w, body_d, footprint_x, footprint_y, base_z, height, primary, accent
+):
+    """Add exposed large-scale architecture to facilities whose base hall reads too generically."""
+    top = base_z + height
+    center = base_z + height * 0.5
+
+    if name == "Refinery":
+        # Distillation columns rise behind the processing hall; they remain visible over its roof.
+        for index, x in enumerate((-body_w * 0.34, 0.0, body_w * 0.34)):
+            column_height = (5.8, 7.2, 6.2)[index]
+            cyl(name + "_silhouette_distillation_column",
+                (x, body_d * 0.56, top + column_height * 0.48),
+                (1.15, 1.35, 1.05)[index], column_height, "alloy", 20)
+            torus(name + "_silhouette_column_collar",
+                  (x, body_d * 0.56, top + column_height * 0.78),
+                  (1.18, 1.38, 1.08)[index], 0.12, accent)
+        beam(name + "_silhouette_pipe_bridge",
+             (-body_w * 0.46, body_d * 0.58, top + 5.6),
+             (body_w * 0.46, body_d * 0.58, top + 5.6), 0.19, "hazard")
+        beam(name + "_silhouette_service_walkway",
+             (-body_w * 0.42, body_d * 0.56, top + 2.2),
+             (body_w * 0.42, body_d * 0.56, top + 2.2), 0.13, "steel")
+
+    elif name == "MaterialsFoundry":
+        # Three exposed furnace stacks create a distinctive skyline above the foundry hall.
+        for index, x in enumerate((-body_w * 0.34, 0.0, body_w * 0.34)):
+            stack_height = (6.2, 8.0, 6.8)[index]
+            cyl(name + "_silhouette_furnace_stack",
+                (x, body_d * 0.52, top + stack_height * 0.48),
+                (1.15, 1.55, 1.20)[index], stack_height, "dark", 20)
+            torus(name + "_silhouette_furnace_lip",
+                  (x, body_d * 0.52, top + stack_height * 0.92),
+                  (1.20, 1.60, 1.25)[index], 0.14, accent)
+        beam(name + "_silhouette_foundry_flue",
+             (-body_w * 0.42, body_d * 0.52, top + 4.4),
+             (body_w * 0.42, body_d * 0.52, top + 4.4), 0.16, "alloy")
+
+    elif name == "DataCenter":
+        # Cooling towers and visible fan caps sit above the server blocks instead of inside them.
+        for index, x in enumerate((-body_w * 0.34, 0.0, body_w * 0.34)):
+            radius = (1.35, 1.65, 1.35)[index]
+            cyl(name + "_silhouette_cooling_tower",
+                (x, body_d * 0.52, top + 2.15), radius, 4.3, "concrete", 24)
+            cyl(name + "_silhouette_fan_cap",
+                (x, body_d * 0.52, top + 4.42), radius * 1.08, 0.30, "dark", 24)
+            torus(name + "_silhouette_fan_rim",
+                  (x, body_d * 0.52, top + 4.60), radius * 1.06, 0.10, accent)
+        beam(name + "_silhouette_cooling_header",
+             (-body_w * 0.43, body_d * 0.52, top + 4.9),
+             (body_w * 0.43, body_d * 0.52, top + 4.9), 0.13, "alloy")
+
+    elif name == "RepairDepot":
+        # An open-front service gantry projects beyond the building face, with visible work pads.
+        front_y = -body_d * 0.67
+        for x in (-body_w * 0.43, body_w * 0.43):
+            beam(name + "_silhouette_repair_gantry_leg",
+                 (x, front_y, 0.8), (x, front_y, top + 2.4), 0.22, "alloy")
+        beam(name + "_silhouette_repair_gantry_header",
+             (-body_w * 0.46, front_y, top + 2.4),
+             (body_w * 0.46, front_y, top + 2.4), 0.28, accent)
+        for x in (-body_w * 0.28, body_w * 0.28):
+            box(name + "_silhouette_service_pad",
+                (x, front_y - 0.8, 0.48), (body_w * 0.28, 2.1, 0.18), "dark", 0.035)
+            beam(name + "_silhouette_lift_arm",
+                 (x, front_y, 1.4), (x, front_y, top + 1.0), 0.14, "steel")
+
+    elif name == "ForwardSupplyDepot":
+        # A broad, raised loading canopy and exposed cargo stacks distinguish the depot at RTS scale.
+        front_y = -body_d * 0.67
+        for x in (-body_w * 0.44, body_w * 0.44):
+            for y in (front_y - 1.2, front_y + 1.2):
+                beam(name + "_silhouette_canopy_post",
+                     (x, y, 0.75), (x, y, top + 1.7), 0.16, "alloy")
+        box(name + "_silhouette_loading_canopy",
+            (0, front_y, top + 1.85), (body_w * 1.02, 4.2, 0.42), "steel", 0.06)
+        for x in (-body_w * 0.30, 0.0, body_w * 0.30):
+            box(name + "_silhouette_supply_container",
+                (x, front_y - 0.2, 1.45), (body_w * 0.19, 2.3, 2.5), "sand", 0.08)
+            box(name + "_silhouette_container_band",
+                (x, front_y - 1.38, 1.45), (body_w * 0.20, 0.09, 2.25), accent, 0.02)
+
+    elif name == "HeavyTransportDepot":
+        # Tall freight racks remain outside the roofline and read as storage infrastructure.
+        for x in (-body_w * 0.62, body_w * 0.62):
+            for y in (-body_d * 0.32, body_d * 0.32):
+                beam(name + "_silhouette_freight_rack_post",
+                     (x, y, 0.8), (x, y, top + 4.5), 0.20, "alloy")
+            for z in (base_z + 2.2, base_z + 4.8, top + 2.2, top + 4.5):
+                beam(name + "_silhouette_freight_rack_shelf",
+                     (x, -body_d * 0.34, z), (x, body_d * 0.34, z), 0.18, accent)
+            for z in (base_z + 3.2, top + 1.0):
+                box(name + "_silhouette_freight_crate",
+                    (x, 0.0, z), (2.4, 2.8, 1.8), "sand", 0.07)
+        beam(name + "_silhouette_freight_hoist",
+             (-body_w * 0.64, body_d * 0.32, top + 4.5),
+             (body_w * 0.64, body_d * 0.32, top + 4.5), 0.25, "steel")
+
+    elif name == "InfrastructureBureau":
+        # A three-stage civic/industrial command tower breaks the low office-hall outline.
+        tier_widths = (body_w * 0.66, body_w * 0.48, body_w * 0.30)
+        tier_depths = (body_d * 0.58, body_d * 0.43, body_d * 0.29)
+        tier_heights = (2.0, 2.3, 2.7)
+        z_cursor = top + 0.9
+        for index in range(3):
+            tier_h = tier_heights[index]
+            box(name + "_silhouette_bureau_tower_tier",
+                (0.0, body_d * 0.38, z_cursor + tier_h * 0.5),
+                (tier_widths[index], tier_depths[index], tier_h),
+                "concrete" if index == 0 else "steel", 0.08)
+            z_cursor += tier_h + 0.28
+        for x in (-body_w * 0.39, body_w * 0.39):
+            beam(name + "_silhouette_bureau_upright",
+                 (x, body_d * 0.38, top + 0.5),
+                 (x, body_d * 0.38, z_cursor + 0.8), 0.13, accent)
+
+    elif name == "LogisticsPlanningOffice":
+        # A long elevated route-control bridge gives the office a unique horizontal silhouette.
+        deck_z = top + 3.0
+        for x in (-body_w * 0.46, body_w * 0.46):
+            for y in (-body_d * 0.15, body_d * 0.52):
+                beam(name + "_silhouette_planning_bridge_pier",
+                     (x, y, top + 0.25), (x, y, deck_z), 0.17, "alloy")
+        box(name + "_silhouette_planning_bridge_deck",
+            (0, body_d * 0.18, deck_z), (body_w * 1.22, body_d * 0.30, 0.58), "glass", 0.08)
+        beam(name + "_silhouette_route_control_bar",
+             (-body_w * 0.60, body_d * 0.18, deck_z + 0.85),
+             (body_w * 0.60, body_d * 0.18, deck_z + 0.85), 0.22, accent)
+        torus(name + "_silhouette_route_beacon",
+              (0, body_d * 0.18, deck_z + 1.25), 1.55, 0.14, "cyan")
+
+    elif name == "ReinforcedWarehouse":
+        # Large external side buttresses and a framed loading portal make the storage block unmistakable.
+        for x in (-body_w * 0.64, body_w * 0.64):
+            box(name + "_silhouette_armour_buttress",
+                (x, 0.0, center), (1.8, body_d * 1.22, height * 1.12), "dark", 0.08)
+            for y in (-body_d * 0.42, body_d * 0.42):
+                box(name + "_silhouette_buttress_cap",
+                    (x, y, top + 0.38), (2.2, 1.2, 0.7), accent, 0.04)
+        for x in (-body_w * 0.34, body_w * 0.34):
+            beam(name + "_silhouette_armoured_gate_post",
+                 (x, -body_d * 0.66, 0.8), (x, -body_d * 0.66, top + 1.0), 0.22, "alloy")
+        beam(name + "_silhouette_armoured_gate_header",
+             (-body_w * 0.36, -body_d * 0.66, top + 1.0),
+             (body_w * 0.36, -body_d * 0.66, top + 1.0), 0.27, accent)
+
+    elif name == "MobileWorkshopStation":
+        # Three modular service containers and an overhead maintenance rail form a distinct modular yard.
+        for index, (x, y, z, scale) in enumerate((
+            (-body_w * 0.45, -body_d * 0.55, 2.0, 0.82),
+            (body_w * 0.45, -body_d * 0.55, 2.7, 0.92),
+            (0.0, body_d * 0.58, 3.2, 0.72),
+        )):
+            box(name + "_silhouette_mobile_service_module",
+                (x, y, z), (body_w * 0.34 * scale, body_d * 0.36 * scale, 2.6 * scale),
+                "steel" if index != 2 else "olive", 0.07)
+            box(name + "_silhouette_module_marker",
+                (x, y - body_d * 0.20, z), (body_w * 0.24 * scale, 0.10, 0.5), accent, 0.025)
+        beam(name + "_silhouette_mobile_workshop_crane",
+             (-body_w * 0.48, 0.0, top + 1.8),
+             (body_w * 0.48, 0.0, top + 1.8), 0.18, "alloy")
+        beam(name + "_silhouette_mobile_crane_drop",
+             (0.0, 0.0, top + 1.8), (0.0, 0.0, top - 1.0), 0.11, accent)
+
+    elif name == "TransitHub":
+        # Three large docking portals sit along the front edge, rather than hiding inside the transit hall.
+        front_y = -body_d * 0.68
+        for x in (-body_w * 0.34, 0.0, body_w * 0.34):
+            beam(name + "_silhouette_transit_portal_left",
+                 (x - body_w * 0.12, front_y, 0.8),
+                 (x - body_w * 0.12, front_y, top + 2.2), 0.20, "alloy")
+            beam(name + "_silhouette_transit_portal_right",
+                 (x + body_w * 0.12, front_y, 0.8),
+                 (x + body_w * 0.12, front_y, top + 2.2), 0.20, "alloy")
+            beam(name + "_silhouette_transit_portal_header",
+                 (x - body_w * 0.12, front_y, top + 2.2),
+                 (x + body_w * 0.12, front_y, top + 2.2), 0.24, accent)
+            box(name + "_silhouette_transit_dock_pad",
+                (x, front_y - 0.85, 0.42), (body_w * 0.25, 2.0, 0.16), "dark", 0.025)
+
+
 def make_profiled_facility(name):
     """Build a distinct first-pass architectural silhouette for a canonical facility."""
     form, detail, footprint_x, footprint_y, height, primary, accent = FACILITY_PROFILES[name]
@@ -1364,6 +1545,9 @@ def make_profiled_facility(name):
                 box(name + "_archive_index_light", (x, -body_d * 0.57, base_z + z + 0.6), (1.1, 0.06, 0.12), accent, 0.01)
 
     apply_facility_visual_signature(
+        name, body_w, body_d, footprint_x, footprint_y, base_z, height, primary, accent
+    )
+    apply_facility_silhouette_boost(
         name, body_w, body_d, footprint_x, footprint_y, base_z, height, primary, accent
     )
 
