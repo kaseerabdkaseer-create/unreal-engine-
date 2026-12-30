@@ -104,15 +104,17 @@ def build_research_lab():
     # Large facade fins and luminous service bands give the lab a readable
     # research identity at RTS distance without extending its footprint.
     for x in (-6.5,-4.5,-2.5,0.0,4.6,6.6):
-        box(n+"_front_sunshade_fin",(0.16,0.16,3.70),(x,-2.70,2.55),"alloy",0.018)
+        wall_front = -2.65 if x < 3.0 else -2.55
+        fin_y = wall_front - 0.04
+        box(n+"_front_sunshade_fin",(0.16,0.16,3.70),(x,fin_y,2.55),"alloy",0.018)
         for z in (1.35,2.55,3.75):
-            box(n+"_fin_status_lamp",(0.22,0.19,0.075),(x,-2.72,z),"cyan",0.01)
+            box(n+"_fin_status_lamp",(0.22,0.19,0.075),(x,fin_y-0.02,z),"cyan",0.01)
     # East cleanroom service catwalk seats against the wing roof and is
     # supported by visible posts, keeping the feature inside the asset bounds.
     box(n+"_east_service_catwalk",(2.25,2.00,0.16),(8.10,2.80,4.84),"dark",0.025)
     for x in (7.25,8.95):
-        beam(n+"_catwalk_support",(x,2.80,0.72),(x,2.80,4.82),0.065,"alloy")
-    beam(n+"_catwalk_guardrail",(7.25,1.78,5.30),(8.95,1.78,5.30),0.045,"cyan")
+        beam(n+"_catwalk_support",(x,2.80,0.72),(x,2.80,5.30),0.065,"alloy")
+    beam(n+"_catwalk_guardrail",(7.25,2.80,5.30),(8.95,2.80,5.30),0.045,"cyan")
 
 def build_trade_exchange():
     n="TradeExchange"; base(n,18.18,15.59)
