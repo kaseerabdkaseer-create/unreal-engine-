@@ -5,6 +5,7 @@ on:
     branches:
       - unreal-cloud-migration
       - feature/air-domain-wraith-flight
+      - feature/frontline-asset-quality-v2
     paths:
       - "tools/blender/**"
       - ".github/workflows/frontline-blender-assets.yml"
@@ -90,8 +91,18 @@ jobs:
               assert set(entry.get("surface_maps", [])) == expected_maps, (
                   f"{entry['name']}: manifest does not declare all PBR maps"
               )
-              assert entry.get("texture_resolution_px") == 512, (
-                  f"{entry['name']}: unexpected texture resolution"
+              assert entry.get("texture_resolution_px") == 1024, (
+                  f"{entry['name']}: expected 1024px base-colour textures"
+              )
+              assert entry.get("surface_map_resolutions_px") == {
+                  "baseColor": 1024, "roughness": 512, "normal": 512
+              }, f"{entry['name']}: unexpected PBR map resolution tier"
+              assert entry.get("quality_pass_version") == "2.0", (
+                  f"{entry['name']}: Q2 detail pass missing"
+              )
+              dimensions = entry.get("dimensions_m", {})
+              assert all(float(dimensions.get(axis, 0)) > 0 for axis in ("x", "y", "z")), (
+                  f"{entry['name']}: missing world-scale dimensions"
               )
               assert entry.get("bevel_segments") == 3, (
                   f"{entry['name']}: bevel metadata mismatch"
