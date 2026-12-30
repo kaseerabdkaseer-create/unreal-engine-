@@ -90,7 +90,7 @@ def _packed_image(name, size, pixels, non_color=False):
     return image
 
 
-def create_surface_texture(name, color, size=256):
+def create_surface_texture(name, color, size=512):
     """Create packed base-colour, roughness and tangent-normal maps for GLB/PBR."""
     seed = sum((index + 1) * ord(char) for index, char in enumerate(name))
     rng = random.Random(seed)
@@ -107,6 +107,14 @@ def create_surface_texture(name, color, size=256):
         row_heights = []
         for x in range(size):
             noise = rng.uniform(-1.0, 1.0)
+            broad_wear = (
+                math.sin((2.0 * math.pi * x / 128.0) + math.sin(2.0 * math.pi * y / 128.0) * 0.65)
+                + math.sin((2.0 * math.pi * y / 64.0) + math.sin(2.0 * math.pi * x / 128.0) * 0.4)
+            ) * 0.5
+            fine_grain = (
+                math.sin(2.0 * math.pi * x / 16.0 + math.sin(2.0 * math.pi * y / 32.0))
+                + math.sin(2.0 * math.pi * y / 12.0)
+            ) * 0.5
             if is_hazard:
                 stripe = ((x + y) // 18) % 2 == 0
                 factor = (1.0 if stripe else 0.18) + noise * 0.035
@@ -123,22 +131,29 @@ def create_surface_texture(name, color, size=256):
                 factor = 1.0 + noise * 0.065
                 height = 0.5 + noise * (0.045 if name in ("concrete", "sand") else 0.025)
 
+            surface_factor = factor + broad_wear * 0.055 + fine_grain * 0.018
+            if is_brushed and rng.random() < 0.0012:
+                surface_factor *= 0.76
+                height += 0.035
+            elif is_painted and rng.random() < 0.0009:
+                surface_factor *= 0.70
+                height += 0.045
             base_pixels.extend((
-                max(0.0, min(1.0, color[0] * factor)),
-                max(0.0, min(1.0, color[1] * factor)),
-                max(0.0, min(1.0, color[2] * factor)),
+                max(0.0, min(1.0, color[0] * surface_factor)),
+                max(0.0, min(1.0, color[1] * surface_factor)),
+                max(0.0, min(1.0, color[2] * surface_factor)),
                 1.0,
             ))
-            roughness = max(0.08, min(1.0, base_roughness + noise * 0.085))
-            if is_painted and factor < 0.62:
-                roughness = min(1.0, roughness + 0.16)
+            roughness = max(0.08, min(1.0, base_roughness + noise * 0.07 + broad_wear * 0.045))
+            if is_painted and surface_factor < 0.62:
+                roughness = min(1.0, roughness + 0.18)
             roughness_pixels.extend((roughness, roughness, roughness, 1.0))
-            row_heights.append(height)
+            row_heights.append(height + broad_wear * 0.025 + fine_grain * 0.008)
         height_values.append(row_heights)
 
     # Convert the deterministic height field into a tangent-space normal map.
     normal_pixels = []
-    normal_strength = 9.0
+    normal_strength = 11.0
     for y in range(size):
         for x in range(size):
             left = height_values[y][(x - 1) % size]
@@ -169,7 +184,7 @@ def create_surface_texture(name, color, size=256):
 
     base_node = nodes.new("ShaderNodeTexImage")
     base_node.name = "FRONTLINE Base Color " + name
-    base_node.label = "256px packed industrial base colour"
+    base_node.label = "512px layered industrial base colour"
     base_node.image = base_image
     base_node.interpolation = "Linear"
     base_node.extension = "REPEAT"
@@ -205,7 +220,7 @@ def create_surface_texture(name, color, size=256):
 # The runtime GLB receives actual PBR texture inputs rather than flat colour
 # alone. The 256px maps keep the first mobile-oriented asset tier lightweight.
 for _material_name, _material_color in PALETTE.items():
-    create_surface_texture(_material_name, _material_color, 256)
+    create_surface_texture(_material_name, _material_color, 512)
 
 
 def unwrap_mesh_objects(mesh_objects):
@@ -301,6 +316,23 @@ def beam(name, a, b, radius, material="alloy", vertices=10):
     o.rotation_quaternion = direction.to_track_quat("Z", "Y")
     return o
 
+def fastener(name, loc, radius=0.055, material="alloy", axis="z"):
+    rotations = {
+        "x": (0.0, math.pi / 2.0, 0.0),
+        "y": (math.pi / 2.0, 0.0, 0.0),
+        "z": None,
+    }
+    return cyl(
+        name,
+        loc,
+        radius,
+        max(0.035, radius * 0.55),
+        material,
+        vertices=10,
+        rotation=rotations.get(axis),
+        bevel=0.012,
+    )
+
 def sign_panel(name, loc, width, height, material="hazard"):
     box(name, loc, (width, 0.12, height), material, bevel=0.02)
 
@@ -331,18 +363,55 @@ def make_workshop():
     decorate_base("Workshop", 22, 16)
     box("Workshop_hall", (0, 0.3, 4.0), (17, 11, 6.5), "olive", 0.16)
     box("Workshop_roof", (0, 0.3, 7.4), (18.2, 12.2, 0.45), "dark", 0.07)
-    for x in (-7.2, -3.6, 0, 3.6, 7.2):
-        box("Workshop_roof_rib", (x, 0.3, 7.68), (0.22, 12.1, 0.18), "alloy", 0.025)
+
+    # Recessed front production bay with a layered frame and visible guide rails.
     box("Workshop_service_door", (0, -5.3, 3.1), (7.5, 0.22, 5.2), "dark", 0.04)
+    for x in (-3.55, 3.55):
+        box("Workshop_bay_pillar", (x, -5.55, 3.5), (0.38, 0.34, 6.2), "alloy", 0.055)
+        box("Workshop_bay_warning_inset", (x, -5.74, 1.5), (0.17, 0.08, 1.1), "hazard", 0.018)
+    box("Workshop_bay_lintel", (0, -5.48, 6.25), (7.8, 0.42, 0.42), "steel", 0.06)
     for x in (-2.8, -1.4, 0, 1.4, 2.8):
         box("Workshop_door_panel", (x, -5.44, 3.1), (0.08, 0.08, 4.8), "alloy", 0.01)
+    for x in (-3.1, 3.1):
+        for z in (1.2, 2.3, 3.4, 4.5):
+            fastener("Workshop_bay_bolt", (x, -5.79, z), 0.052, "light", "y")
+
+    # Structural ribs, framed cladding and service-side access details.
+    for x in (-8.0, -4.0, 4.0, 8.0):
+        box("Workshop_front_column", (x, -5.34, 3.6), (0.26, 0.25, 6.5), "steel", 0.035)
+        box("Workshop_front_panel", (x, -5.43, 4.9), (1.55, 0.11, 1.05), "concrete", 0.035)
+        for z in (4.45, 5.3):
+            fastener("Workshop_cladding_fastener", (x, -5.51, z), 0.045, "alloy", "y")
+        beam("Workshop_roof_brace", (x, -5.0, 7.2), (x, -3.4, 8.1), 0.10, "alloy", 8)
+    for x in (-7.2, -3.6, 0, 3.6, 7.2):
+        box("Workshop_roof_rib", (x, 0.3, 7.68), (0.22, 12.1, 0.18), "alloy", 0.025)
+    for y in (-3.7, 0.2, 4.1):
+        box("Workshop_roof_vent_housing", (0, y, 7.92), (2.8, 1.55, 0.42), "steel", 0.075)
+        for x in (-0.9, -0.45, 0.0, 0.45, 0.9):
+            box("Workshop_roof_vent_louvre", (x, y - 0.04, 8.16), (0.11, 1.18, 0.13), "dark", 0.018)
+        cyl("Workshop_roof_exhaust", (1.08, y, 8.22), 0.22, 0.36, "alloy", 16)
     for x in (-6.2, 6.2):
         box("Workshop_side_window", (x, -5.36, 5.9), (2.1, 0.08, 0.65), "cyan", 0.02)
+        box("Workshop_window_frame", (x, -5.43, 5.9), (2.28, 0.10, 0.82), "dark", 0.035)
     for x in (-7.2, 7.2):
         box("Workshop_chimney", (x, 3.6, 9.1), (1.1, 1.1, 3.2), "steel", 0.08)
         cone("Workshop_chimney_cap", (x, 3.6, 10.85), 0.8, 0.4, 0.35, "hazard")
+        for z in (8.0, 8.5, 9.0):
+            fastener("Workshop_chimney_rivet", (x + 0.57, 3.6, z), 0.05, "alloy", "x")
+
+    # External pipe runs and a compact maintenance platform give the hall scale.
+    for x in (-9.05, 9.05):
+        beam("Workshop_service_pipe", (x, -3.2, 1.4), (x, 3.4, 1.4), 0.11, "alloy", 12)
+        beam("Workshop_service_pipe_riser", (x, 3.4, 1.4), (x, 3.4, 5.5), 0.11, "hazard", 12)
+        for y in (-2.8, 0.0, 2.8):
+            box("Workshop_pipe_clamp", (x, y, 1.4), (0.28, 0.22, 0.34), "dark", 0.025)
+    for x in (-8.5, 8.5):
+        box("Workshop_service_platform", (x, 2.0, 2.1), (1.5, 3.6, 0.18), "alloy", 0.035)
+        for y in (0.5, 3.5):
+            beam("Workshop_platform_support", (x, y, 1.0), (x, y, 2.0), 0.055, "steel")
     for x in (-9.0, 9.0):
         sign_panel("Workshop_hazard_panel", (x, -7.0, 1.1), 0.6, 1.3, "hazard")
+        cyl("Workshop_apron_beacon", (x, -7.0, 2.0), 0.13, 0.24, "light", 12)
 
 def make_generator():
     decorate_base("Generator", 18, 14)
@@ -543,8 +612,7 @@ def make_bridge_span():
 
 
 def make_rocky_cover():
-    # Static scenery/cover silhouette only. Actual obstruction, cover bonuses
-    # and unit pathing are authored by the level/gameplay layer.
+    # A varied, faceted mineral berm with layered strata and smaller talus.
     rock_specs = (
         (-4.6, -1.5, 1.9, 3.8, 2.8, 3.1),
         (-1.6, 1.0, 1.5, 3.2, 3.0, 2.5),
@@ -552,9 +620,15 @@ def make_rocky_cover():
         (5.0, 1.2, 1.4, 2.8, 2.5, 2.3),
         (0.2, 3.3, 1.0, 2.6, 2.2, 1.7),
     )
+    rock_texture = bpy.data.textures.get("FL_RockMicroRelief")
+    if rock_texture is None:
+        rock_texture = bpy.data.textures.new("FL_RockMicroRelief", type="CLOUDS")
+        rock_texture.noise_scale = 0.48
+        rock_texture.noise_depth = 2
+
     for index, (x, y, z, sx, sy, sz) in enumerate(rock_specs):
         bpy.ops.mesh.primitive_ico_sphere_add(
-            subdivisions=2,
+            subdivisions=3,
             radius=1.0,
             location=(x, y, z))
         rock = bpy.context.object
@@ -565,24 +639,46 @@ def make_rocky_cover():
             math.radians((index * 11) % 20),
             math.radians(index * 29))
         bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
-        finish_obj(rock, "sand" if index % 2 == 0 else "concrete", 0.0, True)
+        displacement = rock.modifiers.new("Eroded mineral surface", "DISPLACE")
+        displacement.texture = rock_texture
+        displacement.strength = 0.16
+        displacement.mid_level = 0.5
+        bpy.context.view_layer.objects.active = rock
+        bpy.ops.object.modifier_apply(modifier=displacement.name)
+        finish_obj(rock, "sand" if index % 2 == 0 else "concrete", 0.0, False)
+        for band in (-0.34, 0.0, 0.34):
+            box("RockyCover_strata", (x, y, z + band*sz), (sx*0.86, sy*0.90, 0.075), "dark" if index % 2 == 0 else "sand", 0.03, rotation=index*13.0)
+
     for index, (x, y, scale) in enumerate((
         (-6.2, -2.4, 0.8), (-3.0, 3.1, 0.65), (3.4, 3.5, 0.75),
         (6.2, -2.6, 0.6), (0.0, -4.8, 0.5),
     )):
         bpy.ops.mesh.primitive_ico_sphere_add(
-            subdivisions=1,
+            subdivisions=2,
             radius=1.0,
             location=(x, y, 0.35 * scale))
         debris = bpy.context.object
         debris.name = "RockyCover_debris_%02d" % index
         debris.scale = (1.3 * scale, 0.9 * scale, 0.7 * scale)
         bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
-        finish_obj(debris, "dark", 0.0, True)
+        finish_obj(debris, "dark", 0.0, False)
+    for index, (x,y,scale) in enumerate((
+        (-5.2, 3.8, 0.42), (-2.4, -4.3, 0.36), (1.8, 4.7, 0.40),
+        (4.4, -3.6, 0.32), (6.5, 0.0, 0.35), (-6.6, 0.7, 0.30),
+    )):
+        bpy.ops.mesh.primitive_ico_sphere_add(
+            subdivisions=1,
+            radius=1.0,
+            location=(x, y, 0.20))
+        talus = bpy.context.object
+        talus.name = "RockyCover_talus_%02d" % index
+        talus.scale = (1.4*scale, 1.05*scale, 0.55*scale)
+        bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+        finish_obj(talus, "concrete", 0.0, False)
+
     for x in (-5.8, 5.8):
         box("RockyCover_warning_stake", (x, 0.0, 0.85), (0.20, 0.20, 1.7), "dark", 0.025)
         box("RockyCover_warning_band", (x, -0.02, 1.35), (0.23, 0.23, 0.16), "hazard", 0.01)
-
 
 def make_industrial_barrier():
     # Repeatable 16 m roadside perimeter barrier. Static mesh only in this pass.
@@ -719,30 +815,69 @@ BUILDING_GENERATORS = [
 ]
 
 def make_tracks(name, x):
+    # Continuous rubber belt, segmented outer links and individually readable road wheels.
+    box(name + "_track_belt", (x, 0.0, 0.66), (0.54, 5.35, 0.82), "rubber", 0.13)
     for y in (-2.25, -1.75, -1.25, -0.75, -0.25, 0.25, 0.75, 1.25, 1.75, 2.25):
-        box(name + "_track_link", (x, y, 0.65), (0.32, 0.38, 0.72), "rubber", 0.06)
-    for y in (-1.85, -0.9, 0.0, 0.9, 1.85):
-        cyl(name + "_roadwheel", (x, y, 0.65), 0.28, 0.16, "alloy", 12, rotation=(0, math.pi/2, 0))
+        box(name + "_track_link", (x, y, 0.66), (0.34, 0.38, 0.74), "rubber", 0.055)
+        box(name + "_track_grouser", (x, y, 1.045), (0.22, 0.10, 0.045), "alloy", 0.012)
+    for index, y in enumerate((-2.35, -1.58, -0.79, 0.0, 0.79, 1.58, 2.35)):
+        cyl(name + "_roadwheel", (x, y, 0.66), 0.37, 0.25, "dark", 20, rotation=(0, math.pi / 2.0, 0), bevel=0.025)
+        torus(name + "_roadwheel_rim", (x * 1.04, y, 0.66), 0.285, 0.045, "alloy", rotation=(0, math.pi / 2.0, 0))
+        cyl(name + "_roadwheel_hub", (x * 1.06, y, 0.66), 0.13, 0.08, "steel", 16, rotation=(0, math.pi / 2.0, 0), bevel=0.018)
+        fastener(name + "_roadwheel_lock", (x * 1.08, y, 0.66), 0.045, "light", "x")
+    for y in (-2.4, 2.4):
+        cyl(name + "_drive_sprocket", (x, y, 0.66), 0.43, 0.30, "steel", 20, rotation=(0, math.pi / 2.0, 0), bevel=0.02)
 
 def make_vehicle(name, body_mat="olive", width=3.0, length=5.8, height=1.5, sensor="cyan", turret=True):
     box(name + "_lower_hull", (0, 0, 1.15), (width, length, 1.15), "dark", 0.18)
     box(name + "_armour_hull", (0, 0.1, 1.85), (width*0.88, length*0.82, height), body_mat, 0.22)
     box(name + "_upper_deck", (0, 0.2, 2.55), (width*0.72, length*0.52, 0.25), "alloy", 0.06)
+
+    # Layered glacis, side skirts, access plates and engine cooling detail.
+    glacis = box(name + "_front_glacis", (0, -length*0.39, 2.25), (width*0.78, 0.24, 0.72), body_mat, 0.09)
+    glacis.rotation_euler[0] = math.radians(-18.0)
+    for side in (-1.0, 1.0):
+        x = side * width * 0.50
+        box(name + "_armour_skirt", (x, 0.0, 1.72), (0.24, length*0.62, 0.80), body_mat, 0.075)
+        box(name + "_skirt_upper_trim", (x*1.025, 0.0, 2.13), (0.12, length*0.60, 0.08), "alloy", 0.02)
+        for y in (-2.15, -1.25, -0.35, 0.55, 1.45, 2.25):
+            fastener(name + "_skirt_fastener", (x*1.08, y, 1.73), 0.05, "alloy", "x")
+    for x in (-width*0.26, width*0.26):
+        box(name + "_front_headlamp", (x, -length*0.50, 1.92), (0.42, 0.12, 0.22), sensor, 0.035)
+        box(name + "_front_guard", (x, -length*0.50 - 0.05, 2.10), (0.52, 0.08, 0.08), "dark", 0.018)
+        box(name + "_rear_lamp", (x, length*0.50, 1.65), (0.28, 0.10, 0.18), "hazard", 0.025)
+    for x in (-0.65, 0.0, 0.65):
+        box(name + "_engine_vent", (x, length*0.25, 2.74), (0.34, 0.72, 0.08), "dark", 0.018)
+        for y in (length*0.25 - 0.22, length*0.25 - 0.07, length*0.25 + 0.08, length*0.25 + 0.23):
+            box(name + "_engine_vent_fin", (x, y, 2.80), (0.30, 0.045, 0.035), "alloy", 0.008)
+    box(name + "_commander_hatch", (0.0, -0.15, 2.90), (0.82, 0.92, 0.14), "dark", 0.045)
+    for x in (-0.32, 0.32):
+        fastener(name + "_hatch_latch", (x, -0.15, 2.99), 0.05, "alloy", "z")
+
     make_tracks(name, -width*0.57)
     make_tracks(name, width*0.57)
-    for x in (-width*0.39, width*0.39):
-        box(name + "_side_armor", (x, 0, 1.55), (0.25, length*0.68, 0.72), body_mat, 0.08)
+
     if turret:
-        cyl(name + "_turret_ring", (0, -0.25, 2.75), 0.95, 0.26, "dark", 20)
+        cyl(name + "_turret_ring", (0, -0.25, 2.75), 0.95, 0.26, "dark", 24)
+        torus(name + "_turret_race", (0, -0.25, 2.90), 0.82, 0.07, "alloy")
         box(name + "_sensor_turret", (0, -0.25, 3.15), (1.7, 2.0, 0.75), body_mat, 0.16)
-        cyl(name + "_sensor_head", (0, -0.25, 3.65), 0.34, 0.5, sensor, 16)
+        for side in (-1.0, 1.0):
+            box(name + "_turret_cheek", (side*0.88, -0.18, 3.13), (0.16, 1.35, 0.56), "steel", 0.055)
+            fastener(name + "_turret_bolt", (side*0.98, -0.25, 3.18), 0.05, "alloy", "x")
+        cyl(name + "_sensor_head", (0, -0.25, 3.65), 0.34, 0.5, sensor, 20)
+        torus(name + "_sensor_lens_ring", (0, -0.25, 3.92), 0.24, 0.045, "alloy")
+        beam(name + "_sensor_mast", (0.0, 0.62, 3.42), (0.0, 0.62, 4.15), 0.045, "alloy")
+        for x in (-0.55, 0.55):
+            cyl(name + "_sensor_marker", (x, -0.25, 3.56), 0.10, 0.13, "light", 12)
     else:
         box(name + "_mission_module", (0, 0.35, 3.0), (1.7, 2.5, 0.9), "alloy", 0.12)
         for x in (-0.5, 0.5):
             beam(name + "_sensor", (x, 0.35, 3.35), (x, 0.35, 4.1), 0.05, sensor)
-    for x in (-width*0.3, width*0.3):
-        box(name + "_front_light", (x, -length*0.46, 1.8), (0.35, 0.12, 0.18), sensor, 0.02)
-    box(name + "_rear_panel", (0, length*0.45, 1.75), (1.1, 0.12, 0.45), "hazard", 0.03)
+            fastener(name + "_module_lock", (x, 0.35, 3.51), 0.05, "dark", "z")
+
+    box(name + "_rear_service_panel", (0, length*0.48, 2.05), (1.35, 0.14, 0.48), "dark", 0.03)
+    for x in (-0.46, 0.0, 0.46):
+        fastener(name + "_rear_panel_fastener", (x, length*0.49, 2.05), 0.045, "alloy", "y")
 
 def make_surveyor():
     # Logistics hauler: cargo bed, visible load racks and utility cab.
@@ -784,6 +919,13 @@ def make_engineer():
 def make_sentinel():
     make_vehicle("Sentinel", "olive", 3.1, 6.3, 1.45, "cyan", True)
     box("Sentinel_rear_engine_cover", (0, 1.6, 2.35), (1.8, 1.3, 0.45), "steel", 0.1)
+    box("Sentinel_sensor_shroud", (0.0, -0.25, 3.88), (0.95, 0.78, 0.26), "dark", 0.08)
+    for side in (-1.0, 1.0):
+        box("Sentinel_side_identity_panel", (side*1.52, 0.25, 2.1), (0.10, 1.45, 0.52), "cyan", 0.035)
+        for y in (-0.30, 0.25, 0.80):
+            fastener("Sentinel_identity_pin", (side*1.60, y, 2.1), 0.045, "light", "x")
+    for x in (-0.62, 0.62):
+        box("Sentinel_optic_guard", (x, -0.55, 3.76), (0.12, 0.72, 0.22), "alloy", 0.025)
 
 def make_bulwark():
     make_vehicle("Bulwark", "sand", 3.8, 6.6, 1.8, "hazard", True)
@@ -814,70 +956,65 @@ def make_skyguard():
     box("Skyguard_radar_panel", (0, 1.35, 3.6), (1.7, 0.2, 0.65), "cyan", 0.04)
 
 def make_wraith():
-    # Original compact VTOL reconnaissance aircraft. The nose points toward -Y;
-    # the model origin remains on the ground so the unit can take off vertically.
+    # Original VTOL reconnaissance aircraft. The nose points toward -Y and the
+    # origin stays ground-centred so gameplay can transition through lift/land.
     box("Wraith_central_fuselage", (0.0, 0.15, 1.75), (1.75, 6.8, 1.15), "dark", 0.28)
-    cone("Wraith_nose", (0.0, -3.55, 1.75), 0.86, 0.08, 1.8, "steel", 20, (math.pi / 2.0, 0.0, 0.0))
+    cone("Wraith_nose", (0.0, -3.55, 1.75), 0.86, 0.08, 1.8, "steel", 24, (math.pi / 2.0, 0.0, 0.0))
     box("Wraith_belly_armour", (0.0, 0.4, 1.22), (1.45, 4.7, 0.32), "alloy", 0.10)
 
-    # Swept wings and a compact tail plane give the aircraft a recognisable air silhouette.
+    # Layered swept wing panels, edge strips and maintenance access plates.
     box("Wraith_main_wing_left", (-2.35, -0.05, 2.05), (5.0, 2.25, 0.26), "olive", 0.10, -9.0)
     box("Wraith_main_wing_right", (2.35, -0.05, 2.05), (5.0, 2.25, 0.26), "olive", 0.10, 9.0)
+    box("Wraith_wing_root_left", (-1.65, -0.05, 2.20), (2.2, 2.0, 0.19), "steel", 0.055, -9.0)
+    box("Wraith_wing_root_right", (1.65, -0.05, 2.20), (2.2, 2.0, 0.19), "steel", 0.055, 9.0)
     box("Wraith_tail_plane", (0.0, 2.85, 2.05), (3.9, 1.05, 0.22), "steel", 0.08)
     box("Wraith_tail_fin_left", (-0.68, 2.85, 2.55), (0.22, 1.0, 1.05), "dark", 0.07, -7.0)
     box("Wraith_tail_fin_right", (0.68, 2.85, 2.55), (0.22, 1.0, 1.05), "dark", 0.07, 7.0)
+    for side in (-1.0, 1.0):
+        x = side * 4.10
+        box("Wraith_wing_edge_strip", (side*4.45, -0.15, 2.22), (0.10, 1.85, 0.07), "alloy", 0.018, side*9.0)
+        box("Wraith_wing_signal_panel", (side*3.35, -0.12, 2.22), (0.60, 0.92, 0.07), "cyan", 0.02, side*9.0)
+        for y in (-0.72, 0.45):
+            fastener("Wraith_wing_access_pin", (side*3.3, y, 2.27), 0.045, "dark", "z")
 
-    # Raised cockpit glazing and layered canopy framing.
+    # Cockpit glazing is recessed between an armour sill and a raised frame.
     box("Wraith_cockpit_glass", (0.0, -1.65, 2.48), (1.18, 1.72, 0.52), "glass", 0.16)
     box("Wraith_canopy_frame", (0.0, -1.65, 2.78), (1.32, 1.82, 0.12), "alloy", 0.045)
+    box("Wraith_canopy_sill", (0.0, -1.70, 2.25), (1.45, 1.92, 0.12), "dark", 0.04)
     box("Wraith_sensor_nose_strip", (0.0, -4.25, 1.75), (0.66, 0.14, 0.24), "cyan", 0.035)
+    for x in (-0.56, 0.56):
+        beam("Wraith_canopy_frame_rail", (x, -2.45, 2.63), (x, -0.92, 2.63), 0.045, "dark")
+        cyl("Wraith_navigation_light", (x*8.0, 0.0, 2.25), 0.11, 0.12, "light", 12)
 
-    # Twin ducted lift fans distinguish it from a ground vehicle. The fans are
-    # static geometry in this first asset pass; rotor animation is a later gate.
+    # Twin ducted lift fans with a six-blade static rotor layout for the first
+    # render pass. Semantic rotor pivots/animation are a separate integration gate.
     for side in (-1.0, 1.0):
         x = side * 4.15
         box("Wraith_vtol_nacelle", (x, 0.15, 2.0), (1.35, 2.35, 1.0), "steel", 0.18)
-        cyl("Wraith_fan_disc", (x, 0.15, 2.56), 0.58, 0.16, "dark", 24)
-        torus("Wraith_fan_guard", (x, 0.15, 2.66), 0.66, 0.075, "alloy")
-        cyl("Wraith_fan_hub", (x, 0.15, 2.69), 0.19, 0.12, "cyan", 16)
-        box("Wraith_fan_blade_a", (x, 0.15, 2.77), (0.12, 0.92, 0.055), "alloy", 0.015)
-        box("Wraith_fan_blade_b", (x, 0.15, 2.78), (0.92, 0.12, 0.055), "alloy", 0.015)
+        cyl("Wraith_fan_disc", (x, 0.15, 2.56), 0.58, 0.16, "dark", 32)
+        torus("Wraith_fan_guard_outer", (x, 0.15, 2.66), 0.70, 0.075, "alloy")
+        torus("Wraith_fan_guard_inner", (x, 0.15, 2.67), 0.52, 0.035, "cyan")
+        cyl("Wraith_fan_hub", (x, 0.15, 2.69), 0.19, 0.12, "alloy", 20)
+        for blade_index in range(6):
+            angle = math.radians(blade_index * 60.0)
+            blade_x = x + math.cos(angle) * 0.28
+            blade_y = 0.15 + math.sin(angle) * 0.28
+            box("Wraith_fan_blade", (blade_x, blade_y, 2.77), (0.12, 0.53, 0.055), "steel", 0.018, blade_index * 60.0)
         box("Wraith_nacelle_signal", (x, -1.06, 2.12), (0.55, 0.12, 0.16), "cyan", 0.025)
+        for y in (-0.72, 0.82):
+            fastener("Wraith_nacelle_fastener", (x + side*0.69, y, 2.0), 0.05, "alloy", "x")
 
-    # Belly skids and service details make the landed state readable.
+    # Landing skids, protected sensors, vents and service markings.
     for x in (-0.82, 0.82):
         beam("Wraith_landing_skid", (x, -2.0, 0.42), (x, 2.15, 0.42), 0.09, "alloy")
         beam("Wraith_skid_support_front", (x, -1.35, 0.54), (x, -1.35, 1.1), 0.065, "steel")
         beam("Wraith_skid_support_rear", (x, 1.6, 0.54), (x, 1.6, 1.1), 0.065, "steel")
+    for x in (-0.62, 0.62):
+        box("Wraith_belly_sensor_window", (x, -3.1, 1.34), (0.24, 0.34, 0.10), "glass", 0.025)
+        box("Wraith_rear_exhaust", (x, 3.20, 1.85), (0.32, 0.40, 0.34), "dark", 0.045)
     box("Wraith_rear_service_panel", (0.0, 2.55, 1.72), (1.1, 0.18, 0.46), "hazard", 0.04)
     for x in (-0.55, 0.55):
-        cyl("Wraith_navigation_light", (x, 2.92, 2.2), 0.10, 0.11, "light", 12)
-
-
-VEHICLE_GENERATORS = [
-    ("Surveyor", make_surveyor, "Tracked logistics hauler with visible cargo bed and collection crane."),
-    ("Engineer", make_engineer, "Field service carrier with maintenance racks and utility lift."),
-    ("Sentinel", make_sentinel, "Medium tracked field vehicle with central sensor turret."),
-    ("Vanguard", make_vanguard, "Field command carrier with raised communications mast and support sensors."),
-    ("Bulwark", make_bulwark, "Heavy armored support carrier with layered side panels."),
-    ("Aegis", make_aegis, "Electronic support vehicle with twin radar loops."),
-    ("Skyguard", make_skyguard, "Mobile airspace sensor vehicle with elevated radar array."),
-    ("Wraith", make_wraith, "Original VTOL reconnaissance aircraft with swept wings, twin ducted lift fans and landing skids."),
-]
-
-
-ENVIRONMENT_GENERATORS = [
-    ("AlloyDeposit", make_alloy_deposit, "Finite Alloy resource outcrop with layered stone and bright mineral seams."),
-    ("RoadStraight", make_road_straight, "Modular industrial asphalt road segment with shoulders, drains and lane markings."),
-    ("BridgeSpan", make_bridge_span, "Static modular bridge art span with deck, piers, rails and structural bracing."),
-    ("RockyCover", make_rocky_cover, "Original rocky berm and boulder cluster for authored battlefield scenery."),
-    ("IndustrialBarrier", make_industrial_barrier, "Repeatable concrete and steel industrial perimeter barrier module."),
-    ("WaterSurface", make_water_surface, "120 by 20 metre blue water cut with sandy banks and light shoreline edges."),
-    ("AirfieldRunway", make_airfield_runway, "Modular 90 metre runway strip with painted thresholds, centreline dashes and edge lights."),
-    ("AirfieldApron", make_airfield_apron, "Concrete VTOL apron with four painted aircraft parking stands and taxi lane."),
-    ("AirTrafficControlTower", make_air_traffic_control_tower, "Glass observation cab with radar dish, mast and illuminated approach beacons."),
-]
-
+        fastener("Wraith_service_pin", (x, 2.66, 1.78), 0.045, "alloy", "y")
 
 def setup_preview(name, objects, output_path):
     scene = bpy.context.scene
@@ -1036,7 +1173,7 @@ def export_asset(name, builder, description, folder):
         "mesh_object_count": len(mesh_objects),
         "vertex_count": vertex_count,
         "triangle_count": triangle_count,
-        "texture_resolution_px": 256,
+        "texture_resolution_px": 512,
         "surface_maps": ["baseColor", "roughness", "normal"],
         "bevel_segments": 3,
         "format": "glTF Binary",
