@@ -862,3 +862,17 @@ Date: 2026-12-30
 - **ما لم يحدث:** لم تُعتمد جودة النماذج بعد؛ ولم تُنشأ حزمة هاتف Q2 أو APK جديد. لا تعتبر تعديل الفاحص وحده نجاحاً.
 - **بوابة الإغلاق:** نجاح فحص 64 GLB، والتحقق من خرائط PBR المضمّنة 1024/512/512 فعلياً، ثم إنشاء Contact Sheets ومراجعتها بصرياً، ثم حزمة الهاتف وAPK.
 - **الحالة:** Final validator literal corrected; run 52798755167 queued; Q2 validation and APK remain pending.
+
+
+## KB-043 — Q2 technical pass succeeded; Q3 structural revision required before APK
+- **التاريخ:** 2026-12-30.
+- **Q2 run:** 52798755167، commit `f8ba7e2e7196666775fea85b2a7221a0266863f9`، job `163430652961`، النتيجة Success.
+- **Artifacts:** `frontline-visual-review` = 18262895389؛ `frontline-original-blender-assets` = 18263100057؛ `frontline-phone-asset-preview-kit` = 18262486283.
+- **ما نجح تقنياً:** 64 GLB وصور معاينة؛ 47 مبنى (46 canonical + Bastion legacy)، 8 مركبات، 9 بيئية؛ خرائط embedded PBR بدرجة Base Color 1024 وRoughness/Normal 512؛ أبعاد موجبة بالمتر؛ Contact Sheets وphone-only package أُنشئت. التحقق الرقمي لا يساوي اعتماداً فنياً.
+- **المراجعة البصرية:** Contact Sheets للمباني أظهرت أن عدداً كبيراً ما زال block-dominant/box-like رغم إضافة تفاصيل الواجهة. وحدات Sentinel/Vanguard/Bulwark/Aegis/Skyguard متقاربة في silhouette الأساسي، بينما بيئة الطريق/الماء/المدرجات وحدات وظيفية مسطحة بطبيعتها وبعض العناصر تحتاج بنية أكبر. لذلك لم يُعتمد Q2 بصرياً كنسخة APK نهائية.
+- **المهارات المقروءة والمطبقة كإرشاد:** `frontline-blender-asset-production`، `gamedev-procedural-modeling` (Apache-2.0؛ وحدات قابلة للمعايرة مع عدم استخدام procedural كبديل عن hero silhouette)، `gamedev-texture-authoring` (Apache-2.0؛ roughness/normal/texel density حسب المادة)، `gamedev-art-direction` (Apache-2.0؛ cohesion/silhouette/palette)، `gamedev-performance` (حدود تفاصيل/ذاكرة/LOD وضرورة القياس). لم تُثبّت حزمة Blender خارجية إضافية؛ لم تُشغل سكربتات المرشحين الخارجية.
+- **Q3 source pass:** commit `cf6d58e7642df931b0841ea5815bc43d7bceca76` يضيف تكوينات مبانٍ role-specific لهياكل truss وcatwalk وpipe-rack، وتمييزاً للمركبات بحسب الدور، وتحسين بنية الجسر/الحاجز، ولوحة ألوان neutral graphite/steel/concrete/off-white مع amber accents وانعكاسات roughness/metallic مميزة.
+- **Q3 validator:** commit `bdb5bbf93c307d86a00b7c2fcd95bebfc8f49c87` يجعل القبول يشترط `quality_pass_version=3.0` مع إبقاء فحوص GLB/PBR/الأبعاد 1024/512/512.
+- **تشغيل Q3:** run `52803793894` بدأ مع generator commit، ثم run `52803826562` بدأ بعد تحديث validator؛ راجع آخر حالة قبل أي إعادة تشغيل ولا تفترض أن أي منهما نجح حتى انتهاء جميع المراحل.
+- **ما لم يحدث:** لم تُنشأ بعد حزمة Q3 ولا APK Q3؛ لا تستخدم Artifact Q2 كنسخة نهائية. يبقى APK هو نفس AndroidPreview Three.js/WebView القائم مع اختيار/تدوير/تقريب/تحريك، وليس Unreal game APK.
+- **بوابة القبول التالية:** نجاح Q3 للـ64، مراجعة صور Q3 وقبل/بعد، فحص عدم التداخل/الأجزاء الطافية، ثم إعداد حزمة الهاتف من Q3 فقط، ثم بناء APK واختباره على Android.
