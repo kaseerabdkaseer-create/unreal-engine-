@@ -13,7 +13,8 @@ Updated: 30 December 2026
 - Five original theatre coordinate sets, each with three Relays and five finite deposits, are represented; Cinder Basin is an additional Unreal blockout choice.
 - Three selectable command doctrines, local career totals/recent matches and a persistent preferences subset have been added to the source.
 - The 27-model Blender source package passed generation/asset checks; Unreal Editor import and in-game visual acceptance remain unverified.
-- Product design target: 45 distinct buildable buildings (15 shared + 10 unique for each of three command doctrines). Current Unreal source implements ten building types; the other 35 remain planned, not implemented.
+- Product design target: 46 distinct buildable buildings (16 shared + 10 unique for each of three command doctrines). Current Unreal source implements ten building types; the other 36 remain planned, not implemented.
+- Army organization, reserve groups, decisive-force muster and StrategicSystemsComplex/superweapon abilities are design-only in `docs/FRONTLINE_ARMY_ORGANIZATION_AND_STRATEGIC_ABILITIES_AR.md`; no C++ implementation or asset is claimed.
 
 ## Current stage state — phases 1–7
 
@@ -24,7 +25,7 @@ See [PHASES_1_TO_6_EXECUTION_MATRIX.md](PHASES_1_TO_6_EXECUTION_MATRIX.md) and [
 | 1. Godot → Unreal parity | Partial; RTS, economy, construction, army, operations, career subset, preferences subset, doctrines and original map coordinate sets are represented | Tutorial/onboarding, full player journey, complete localization/audio/preferences and every remaining Godot feature still require explicit parity decisions |
 | 2. RTS gameplay foundation | Camera, touch/mouse input, selection, orders, groups, formations, waypoints, minimap, 110×110 fog/navigation grid and six theatre choices implemented in source | UE compile, live Editor match, physical Android touch/pathing/viewport tests |
 | 3. Economy | Player/rival economy, market, upkeep, storage, Surveyor logistics, three Relay income and five 1,400-Alloy deposits per theatre implemented in source | Runtime balance, storage edge cases, full save/load and AI stress test |
-| 4. Construction | Ten current building types, placement validation, construction timer, Engineer worksite assignment, Engineer/Surveyor progress boosts and v16 worksite persistence; product target is 45 types, with 35 still planned | Runtime collision, navigation, interrupted-builder and Android placement tests |
+| 4. Construction | Ten current building types, placement validation, construction timer, Engineer worksite assignment, Engineer/Surveyor progress boosts and v16 worksite persistence; product target is 46 types, with 36 still planned | Runtime collision, navigation, interrupted-builder and Android placement tests |
 | 5. Army and production | Eight unit roles, Workshop/Hangar queues, capacity reservation, air domain, rival production and three command doctrines implemented in source | Runtime production/air/AI balance and save/load |
 | 6. Objectives and results | Five operation profiles, three difficulty choices, Relay/Command Hub objectives, timeout score, one-time result transition and local career history implemented in source | Complete playthrough of each operation/result path and device persistence |
 | 7. General and research | General ranks/XP, skill points, CP/Convoy, three one-time abilities, three doctrines, player Armor/Optics/Logistics research, three veterancy ranks, recent career history and schema v18 persistence implemented in source | Full Unreal 5.9 compile; verify lab/power gates, purchases, effects, old/new save migration and progression over complete Android matches |
