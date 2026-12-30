@@ -212,3 +212,137 @@ jobs:
           path: ${{ runner.temp }}/frontline-assets/
           if-no-files-found: error
           retention-days: 30
+
+      - name: Build lightweight phone asset-preview package
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - "$RUNNER_TEMP/frontline-assets" "$RUNNER_TEMP/frontline-phone-preview" "$GITHUB_RUN_ID" <<'PY'
+          import json, pathlib, re, shutil, sys
+
+          root = pathlib.Path(sys.argv[1]).resolve()
+          out = pathlib.Path(sys.argv[2]).resolve()
+          run_id = sys.argv[3]
+          manifest = json.loads((root / "asset-manifest.json").read_text(encoding="utf-8"))
+          out.mkdir(parents=True, exist_ok=True)
+
+          folders = {
+              "building": "buildings",
+              "vehicle": "vehicles",
+              "environment": "environment",
+          }
+
+          def inside_root(relative_path):
+              path = (root / relative_path).resolve()
+              path.relative_to(root)
+              return path
+
+          packaged = []
+          for entry in manifest["assets"]:
+              asset_type = entry.get("type")
+              if asset_type not in folders:
+                  raise RuntimeError(f"Unknown asset type: {asset_type!r}")
+              name = entry.get("name", "")
+              if not re.fullmatch(r"[A-Za-z0-9_-]+", name):
+                  raise RuntimeError(f"Unsafe or empty asset name: {name!r}")
+
+              source_glb = inside_root(entry["file"])
+              source_png = inside_root(entry["preview"])
+              if not source_glb.is_file() or source_glb.stat().st_size < 1024:
+                  raise RuntimeError(f"Missing/empty GLB for {name}: {source_glb}")
+              if not source_png.is_file() or source_png.stat().st_size < 1024:
+                  raise RuntimeError(f"Missing/empty PNG preview for {name}: {source_png}")
+
+              folder = folders[asset_type]
+              model_rel = pathlib.Path("models") / folder / f"{name}.glb"
+              preview_rel = pathlib.Path("previews") / folder / f"{name}.png"
+              model_target = out / model_rel
+              preview_target = out / preview_rel
+              model_target.parent.mkdir(parents=True, exist_ok=True)
+              preview_target.parent.mkdir(parents=True, exist_ok=True)
+              shutil.copy2(source_glb, model_target)
+              shutil.copy2(source_png, preview_target)
+
+              item = {
+                  "name": name,
+                  "type": asset_type,
+                  "glb": model_rel.as_posix(),
+                  "preview": preview_rel.as_posix(),
+                  "triangle_count": entry.get("triangle_count"),
+                  "surface_maps": entry.get("surface_maps", []),
+                  "texture_resolution_px": entry.get("texture_resolution_px"),
+              }
+              if entry.get("movement_domain"):
+                  item["movement_domain"] = entry["movement_domain"]
+              packaged.append(item)
+
+          counts = {
+              kind: sum(item["type"] == kind for item in packaged)
+              for kind in folders
+          }
+          buildings = [item for item in packaged if item["type"] == "building"]
+          official_buildings = [item for item in buildings if item["name"] != "Bastion"]
+          legacy_buildings = [item for item in buildings if item["name"] == "Bastion"]
+          assert len(packaged) == 64, f"Expected 64 assets, got {len(packaged)}"
+          assert len(official_buildings) == 46, f"Expected 46 canonical buildings, got {len(official_buildings)}"
+          assert len(legacy_buildings) == 1, "Bastion must be present as one separate legacy asset"
+          assert counts == {"building": 47, "vehicle": 8, "environment": 9}, counts
+
+          packaged.sort(key=lambda item: (item["type"], item["name"].casefold()))
+          preview_manifest = {
+              "schema_version": 1,
+              "project": "FRONTLINE",
+              "source_workflow_run_id": run_id,
+              "asset_count": len(packaged),
+              "catalog_counts": {
+                  "canonical_buildings": len(official_buildings),
+                  "legacy_buildings": len(legacy_buildings),
+                  "vehicles": counts["vehicle"],
+                  "environment": counts["environment"],
+              },
+              "assets": packaged,
+          }
+          (out / "preview-manifest.json").write_text(
+              json.dumps(preview_manifest, ensure_ascii=False, indent=2) + "\n",
+              encoding="utf-8",
+          )
+
+          readme = """# FRONTLINE — حزمة معاينة المجسمات للهاتف
+
+          هذه الحزمة مخصصة لمعرض 3D مستقل يتم تجهيزه من الهاتف، وليست ملفات لعبة Unreal.
+
+          ## المحتويات
+          - 46 مبنى رسمياً.
+          - Bastion محفوظ في قسم Legacy منفصل.
+          - 8 مركبات/وحدات.
+          - 9 عناصر بيئية.
+          - 64 ملف GLB و64 صورة PNG وملف preview-manifest.json.
+
+          ## ملاحظات العرض
+          - افتح GLB الفعلي لكل عنصر؛ صورة PNG مخصصة للبطاقات المصغرة فقط.
+          - خامات PBR مضمّنة داخل ملفات GLB.
+          - أداة إنشاء APK يجب أن تدعم GLB / glTF 2.0 والمواد والخامات المضمّنة.
+          - اسحب لتدوير النموذج واستخدم اللمس المتعدد للتكبير، مع زر لإعادة زاوية الكاميرا.
+          - ملفات Blender المصدرية .blend غير مضمّنة لتقليل حجم التنزيل، وهي محفوظة في Artifact المصدر الكامل.
+
+          ## ملف الفهرس
+          preview-manifest.json يسجل نوع كل أصل، واسمي الملفين GLB وPNG، وعدد المثلثات وخرائط السطح ودقة الخامات المسجلة.
+
+          نجاح العرض في هذا المعرض لا يثبت استيراد Unreal أو C++ أو التصادم أو الفيزياء أو أداء لعبة RTS.
+          """
+          (out / "README_AR.md").write_text(readme, encoding="utf-8")
+
+          glb_total = sum((out / item["glb"]).stat().st_size for item in packaged)
+          png_total = sum((out / item["preview"]).stat().st_size for item in packaged)
+          print(f"FRONTLINE_PHONE_PREVIEW_PACKAGE=PASS ({len(packaged)} assets; 64 GLB + 64 PNG)")
+          print(f"Canonical buildings: {len(official_buildings)}; legacy: {len(legacy_buildings)}; vehicles: {counts['vehicle']}; environment: {counts['environment']}")
+          print(f"GLB bytes: {glb_total}; preview PNG bytes: {png_total}; Blender source files excluded.")
+          PY
+
+      - name: Upload phone-only 3D preview package
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontline-phone-asset-preview-kit
+          path: \${{ runner.temp }}/frontline-phone-preview/
+          if-no-files-found: error
+          retention-days: 30
