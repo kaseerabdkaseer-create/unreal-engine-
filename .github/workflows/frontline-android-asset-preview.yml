@@ -1,6 +1,12 @@
 name: FRONTLINE Android 3D Asset Preview APK
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - "AndroidPreview/**"
+      - ".github/workflows/frontline-android-asset-preview.yml"
   workflow_dispatch:
     inputs:
       confirm_android_sdk_licenses:
@@ -23,6 +29,68 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  validate-preview-source:
+    if: ${{ github.event_name == 'push' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout FRONTLINE project
+        uses: actions/checkout@v6
+        with:
+          ref: main
+
+      - name: Download original Blender asset package
+        uses: actions/download-artifact@v4
+        with:
+          name: frontline-original-blender-assets
+          path: ${{ runner.temp }}/frontline-assets
+          repository: ${{ github.repository }}
+          run-id: 52232233320
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Validate source models and preview images
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - "${{ runner.temp }}/frontline-assets" <<'PY'
+          import json, pathlib, struct, sys
+          root = pathlib.Path(sys.argv[1])
+          manifest = json.loads((root / "asset-manifest.json").read_text(encoding="utf-8"))
+          selected = [x for x in manifest.get("assets", []) if x.get("type") in {"building", "environment"}]
+          assert len(selected) == 19
+          assert sum(x["type"] == "building" for x in selected) == 10
+          assert sum(x["type"] == "environment" for x in selected) == 9
+          for item in selected:
+              model = root / item["file"]
+              preview = root / item["preview"]
+              assert model.is_file() and model.stat().st_size > 1000, model
+              assert preview.is_file() and preview.stat().st_size > 1000, preview
+              with model.open("rb") as stream:
+                  header = stream.read(12)
+              magic, version, length = struct.unpack("<4sII", header)
+              assert magic == b"glTF" and version == 2 and length == model.stat().st_size, model
+              assert preview.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n", preview
+          print("FRONTLINE_SOURCE_ASSETS=PASS (10 buildings + 9 environment)")
+          print("FRONTLINE_GLB_PNG_INTEGRITY=PASS (19 models + 19 previews)")
+          PY
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: "20"
+
+      - name: Bundle and validate the offline Three.js viewer
+        working-directory: AndroidPreview/web
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p ../app/src/main/assets/js
+          npm install --no-audit --no-fund
+          npm run build
+          test -s ../app/src/main/assets/js/app.bundle.js
+          grep -q "FRONTLINE" ../app/src/main/assets/index.html
+          echo "FRONTLINE_OFFLINE_VIEWER_BUNDLE=PASS"
+
   build-android-preview:
     if: ${{ inputs.confirm_android_sdk_licenses == true && inputs.confirm_visual_catalog_scope == true }}
     runs-on: ubuntu-latest
