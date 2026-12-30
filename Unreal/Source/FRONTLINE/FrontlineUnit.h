@@ -246,10 +246,10 @@ private:
     float ActionIntervalAccumulator = 0.0f;
     bool bRepairOrderActive = false;
 
-    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "FRONTLINE|Veterancy")
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "FRONTLINE|Veterancy", meta = (AllowPrivateAccess = "true"))
     float Experience = 0.0f;
 
-    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "FRONTLINE|Veterancy")
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "FRONTLINE|Veterancy", meta = (AllowPrivateAccess = "true"))
     int32 VeterancyRank = 0;
 
     void TickAirMovement(float DeltaSeconds);
