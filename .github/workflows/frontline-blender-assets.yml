@@ -138,7 +138,7 @@ jobs:
                   view = gltf["bufferViews"][image["bufferView"]]
                   offset = int(view.get("byteOffset", 0))
                   payload = binary[offset:offset + int(view["byteLength"])]
-                  assert payload[:8] == b"\\x89PNG\\r\\n\\x1a\\n", (
+                  assert payload[:8] == b"\x89PNG\r\n\x1a\n", (
                       f"{entry['name']}: expected packed PNG texture"
                   )
                   width, height = struct.unpack_from(">II", payload, 16)
