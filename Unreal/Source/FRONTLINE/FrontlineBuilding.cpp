@@ -16,13 +16,13 @@ AFrontlineBuilding::AFrontlineBuilding()
     Durability = CreateDefaultSubobject<UFrontlineDurabilityComponent>(TEXT("Durability"));
     VisualMesh->SetCanEverAffectNavigation(true);
 
-    static ConstructorHelpers::FObjectFinder<UStaticMesh> BlockoutMesh(
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> BlockoutMeshFinder(
         TEXT("/Engine/BasicShapes/Cube.Cube"));
 
-    if (BlockoutMesh.Succeeded())
+    if (BlockoutMeshFinder.Succeeded())
     {
-        this->BlockoutMesh = BlockoutMesh.Object;
-        VisualMesh->SetStaticMesh(BlockoutMesh.Object);
+        this->BlockoutMesh = BlockoutMeshFinder.Object;
+        VisualMesh->SetStaticMesh(BlockoutMeshFinder.Object);
     }
 
     static ConstructorHelpers::FObjectFinder<UStaticMesh> CommandHubAsset(TEXT("/Game/FRONTLINE/Buildings/SM_CommandHub.SM_CommandHub"));
