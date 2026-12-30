@@ -177,8 +177,8 @@ def main():
 
     if len(imported_paths) != 64 or len(preview_paths) != 64:
         raise RuntimeError(
-            f"Imported {len(imported_paths)} of 28 Static Meshes and "
-            f"{len(preview_paths)} of 28 preview textures."
+            f"Imported {len(imported_paths)} of 64 Static Meshes and "
+            f"{len(preview_paths)} of 64 preview textures."
         )
 
     unreal.EditorAssetLibrary.save_directory(
