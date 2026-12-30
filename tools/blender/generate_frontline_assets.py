@@ -853,6 +853,217 @@ def make_trade():
     for x in (-2.8, 0, 2.8):
         box("TradeExchange_cargo", (x, -7.0, 2.2), (1.5, 1.3, 1.0), "hazard", 0.04)
 
+
+# Additional canonical buildings for the 46-type product roster. Bastion remains
+# in the art registry as a legacy/source building until its product classification
+# is reconciled; these profiles fill the 36 named gaps in the product bible.
+FACILITY_PROFILES = {
+    # Shared buildings
+    "OperationsCenter": ("tower", "control", 20, 15, 7.2, "steel", "cyan"),
+    "Refinery": ("hall", "tanks", 24, 18, 5.4, "olive", "hazard"),
+    "ResourceSilo": ("round", "silos", 17, 16, 4.2, "steel", "cyan"),
+    "AirfieldControlTower": ("tower", "radar", 16, 14, 11.0, "glass", "light"),
+    "RepairDepot": ("hall", "repair", 22, 16, 5.2, "olive", "hazard"),
+    "ForwardOutpost": ("yard", "outpost", 17, 14, 4.2, "sand", "cyan"),
+
+    # Industrial doctrine
+    "HeavyFabricator": ("hall", "gantry", 25, 19, 7.2, "steel", "warm"),
+    "PrecisionAssemblyHall": ("twin", "lab", 23, 17, 6.6, "blue", "cyan"),
+    "MaterialsFoundry": ("hall", "furnace", 23, 19, 6.4, "olive", "hazard"),
+    "PowerSubstation": ("yard", "power", 22, 18, 4.4, "concrete", "light"),
+    "GridControlPlant": ("cross", "grid", 22, 18, 5.8, "steel", "cyan"),
+    "ReinforcedWarehouse": ("hall", "reinforced", 24, 18, 6.5, "olive", "hazard"),
+    "AutomatedServiceWorks": ("yard", "repair", 22, 17, 5.2, "steel", "cyan"),
+    "InfrastructureBureau": ("office", "office", 20, 16, 7.0, "concrete", "light"),
+    "HeavyTransportDepot": ("yard", "gantry", 25, 19, 5.0, "sand", "hazard"),
+    "IndustrialResearchAnnex": ("twin", "lab", 21, 17, 6.2, "steel", "cyan"),
+
+    # Rapid-supply doctrine
+    "DispatchCenter": ("tower", "control", 18, 15, 8.5, "blue", "light"),
+    "ForwardSupplyDepot": ("yard", "supply", 21, 18, 4.5, "sand", "hazard"),
+    "TransitHub": ("terminal", "gantry", 25, 17, 6.0, "steel", "cyan"),
+    "MobileWorkshopStation": ("hall", "repair", 19, 15, 4.8, "olive", "warm"),
+    "CargoTerminal": ("terminal", "supply", 26, 19, 6.3, "steel", "hazard"),
+    "RouteCoordinationCenter": ("tower", "control", 18, 16, 9.2, "glass", "cyan"),
+    "FieldEngineeringBase": ("yard", "outpost", 19, 16, 4.4, "olive", "light"),
+    "SupplyRelayStation": ("tower", "antenna", 18, 16, 7.8, "steel", "cyan"),
+    "ExpansionCommandPost": ("yard", "outpost", 20, 16, 4.8, "sand", "cyan"),
+    "LogisticsPlanningOffice": ("office", "office", 19, 16, 6.6, "steel", "light"),
+
+    # Signal and research doctrine
+    "AdvancedResearchCenter": ("twin", "lab", 23, 18, 7.8, "glass", "cyan"),
+    "DataCenter": ("hall", "server", 24, 19, 6.2, "steel", "light"),
+    "SensorArray": ("radial", "radar", 21, 21, 8.2, "steel", "cyan"),
+    "CommunicationsAmplifier": ("tower", "antenna", 20, 17, 10.2, "blue", "cyan"),
+    "SimulationCenter": ("radial", "ring", 21, 20, 6.8, "glass", "light"),
+    "MaterialsLab": ("twin", "lab", 20, 16, 5.8, "concrete", "cyan"),
+    "SignalAnalysisLab": ("office", "radar", 20, 17, 7.3, "steel", "cyan"),
+    "RemoteSurveyStation": ("tower", "radar", 18, 16, 9.0, "sand", "light"),
+    "ExperimentalSystemsLab": ("round", "ring", 22, 20, 7.2, "steel", "warm"),
+    "CommandArchive": ("tower", "archive", 19, 17, 9.5, "concrete", "cyan"),
+}
+
+
+def make_profiled_facility(name):
+    """Build a distinct first-pass architectural silhouette for a canonical facility."""
+    form, detail, footprint_x, footprint_y, height, primary, accent = FACILITY_PROFILES[name]
+    decorate_base(name, footprint_x, footprint_y)
+    body_w = footprint_x * 0.62
+    body_d = footprint_y * 0.58
+    base_z = 0.85
+    center_z = base_z + height * 0.5
+
+    if form == "round":
+        cyl(name + "_main_shell", (0, 0.2, center_z), body_w * 0.31, height, primary, 32, bevel=0.10)
+        cyl(name + "_roof_collar", (0, 0.2, base_z + height), body_w * 0.34, 0.34, "dark", 32)
+        torus(name + "_roof_trim", (0, 0.2, base_z + height + 0.10), body_w * 0.32, 0.09, accent)
+    elif form == "tower":
+        box(name + "_lower_hall", (0, 0.35, base_z + height * 0.28), (body_w, body_d, height * 0.55), primary, 0.18)
+        tower_w = body_w * 0.43
+        tower_d = body_d * 0.46
+        box(name + "_upper_tower", (0, 0.65, base_z + height * 0.73), (tower_w, tower_d, height * 0.40), "dark", 0.10)
+        box(name + "_tower_crown", (0, 0.65, base_z + height * 0.94), (tower_w * 1.16, tower_d * 1.14, 0.28), accent, 0.045)
+    elif form == "twin":
+        wing_w = body_w * 0.40
+        for side in (-1, 1):
+            x = side * body_w * 0.27
+            box(name + "_wing", (x, 0.25, center_z), (wing_w, body_d, height * 0.84), primary if side < 0 else "steel", 0.15)
+            box(name + "_wing_roof", (x, 0.25, base_z + height * 0.94), (wing_w * 1.08, body_d * 1.07, 0.24), "dark", 0.04)
+        box(name + "_link_bridge", (0, -0.15, base_z + height * 0.55), (body_w * 0.34, body_d * 0.58, height * 0.50), "glass", 0.06)
+    elif form == "yard":
+        for side in (-1, 1):
+            x = side * body_w * 0.24
+            box(name + "_service_bay", (x, 0.55, base_z + height * 0.42), (body_w * 0.42, body_d * 0.82, height * 0.82), primary, 0.14)
+            box(name + "_bay_roof", (x, 0.55, base_z + height * 0.86), (body_w * 0.45, body_d * 0.88, 0.24), "dark", 0.045)
+        box(name + "_central_control", (0, -0.45, base_z + height * 0.36), (body_w * 0.26, body_d * 0.52, height * 0.68), "steel", 0.10)
+    elif form == "cross":
+        box(name + "_long_hall", (0, 0.3, center_z), (body_w, body_d * 0.52, height * 0.78), primary, 0.14)
+        box(name + "_cross_hall", (0, 0.3, base_z + height * 0.48), (body_w * 0.48, body_d, height * 0.65), "steel", 0.13)
+        box(name + "_cross_roof", (0, 0.3, base_z + height * 0.86), (body_w * 0.52, body_d * 1.04, 0.24), "dark", 0.04)
+    elif form == "terminal":
+        box(name + "_terminal_hall", (0, 0.55, center_z), (body_w, body_d * 0.72, height * 0.80), primary, 0.16)
+        box(name + "_terminal_roof", (0, 0.55, base_z + height * 0.91), (body_w * 1.05, body_d * 0.78, 0.28), "dark", 0.05)
+        for x in (-body_w * 0.34, 0, body_w * 0.34):
+            box(name + "_loading_port", (x, -body_d * 0.30, base_z + height * 0.34), (body_w * 0.18, 0.16, height * 0.48), "dark", 0.035)
+    elif form == "radial":
+        cyl(name + "_central_core", (0, 0.2, center_z), body_w * 0.25, height * 0.76, primary, 28, bevel=0.08)
+        for angle in range(0, 360, 90):
+            a = math.radians(angle)
+            x, y = math.cos(a) * body_w * 0.28, 0.2 + math.sin(a) * body_d * 0.28
+            box(name + "_radial_wing", (x, y, base_z + height * 0.29), (body_w * 0.42, body_d * 0.24, height * 0.48), "steel", 0.10, rotation=angle)
+        torus(name + "_outer_signal_ring", (0, 0.2, base_z + height * 0.80), body_w * 0.33, 0.12, accent)
+    else:
+        box(name + "_main_hall", (0, 0.35, center_z), (body_w, body_d, height * 0.82), primary, 0.16)
+        box(name + "_main_roof", (0, 0.35, base_z + height * 0.94), (body_w * 1.06, body_d * 1.06, 0.28), "dark", 0.05)
+
+    # Common readable entrance, façade bands, roof vents and service markings.
+    box(name + "_front_entry", (0, -footprint_y * 0.285, base_z + 1.12), (max(1.7, body_w * 0.20), 0.16, 2.25), "dark", 0.035)
+    box(name + "_entry_header", (0, -footprint_y * 0.298, base_z + 2.30), (max(2.0, body_w * 0.25), 0.13, 0.18), accent, 0.018)
+    for x in (-body_w * 0.34, body_w * 0.34):
+        box(name + "_front_window", (x, -body_d * 0.52, base_z + min(height * 0.62, 3.75)), (body_w * 0.17, 0.08, 0.62), "glass", 0.022)
+        for z in (1.45, 2.25, 3.05):
+            fastener(name + "_front_fastener", (x, -body_d * 0.54, base_z + z), 0.045, "alloy", "y")
+    for x in (-body_w * 0.36, 0, body_w * 0.36):
+        box(name + "_roof_vent", (x, body_d * 0.24, base_z + height + 0.24), (0.65, 1.2, 0.24), "steel", 0.035)
+    box(name + "_access_ramp", (0, -footprint_y * 0.39, 0.60), (max(2.6, body_w * 0.30), 1.55, 0.18), "alloy", 0.025)
+
+    if detail == "control":
+        box(name + "_command_screen", (0, -body_d * 0.535, base_z + height * 0.62), (body_w * 0.35, 0.10, 0.95), accent, 0.025)
+        for x in (-body_w * 0.42, body_w * 0.42):
+            beam(name + "_mast", (x, body_d * 0.34, base_z + height), (x, body_d * 0.34, base_z + height + 3.0), 0.055, "alloy")
+            torus(name + "_mast_ring", (x, body_d * 0.34, base_z + height + 2.2), 0.24, 0.04, accent)
+    elif detail == "tanks":
+        for index, (x, y) in enumerate(((-body_w * 0.34, body_d * 0.32), (body_w * 0.34, body_d * 0.32), (-body_w * 0.34, -body_d * 0.12), (body_w * 0.34, -body_d * 0.12))):
+            cyl(name + "_process_tank", (x, y, base_z + 2.0), 1.20 + 0.12 * (index % 2), 4.0, "alloy" if index % 2 else "steel", 20)
+            torus(name + "_tank_band", (x, y, base_z + 3.6), 1.20 + 0.12 * (index % 2), 0.07, accent)
+            beam(name + "_tank_pipe", (x, y - 0.9, base_z + 1.6), (0, -body_d * 0.28, base_z + 1.6), 0.11, "hazard")
+    elif detail == "silos":
+        for index, x in enumerate((-body_w * 0.28, 0, body_w * 0.28)):
+            depth_y = body_d * (0.16 if index == 1 else 0.30)
+            radius = 1.65 if index == 1 else 1.35
+            cyl(name + "_storage_silo", (x, depth_y, base_z + 3.2), radius, 6.3, "steel", 24)
+            cone(name + "_silo_roof", (x, depth_y, base_z + 6.65), radius, 0.15, 0.80, accent, 20)
+            torus(name + "_silo_rim", (x, depth_y, base_z + 5.2), radius * 0.98, 0.055, "alloy")
+    elif detail == "radar":
+        beam(name + "_sensor_mast", (0, 0.15, base_z + height), (0, 0.15, base_z + height + 3.5), 0.10, "alloy")
+        cyl(name + "_radar_mount", (0, 0.15, base_z + height + 2.2), 0.48, 0.34, "dark", 20)
+        torus(name + "_radar_dish_rim", (0, 0.15, base_z + height + 3.15), 1.25, 0.09, accent, rotation=(math.pi / 2.0, 0, 0))
+        cyl(name + "_radar_dish", (0, -0.30, base_z + height + 3.15), 1.05, 0.18, "glass", 24, rotation=(math.pi / 2.0, 0, 0))
+    elif detail == "repair":
+        for x in (-body_w * 0.28, body_w * 0.28):
+            box(name + "_service_lift", (x, -body_d * 0.18, 1.35), (0.30, 0.38, 2.7), "alloy", 0.035)
+            beam(name + "_service_arm", (x, -body_d * 0.18, 2.4), (x * 0.65, -body_d * 0.18, 3.6), 0.11, accent)
+            box(name + "_repair_pad", (x, -body_d * 0.18, 0.93), (3.2, 4.0, 0.18), "dark", 0.035)
+    elif detail == "outpost":
+        for x in (-footprint_x * 0.39, footprint_x * 0.39):
+            for y in (-footprint_y * 0.34, footprint_y * 0.34):
+                box(name + "_corner_post", (x, y, 2.1), (0.82, 0.82, 3.8), "dark", 0.07)
+                cyl(name + "_corner_beacon", (x, y, 4.25), 0.25, 0.32, accent, 12)
+        for y in (-footprint_y * 0.34, footprint_y * 0.34):
+            box(name + "_perimeter_wall", (0, y, 1.35), (footprint_x * 0.66, 0.34, 1.25), "concrete", 0.06)
+    elif detail == "gantry":
+        rail_y = body_d * 0.38
+        for x in (-body_w * 0.42, body_w * 0.42):
+            beam(name + "_gantry_leg", (x, rail_y, 1.0), (x, rail_y, base_z + height + 2.4), 0.16, "alloy")
+        beam(name + "_gantry_beam", (-body_w * 0.42, rail_y, base_z + height + 2.4), (body_w * 0.42, rail_y, base_z + height + 2.4), 0.18, accent)
+        for x in (-body_w * 0.24, 0, body_w * 0.24):
+            box(name + "_cargo_module", (x, -body_d * 0.45, 1.5), (2.1, 1.55, 1.3), "hazard", 0.05)
+    elif detail == "furnace":
+        for x in (-body_w * 0.30, 0, body_w * 0.30):
+            cyl(name + "_smelter", (x, body_d * 0.30, base_z + 2.8), 1.0, 5.2, "dark", 20)
+            cyl(name + "_furnace_glow", (x, body_d * 0.30, base_z + 2.7), 0.78, 0.18, accent, 20)
+            cyl(name + "_exhaust_stack", (x, body_d * 0.30, base_z + height + 1.4), 0.36, 3.0, "steel", 16)
+    elif detail in ("power", "grid"):
+        for x in (-body_w * 0.38, 0, body_w * 0.38):
+            box(name + "_transformer", (x, body_d * 0.22, 1.85), (2.4, 2.8, 2.1), "steel", 0.09)
+            for y in (body_d * 0.12, body_d * 0.30):
+                cyl(name + "_insulator", (x, y, 3.25), 0.22, 0.9, "white", 12)
+        for x in (-body_w * 0.45, body_w * 0.45):
+            beam(name + "_power_mast", (x, body_d * 0.45, 1.0), (x, body_d * 0.45, base_z + height + 2.2), 0.08, "alloy")
+        beam(name + "_overhead_bus", (-body_w * 0.45, body_d * 0.45, base_z + height + 1.6), (body_w * 0.45, body_d * 0.45, base_z + height + 1.6), 0.09, accent)
+    elif detail == "reinforced":
+        for x in (-body_w * 0.46, body_w * 0.46):
+            for y in (-body_d * 0.30, 0, body_d * 0.30):
+                box(name + "_armour_buttress", (x, y, center_z), (0.45, 1.2, height * 0.92), "dark", 0.055)
+                fastener(name + "_armour_bolt", (x * 1.02, y, center_z), 0.09, accent, "x")
+    elif detail == "office":
+        box(name + "_information_display", (0, -body_d * 0.54, base_z + height * 0.64), (body_w * 0.48, 0.10, 1.35), accent, 0.025)
+        for x in (-body_w * 0.30, body_w * 0.30):
+            box(name + "_office_wing", (x, body_d * 0.38, base_z + height * 0.30), (body_w * 0.22, body_d * 0.28, height * 0.54), "concrete", 0.08)
+    elif detail == "server":
+        for x in (-body_w * 0.32, 0, body_w * 0.32):
+            box(name + "_cooling_tower", (x, body_d * 0.32, base_z + 2.2), (2.2, 2.6, 3.6), "dark", 0.07)
+            cyl(name + "_cooling_fan", (x, body_d * 0.32, base_z + 4.1), 0.72, 0.14, accent, 20)
+        for x in (-body_w * 0.32, 0, body_w * 0.32):
+            for y in (-body_d * 0.28, -body_d * 0.08):
+                box(name + "_server_rack", (x, y, base_z + 1.55), (1.25, 0.75, 2.9), "blue", 0.035)
+    elif detail == "supply":
+        for x in (-body_w * 0.32, 0, body_w * 0.32):
+            for y in (-body_d * 0.30, body_d * 0.02, body_d * 0.32):
+                box(name + "_cargo_stack", (x, y, 1.35), (2.0, 1.65, 1.45), "sand", 0.05)
+                box(name + "_cargo_band", (x, y - 0.84, 1.35), (1.75, 0.06, 1.22), accent, 0.012)
+    elif detail == "antenna":
+        for x in (-body_w * 0.32, body_w * 0.32):
+            beam(name + "_communications_mast", (x, body_d * 0.28, base_z + height * 0.5), (x, body_d * 0.28, base_z + height + 4.2), 0.065, "alloy")
+            for z in (base_z + height + 1.3, base_z + height + 2.7, base_z + height + 3.7):
+                torus(name + "_signal_ring", (x, body_d * 0.28, z), 0.42, 0.05, accent)
+    elif detail == "lab":
+        for x in (-body_w * 0.25, body_w * 0.25):
+            box(name + "_research_pod", (x, body_d * 0.33, base_z + 2.0), (3.0, 3.0, 3.8), "glass", 0.10)
+            cyl(name + "_pod_collar", (x, body_d * 0.33, base_z + 4.0), 1.4, 0.28, accent, 24)
+        cyl(name + "_lab_dome_base", (0, -body_d * 0.05, base_z + height + 0.6), 1.7, 0.32, "dark", 24)
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=20, ring_count=10, radius=1.35, location=(0, -body_d * 0.05, base_z + height + 1.35))
+        finish_obj(bpy.context.object, "glass", 0.0, True).name = name + "_lab_dome"
+    elif detail == "ring":
+        cyl(name + "_resonance_core", (0, 0.2, center_z), body_w * 0.18, height * 0.72, "glass", 24)
+        for z, radius in ((base_z + height * 0.58, body_w * 0.24), (base_z + height * 0.82, body_w * 0.31)):
+            torus(name + "_resonance_ring", (0, 0.2, z), radius, 0.12, accent)
+    elif detail == "archive":
+        for x in (-body_w * 0.28, 0, body_w * 0.28):
+            box(name + "_archive_stack", (x, body_d * 0.30, base_z + height * 0.30), (2.0, 1.7, height * 0.55), "dark", 0.05)
+            for z in range(1, int(height * 0.55), 2):
+                box(name + "_archive_index_light", (x, -body_d * 0.57, base_z + z + 0.6), (1.1, 0.06, 0.12), accent, 0.01)
+
 BUILDING_GENERATORS = [
     ("CommandHub", make_command_hub, "Large central HQ with cyan signal rings and twin antennas."),
     ("Workshop", make_workshop, "Industrial manufacturing hall with reinforced roll-up bay."),
@@ -865,6 +1076,42 @@ BUILDING_GENERATORS = [
     ("Warehouse", make_warehouse, "Logistics depot with multiple loading bays and cargo stacks."),
     ("TradeExchange", make_trade, "Market exchange with illuminated pricing display and cargo conveyor."),
     ("StrategicSystemsComplex", make_strategic_systems_complex, "Strategic command and charge-management campus with a central signal core and four service pylons."),
+    ("OperationsCenter", lambda n="OperationsCenter": make_profiled_facility(n), "Central command and operation coordination building with elevated control screens and antenna masts.."),
+    ("Refinery", lambda n="Refinery": make_profiled_facility(n), "Industrial refinery with four processing tanks and linked transfer pipes.."),
+    ("ResourceSilo", lambda n="ResourceSilo": make_profiled_facility(n), "Three tall storage silos with reinforced collars and conical caps.."),
+    ("AirfieldControlTower", lambda n="AirfieldControlTower": make_profiled_facility(n), "Elevated airfield control tower with glazed cabin and radar dish.."),
+    ("RepairDepot", lambda n="RepairDepot": make_profiled_facility(n), "Service depot with repair lifts, raised work pads and tool bays.."),
+    ("ForwardOutpost", lambda n="ForwardOutpost": make_profiled_facility(n), "Compact forward outpost with perimeter posts, protected service modules and a clear entry.."),
+    ("HeavyFabricator", lambda n="HeavyFabricator": make_profiled_facility(n), "Heavy fabrication hall with an overhead gantry and cargo modules.."),
+    ("PrecisionAssemblyHall", lambda n="PrecisionAssemblyHall": make_profiled_facility(n), "Twin clean assembly wings joined by a glazed precision-control bridge.."),
+    ("MaterialsFoundry", lambda n="MaterialsFoundry": make_profiled_facility(n), "Foundry with three processing furnaces, heat collars and exhaust stacks.."),
+    ("PowerSubstation", lambda n="PowerSubstation": make_profiled_facility(n), "Electrical substation with transformer modules and overhead bus structures.."),
+    ("GridControlPlant", lambda n="GridControlPlant": make_profiled_facility(n), "Cross-shaped grid-control facility with transformer rows and power masts.."),
+    ("ReinforcedWarehouse", lambda n="ReinforcedWarehouse": make_profiled_facility(n), "Armoured storage hall with reinforced outer buttresses and visible fasteners.."),
+    ("AutomatedServiceWorks", lambda n="AutomatedServiceWorks": make_profiled_facility(n), "Automated vehicle-service yard with multiple lifting stations and repair modules.."),
+    ("InfrastructureBureau", lambda n="InfrastructureBureau": make_profiled_facility(n), "Multi-wing infrastructure bureau with a large status display.."),
+    ("HeavyTransportDepot", lambda n="HeavyTransportDepot": make_profiled_facility(n), "Large freight depot with a gantry frame and heavy cargo staging.."),
+    ("IndustrialResearchAnnex", lambda n="IndustrialResearchAnnex": make_profiled_facility(n), "Twin-wing industrial research annex with glass research pods and a roof dome.."),
+    ("DispatchCenter", lambda n="DispatchCenter": make_profiled_facility(n), "Dispatch tower with broad command display and twin signal masts.."),
+    ("ForwardSupplyDepot", lambda n="ForwardSupplyDepot": make_profiled_facility(n), "Forward supply yard with cargo stacks, loading bays and clear staging lanes.."),
+    ("TransitHub", lambda n="TransitHub": make_profiled_facility(n), "Long transit terminal with multiple loading ports and a high gantry.."),
+    ("MobileWorkshopStation", lambda n="MobileWorkshopStation": make_profiled_facility(n), "Compact field workshop with visible repair lifts and equipment bays.."),
+    ("CargoTerminal", lambda n="CargoTerminal": make_profiled_facility(n), "Large cargo terminal with loading ports, cargo modules and transfer gantry.."),
+    ("RouteCoordinationCenter", lambda n="RouteCoordinationCenter": make_profiled_facility(n), "Elevated coordination tower with communications screens and a tall mast.."),
+    ("FieldEngineeringBase", lambda n="FieldEngineeringBase": make_profiled_facility(n), "Field engineering outpost with protected modules and perimeter posts.."),
+    ("SupplyRelayStation", lambda n="SupplyRelayStation": make_profiled_facility(n), "Relay station with twin communication masts and stacked signal rings.."),
+    ("ExpansionCommandPost", lambda n="ExpansionCommandPost": make_profiled_facility(n), "Modular expansion post with perimeter protection and a raised command module.."),
+    ("LogisticsPlanningOffice", lambda n="LogisticsPlanningOffice": make_profiled_facility(n), "Planning office with a prominent operations display and service wings.."),
+    ("AdvancedResearchCenter", lambda n="AdvancedResearchCenter": make_profiled_facility(n), "Advanced research complex with glazed wings, twin pods and a central dome.."),
+    ("DataCenter", lambda n="DataCenter": make_profiled_facility(n), "Data centre with server racks and three prominent cooling towers.."),
+    ("SensorArray", lambda n="SensorArray": make_profiled_facility(n), "Radial sensor facility with a central core and an elevated signal ring.."),
+    ("CommunicationsAmplifier", lambda n="CommunicationsAmplifier": make_profiled_facility(n), "Communications facility with twin antenna masts and stacked signal rings.."),
+    ("SimulationCenter", lambda n="SimulationCenter": make_profiled_facility(n), "Circular simulation facility with a central resonance core and concentric signal rings.."),
+    ("MaterialsLab", lambda n="MaterialsLab": make_profiled_facility(n), "Materials laboratory with glass testing pods and a central roof dome.."),
+    ("SignalAnalysisLab", lambda n="SignalAnalysisLab": make_profiled_facility(n), "Signal analysis building with a large illuminated display and a radar dish.."),
+    ("RemoteSurveyStation", lambda n="RemoteSurveyStation": make_profiled_facility(n), "Elevated remote survey tower with a roof radar and sensor mast.."),
+    ("ExperimentalSystemsLab", lambda n="ExperimentalSystemsLab": make_profiled_facility(n), "Round experimental facility with a glass core and concentric energy rings.."),
+    ("CommandArchive", lambda n="CommandArchive": make_profiled_facility(n), "Archive tower with stacked record modules and illuminated indexing bands.."),
 ]
 
 def make_tracks(name, x):
