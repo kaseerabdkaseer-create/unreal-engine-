@@ -1984,8 +1984,10 @@ def _planar_face_candidates(mesh_objects, axis, sign, min_span_a, min_span_b, mi
             span_z = max(zs) - min(zs)
             if axis == "y":
                 span_a, span_b = span_x, span_z
-            else:
+            elif axis == "x":
                 span_a, span_b = span_y, span_z
+            else:
+                span_a, span_b = span_x, span_y
             area = span_a * span_b
             if span_a < min_span_a or span_b < min_span_b or area < min_area:
                 continue
