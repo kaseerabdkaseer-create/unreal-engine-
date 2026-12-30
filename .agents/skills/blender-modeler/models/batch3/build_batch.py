@@ -172,15 +172,15 @@ def build_extractor():
         for y in (-2.35, -0.65):
             beam(name + "_drum_cradle_leg", (x, y, 0.80), (x, y, 2.0),
                  0.10, "alloy", 10)
-    beam(name + "_conveyor_lower_spine", (-7.6, -2.3, 1.05), (0.2, -2.3, 4.6),
+    beam(name + "_conveyor_lower_spine", (-7.6, -2.3, 1.00), (0.2, -2.3, 4.6),
          0.23, "dark", 12)
-    beam(name + "_conveyor_upper_spine", (-7.6, -1.85, 1.28), (0.2, -1.85, 4.83),
+    beam(name + "_conveyor_upper_spine", (-7.6, -1.85, 1.22), (0.2, -1.85, 4.83),
          0.10, "alloy", 10)
     for i in range(9):
         t = i / 8.0
         x = -7.6 + t * 7.8
-        zl = 1.05 + t * (4.6 - 1.05)
-        zu = 1.28 + t * (4.83 - 1.28)
+        zl = 1.00 + t * (4.6 - 1.00)
+        zu = 1.22 + t * (4.83 - 1.22)
         beam(name + "_conveyor_crossbar", (x, -2.3, zl), (x, -1.85, zu),
              0.055, "steel", 8)
     for x, dims, z, material in (
@@ -196,6 +196,9 @@ def build_extractor():
     beam(name + "_exhaust_mast", (-6.2, 3.1, 6.25), (-6.2, 3.1, 8.021),
          0.07, "alloy", 10)
     ring(name + "_exhaust_marker", 0.29, 0.045, (-6.2, 3.1, 7.78), "cyan")
+    for dx, dy in ((0.245, 0.0), (-0.245, 0.0), (0.0, 0.245), (0.0, -0.245)):
+        beam(name + "_exhaust_marker_spoke", (-6.2, 3.1, 7.78),
+             (-6.2 + dx, 3.1 + dy, 7.78), 0.04, "alloy", 8)
 
 def build_refinery():
     name = "Refinery"
