@@ -507,10 +507,16 @@ Unreal 5.9 BuildTool smoke: run 52230422371 passed. It compiled UnrealBuildTool.
 - Full FRONTLINEEditor build run 52741381238 remains in progress on commit 44eba890... at the latest check. Its asset step is still pending and it is pinned to older artifact run 52232233320. Do not modify its workflow while active; after it ends, switch to asset run 52745266785 and rerun the Editor/import workflow.
 - Unreal Editor import of the refreshed meshes, .uasset persistence for this new pack, actual game runtime, Android packaging, and physical-device tests remain outstanding.
 
-## Latest generator revision — 30 December 2026
+## Latest asset package and Editor build status — 30 December 2026
 
-- Source contract [run 52747682750](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52747682750) passed on commit `10d84cd2b0430b98d066bd23226d2cabc55d8653`.
-- UnrealBuildTool smoke [run 52747549142](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52747549142) passed on commit `49b9cba16ce61feeca3a76245ffdad7ec7f6e911`; this is BuildTool only.
-- Blender asset pipeline [run 52747682940](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52747682940) is still generating the revised 27-asset package. The revision softens preview lighting and lowers micro-geometry density on tracks/wheels; no second-artifact result is claimed yet.
-- The first validated 512px package remains run 52745266785 / artifact 18239336138.
-- Full FRONTLINEEditor run 52741381238 remains in progress on older commit 44eba890...; its later import step is still pending and the workflow remains pinned to the older asset run 52232233320.
+- Source Contract [run 52748413718](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52748413718) passed on the then-current branch HEAD `82a55169f2f2ca367f7a26d258f417301fe329e3`.
+- UnrealBuildTool smoke [run 52748413719](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52748413719) passed on that HEAD. This compiles UnrealBuildTool only, not FRONTLINEEditor.
+- The second Blender package [run 52747682940](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52747682940) passed generation, GLB validation, PBR-map validation and mobile-geometry metadata checks for all 27 assets. Artifact ID `18240635775`, size 249,312,511 bytes, SHA-256 `39b1154049aeb3d9dfea122858dc4ad40e21b29db191b4a2fb1004bad25824a2`.
+- The package contains 27 GLBs, 27 editable Blender source files, 27 PNG previews and one manifest. All 27 assets use 512px Base Color / Roughness / Normal maps.
+- Manifest totals 194,500 triangles: 40,768 buildings, 120,828 vehicles/units and 32,904 environment. This is 53.1% below the first package's 415,052 triangles. Highest vehicles are Sentinel 21,632; Aegis 21,192; Bulwark 20,612; Skyguard 20,596; Vanguard 19,700 triangles.
+- Preview review: background lighting is clearer and repeated track/wheel geometry was reduced, but some surfaces remain black/dark, vehicle silhouettes still overlap, several environment assets need stronger readability, and Wraith fans remain static. The package is approved for Unreal import trial only; it is not final art or proof of Android performance.
+- Full FRONTLINEEditor workflow [run 52741381238](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52741381238) remains in progress on older commit `44eba890...`. Step 13 (compile the actual FRONTLINEEditor Linux Development target) is active; step 14 (import 27 meshes and 27 preview textures) and step 15 (persist UAssets) are still pending.
+- The active workflow is pinned to older artifact run `52232233320`. Do not edit the editor workflow while this run is active. After it completes, change the asset run reference to `52747682940` / artifact `18240635775` and rerun the Editor build/import.
+- No successful FRONTLINEEditor compile, successful import of the second package, UAsset persistence, live gameplay, Android APK, installation, or device save/load test is claimed yet.
+
+The next acceptance sequence is: finish the active Editor build without interruption; re-run it using the second validated artifact; verify all imported meshes/textures and saved UAssets; add and validate mobile LOD/collision; inspect the four-asset visual sample in the RTS camera; then resume full match/runtime and Android release gates.
