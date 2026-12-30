@@ -61,15 +61,15 @@ class FrontlineArtContentIntegrationTests(unittest.TestCase):
         cls.importer = read(IMPORTER)
         cls.workflow = read(BLENDER_WORKFLOW)
 
-    def test_asset_registry_is_exactly_10_buildings_8_units_9_environment(self):
+    def test_asset_registry_is_exactly_11_buildings_8_units_9_environment(self):
         buildings = registry_names(self.tree, "BUILDING_GENERATORS")
         vehicles = registry_names(self.tree, "VEHICLE_GENERATORS")
         environment = registry_names(self.tree, "ENVIRONMENT_GENERATORS")
 
-        self.assertEqual(len(buildings), 10)
+        self.assertEqual(len(buildings), 11)
         self.assertEqual(len(vehicles), 8)
         self.assertEqual(len(environment), 9)
-        self.assertEqual(len(set(buildings + vehicles + environment)), 27)
+        self.assertEqual(len(set(buildings + vehicles + environment)), 28)
         self.assertEqual(set(buildings), {
             "CommandHub", "Workshop", "Generator", "Extractor", "RelayBeacon",
             "Bastion", "ResearchLab", "Hangar", "Warehouse", "TradeExchange"
@@ -108,6 +108,22 @@ class FrontlineArtContentIntegrationTests(unittest.TestCase):
                 rf"BuildingVisuals\.Add\(EFrontlineBuildingType::{enum_name},\s*\w+Asset\.Object\)",
                 f"Missing runtime visual mapping for {asset_name}"
             )
+
+
+    def test_strategic_systems_complex_is_staged_as_an_original_building_asset(self):
+        block = function_source(self.generator, self.tree, "make_strategic_systems_complex")
+        for token in (
+            "StrategicSystemsComplex_control_hall",
+            "StrategicSystemsComplex_signal_ring",
+            "StrategicSystemsComplex_pylon_body",
+            "StrategicSystemsComplex_conduit",
+        ):
+            self.assertIn(token, block)
+        self.assertIn(
+            '("StrategicSystemsComplex", make_strategic_systems_complex,',
+            self.generator
+        )
+        self.assertIn('"building": "Buildings"', self.importer)
 
     def test_every_unit_has_a_matching_unreal_static_mesh_reference(self):
         roles = {
@@ -169,12 +185,12 @@ class FrontlineArtContentIntegrationTests(unittest.TestCase):
             for token in tokens:
                 self.assertIn(token, block, f"{function_name} missing {token}")
 
-    def test_interchange_importer_and_pipeline_require_all_27_assets(self):
-        self.assertIn('if len(records) != 27:', self.importer)
-        self.assertIn('len(imported_paths) != 27 or len(preview_paths) != 27', self.importer)
+    def test_interchange_importer_and_pipeline_require_all_28_assets(self):
+        self.assertIn('if len(records) != 28:', self.importer)
+        self.assertIn('len(imported_paths) != 28 or len(preview_paths) != 28', self.importer)
         self.assertIn('"environment": "Environment"', self.importer)
         self.assertIn('entry.get("texture_resolution_px") == 512', self.workflow)
-        self.assertIn('len(manifest["assets"]) == 27', self.workflow)
+        self.assertIn('len(manifest["assets"]) == 28', self.workflow)
         self.assertIn('name: frontline-original-blender-assets', self.workflow)
 
 
