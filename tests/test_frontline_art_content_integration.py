@@ -72,7 +72,7 @@ class FrontlineArtContentIntegrationTests(unittest.TestCase):
         self.assertEqual(len(set(buildings + vehicles + environment)), 28)
         self.assertEqual(set(buildings), {
             "CommandHub", "Workshop", "Generator", "Extractor", "RelayBeacon",
-            "Bastion", "ResearchLab", "Hangar", "Warehouse", "TradeExchange"
+            "Bastion", "ResearchLab", "Hangar", "Warehouse", "TradeExchange", "StrategicSystemsComplex"
         })
         self.assertEqual(set(vehicles), {
             "Surveyor", "Engineer", "Sentinel", "Bulwark",
