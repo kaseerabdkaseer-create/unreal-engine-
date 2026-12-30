@@ -2266,6 +2266,12 @@ def export_asset(name, builder, description, folder):
     combined_mesh.name = "SM_" + name
     vertex_count = len(combined_mesh.data.vertices)
     triangle_count = sum(max(0, len(poly.vertices) - 2) for poly in combined_mesh.data.polygons)
+    bpy.context.view_layer.update()
+    dimensions_m = {
+        "x": round(float(combined_mesh.dimensions.x), 3),
+        "y": round(float(combined_mesh.dimensions.y), 3),
+        "z": round(float(combined_mesh.dimensions.z), 3),
+    }
     mesh_objects = [combined_mesh]
     combined_mesh.select_set(True)
 
@@ -2297,11 +2303,7 @@ def export_asset(name, builder, description, folder):
         "mesh_object_count": len(mesh_objects),
         "vertex_count": vertex_count,
         "triangle_count": triangle_count,
-        "dimensions_m": {
-            "x": round(float(combined_mesh.dimensions.x), 3),
-            "y": round(float(combined_mesh.dimensions.y), 3),
-            "z": round(float(combined_mesh.dimensions.z), 3),
-        },
+        "dimensions_m": dimensions_m,
         "texture_resolution_px": BASE_COLOR_RESOLUTION,
         "surface_map_resolutions_px": {
             "baseColor": BASE_COLOR_RESOLUTION,
