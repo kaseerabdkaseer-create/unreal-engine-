@@ -30,7 +30,7 @@ jobs:
 
     steps:
       - name: Checkout FRONTLINE project
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           ref: main
 
@@ -124,7 +124,7 @@ jobs:
           PY
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
           node-version: "20"
 
@@ -133,19 +133,20 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          mkdir -p ../app/src/main/assets/js
           npm install --no-audit --no-fund
           npm run build
           test -s ../app/src/main/assets/js/app.bundle.js
           echo "FRONTLINE_THREEJS_BUNDLE=PASS"
 
       - name: Set up Java 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
         with:
           accept-android-sdk-licenses: true
           log-accepted-android-sdk-licenses: true
@@ -154,7 +155,6 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          yes | sdkmanager --licenses >/dev/null
           sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
           test -x "$ANDROID_HOME/build-tools/35.0.0/aapt"
           echo "FRONTLINE_ANDROID_SDK=PASS"
