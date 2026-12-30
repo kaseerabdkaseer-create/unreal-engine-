@@ -223,9 +223,13 @@ def build_warehouse():
     # Roof ventilation and one compact beacon cap remain within the existing height.
     for x in (-4.6, 0.0, 4.6):
         box("Warehouse_roof_air_handler", (1.25, 1.55, 0.78), (x, 0.8, 6.30), "steel", 0.04)
+        # Louvres are placed on the front face, not buried inside the housing.
         for i in range(5):
-            box("Warehouse_roof_louver", (1.0, 0.06, 0.08),
-                (x, 0.25 + i * 0.22, 6.48), "dark", 0.008)
+            z = 6.03 + i * 0.135
+            box("Warehouse_roof_louver", (1.0, 0.06, 0.075),
+                (x, 0.01, z), "dark", 0.008)
+    # A real mounting mast connects the roof beacon to the central air-handler housing.
+    beam("Warehouse_beacon_mast", (0.0, 0.8, 6.58), (0.0, 0.8, 7.80), 0.09, "alloy", 12)
     cylinder("Warehouse_roof_beacon", 0.11, 0.442, (0.0, 0.8, 7.80), "amber", 16)
 
 def build_advanced_research():
