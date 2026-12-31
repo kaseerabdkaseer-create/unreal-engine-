@@ -9,7 +9,7 @@ on:
         type: boolean
         default: false
       editor_content_run_id:
-        description: "Successful FRONTLINE Editor workflow run that contains the frontline-unreal-imported-content artifact."
+        description: "Successful FRONTLINE Editor workflow run that contains the frontline-unreal-imported-content-64 artifact (64 meshes + 64 previews)."
         required: true
         type: string
 
@@ -35,7 +35,7 @@ jobs:
       - name: Download the imported Unreal content from the successful Editor workflow
         uses: actions/download-artifact@v4
         with:
-          name: frontline-unreal-imported-content
+          name: frontline-unreal-imported-content-64
           path: Unreal/Content/FRONTLINE
           repository: ${{ github.repository }}
           run-id: ${{ inputs.editor_content_run_id }}
@@ -54,9 +54,9 @@ jobs:
           PREVIEWS="$(find "$ROOT/Previews" -type f -name 'T_*.uasset' | wc -l)"
           echo "Imported static meshes: $MESHES"
           echo "Imported preview textures: $PREVIEWS"
-          test "$MESHES" -eq 27
-          test "$PREVIEWS" -eq 27
-          echo "FRONTLINE_IMPORTED_CONTENT=PASS (27 meshes + 27 preview textures)" | tee -a "$GITHUB_STEP_SUMMARY"
+          test "$MESHES" -eq 64
+          test "$PREVIEWS" -eq 64
+          echo "FRONTLINE_IMPORTED_CONTENT=PASS (64 meshes + 64 preview textures)" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Inspect cloud runner capacity
         shell: bash
