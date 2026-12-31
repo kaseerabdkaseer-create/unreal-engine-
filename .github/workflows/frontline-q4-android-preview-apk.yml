@@ -1,0 +1,207 @@
+name: FRONTLINE Q4 Army 3D Preview APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_pack_run_id:
+        description: "Optional successful Q4 phone-pack run ID. Leave blank to use the newest successful Q4 pack."
+        required: false
+        type: string
+      confirm_android_sdk_licenses:
+        description: "I (or my guardian where legally required) have personally reviewed and accepted the Android SDK license terms."
+        required: true
+        type: boolean
+        default: false
+      confirm_preview_only:
+        description: "I understand this is the Q4 3D model preview app, not the FRONTLINE Unreal game."
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: frontline-q4-android-preview-apk
+  cancel-in-progress: false
+
+jobs:
+  build-q4-preview:
+    if: \${{ inputs.confirm_android_sdk_licenses == true && inputs.confirm_preview_only == true }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout the reused Q3 Android viewer updated for Q4
+        uses: actions/checkout@v4
+        with:
+          ref: feature/android-preview-q4-24-units
+
+      - name: Find a successful Q4 GLB phone-pack run
+        id: pack
+        uses: actions/github-script@v7
+        env:
+          REQUESTED_RUN_ID: \${{ inputs.source_pack_run_id }}
+        with:
+          script: |
+            const requested = (process.env.REQUESTED_RUN_ID || "").trim();
+            let runId = requested ? Number(requested) : 0;
+            if (requested && (!Number.isSafeInteger(runId) || runId <= 0)) {
+              core.setFailed("Invalid source_pack_run_id.");
+              return;
+            }
+            if (!runId) {
+              const result = await github.rest.actions.listWorkflowRunsForRepo({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                branch: "feature/frontline-asset-art-q4",
+                per_page: 50
+              });
+              const successful = result.data.workflow_runs.filter(run =>
+                run.name === "FRONTLINE Q4 Phone GLB Pack" &&
+                run.status === "completed" &&
+                run.conclusion === "success"
+              );
+              if (!successful.length) {
+                core.setFailed("No successful Q4 phone-pack run is available yet.");
+                return;
+              }
+              runId = successful[0].id;
+            }
+            const { data: run } = await github.rest.actions.getWorkflowRun({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              run_id: runId
+            });
+            if (run.status !== "completed" || run.conclusion !== "success") {
+              core.setFailed("Selected Q4 phone-pack run has not passed.");
+              return;
+            }
+            if (run.head_branch !== "feature/frontline-asset-art-q4") {
+              core.setFailed("Selected Q4 phone-pack run came from an unexpected branch.");
+              return;
+            }
+            core.setOutput("run_id", String(runId));
+            core.info("Using validated Q4 phone-pack run " + runId);
+
+      - name: Download the validated Q4 GLB phone pack
+        uses: actions/download-artifact@v4
+        with:
+          name: FRONTLINE-Q4-24-Phone-Pack
+          path: \${{ runner.temp }}/q4-pack-artifact
+          repository: \${{ github.repository }}
+          run-id: \${{ steps.pack.outputs.run_id }}
+          github-token: \${{ github.token }}
+
+      - name: Extract and validate the Q4 phone pack archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          ZIP="$(find "$RUNNER_TEMP/q4-pack-artifact" -maxdepth 2 -type f -name 'FRONTLINE-Q4-24-Phone-Pack.zip' -print -quit)"
+          test -n "$ZIP"
+          mkdir -p "$RUNNER_TEMP/q4-phone-pack"
+          unzip -t "$ZIP"
+          unzip -q "$ZIP" -d "$RUNNER_TEMP/q4-phone-pack"
+          test -s "$RUNNER_TEMP/q4-phone-pack/preview-manifest.json"
+          python3 - "$RUNNER_TEMP/q4-phone-pack" <<'PY'
+          import json, pathlib, sys
+          root = pathlib.Path(sys.argv[1])
+          manifest = json.loads((root / "preview-manifest.json").read_text(encoding="utf-8"))
+          units = manifest.get("units", [])
+          assert len(units) == 24, len(units)
+          counts = {army: sum(x.get("army") == army for x in units)
+                    for army in ("industrial", "rapid", "signal")}
+          assert counts == {"industrial": 8, "rapid": 8, "signal": 8}, counts
+          print("FRONTLINE_Q4_PHONE_PACK_INPUT=PASS", counts)
+          PY
+
+      - name: Install Q4 GLB models and faction catalog in the reused viewer
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/build_q4_android_catalog.py \
+            --pack "$RUNNER_TEMP/q4-phone-pack" \
+            --assets "AndroidPreview/app/src/main/assets"
+
+      - name: Bundle the existing offline Three.js viewer
+        working-directory: AndroidPreview/web
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p ../app/src/main/assets/js
+          npm install --no-audit --no-fund
+          npm run build
+          test -s ../app/src/main/assets/js/app.bundle.js
+          grep -q 'EXPECTED_ASSET_COUNT = 24' src/main.js
+          echo "FRONTLINE_Q4_THREEJS_VIEWER=PASS"
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK after explicit license confirmation
+        uses: android-actions/setup-android@v4
+        with:
+          accept-android-sdk-licenses: true
+          log-accepted-android-sdk-licenses: true
+
+      - name: Install Android 35 build components
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          test -x "$ANDROID_HOME/build-tools/35.0.0/aapt"
+
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: "8.9"
+
+      - name: Build and verify the Q4 Android preview APK
+        working-directory: AndroidPreview
+        shell: bash
+        run: |
+          set -euo pipefail
+          gradle --no-daemon --stacktrace :app:assembleDebug
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          unzip -t "$APK" >/dev/null
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" \
+            | grep -F "package: name='com.frontline.visualpreview'"
+          python3 - "$APK" <<'PY'
+          import collections, json, pathlib, struct, sys, zipfile
+          apk = pathlib.Path(sys.argv[1])
+          with zipfile.ZipFile(apk) as archive:
+              names = archive.namelist()
+              catalog = json.loads(archive.read("assets/data/catalog.json"))
+              models = [n for n in names if n.startswith("assets/models/") and n.endswith(".glb")]
+              previews = [n for n in names if n.startswith("assets/previews/") and n.endswith(".png")]
+              assert len(catalog.get("items", [])) == 24
+              assert len(models) == 24, len(models)
+              assert len(previews) == 24, len(previews)
+              counts = collections.Counter(x["type"] for x in catalog["items"])
+              assert counts == {"industrial": 8, "rapid": 8, "signal": 8}, counts
+              for name in models:
+                  data = archive.read(name)
+                  magic, version, length = struct.unpack_from("<4sII", data, 0)
+                  assert magic == b"glTF" and version == 2 and length == len(data), name
+              assert "assets/js/app.bundle.js" in names
+          print("FRONTLINE_Q4_APK_CONTENTS=PASS")
+          print("FRONTLINE_Q4_MODEL_COUNT=24")
+          print("FRONTLINE_Q4_PREVIEW_COUNT=24")
+          print("FRONTLINE_Q4_ARMY_COUNTS=8/8/8")
+          print("FRONTLINE_Q4_APK_SIZE_BYTES=" + str(apk.stat().st_size))
+          PY
+          sha256sum "$APK" | tee app/build/outputs/apk/debug/SHA256SUMS.txt
+
+      - name: Upload the Q4 preview APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: FRONTLINE-Q4-3D-Preview-APK
+          path: |
+            AndroidPreview/app/build/outputs/apk/debug/app-debug.apk
+            AndroidPreview/app/build/outputs/apk/debug/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 30
