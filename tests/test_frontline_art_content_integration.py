@@ -264,7 +264,7 @@ class FrontlineArtContentIntegrationTests(unittest.TestCase):
         block = function_source(self.generator, self.tree, "make_vehicle_primary_hull")
         self.assertIn("finish_obj(obj, body_mat, bevel=0.14)", block)
         self.assertNotIn("mk.finish(", block)
-        self.assertNotRegex(block, r"\\bM\\s*\\[")
+        self.assertNotIn("M[", block)
         self.assertIn("MATS[material]", function_source(self.generator, self.tree, "finish_obj"))
 
 
