@@ -146,6 +146,8 @@ def main() -> None:
             report_relative = Path("reports") / army / f"{name}.json"
             glb_path = output_root / glb_relative
             gltf, triangles = export_one(source, glb_path)
+            (output_root / preview_relative).parent.mkdir(parents=True, exist_ok=True)
+            (output_root / report_relative).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(preview_source, output_root / preview_relative)
             shutil.copy2(report_source, output_root / report_relative)
 
