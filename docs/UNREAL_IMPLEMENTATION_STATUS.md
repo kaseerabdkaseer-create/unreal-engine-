@@ -555,3 +555,12 @@ The next acceptance sequence is: finish the active Editor compile without interr
 - Main execution plan: `docs/FRONTLINE_FINAL_EXECUTION_PLAN_AR.md`.
 - Building visual report: `docs/FRONTLINE_BUILDING_VISUAL_REVIEW_64_AR.md`.
 - Phase 7 physics plan: `docs/FRONTLINE_PHASE_7_PHYSICS_SIMULATION_AR.md`.
+
+
+## Update — 31 December 2026: six known Editor compile diagnostics repaired in source
+
+- The six diagnostics from the actual FRONTLINEEditor failure in Run 52741381238 have targeted source corrections on feature/air-domain-wraith-flight.
+- A source regression test now guards the corrected member name, touch enum use, research constant scope, Surveyor restore transform, Economy subsystem type and local variable shadowing.
+- The regression test is included in unreal-scaffold-check.yml.
+- **This does not prove a successful Unreal compile.** The next authoritative gate is FRONTLINEEditor Win64 Development using the installed Unreal Engine 5.9 toolchain on the Windows laptop, followed by Editor/PIE tests.
+- See docs/FRONTLINE_CPP_BUILD_FAILURE_REPAIR_LOG_AR.md for the verified diagnostics and the exact repairs.
