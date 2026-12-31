@@ -143,13 +143,15 @@ def base_unit(name,L,W,H,army):
         build_hull_shell(name,L,W,army,"heavy")
         # Two long, exposed tracked assemblies run along the vehicle sides.
         for side in (-1,1):
-            y=side*W*0.425
-            box(name+"_track_housing",(L-0.02,W*0.15,0.52),(0,y,0.31),"dark",0.045)
+            y=side*W*0.40
+            # Narrow side rail leaves the rollers exposed instead of burying them
+            # inside a solid slab; the outer roller faces remain within the width envelope.
+            box(name+"_track_housing",(L-0.02,W*0.09,0.40),(0,y,0.33),"dark",0.045)
             for x in (-L*0.34,-L*0.17,0,L*0.17,L*0.34):
-                cylinder(name+"_track_roller",0.205,W*0.15,(x,y,0.205),"steel",16,rotation=(90,0,0))
-                cylinder(name+"_roller_hub",0.105,0.045,(x,side*W*0.475,0.205),"amber",12,rotation=(90,0,0))
-            box(name+"_track_upper_guard",(L-0.02,W*0.16,0.12),(0,side*W*0.395,0.60),"alloy",0.025)
-            box(name+"_track_fender",(L*0.88,W*0.06,0.10),(0,side*W*0.44,0.64),"steel",0.02)
+                cylinder(name+"_track_roller",0.205,W*0.08,(x,side*W*0.46,0.205),"steel",16,rotation=(90,0,0))
+                cylinder(name+"_roller_hub",0.105,W*0.035,(x,side*W*0.482,0.205),"amber",12,rotation=(90,0,0))
+            box(name+"_track_upper_guard",(L-0.02,W*0.14,0.12),(0,side*W*0.42,0.55),"alloy",0.025)
+            box(name+"_track_fender",(L*0.88,W*0.05,0.10),(0,side*W*0.45,0.64),"steel",0.02)
         cabin_size=(L*0.34,W*0.43,0.54)
         cabin_loc=(-L*0.075,0.025,1.49)
         cabin_mat="steel"
@@ -490,9 +492,17 @@ def build_special(name,L,W,H,style,army):
     else:
         raise ValueError("Unknown unit style: "+style)
 
-    # The role badge is seated in the cabin's front face, beside the glazing.
-    cabin_front=0.035-W*0.215
-    box(name+"_role_badge",(L*0.16,0.08,0.12),(0,cabin_front-0.02,1.68),accent,0.012)
+    # Seat the role badge into the actual faction cabin face (or Courier canopy).
+    if style=="courier":
+        badge_front=-W*0.24
+        badge_x=0.0
+        badge_z=1.62
+    else:
+        cabin_front = (0.025-W*0.215) if army=="industrial" else ((0.035-W*0.185) if army=="rapid" else (0.035-W*0.195))
+        badge_front=cabin_front
+        badge_x=cabin_loc[0]
+        badge_z=cabin_loc[2]+0.08
+    box(name+"_role_badge",(L*0.16,0.08,0.12),(badge_x,badge_front+0.015,badge_z),accent,0.012)
 
 UNITS = {
     "industrial": [
@@ -531,6 +541,7 @@ def main():
     if ARMY not in UNITS:
         raise SystemExit("Army must be one of: industrial, rapid, signal")
     summary=[]
+    failures=[]
     for name,L,W,H,style in UNITS[ARMY]:
         build_special(name,L,W,H,style,ARMY)
         out=OUT/name
@@ -541,17 +552,28 @@ def main():
         report=check_geometry.run(spec=spec,out_path=str(out/"report.json"),verbose=True)
         result=report.get("summary",{})
         actual=report.get("overall",{}).get("size",[])
-        print("FRONTLINE_Q4_UNIT_GEOMETRY",name,json.dumps(result,sort_keys=True),actual)
+        asset_issues=[]
         if result.get("errors",0)!=0 or result.get("warnings",0)!=0:
-            raise RuntimeError(name+" failed geometry QA: "+json.dumps(result))
+            asset_issues.append({"geometry":result})
         if len(actual)!=3 or any(abs(float(a)-float(b))>0.04 for a,b in zip(actual,(L,W,H))):
-            raise RuntimeError(name+" dimensions differ from manifest: "+str(actual))
+            asset_issues.append({"expected_dimensions":[L,W,H],"actual_dimensions":actual})
+        print("FRONTLINE_Q4_UNIT_GEOMETRY",name,json.dumps(result,sort_keys=True),actual,
+              "QA_PASS" if not asset_issues else "QA_REVIEW")
+        # Render and save every unit even when QA finds a problem. This produces
+        # a complete diagnostic batch instead of stopping at the first bad unit.
         render_views.run(str(out),mode="clay",res=320,sheet_name="clay_sheet.png")
         render_views.run(str(out),mode="shaded",res=320,sheet_name="shaded_sheet.png")
         bpy.ops.wm.save_as_mainfile(filepath=str(out/"model.blend"),copy=True)
         summary.append({"name":name,"army":ARMY,"style":style,
-                        "dimensions_m":[L,W,H],"summary":result})
+                        "dimensions_m":[L,W,H],"actual_dimensions_m":actual,
+                        "summary":result,"qa_pass":not asset_issues,"qa_issues":asset_issues})
+        if asset_issues:
+            failures.append({"name":name,"issues":asset_issues})
     (OUT/"summary.json").write_text(json.dumps(summary,indent=2),encoding="utf-8")
+    if failures:
+        print("FRONTLINE_Q4_UNIT_BATCH=DIAGNOSTIC_COMPLETE",ARMY,len(summary),
+              json.dumps(failures,sort_keys=True))
+        raise RuntimeError("Q4 unit batch has geometry issues; diagnostic artifacts were saved.")
     print("FRONTLINE_Q4_UNIT_BATCH=PASS",ARMY,len(summary))
 
 if __name__=="__main__":

@@ -60,9 +60,10 @@ jobs:
           print("FRONTLINE_Q4_UNIT_STUDIES=PASS")
           PY
       - name: Upload eight ${{ matrix.army }} unit studies
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: FRONTLINE-Q4-Units-${{ matrix.army }}
           path: ${{ runner.temp }}/frontline-q4-units-${{ matrix.army }}/
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 30
