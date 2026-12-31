@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Source guards for Q4 prototype role silhouettes and geometry acceptance."""
 from pathlib import Path
+import re
 import unittest
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -95,6 +96,24 @@ class Q4PrototypeSilhouetteTests(unittest.TestCase):
         self.assertIn('name+"_observer_tower_base",(L*0.38,W*0.46,0.60)',special)
         self.assertIn('(0,0,4.02),"glass",28)',special)
         self.assertIn('obs_r=min(L,W)*0.23',special)
+
+    def test_all_three_doctrines_define_eight_unique_units(self):
+        start=self.source.index("UNITS = {")
+        end=self.source.index("def main():",start)
+        block=self.source[start:end]
+        expected={
+            "industrial":["Anvil","Breaker","Forgeguard","SiegeFrame","HeavyHauler","RepairCrawler","BastionCarrier","AtlasAirlift"],
+            "rapid":["Courier","RelayRunner","Flanker","Pathmaker","RecoveryCarrier","LightResponse","CargoSkimmer","ForwardBuilder"],
+            "signal":["ArrayScout","PulseSupport","ShieldCarrier","SignalAnalyst","DroneCoordinator","SimulationCarrier","ResearchTransport","LongRangeObserver"],
+        }
+        for army,names in expected.items():
+            section_start=block.index(f'"{army}": [')
+            section_end=block.index("],",section_start)
+            section=block[section_start:section_end]
+            registered=re.findall(r'\("([^"]+)"\s*,',section)
+            self.assertEqual(len(registered),8,f"{army} must define eight units")
+            self.assertEqual(set(registered),set(names),f"{army} registry does not match the approved roster")
+            self.assertEqual(len(set(registered)),len(registered),f"{army} has duplicate unit names")
 
     def test_existing_manifest_envelopes_remain_unchanged(self):
         start=self.source.index("UNITS = {")
