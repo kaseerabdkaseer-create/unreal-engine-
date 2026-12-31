@@ -1,0 +1,120 @@
+name: FRONTLINE Q4 Phone GLB Pack
+
+on:
+  push:
+    branches:
+      - feature/frontline-asset-art-q4
+    paths:
+      - "tools/q4-phone-pack/**"
+      - ".github/workflows/frontline-q4-phone-pack.yml"
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: Commit SHA used by the Q4 three-army model study run
+        required: true
+        default: "4e0b6ca8dd7fbe3707bd5a50e85a119eed7a1"
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: frontline-q4-phone-pack-\${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  export-phone-pack:
+    name: Export and validate the 24 Q4 doctrine models
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      GH_TOKEN: \${{ github.token }}
+    steps:
+      - name: Check out the Q4 asset branch
+        uses: actions/checkout@v4
+        with:
+          ref: feature/frontline-asset-art-q4
+
+      - name: Install Blender 5.0.1 and Python dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y blender python3-numpy python3-pil libegl1 libgl1
+          test "$(blender --version | head -n 1)" = "Blender 5.0.1"
+          blender --background --python-expr "import bpy; print('BLENDER_Q4_EXPORT_READY', bpy.app.version_string)"
+
+      - name: Find the corresponding Q4 three-army run
+        id: source
+        shell: bash
+        env:
+          DEFAULT_SOURCE_SHA: "4e0b6ca8dd7fbe3707bd5a50e85a119eed7a1"
+          INPUT_SOURCE_SHA: \${{ github.event.inputs.source_sha }}
+        run: |
+          set -euo pipefail
+          SOURCE_SHA="\${INPUT_SOURCE_SHA:-$DEFAULT_SOURCE_SHA}"
+          RUN_ID=""
+          for attempt in $(seq 1 30); do
+            RUN_ID="$(gh run list \
+              --workflow "FRONTLINE Q4 Three-Army Unit Model Studies" \
+              --branch feature/frontline-asset-art-q4 \
+              --commit "$SOURCE_SHA" \
+              --limit 5 \
+              --json databaseId \
+              --jq '.[0].databaseId // empty')"
+            if [[ -n "$RUN_ID" ]]; then break; fi
+            sleep 10
+          done
+          if [[ -z "$RUN_ID" ]]; then
+            echo "Could not find a Q4 unit-study run for $SOURCE_SHA"
+            exit 1
+          fi
+          echo "run_id=$RUN_ID" >> "$GITHUB_OUTPUT"
+          echo "source_sha=$SOURCE_SHA" >> "$GITHUB_OUTPUT"
+          echo "Q4_SOURCE_RUN_ID=$RUN_ID"
+
+      - name: Wait for the 24-unit study run to finish
+        shell: bash
+        env:
+          RUN_ID: \${{ steps.source.outputs.run_id }}
+        run: |
+          set -euo pipefail
+          STATUS=""
+          for attempt in $(seq 1 900); do
+            STATUS="$(gh run view "$RUN_ID" --json status --jq '.status')"
+            echo "Q4 source run $RUN_ID status: $STATUS"
+            if [[ "$STATUS" == "completed" ]]; then break; fi
+            sleep 10
+          done
+          if [[ "$STATUS" != "completed" ]]; then
+            echo "Q4 source run did not finish within the allowed wait window."
+            exit 1
+          fi
+          gh run view "$RUN_ID" --json conclusion --jq '"Q4 source run conclusion: " + .conclusion'
+
+      - name: Download the three doctrine study artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: FRONTLINE-Q4-Doctrine-*
+          path: \${{ runner.temp }}/q4-studies
+          run-id: \${{ steps.source.outputs.run_id }}
+          github-token: \${{ github.token }}
+
+      - name: Export GLB models and assemble the Q4 phone pack
+        shell: bash
+        run: |
+          set -euo pipefail
+          blender --background --factory-startup --python-exit-code 1 \
+            --python tools/q4-phone-pack/export_q4_phone_pack.py -- \
+            --input-root "$RUNNER_TEMP/q4-studies" \
+            --output-root "$RUNNER_TEMP/frontline-q4-phone-pack"
+          test -s "$RUNNER_TEMP/FRONTLINE-Q4-24-Phone-Pack.zip"
+          ls -lh "$RUNNER_TEMP/FRONTLINE-Q4-24-Phone-Pack.zip"
+
+      - name: Upload the validated Q4 GLB phone pack
+        uses: actions/upload-artifact@v4
+        with:
+          name: FRONTLINE-Q4-24-Phone-Pack
+          path: \${{ runner.temp }}/FRONTLINE-Q4-24-Phone-Pack.zip
+          if-no-files-found: error
+          retention-days: 30
