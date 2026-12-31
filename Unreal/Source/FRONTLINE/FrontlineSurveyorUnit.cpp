@@ -171,7 +171,7 @@ void AFrontlineSurveyorUnit::TickDropoff(const float DeltaSeconds)
     }
     StateRetryTimer = 0.75f;
 
-    AFrontlineEconomySubsystem* Economy = IsFriendly()
+    UFrontlineEconomySubsystem* Economy = IsFriendly()
         ? (GetGameInstance() ? GetGameInstance()->GetSubsystem<UFrontlineEconomySubsystem>() : nullptr)
         : nullptr;
     UFrontlineRivalEconomySubsystem* RivalEconomy = !IsFriendly() && GetWorld()
