@@ -274,7 +274,8 @@ def base_unit(name,L,W,H,army,style):
                 cylinder(name+"_light_wheel",radius,W*0.12,(x,y,radius),"dark",20,rotation=(90,0,0))
                 cylinder(name+"_wheel_lens",radius*0.34,0.035,(x,side*W*0.465,radius),"cyan",12,rotation=(90,0,0))
             box(name+"_wheel_arch",(L*0.76,W*0.16,0.11),(0,side*W*0.42,0.45),"alloy",0.025)
-            box(name+"_side_velocity_fin",(L*0.22,0.12,0.34),(side*L*0.22,side*W*0.31,0.98),
+            fin_z=0.78 if style=="recovery" else 0.98
+            box(name+"_side_velocity_fin",(L*0.22,0.12,0.34),(side*L*0.22,side*W*0.31,fin_z),
                 "blue",0.018,rotation=(0,side*7,side*5))
         if style == "skimmer":
             # CargoSkimmer is a lift craft; remove the road-wheel kit and use four connected lift pods.
@@ -376,8 +377,9 @@ def base_unit(name,L,W,H,army,style):
             for side in (-1, 1):
                 box(name+"_mobility_sponson",(L*0.28,W*0.12,0.36),
                     (side*L*0.20,side*W*0.29,1.06),"sand",0.04)
+                signal_y=side*W*(0.28 if style=="builder" else 0.35)
                 box(name+"_sponson_signal",(L*0.17,0.045,0.10),
-                    (side*L*0.20,side*W*0.35,1.10),"cyan",0.012)
+                    (side*L*0.20,signal_y,1.10),"cyan",0.012)
     else:
         for side in (-1, 1):
             box(name+"_hover_hull_fairing",(L*0.24,W*0.14,0.46),
@@ -536,7 +538,7 @@ def add_wings(name,L,W,H,army,asymmetric=False,wing_z=1.28,thickness=0.26):
              (0,side*W*0.35,1.25),0.09,"alloy",10)
     add_beacon(name,L,W,H,(0,W*0.12),army)
 
-def add_service_crane(name,L,W,H,army):
+def add_service_crane(name,L,W,H,army,utility_roof_mount=False):
     x=L*0.24
     y=W*0.20
     top=H-0.20
@@ -544,7 +546,10 @@ def add_service_crane(name,L,W,H,army):
     beam(name+"_crane_crossbar",(x-L*0.20,y,top),(x+L*0.12,y,top),0.11,ACCENT[army],10)
     beam(name+"_crane_diagonal",(x-L*0.13,y,top-0.45),(x,y,top-0.05),0.055,"alloy",8)
     beam(name+"_crane_service_drop",(x-L*0.04,y,top),(x-L*0.04,y,top-0.8),0.045,ACCENT[army],8)
-    box(name+"_service_tool_case",(L*0.22,W*0.24,0.42),(-L*0.22,W*0.18,1.12),"dark",0.04)
+    if utility_roof_mount:
+        box(name+"_service_tool_case",(L*0.22,W*0.14,0.42),(-L*0.22,-W*0.34,2.00),"dark",0.04)
+    else:
+        box(name+"_service_tool_case",(L*0.22,W*0.24,0.42),(-L*0.22,W*0.18,1.12),"dark",0.04)
 
 def add_lattice(name,L,W,H,army):
     accent=ACCENT[army]
@@ -748,9 +753,9 @@ def build_special(name,L,W,H,style,army):
         box(name+"_cargo_rear_band",(cargo_dims[0]*0.92,0.055,0.11),
             (cargo_loc[0],cargo_dims[1]*0.50+0.015,cargo_loc[2]),"alloy",0.015)
     elif style=="builder":
-        add_service_crane(name,L,W,H,army)
+        add_service_crane(name,L,W,H,army,utility_roof_mount=True)
         for x in (-L*0.22,L*0.22):
-            box(name+"_construction_supply_case",(L*0.16,W*0.22,0.54),(x,W*0.20,1.04),"olive",0.035)
+            box(name+"_construction_supply_case",(L*0.16,W*0.16,0.54),(x,W*0.34,2.05),"olive",0.035)
         add_beacon(name,L,W,H,(0,-W*0.12),army)
     elif style=="array":
         add_radial_sensors(name,L,W,H,army)

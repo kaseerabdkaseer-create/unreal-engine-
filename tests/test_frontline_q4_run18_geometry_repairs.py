@@ -109,7 +109,10 @@ class Q4PrototypeSilhouetteTests(unittest.TestCase):
         base=self.function("base_unit","add_beacon")
         self.assertIn('side*W*0.31,0.98)',base)
         self.assertIn('(side*L*0.20,side*W*0.29,1.06)',base)
-        self.assertIn('(side*L*0.20,side*W*0.35,1.10)',base)
+        self.assertIn('fin_z=0.78 if style=="recovery" else 0.98',base)
+        self.assertIn('(side*L*0.22,side*W*0.31,fin_z)',base)
+        self.assertIn('signal_y=side*W*(0.28 if style=="builder" else 0.35)',base)
+        self.assertIn('(side*L*0.20,signal_y,1.10)',base)
         self.assertIn('x=side*L*0.16',base)
         self.assertIn('y=side*W*0.25',base)
         self.assertIn('status_y=side*W*0.30',base)
@@ -125,6 +128,23 @@ class Q4PrototypeSilhouetteTests(unittest.TestCase):
         special=self.function("build_special","main")
         self.assertIn('(0,side*(W*0.5-0.20),0.06)',base)
         self.assertIn('for x in (-L*0.22,L*0.22):',special)
+
+
+    def test_recovery_carrier_side_fins_interlock_with_the_suspension_frame(self):
+        base=self.function("base_unit","add_beacon")
+        self.assertIn('fin_z=0.78 if style=="recovery" else 0.98',base)
+        self.assertIn('(side*L*0.22,side*W*0.31,fin_z)',base)
+
+    def test_forward_builder_signal_and_utility_cases_mount_to_the_hull(self):
+        base=self.function("base_unit","add_beacon")
+        crane=self.function("add_service_crane","add_lattice")
+        special=self.function("build_special","main")
+        self.assertIn('signal_y=side*W*(0.28 if style=="builder" else 0.35)',base)
+        self.assertIn('(side*L*0.20,signal_y,1.10)',base)
+        self.assertIn('def add_service_crane(name,L,W,H,army,utility_roof_mount=False):',crane)
+        self.assertIn('(-L*0.22,-W*0.34,2.00)',crane)
+        self.assertIn('add_service_crane(name,L,W,H,army,utility_roof_mount=True)',special)
+        self.assertIn('(L*0.16,W*0.16,0.54),(x,W*0.34,2.05)',special)
 
     def test_all_three_doctrines_define_eight_unique_units(self):
         start=self.source.index("UNITS = {")
