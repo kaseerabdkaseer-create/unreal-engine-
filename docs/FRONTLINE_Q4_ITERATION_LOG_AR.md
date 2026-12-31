@@ -245,3 +245,39 @@ run 52850252360 اكتمل بنجاح على commit ac31bdbebca903df0f8d4f3eda4d
 - Role-specific dimension ratios alone did not create clear role silhouettes. Next iteration must redesign primary body masses and make cargo/support/lift structures large, integrated and visibly supported, not rely on trim/antenna/badge accessories.
 - Full per-unit evidence: FRONTLINE_Q4_RUN17_FULL_VISUAL_AND_GEOMETRY_REVIEW_AR.md.
 - No Q4 Run17 asset is approved for production or Unreal import.
+
+
+
+## Run18 — prototype-first redesign (31 كانون الأول 2026)
+
+**Workflow:** [52939756596](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52939756596) — Failure.
+
+- HeavyHauler: 9 أخطاء؛ أحزمة/أضلاع الحمولة عائمة، والعرض 5.3م مقابل 5.0م.
+- LongRangeObserver: 3 أخطاء اتصال؛ ألواح الحساسات وحلقة الرصد ودعاماتها غير متصلة بالبرج.
+- CargoSkimmer: 0 أخطاء و0 تحذيرات.
+- القرار: لا قبول بصري. CargoSkimmer كان أفضل هندسياً لكن شكل أجنحته ومنصات الرفع بقيت بحاجة إلى تحسين.
+
+## Run19 — تصحيح الاتصال والأبعاد
+
+**Workflow:** [52940549179](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52940549179) — Failure.
+
+- CargoSkimmer: Passed (0/0).
+- LongRangeObserver: Passed (0/0) بعد إدخال ألواح الحساسات للبرج وربط دعامات الحلقة.
+- HeavyHauler: بقي خطأ واحد: Z=4.36م مقابل 4.30م. سبب التجاوز كان زيادة ارتفاع صندوق الحمولة 0.06م بدلاً من إنزاله إلى المنصة.
+- أضيفت اختبارات مصدر تحرس الأبعاد واتصالات الملحقات.
+
+## Run20 — تصحيح موضع قاعدة الحمولة
+
+**Workflow:** [52941694810](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52941694810) — Failure جزئي.
+
+- CargoSkimmer: Passed (0 أخطاء، 0 تحذيرات).
+- LongRangeObserver: Passed (0 أخطاء، 0 تحذيرات).
+- HeavyHauler: بقي خطأ أبعاد واحد Z=4.22م؛ إنزال قاعدة صندوق الحمولة إلى 1.12م خفّض ارتفاع المركبة، لكنه ترك فجوة صغيرة فوق منصة التحميل.
+
+## Run21 — تصحيح سطح منصة التحميل
+
+- أُعيد صندوق الحمولة إلى قاعدة Z=1.20م، وبقي ارتفاعه `usable` ضمن envelope 4.30م.
+- رُفع مركز منصة التحميل إلى 1.06م مع سماكة 0.28م، فيصبح سطحها العلوي Z=1.20م ويتلامس مع قاعدة الحمولة.
+- أضيف اختبار مصدر يؤكد موضع الصندوق والمنصة، دون توسيع tolerance.
+- CargoSkimmer وLongRangeObserver اجتازا في Run21؛ HeavyHauler بقي في خطوة تثبيت Blender عند آخر فحص ولا توجد نتيجة هندسية نهائية بعد.
+- **لا موافقة بصرية حتى الآن**؛ لا دمج ولا Unreal import لهذه النماذج قبل مراجعة Clay/Shaded وRTS distance.
