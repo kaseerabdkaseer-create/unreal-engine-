@@ -45,7 +45,7 @@ jobs:
           blender --version | head -n 2
           test "$(blender --version | head -n 1)" = "Blender 5.0.1"
           blender --background --python-expr "import numpy; print('BLENDER_NUMPY=available', numpy.__version__)"
-      - name: Build, measure and render prototype ${{ matrix.prototype }}
+      - name: Build and measure all ${{ matrix.army }} Q4 doctrine units
         shell: bash
         run: |
           set -euo pipefail
@@ -77,7 +77,7 @@ jobs:
               assert item["summary"].get("warnings",0)==0, f"{item['name']} has geometry warnings: {item['summary']}"
           print(f"FRONTLINE_Q4_UNIT_BATCH=PASS ({army}, 8 units)")
           PY
-      - name: Upload prototype ${{ matrix.prototype }} study
+      - name: Upload all eight ${{ matrix.army }} Q4 unit studies
         if: always()
         uses: actions/upload-artifact@v4
         with:

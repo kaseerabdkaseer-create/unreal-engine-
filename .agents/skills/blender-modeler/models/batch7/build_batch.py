@@ -195,6 +195,9 @@ def add_tapered_role_cabin(name,size,loc,mat):
 
 
 def base_unit(name,L,W,H,army,style):
+    # Safe material default for all doctrine/style combinations. Individual
+    # doctrines may override it below (for example Rapid sand, Signal observer steel).
+    cabin_mat = "steel"
     # The three doctrines now have genuinely different mobility silhouettes.
     # No shared oversized ground plate: the hull sits on visible running gear.
     if army=="industrial":

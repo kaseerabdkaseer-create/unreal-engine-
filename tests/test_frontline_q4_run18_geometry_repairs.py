@@ -97,6 +97,14 @@ class Q4PrototypeSilhouetteTests(unittest.TestCase):
         self.assertIn('(0,0,4.02),"glass",28)',special)
         self.assertIn('obs_r=min(L,W)*0.23',special)
 
+    def test_every_doctrine_starts_with_a_safe_cabin_material_default(self):
+        base=self.function("base_unit","add_beacon")
+        default_line=base.index('cabin_mat = "steel"')
+        first_doctrine_branch=base.index('if army=="industrial"')
+        self.assertLess(default_line,first_doctrine_branch)
+        self.assertIn('cabin_mat="sand"',base)
+        self.assertIn('cabin_mat="steel"',base)
+
     def test_all_three_doctrines_define_eight_unique_units(self):
         start=self.source.index("UNITS = {")
         end=self.source.index("def main():",start)
