@@ -1,6 +1,6 @@
 """Render a model from fixed review views and tile them into one contact sheet.
 
-Sheet layout (4 x 2), always the same so critiques can name views:
+Sheet layout: 8 fixed orthographic/perspective views plus one RTS-distance stress view.
 
     row 1 (orthographic):  FRONT   | RIGHT   | BACK    | TOP
     row 2 (perspective):   3/4 L   | 3/4 R   | 3/4 BACK| LOW HERO
@@ -23,8 +23,9 @@ Context renders (features inside or on an existing model):
     min_line_px  thicken thin tubes for display only (curves and tube_mesh objects).
     color_by  "object" (random per object), "material", or "role" (custom prop "role"
               on each object: channel, cut, part, magnet, keepout, ballast, ...).
-    views=    names from VIEWS, or your own (name, azimuth, elevation, ortho) tuples for
-              close-ups; combine with focus=(lo, hi) on the changed area.
+    views=    names from VIEWS, or custom (name, azimuth, elevation, ortho[, framing])
+              tuples. framing scales camera distance/orthographic coverage; values above 1
+              stress-test silhouette readability at greater RTS viewing distance.
 
 Runs inside Blender:
 
@@ -59,6 +60,7 @@ VIEWS = [
     ("three_quarter_right", 35, 22, False),
     ("three_quarter_back", 150, 28, False),
     ("low_hero", 20, 6, False),
+    ("rts_scale", 35, 30, False, 2.35),
 ]
 COLS = 4
 BG = (0.32, 0.32, 0.34)
@@ -128,7 +130,7 @@ def _direction(az, el):
     return Vector((math.cos(e) * math.sin(a), -math.cos(e) * math.cos(a), math.sin(e)))
 
 
-def _place_camera(cam, center, radius, corners, az, el, ortho):
+def _place_camera(cam, center, radius, corners, az, el, ortho, framing=1.0):
     direction = _direction(az, el)
     top = el >= 89.9
     if top:
@@ -137,12 +139,12 @@ def _place_camera(cam, center, radius, corners, az, el, ortho):
     cd.sensor_fit = "AUTO"
     if ortho:
         cd.type = "ORTHO"
-        dist = radius * 3
+        dist = radius * 3 * framing
     else:
         cd.type = "PERSP"
         cd.lens = 50
         half_fov = math.atan(cd.sensor_width / 2 / cd.lens)
-        dist = radius / math.sin(half_fov) * 1.08
+        dist = radius / math.sin(half_fov) * 1.08 * framing
     cam.location = center + direction * dist
     # Top view: identity rotation looks down -Z with +Y up, like Blender's numpad 7.
     rot = Quaternion() if top else (-direction).to_track_quat("-Z", "Y")
@@ -157,7 +159,7 @@ def _place_camera(cam, center, radius, corners, az, el, ortho):
         ys = [(p - center).dot(up) for p in corners]
         cx, cy = (max(xs) + min(xs)) / 2, (max(ys) + min(ys)) / 2
         cam.location = cam.location + right * cx + up * cy
-        cd.ortho_scale = max(max(xs) - min(xs), max(ys) - min(ys)) * 1.12
+        cd.ortho_scale = max(max(xs) - min(xs), max(ys) - min(ys)) * 1.12 * framing
 
 
 def _temp_lights(center, radius):
@@ -392,8 +394,18 @@ def run(out_dir, mode="clay", res=512, collection=None, names=None, views=None,
             else:
                 view_list.append(tuple(v))
         tiles = []
-        for name, az, el, ortho in view_list:
-            _place_camera(cam, center, radius, corners, az, el, ortho)
+        for view in view_list:
+            if len(view) == 4:
+                name, az, el, ortho = view
+                framing = 1.0
+            elif len(view) == 5:
+                name, az, el, ortho, framing = view
+                framing = float(framing)
+                if framing <= 0:
+                    raise ValueError("view framing multiplier must be greater than zero")
+            else:
+                raise ValueError("views must be (name, azimuth, elevation, ortho[, framing]) tuples")
+            _place_camera(cam, center, radius, corners, az, el, ortho, framing)
             p = os.path.join(out_dir, f"{mode}_{name}.png")
             gp = None
             if two_pass:
