@@ -11,9 +11,10 @@ This library contains task-focused guidance for agents working on the Unreal Eng
 - game-mechanics-design and game-systems-design: readable systems and player-facing rules.
 - frontline-game-quality and gamedev-performance: verification, profiling and release gates.
 
-## Art and presentation
+## Art, terrain and presentation
 - frontline-blender-asset-production: project-specific asset briefs, geometry/PBR checks and GLB/Unreal acceptance.
 - frontline-blender-modeler: editable-source iteration, measured mesh checks and fixed eight-view Blender review (Blender 5.0.1 compatible helpers).
+- frontline-terrain-worldbuilding: mountains, ridges, valleys, passes, plateaus, biome masks, terrain generation, Landscape/PCG review and RTS map navigation.
 - frontline-world-art and gamedev-art-direction: coherent industrial identity, scale and silhouettes.
 - gamedev-procedural-modeling and gamedev-texture-authoring: original meshes and PBR materials.
 - gamedev-lighting, gamedev-camera and gamedev-animation: scene readability and presentation.
@@ -22,14 +23,19 @@ This library contains task-focused guidance for agents working on the Unreal Eng
 - frontline-mobile-ui-ux: landscape layout, touch targets, scrolling and safe areas.
 - frontline-localization: Arabic RTL and English LTR.
 
+## Terrain and world-building references
+- `procedural-gen` and `level-design` from [awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills) are registered references; adapt their engine-neutral ideas and Godot/Unity examples to Unreal 5.9.
+- `scenario-unreal-world-building` from [scenario-labs/skills](https://github.com/scenario-labs/skills/tree/main/skills/game-engines/unreal/scenario-unreal-world-building) is an evaluation candidate only. Audit its `scenario-unreal-expert` dependency, scripts and Windows 11/UE 5.9 compatibility before installation.
+- Read `docs/FRONTLINE_TERRAIN_AND_WORLD_BUILDING_SKILLS_AR.md` for status and required workflow.
+
 ## Quality rule
 Inspect → specify → implement one subsystem → compile/test → inspect in the Unreal Editor → measure → keep or revert.
 Source-contract checks are not a game compile; generated Blender files are not verified Unreal assets until imported and inspected.
 
-Godot-specific implementation skills and runtime files are intentionally excluded.
-
+Godot-specific implementation skills and runtime files are intentionally excluded from the runtime project. Engine-neutral design and generation concepts may be adapted when validated for Unreal.
 
 ## Production references
 - `docs/GAME_PRODUCTION_SKILLS_REGISTRY.md` defines which skills to use at each production stage.
+- `docs/FRONTLINE_TERRAIN_AND_WORLD_BUILDING_SKILLS_AR.md` records terrain skill sources and their install/approval status.
 - `docs/CLASSIC_RTS_FEEL_AND_VISUAL_ACCEPTANCE.md` is the project acceptance contract for classic RTS feel, map scale, mixed group control, fog/shroud, original assets, animation, lighting and Android performance.
 - Production priority: classic RTS gameplay parity first, representative final-quality assets second, then larger FRONTLINE-specific expansions. Reference games are studied for broad genre conventions only; shipped content remains original.

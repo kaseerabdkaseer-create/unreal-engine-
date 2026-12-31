@@ -20,22 +20,27 @@
 - `.agents/skills/frontline-general-progression/SKILL.md` — General progression, unlocks and reward/persistence contracts.
 - `.agents/skills/game-balance/SKILL.md` — tunable numbers, economy flow, repeatable scenarios, simulation and telemetry.
 
-## 4. Original asset production
+## 4. World, terrain and map building
+- `.agents/skills/frontline-terrain-worldbuilding/SKILL.md` — project-specific mountain, valley, pass, plateau, biome, scatter, Landscape/PCG, RTS navigation and Android acceptance workflow.
 - `.agents/skills/frontline-world-art/SKILL.md` — world scale, silhouette, environment art and actual gameplay-camera review.
+- External reference: `procedural-gen` from `gamedev-skills/awesome-gamedev-agent-skills` for seeded noise terrain, ridges, terraces, biome masks and scatter. Adapt its engine-neutral algorithms to UE 5.9; its examples include Godot/Unity mappings.
+- External reference: `level-design` from the same collection for authored blockout, route layout, landmarks and reachability. Adapt it to RTS movement and map objectives; ignore platformer-specific examples.
+- Evaluation candidate only: `scenario-unreal-world-building` from `scenario-labs/skills` for Unreal Landscape/PCG/HLOD/streaming. Audit companion skill, scripts and Windows 11/UE 5.9 compatibility before adding it.
+
+## 5. Original asset production
 - `.agents/skills/gamedev-art-direction/SKILL.md` — one coherent visual bible, palette/material/texel-density unification.
 - `.agents/skills/gamedev-procedural-modeling/SKILL.md` — parameterized modules and repeatable geometry.
 - `.agents/skills/gamedev-texture-authoring/SKILL.md` — UVs, texel density and PBR surface maps.
 - `.agents/skills/gamedev-animation/SKILL.md` — rig-first mechanical/character animation, timing, blending and clip QA.
 - `.agents/skills/gamedev-lighting/SKILL.md` — key/fill/rim, time of day, shadow budgeting and atmosphere.
 
-## 5. Blender asset production and Q2 review
-
+## 6. Blender asset production and Q2 review
 - `.agents/skills/frontline-blender-asset-production/SKILL.md` — mandatory FRONTLINE-specific process for reference-led architectural assets, Blender geometry, PBR, multi-view inspection, GLB and measured QA.
 - Existing `gamedev-procedural-modeling`, `gamedev-texture-authoring`, `gamedev-art-direction`, `frontline-world-art`, `gamedev-lighting` and `gamedev-performance` remain required companions.
 - The Q2 pass uses one shared, scale-aware detail layer across the library, then requires per-asset visual review. It is not a global scaling operation and it does not authorize raising triangle or texture budgets blindly.
 - Professional references inform modular construction, structural hierarchy, realistic service components, clean topology, organized UVs and material response. Shipped FRONTLINE models remain original.
 
-## 5. Mobile delivery and verification
+## 7. Mobile delivery and verification
 - `.agents/skills/gamedev-performance/SKILL.md` — screen-space detail, draw calls, LODs, instancing and profiling.
 - `.agents/skills/frontline-game-quality/SKILL.md` — source checks, Unreal compile, editor review, Android build and device tests.
 - `.agents/skills/frontline-localization/SKILL.md` — Arabic RTL and English LTR parity.
@@ -45,9 +50,14 @@
 1. Read production + mechanics + systems skills before changing the core loop.
 2. Read RTS controls + mobile UI + camera skills before changing battlefield interaction or framing.
 3. Read AI + architecture skills before adding unit domains, orders, fog, rival logic or save fields.
-4. Read art direction + procedural modelling + texture + animation + lighting skills before producing final assets.
-5. Read balance skill before changing economic rates, capacity, unit costs or match pacing.
-6. Read performance + game-quality + localization skills before calling a phase ready for Android.
+4. Read `frontline-terrain-worldbuilding` + `frontline-world-art` when creating or changing maps, mountains, roads, water, biomes or environmental scatter. Consult `procedural-gen` for repeatable landforms and `level-design` for playable route layout.
+5. Read art direction + procedural modelling + texture + animation + lighting skills before producing final assets.
+6. Read balance skill before changing economic rates, capacity, unit costs or match pacing.
+7. Read performance + game-quality + localization skills before calling a phase ready for Android.
+
+## External skill intake rule
+
+Do not install or copy a third-party skill only because its name appears in a recommendation. Inspect its source files, scripts, dependencies, license, maintenance and target-engine/platform compatibility first. Record its status as **reference**, **candidate**, **approved**, or **installed**. A reference is not an installed skill; a skill does not become project-approved until its relevant workflow has passed a project-specific test.
 
 ## Universal acceptance rule
 
