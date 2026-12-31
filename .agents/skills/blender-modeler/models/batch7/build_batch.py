@@ -383,11 +383,11 @@ def add_ring_array(name,L,W,H,army,orientation="horizontal"):
 def add_cargo_stack(name,L,W,H,army,count=3):
     accent=ACCENT[army]
     usable=H-1.20
-    depth=usable+0.06
+    depth=usable
     xs=[(i-(count-1)/2)*L*0.30 for i in range(count)]
     for i,x in enumerate(xs):
         dims=(L*0.27,W*0.44,depth)
-        box(name+"_cargo_cell",dims,(x,W*0.14,1.20+depth*0.5),
+        box(name+"_cargo_cell",dims,(x,W*0.14,1.12+depth*0.5),
             "sand" if army=="rapid" else ("steel" if army=="industrial" else "pale"),0.045)
         front_face_y=W*0.14-W*0.44*0.5
         box(name+"_cargo_band",(dims[0]*0.92,0.09,0.13),(x,front_face_y-0.015,1.35+depth*0.52),accent,0.012)
