@@ -108,9 +108,9 @@ def ring(name,major,minor,loc,mat,rotation=(0,0,0)):
 def build_hull_shell(name, L, W, army, shape="heavy"):
     """Create a faceted, sloped vehicle hull instead of a flat building-like plinth."""
     profiles = {
-        "heavy": (0.42, 0.34, 0.31, 0.27, 0.50, 1.24),
-        "fast": (0.43, 0.30, 0.34, 0.23, 0.48, 1.20),
-        "hover": (0.36, 0.29, 0.30, 0.24, 0.68, 1.24),
+        "heavy": (0.43, 0.39, 0.34, 0.32, 0.52, 1.78),
+        "fast": (0.42, 0.34, 0.33, 0.28, 0.50, 1.68),
+        "hover": (0.37, 0.33, 0.31, 0.27, 0.72, 1.78),
     }
     bx, by, tx, ty, z0, z1 = profiles[shape]
     verts = [
@@ -156,10 +156,10 @@ def base_unit(name,L,W,H,army):
             # side track assembly; this prevents each track from becoming a
             # disconnected mesh island in the geometry audit.
             for x in (-L*0.26,L*0.26):
-                box(name+"_track_suspension_tie",(L*0.14,W*0.38,0.18),
+                box(name+"_track_suspension_tie",(L*0.14,W*0.30,0.18),
                     (x,side*W*0.32,0.52),"steel",0.025)
-        cabin_size=(L*0.34,W*0.43,0.54)
-        cabin_loc=(-L*0.075,0.025,1.49)
+        cabin_size=(L*0.40,W*0.48,0.76)
+        cabin_loc=(-L*0.055,0.025,2.02)
         cabin_mat="steel"
     elif army=="rapid":
         box(name+"_light_chassis_spine",(L*0.56,W*0.40,0.22),(0,0,0.52),"dark",0.035)
@@ -172,29 +172,50 @@ def base_unit(name,L,W,H,army):
             y=side*W*0.42
             box(name+"_light_running_rail",(L-0.02,W*0.12,0.19),(0,y,0.30),"sand",0.03)
             for x in (-L*0.31,-L*0.10,L*0.10,L*0.31):
-                cylinder(name+"_light_wheel",0.185,W*0.12,(x,y,0.185),"dark",16,rotation=(90,0,0))
+                cylinder(name+"_light_wheel",0.22,W*0.12,(x,y,0.22),"dark",20,rotation=(90,0,0))
                 cylinder(name+"_wheel_lens",0.075,0.035,(x,side*W*0.465,0.185),"cyan",12,rotation=(90,0,0))
             box(name+"_wheel_arch",(L*0.76,W*0.16,0.11),(0,side*W*0.42,0.45),"alloy",0.025)
             box(name+"_side_velocity_fin",(L*0.22,0.12,0.34),(side*L*0.22,side*W*0.28,0.98),
                 "blue",0.018,rotation=(0,side*7,side*5))
-        cabin_size=(L*0.29,W*0.37,0.50)
-        cabin_loc=(-L*0.10,0.035,1.43)
+        cabin_size=(L*0.36,W*0.42,0.70)
+        cabin_loc=(-L*0.08,0.035,1.94)
         cabin_mat="sand"
     else:
         # A compact suspended hull, separated from its four luminous lift pods.
-        box(name+"_hover_keel",(L*0.48,W*0.40,0.18),(0,0,0.72),"dark",0.035)
+        box(name+"_hover_keel",(L*0.52,W*0.46,0.22),(0,0,0.78),"dark",0.04)
         build_hull_shell(name,L,W,army,"hover")
         for side in (-1,1):
             for fore in (-1,1):
                 x=side*(L*0.5-0.29)
                 y=fore*(W*0.5-0.23)
-                box(name+"_hover_pod",(0.58,0.46,0.20),(x,y,0.10),"steel",0.035)
-                cylinder(name+"_hover_core",0.15,0.22,(x,y,0.17),"glass",16)
-                ring(name+"_hover_halo",0.18,0.035,(x,y,0.27),"cyan")
-                beam(name+"_hover_link",(x,y,0.24),(x*0.52,y*0.40,0.78),0.07,"alloy",8)
-        cabin_size=(L*0.31,W*0.39,0.46)
-        cabin_loc=(-L*0.06,0.035,1.45)
+                box(name+"_hover_pod",(0.58,0.46,0.24),(x,y,0.12),"steel",0.04)
+                cylinder(name+"_hover_core",0.17,0.26,(x,y,0.22),"glass",16)
+                ring(name+"_hover_halo",0.20,0.04,(x,y,0.31),"cyan")
+                beam(name+"_hover_link",(x,y,0.27),(x*0.52,y*0.40,0.96),0.09,"alloy",10)
+        cabin_size=(L*0.37,W*0.44,0.72)
+        cabin_loc=(-L*0.05,0.035,2.03)
         cabin_mat="glass"
+
+    # Doctrine-specific structural masses enlarge the actual hull read,
+    # rather than relying on rings, masts or colour to imply vehicle identity.
+    if army == "industrial":
+        for side in (-1, 1):
+            box(name+"_armoured_hull_cheek",(L*0.72,W*0.14,0.50),
+                (0,side*W*0.30,1.10),"dark",0.055)
+            box(name+"_upper_track_shoulder",(L*0.58,W*0.08,0.16),
+                (0,side*W*0.37,1.42),"alloy",0.025)
+    elif army == "rapid":
+        for side in (-1, 1):
+            box(name+"_mobility_sponson",(L*0.28,W*0.12,0.36),
+                (side*L*0.20,side*W*0.25,1.06),"sand",0.04)
+            box(name+"_sponson_signal",(L*0.17,0.045,0.10),
+                (side*L*0.20,side*W*0.315,1.10),"cyan",0.012)
+    else:
+        for side in (-1, 1):
+            box(name+"_hover_hull_fairing",(L*0.24,W*0.14,0.46),
+                (side*L*0.20,side*W*0.25,1.25),"steel",0.045)
+            box(name+"_hover_fairing_glass",(L*0.16,0.05,0.18),
+                (side*L*0.20,side*W*0.325,1.34),"glass",0.015)
 
     # Raised crew/systems cabin, inset into the hull roof instead of sitting on
     # a stack of identical square slabs.
@@ -203,15 +224,15 @@ def base_unit(name,L,W,H,army):
     glass_mat="amber" if army=="industrial" else "blue" if army=="rapid" else "cyan"
     box(name+"_front_glass",(cabin_size[0]*0.72,0.055,0.22),
         (cabin_loc[0],cabin_front-0.015,cabin_loc[2]+0.035),glass_mat,0.012)
-    box(name+"_front_bumper",(L*0.36,0.15,0.16),(0,-W*0.26,0.61),ACCENT[army],0.02)
+    box(name+"_front_bumper",(L*0.42,0.18,0.20),(0,-W*0.26,1.08),ACCENT[army],0.025)
 
     # Inset access panels and service modules follow each body's side contour.
     for side in (-1,1):
         x=-L*0.06
         y=side*W*0.285
         pod_mat="dark" if army!="rapid" else "sand"
-        box(name+"_side_service_pod",(L*0.18,W*0.10,0.30),(x,y,0.92),pod_mat,0.035)
-        box(name+"_side_status_strip",(L*0.13,0.045,0.075),(x,side*(W*0.338),0.94),ACCENT[army],0.01)
+        box(name+"_side_service_pod",(L*0.21,W*0.12,0.38),(x,y,1.22),pod_mat,0.04)
+        box(name+"_side_status_strip",(L*0.15,0.045,0.085),(x,side*(W*0.338),1.26),ACCENT[army],0.012)
 
 def add_beacon(name,L,W,H,xy,army,mat=None):
     x,y=xy
