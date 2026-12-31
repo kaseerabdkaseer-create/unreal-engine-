@@ -267,6 +267,13 @@ class FrontlineArtContentIntegrationTests(unittest.TestCase):
         # The Editor workflow defaults to the verified Run311 artifact, but allows
         # an explicit newer successful art-pipeline run at manual dispatch.
         self.assertIn("inputs.asset_run_id || '52937976742'", self.editor_workflow)
+        self.assertIn("default: false", self.editor_workflow)
+        self.assertIn("import_approved_assets", self.editor_workflow)
+        self.assertEqual(
+            self.editor_workflow.count("inputs.import_approved_assets == true"),
+            4,
+            "Download, manifest verification, import and artifact persistence must all require explicit asset approval."
+        )
         self.assertIn('len(manifest.get("assets", [])) == 64', self.editor_workflow)
         self.assertIn('get("type") == "building") == 47', self.editor_workflow)
         self.assertIn('get("type") == "vehicle") == 8', self.editor_workflow)
