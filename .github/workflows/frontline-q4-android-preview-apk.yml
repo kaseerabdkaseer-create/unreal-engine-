@@ -1,6 +1,13 @@
 name: FRONTLINE Q4 Army 3D Preview APK
 
 on:
+  push:
+    branches:
+      - feature/android-preview-q4-24-units
+    paths:
+      - "AndroidPreview/**"
+      - "tools/build_q4_android_catalog.py"
+      - ".github/workflows/frontline-q4-android-preview-apk.yml"
   workflow_dispatch:
     inputs:
       source_pack_run_id:
@@ -37,52 +44,71 @@ jobs:
         with:
           ref: feature/android-preview-q4-24-units
 
-      - name: Find a successful Q4 GLB phone-pack run
+      - name: Wait for the validated Q4 GLB phone-pack run
         id: pack
         uses: actions/github-script@v7
         env:
-          REQUESTED_RUN_ID: \${{ inputs.source_pack_run_id }}
+          REQUESTED_RUN_ID: ${{ inputs.source_pack_run_id }}
         with:
           script: |
             const requested = (process.env.REQUESTED_RUN_ID || "").trim();
-            let runId = requested ? Number(requested) : 0;
-            if (requested && (!Number.isSafeInteger(runId) || runId <= 0)) {
+            let selectedRunId = requested ? Number(requested) : 0;
+            if (requested && (!Number.isSafeInteger(selectedRunId) || selectedRunId <= 0)) {
               core.setFailed("Invalid source_pack_run_id.");
               return;
             }
-            if (!runId) {
-              const result = await github.rest.actions.listWorkflowRunsForRepo({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                branch: "feature/frontline-asset-art-q4",
-                per_page: 50
-              });
-              const successful = result.data.workflow_runs.filter(run =>
-                run.name === "FRONTLINE Q4 Phone GLB Pack" &&
-                run.status === "completed" &&
-                run.conclusion === "success"
-              );
-              if (!successful.length) {
-                core.setFailed("No successful Q4 phone-pack run is available yet.");
-                return;
+            const deadline = Date.now() + 180 * 60 * 1000;
+            while (Date.now() < deadline) {
+              if (selectedRunId) {
+                const { data: run } = await github.rest.actions.getWorkflowRun({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  run_id: selectedRunId
+                });
+                if (run.status === "completed") {
+                  if (run.conclusion !== "success") {
+                    core.setFailed("Selected Q4 phone-pack run did not pass: " + run.conclusion);
+                    return;
+                  }
+                  if (run.head_branch !== "feature/frontline-asset-art-q4") {
+                    core.setFailed("Selected phone-pack run came from an unexpected branch.");
+                    return;
+                  }
+                  core.setOutput("run_id", String(selectedRunId));
+                  core.info("Using validated Q4 phone-pack run " + selectedRunId);
+                  return;
+                }
+                core.info("Waiting for requested Q4 phone-pack run " + selectedRunId + ": " + run.status);
+              } else {
+                const result = await github.rest.actions.listWorkflowRunsForRepo({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  branch: "feature/frontline-asset-art-q4",
+                  per_page: 50
+                });
+                const candidates = result.data.workflow_runs.filter(run =>
+                  run.name === "FRONTLINE Q4 Phone GLB Pack" &&
+                  run.head_branch === "feature/frontline-asset-art-q4"
+                );
+                if (candidates.length) {
+                  const run = candidates[0];
+                  core.info("Latest Q4 phone-pack run " + run.id + ": " + run.status + " / " + (run.conclusion || "running"));
+                  if (run.status === "completed") {
+                    if (run.conclusion !== "success") {
+                      core.setFailed("Latest Q4 phone-pack run did not pass: " + run.conclusion);
+                      return;
+                    }
+                    core.setOutput("run_id", String(run.id));
+                    core.info("Using validated Q4 phone-pack run " + run.id);
+                    return;
+                  }
+                } else {
+                  core.info("No Q4 phone-pack run found yet; waiting.");
+                }
               }
-              runId = successful[0].id;
+              await new Promise(resolve => setTimeout(resolve, 30000));
             }
-            const { data: run } = await github.rest.actions.getWorkflowRun({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              run_id: runId
-            });
-            if (run.status !== "completed" || run.conclusion !== "success") {
-              core.setFailed("Selected Q4 phone-pack run has not passed.");
-              return;
-            }
-            if (run.head_branch !== "feature/frontline-asset-art-q4") {
-              core.setFailed("Selected Q4 phone-pack run came from an unexpected branch.");
-              return;
-            }
-            core.setOutput("run_id", String(runId));
-            core.info("Using validated Q4 phone-pack run " + runId);
+            core.setFailed("No successful Q4 phone pack completed within 180 minutes.");
 
       - name: Download the validated Q4 GLB phone pack
         uses: actions/download-artifact@v4
