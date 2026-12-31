@@ -2,6 +2,14 @@
 
 This library contains task-focused guidance for agents working on the Unreal Engine 5.9 / C++ project.
 
+## Unreal Engine 5.9 implementation skills
+- unreal-cpp-gameplay: C++ gameplay classes, reflection, GC, Build.cs and compile checks.
+- unreal-blueprints: visual gameplay logic, Blueprint communication and graph validation.
+- unreal-enhanced-input: PC/mobile input actions and mapping contexts.
+- unreal-behavior-trees: unit AI, Blackboard, Behavior Trees, EQS and StateTree.
+- unreal-niagara: gameplay-driven VFX, pooling and mobile-friendly simulation budgets.
+- unreal-packaging: UAT, cooking, staging and Android/PC package validation.
+
 ## Engineering and game systems
 - frontline-game-production: coordinate work across gameplay, art, UI and quality.
 - frontline-system-architecture: subsystem ownership, data contracts and save compatibility.
@@ -23,11 +31,15 @@ This library contains task-focused guidance for agents working on the Unreal Eng
 - frontline-mobile-ui-ux: landscape layout, touch targets, scrolling and safe areas.
 - frontline-localization: Arabic RTL and English LTR.
 
+## General game development companion
+- game-developer: cross-engine implementation overview. Read `game-developer/FRONTLINE_USE.md`; Unreal-specific skills take precedence and Unity examples must not be copied into Unreal.
+
 ## Terrain and world-building references
 - `procedural-gen` and `level-design` from [awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills) are registered references; adapt their engine-neutral ideas and Godot/Unity examples to Unreal 5.9.
 - `scenario-unreal-world-building` from [scenario-labs/skills](https://github.com/scenario-labs/skills/tree/main/skills/game-engines/unreal/scenario-unreal-world-building) is an evaluation candidate only. Audit its `scenario-unreal-expert` dependency, scripts and Windows 11/UE 5.9 compatibility before installation.
 - Read `docs/FRONTLINE_TERRAIN_AND_WORLD_BUILDING_SKILLS_AR.md` for status and required workflow.
 - Read `docs/FRONTLINE_Q4_UNIT_VISUAL_REDESIGN_AR.md` before redesigning unit chassis, locomotion silhouettes or faction role profiles.
+- Read `docs/FRONTLINE_SKILL_INSTALL_MANIFEST_AR.md` for installed third-party Unreal skills, versions, licenses and usage priority.
 
 ## Quality rule
 Inspect → specify → implement one subsystem → compile/test → inspect in the Unreal Editor → measure → keep or revert.
