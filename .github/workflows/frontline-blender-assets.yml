@@ -1,0 +1,434 @@
+name: FRONTLINE Blender Asset Pipeline
+
+on:
+  push:
+    branches:
+      - unreal-cloud-migration
+      - feature/air-domain-wraith-flight
+      - feature/frontline-asset-quality-v2
+      - feature/frontline-asset-art-q4
+    paths:
+      - "tools/blender/**"
+      - ".github/workflows/frontline-blender-assets.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "tools/blender/**"
+      - ".github/workflows/frontline-blender-assets.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: frontline-blender-assets-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  generate-original-assets:
+    name: Generate original FRONTLINE GLB kit
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Blender
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y blender python3-numpy python3-pil libegl1 libgl1
+          blender --version | head -n 2
+          blender --background --python-expr "import numpy; print('BLENDER_NUMPY=available', numpy.__version__)"
+
+      - name: Generate buildings, vehicles and modular environment assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/frontline-assets"
+          blender --background --factory-startup --python tools/blender/generate_frontline_assets.py -- --output "$RUNNER_TEMP/frontline-assets"
+
+      - name: Validate GLB asset package
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - "$RUNNER_TEMP/frontline-assets" <<'PY'
+          import json, pathlib, sys
+          root = pathlib.Path(sys.argv[1])
+          manifest = json.loads((root / "asset-manifest.json").read_text())
+          assert len(manifest["assets"]) == 64, f"Expected 64 assets, got {len(manifest['assets'])}"
+          expected_environment = {"AlloyDeposit", "RoadStraight", "BridgeSpan", "RockyCover", "IndustrialBarrier", "WaterSurface", "AirfieldRunway", "AirfieldApron", "AirTrafficControlTower"}
+          expected_buildings = {"CommandHub", "Workshop", "Generator", "Extractor", "RelayBeacon", "Bastion", "ResearchLab", "Hangar", "Warehouse", "TradeExchange", "StrategicSystemsComplex", "OperationsCenter", "Refinery", "ResourceSilo", "AirfieldControlTower", "RepairDepot", "ForwardOutpost", "HeavyFabricator", "PrecisionAssemblyHall", "MaterialsFoundry", "PowerSubstation", "GridControlPlant", "ReinforcedWarehouse", "AutomatedServiceWorks", "InfrastructureBureau", "HeavyTransportDepot", "IndustrialResearchAnnex", "DispatchCenter", "ForwardSupplyDepot", "TransitHub", "MobileWorkshopStation", "CargoTerminal", "RouteCoordinationCenter", "FieldEngineeringBase", "SupplyRelayStation", "ExpansionCommandPost", "LogisticsPlanningOffice", "AdvancedResearchCenter", "DataCenter", "SensorArray", "CommunicationsAmplifier", "SimulationCenter", "MaterialsLab", "SignalAnalysisLab", "RemoteSurveyStation", "ExperimentalSystemsLab", "CommandArchive"}
+
+          actual_buildings = {entry["name"] for entry in manifest["assets"] if entry["type"] == "building"}
+          assert actual_buildings == expected_buildings, f"Building asset registry mismatch: {actual_buildings}"
+          assert len(actual_buildings) == 47, f"Expected 47 building meshes (46 canonical + retained Bastion legacy asset), got {len(actual_buildings)}"
+          actual_environment = {entry["name"] for entry in manifest["assets"] if entry["type"] == "environment"}
+          assert actual_environment == expected_environment, f"Environment asset registry mismatch: {actual_environment}"
+          expected_q4_dimensions = {
+              "Hangar": (25.18, 19.18, 9.236),
+              "Warehouse": (20.18, 16.18, 8.021),
+              "AdvancedResearchCenter": (23.18, 18.18, 14.211),
+              "IndustrialResearchAnnex": (21.18, 17.18, 9.75),
+          }
+          for name, expected in expected_q4_dimensions.items():
+              entry = next((a for a in manifest["assets"] if a["name"] == name), None)
+              assert entry is not None, f"Missing Q4 production asset: {name}"
+              actual = entry.get("dimensions_m", {})
+              values = tuple(float(actual.get(axis, 0)) for axis in ("x", "y", "z"))
+              assert all(abs(a - e) <= 0.03 for a, e in zip(values, expected)), (
+                  f"{name}: production dimensions {values} differ from Q4 skill envelope {expected}"
+              )
+          wraith = next((entry for entry in manifest["assets"] if entry["name"] == "Wraith"), None)
+          assert wraith is not None, "Wraith aircraft asset missing"
+          assert wraith.get("movement_domain") == "air", "Wraith must be tagged as an air-domain asset"
+          for entry in manifest["assets"]:
+              model = root / entry["file"]
+              blend_source = root / entry["blend_source"]
+              preview = root / entry["preview"]
+              assert model.exists() and model.stat().st_size > 1000, f"Missing/empty GLB model: {model}"
+              assert blend_source.exists() and blend_source.stat().st_size > 1000, f"Missing/empty editable Blender source: {blend_source}"
+              assert preview.exists() and preview.stat().st_size > 1000, f"Missing/empty preview: {preview}"
+              review_sheet = entry.get("review_sheet")
+              if review_sheet:
+                  review_path = root / review_sheet
+                  assert review_path.exists() and review_path.stat().st_size > 1000, (
+                      f"{entry['name']}: missing eight-view review sheet: {review_path}"
+                  )
+          reviewed = [entry for entry in manifest["assets"] if entry.get("review_sheet")]
+          expected_review_count = 64  # every building, vehicle and environment asset receives its own review sheet
+          assert len(reviewed) == expected_review_count, (
+              f"Expected {expected_review_count} per-asset review sheets, got {len(reviewed)}"
+          )
+          print(f"Validated {len(manifest['assets'])} original GLB models, editable .blend sources and PNG previews (46 canonical buildings plus retained Bastion asset, 8 units, 9 environment assets).")
+          print(f"Validated {len(reviewed)} dedicated eight-view art review sheets.")
+          PY
+
+      - name: Verify GLB PBR maps and mobile geometry metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - "$RUNNER_TEMP/frontline-assets" <<'PY'
+          import json, pathlib, struct, sys
+          root = pathlib.Path(sys.argv[1])
+          manifest = json.loads((root / "asset-manifest.json").read_text(encoding="utf-8"))
+          expected_maps = {"baseColor", "roughness", "normal"}
+          for entry in manifest["assets"]:
+              assert set(entry.get("surface_maps", [])) == expected_maps, (
+                  f"{entry['name']}: manifest does not declare all PBR maps"
+              )
+              assert entry.get("texture_resolution_px") == 1024, (
+                  f"{entry['name']}: expected 1024px base-colour textures"
+              )
+              assert entry.get("surface_map_resolutions_px") == {
+                  "baseColor": 1024, "roughness": 512, "normal": 512
+              }, f"{entry['name']}: unexpected PBR map resolution tier"
+              assert entry.get("quality_pass_version") == "4.0", (
+                  f"{entry['name']}: Q4 asset quality pass missing"
+              )
+              dimensions = entry.get("dimensions_m", {})
+              assert all(float(dimensions.get(axis, 0)) > 0 for axis in ("x", "y", "z")), (
+                  f"{entry['name']}: missing world-scale dimensions"
+              )
+              assert entry.get("bevel_segments") == 3, (
+                  f"{entry['name']}: bevel metadata mismatch"
+              )
+              assert 0 < entry.get("triangle_count", 0) <= 150000, (
+                  f"{entry['name']}: triangle budget invalid: {entry.get('triangle_count')}"
+              )
+
+              data = (root / entry["file"]).read_bytes()
+              assert len(data) >= 20 and data[:4] == b"glTF", (
+                  f"{entry['name']}: invalid GLB header"
+              )
+              magic, version, declared_size = struct.unpack_from("<4sII", data, 0)
+              assert version == 2 and declared_size == len(data), (
+                  f"{entry['name']}: GLB version/length mismatch"
+              )
+              json_size, json_type = struct.unpack_from("<I4s", data, 12)
+              assert json_type == b"JSON", f"{entry['name']}: GLB JSON chunk missing"
+              gltf = json.loads(data[20:20 + json_size].decode("utf-8").rstrip(" \t\r\n\0"))
+              assert len(gltf.get("meshes", [])) == 1, (
+                  f"{entry['name']}: expected one combined Static Mesh"
+              )
+              materials = gltf.get("materials", [])
+              assert materials and gltf.get("images") and gltf.get("textures"), (
+                  f"{entry['name']}: GLB has no embedded material textures"
+              )
+              bin_header_offset = 20 + json_size
+              bin_length, bin_type = struct.unpack_from("<I4s", data, bin_header_offset)
+              # Khronos GLB encodes the BIN chunk type as ASCII "BIN" plus a null byte.
+              assert bin_type == b"BIN\x00", (
+                  f"{entry['name']}: GLB binary chunk missing/invalid: {bin_type!r}"
+              )
+              binary_start = bin_header_offset + 8
+              binary_end = binary_start + bin_length
+              assert binary_end <= declared_size, (
+                  f"{entry['name']}: GLB binary chunk exceeds declared file length"
+              )
+              binary = data[binary_start:binary_end]
+              assert len(binary) == bin_length, (
+                  f"{entry['name']}: GLB binary chunk is truncated"
+              )
+              embedded_resolutions = set()
+              for image in gltf.get("images", []):
+                  view = gltf["bufferViews"][image["bufferView"]]
+                  offset = int(view.get("byteOffset", 0))
+                  payload = binary[offset:offset + int(view["byteLength"])]
+                  assert payload[:8] == b"\x89PNG\r\n\x1a\n", (
+                      f"{entry['name']}: expected packed PNG texture"
+                  )
+                  width, height = struct.unpack_from(">II", payload, 16)
+                  embedded_resolutions.add((width, height))
+              assert (1024, 1024) in embedded_resolutions, (
+                  f"{entry['name']}: 1024px base-colour map not found: {embedded_resolutions}"
+              )
+              assert (512, 512) in embedded_resolutions, (
+                  f"{entry['name']}: 512px detail maps not found: {embedded_resolutions}"
+              )
+              for material in materials:
+                  pbr = material.get("pbrMetallicRoughness", {})
+                  assert pbr.get("baseColorTexture"), (
+                      f"{entry['name']}/{material.get('name')}: base-colour texture missing"
+                  )
+                  assert pbr.get("metallicRoughnessTexture"), (
+                      f"{entry['name']}/{material.get('name')}: roughness map missing"
+                  )
+                  assert material.get("normalTexture"), (
+                      f"{entry['name']}/{material.get('name')}: tangent normal map missing"
+                  )
+              print(
+                  f"Verified {entry['name']}: {entry['triangle_count']} triangles, "
+                  f"{dimensions['x']:.2f}x{dimensions['y']:.2f}x{dimensions['z']:.2f}m, "
+                  f"{len(materials)} PBR materials, embedded maps {sorted(embedded_resolutions)}"
+              )
+          print(f"FRONTLINE_PBR_GLB_VALIDATION=PASS ({len(manifest['assets'])} assets)")
+          PY
+
+      - name: Build visual review contact sheets
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - "$RUNNER_TEMP/frontline-assets" "$RUNNER_TEMP/frontline-review" <<'PY'
+          import json, math, pathlib, shutil, sys
+          from PIL import Image, ImageDraw, ImageFont
+
+          root = pathlib.Path(sys.argv[1])
+          out = pathlib.Path(sys.argv[2])
+          out.mkdir(parents=True, exist_ok=True)
+          manifest = json.loads((root / "asset-manifest.json").read_text(encoding="utf-8"))
+          font_path = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+          bold_path = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+          title_font = ImageFont.truetype(bold_path, 17)
+          meta_font = ImageFont.truetype(font_path, 12)
+
+          groups = (
+              ("buildings", "BUILDINGS — 46 official + retained Bastion", [a for a in manifest["assets"] if a["type"] == "building"]),
+              ("vehicles", "VEHICLES — 8 assets", [a for a in manifest["assets"] if a["type"] == "vehicle"]),
+              ("environment", "ENVIRONMENT — 9 assets", [a for a in manifest["assets"] if a["type"] == "environment"]),
+          )
+          for slug, title, assets in groups:
+              if not assets:
+                  raise RuntimeError(f"No assets found for contact sheet: {slug}")
+              columns = 4
+              cell_w, cell_h = 310, 280
+              rows = math.ceil(len(assets) / columns)
+              sheet = Image.new("RGB", (columns * cell_w, rows * cell_h + 54), (20, 24, 31))
+              draw = ImageDraw.Draw(sheet)
+              draw.text((18, 12), title, font=ImageFont.truetype(bold_path, 22), fill=(240, 243, 248))
+              for index, asset in enumerate(sorted(assets, key=lambda a: a["name"].casefold())):
+                  x = (index % columns) * cell_w
+                  y = 54 + (index // columns) * cell_h
+                  draw.rounded_rectangle((x + 5, y + 5, x + cell_w - 5, y + cell_h - 5), radius=9, fill=(34, 40, 50), outline=(73, 84, 99), width=1)
+                  source = root / asset["preview"]
+                  with Image.open(source) as opened:
+                      preview = opened.convert("RGB")
+                      preview.thumbnail((286, 208), Image.Resampling.LANCZOS)
+                  px = x + (cell_w - preview.width) // 2
+                  py = y + 12 + (208 - preview.height) // 2
+                  sheet.paste(preview, (px, py))
+                  draw.text((x + 14, y + 224), asset["name"], font=title_font, fill=(250, 250, 252))
+                  triangles = asset.get("triangle_count", "n/a")
+                  dimensions = asset.get("dimensions_m", {})
+                  dims_text = " × ".join(f"{float(dimensions.get(k, 0)):.1f}" for k in ("x", "y", "z")) + " m"
+                  maps = asset.get("surface_map_resolutions_px", {})
+                  quality_text = f"Base {maps.get('baseColor', 0)} / Detail {maps.get('roughness', 0)}px"
+                  draw.text((x + 14, y + 242), f"Triangles: {triangles} | {dims_text}", font=meta_font, fill=(177, 190, 205))
+                  draw.text((x + 14, y + 260), f"{quality_text} | Q{asset.get('quality_pass_version', 'n/a')}", font=meta_font, fill=(177, 190, 205))
+              target = out / f"contact-sheet-{slug}.png"
+              sheet.save(target, optimize=True)
+              print(f"FRONTLINE_CONTACT_SHEET={target} items={len(assets)} size={sheet.width}x{sheet.height}")
+
+          shutil.copy2(root / "asset-manifest.json", out / "asset-manifest.json")
+          review_root = root / "review-sheets"
+          if not review_root.is_dir():
+              raise RuntimeError("Per-asset eight-view review-sheets directory missing")
+          shutil.copytree(review_root, out / "review-sheets", dirs_exist_ok=True)
+          review_count = sum(1 for path in review_root.rglob("*_8view.png") if path.is_file())
+          if review_count != 64:
+              raise RuntimeError(f"Expected 64 per-asset eight-view sheets, got {review_count}")
+          summary = [
+              "FRONTLINE visual review pack",
+              f"Total assets: {len(manifest['assets'])}",
+              f"Buildings: {sum(a['type'] == 'building' for a in manifest['assets'])} (46 canonical + retained Bastion legacy asset)",
+              f"Vehicles: {sum(a['type'] == 'vehicle' for a in manifest['assets'])}",
+              f"Environment: {sum(a['type'] == 'environment' for a in manifest['assets'])}",
+              "Contact sheets are for silhouette and visual-differentiation review; automated GLB/PBR validation is recorded in the workflow logs.",
+              f"Per-asset eight-view review sheets: {review_count} (all 64 assets)."
+          ]
+          (out / "README.txt").write_text("\n".join(summary) + "\n", encoding="utf-8")
+          PY
+
+      - name: Upload lightweight visual review pack
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontline-visual-review
+          path: ${{ runner.temp }}/frontline-review/
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload generated Blender GLB content
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontline-original-blender-assets
+          path: ${{ runner.temp }}/frontline-assets/
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Build lightweight phone asset-preview package
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - "$RUNNER_TEMP/frontline-assets" "$RUNNER_TEMP/frontline-phone-preview" "$GITHUB_RUN_ID" <<'PY'
+          import json, pathlib, re, shutil, sys
+
+          root = pathlib.Path(sys.argv[1]).resolve()
+          out = pathlib.Path(sys.argv[2]).resolve()
+          run_id = sys.argv[3]
+          manifest = json.loads((root / "asset-manifest.json").read_text(encoding="utf-8"))
+          out.mkdir(parents=True, exist_ok=True)
+
+          folders = {
+              "building": "buildings",
+              "vehicle": "vehicles",
+              "environment": "environment",
+          }
+
+          def inside_root(relative_path):
+              path = (root / relative_path).resolve()
+              path.relative_to(root)
+              return path
+
+          packaged = []
+          for entry in manifest["assets"]:
+              asset_type = entry.get("type")
+              if asset_type not in folders:
+                  raise RuntimeError(f"Unknown asset type: {asset_type!r}")
+              name = entry.get("name", "")
+              if not re.fullmatch(r"[A-Za-z0-9_-]+", name):
+                  raise RuntimeError(f"Unsafe or empty asset name: {name!r}")
+
+              source_glb = inside_root(entry["file"])
+              source_png = inside_root(entry["preview"])
+              if not source_glb.is_file() or source_glb.stat().st_size < 1024:
+                  raise RuntimeError(f"Missing/empty GLB for {name}: {source_glb}")
+              if not source_png.is_file() or source_png.stat().st_size < 1024:
+                  raise RuntimeError(f"Missing/empty PNG preview for {name}: {source_png}")
+
+              folder = folders[asset_type]
+              model_rel = pathlib.Path("models") / folder / f"{name}.glb"
+              preview_rel = pathlib.Path("previews") / folder / f"{name}.png"
+              model_target = out / model_rel
+              preview_target = out / preview_rel
+              model_target.parent.mkdir(parents=True, exist_ok=True)
+              preview_target.parent.mkdir(parents=True, exist_ok=True)
+              shutil.copy2(source_glb, model_target)
+              shutil.copy2(source_png, preview_target)
+
+              item = {
+                  "name": name,
+                  "type": asset_type,
+                  "glb": model_rel.as_posix(),
+                  "preview": preview_rel.as_posix(),
+                  "triangle_count": entry.get("triangle_count"),
+                  "surface_maps": entry.get("surface_maps", []),
+                  "texture_resolution_px": entry.get("texture_resolution_px"),
+                  "surface_map_resolutions_px": entry.get("surface_map_resolutions_px", {}),
+                  "dimensions_m": entry.get("dimensions_m", {}),
+                  "quality_pass_version": entry.get("quality_pass_version", ""),
+              }
+              if entry.get("movement_domain"):
+                  item["movement_domain"] = entry["movement_domain"]
+              packaged.append(item)
+
+          counts = {
+              kind: sum(item["type"] == kind for item in packaged)
+              for kind in folders
+          }
+          buildings = [item for item in packaged if item["type"] == "building"]
+          official_buildings = [item for item in buildings if item["name"] != "Bastion"]
+          legacy_buildings = [item for item in buildings if item["name"] == "Bastion"]
+          assert len(packaged) == 64, f"Expected 64 assets, got {len(packaged)}"
+          assert len(official_buildings) == 46, f"Expected 46 canonical buildings, got {len(official_buildings)}"
+          assert len(legacy_buildings) == 1, "Bastion must be present as one separate legacy asset"
+          assert counts == {"building": 47, "vehicle": 8, "environment": 9}, counts
+
+          packaged.sort(key=lambda item: (item["type"], item["name"].casefold()))
+          preview_manifest = {
+              "schema_version": 1,
+              "project": "FRONTLINE",
+              "source_workflow_run_id": run_id,
+              "asset_count": len(packaged),
+              "catalog_counts": {
+                  "canonical_buildings": len(official_buildings),
+                  "legacy_buildings": len(legacy_buildings),
+                  "vehicles": counts["vehicle"],
+                  "environment": counts["environment"],
+              },
+              "assets": packaged,
+          }
+          (out / "preview-manifest.json").write_text(
+              json.dumps(preview_manifest, ensure_ascii=False, indent=2) + "\n",
+              encoding="utf-8",
+          )
+
+          readme = """# FRONTLINE — حزمة معاينة المجسمات للهاتف
+
+          هذه الحزمة مخصصة لمعرض 3D مستقل يتم تجهيزه من الهاتف، وليست ملفات لعبة Unreal.
+
+          ## المحتويات
+          - 46 مبنى رسمياً.
+          - Bastion محفوظ في قسم Legacy منفصل.
+          - 8 مركبات/وحدات.
+          - 9 عناصر بيئية.
+          - 64 ملف GLB و64 صورة PNG وملف preview-manifest.json.
+
+          ## ملاحظات العرض
+          - افتح GLB الفعلي لكل عنصر؛ صورة PNG مخصصة للبطاقات المصغرة فقط.
+          - خامات PBR مضمّنة داخل ملفات GLB.
+          - أداة إنشاء APK يجب أن تدعم GLB / glTF 2.0 والمواد والخامات المضمّنة.
+          - اسحب لتدوير النموذج واستخدم اللمس المتعدد للتكبير، مع زر لإعادة زاوية الكاميرا.
+          - ملفات Blender المصدرية .blend غير مضمّنة لتقليل حجم التنزيل، وهي محفوظة في Artifact المصدر الكامل.
+
+          ## ملف الفهرس
+          preview-manifest.json يسجل نوع كل أصل، واسمي الملفين GLB وPNG، وعدد المثلثات وخرائط السطح ودقة الخامات المسجلة.
+
+          نجاح العرض في هذا المعرض لا يثبت استيراد Unreal أو C++ أو التصادم أو الفيزياء أو أداء لعبة RTS.
+          """
+          (out / "README_AR.md").write_text(readme, encoding="utf-8")
+
+          glb_total = sum((out / item["glb"]).stat().st_size for item in packaged)
+          png_total = sum((out / item["preview"]).stat().st_size for item in packaged)
+          print(f"FRONTLINE_PHONE_PREVIEW_PACKAGE=PASS ({len(packaged)} assets; 64 GLB + 64 PNG)")
+          print(f"Canonical buildings: {len(official_buildings)}; legacy: {len(legacy_buildings)}; vehicles: {counts['vehicle']}; environment: {counts['environment']}")
+          print(f"GLB bytes: {glb_total}; preview PNG bytes: {png_total}; Blender source files excluded.")
+          PY
+
+      - name: Upload phone-only 3D preview package
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontline-phone-asset-preview-kit
+          path: ${{ runner.temp }}/frontline-phone-preview/
+          if-no-files-found: error
+          retention-days: 30

@@ -1,0 +1,154 @@
+name: FRONTLINE Visual Review Pack
+run-name: FRONTLINE visual contact sheets — source artifact 52757346362
+
+on:
+  push:
+    branches:
+      - feature/air-domain-wraith-flight
+    paths:
+      - ".github/workflows/frontline-visual-review.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: frontline-visual-review-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-contact-sheets:
+    name: Build contact sheets from the validated 64-asset package
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Download the validated Blender artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: frontline-original-blender-assets
+          path: ${{ runner.temp }}/frontline-assets
+          repository: ${{ github.repository }}
+          run-id: 52757346362
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Install image review tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y python3-pil fonts-dejavu-core
+
+      - name: Build visual review contact sheets
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - "${{ runner.temp }}/frontline-assets" "${{ runner.temp }}/frontline-review" <<'PY'
+          import json, math, pathlib, shutil, sys
+          from PIL import Image, ImageDraw, ImageFont
+
+          root = pathlib.Path(sys.argv[1])
+          out = pathlib.Path(sys.argv[2])
+          out.mkdir(parents=True, exist_ok=True)
+          manifest_path = root / "asset-manifest.json"
+          if not manifest_path.is_file():
+              raise FileNotFoundError(manifest_path)
+          manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+          assets = manifest.get("assets", [])
+          if len(assets) != 64:
+              raise RuntimeError(f"Expected 64 assets, got {len(assets)}")
+
+          groups = (
+              ("buildings", "BUILDINGS — 46 official + retained Bastion legacy", [a for a in assets if a["type"] == "building"]),
+              ("vehicles", "VEHICLES — 8 assets", [a for a in assets if a["type"] == "vehicle"]),
+              ("environment", "ENVIRONMENT — 9 assets", [a for a in assets if a["type"] == "environment"]),
+          )
+          counts = {slug: len(items) for slug, _, items in groups}
+          if counts != {"buildings": 47, "vehicles": 8, "environment": 9}:
+              raise RuntimeError(f"Unexpected asset categories: {counts}")
+
+          expected_official = {
+              "CommandHub", "OperationsCenter", "Workshop", "Generator", "Extractor", "Refinery",
+              "Warehouse", "ResourceSilo", "TradeExchange", "RelayBeacon", "ResearchLab", "Hangar",
+              "AirfieldControlTower", "RepairDepot", "ForwardOutpost", "StrategicSystemsComplex",
+              "HeavyFabricator", "PrecisionAssemblyHall", "MaterialsFoundry", "PowerSubstation",
+              "GridControlPlant", "ReinforcedWarehouse", "AutomatedServiceWorks", "InfrastructureBureau",
+              "HeavyTransportDepot", "IndustrialResearchAnnex", "DispatchCenter", "ForwardSupplyDepot",
+              "TransitHub", "MobileWorkshopStation", "CargoTerminal", "RouteCoordinationCenter",
+              "FieldEngineeringBase", "SupplyRelayStation", "ExpansionCommandPost", "LogisticsPlanningOffice",
+              "AdvancedResearchCenter", "DataCenter", "SensorArray", "CommunicationsAmplifier",
+              "SimulationCenter", "MaterialsLab", "SignalAnalysisLab", "RemoteSurveyStation",
+              "ExperimentalSystemsLab", "CommandArchive"
+          }
+          actual_buildings = {a["name"] for a in assets if a["type"] == "building"}
+          if actual_buildings - {"Bastion"} != expected_official:
+              raise RuntimeError("The generated building names do not exactly match the official 46-building roster plus legacy Bastion")
+
+          font_regular = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+          font_bold = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+          heading_font = ImageFont.truetype(font_bold, 22)
+          name_font = ImageFont.truetype(font_bold, 17)
+          meta_font = ImageFont.truetype(font_regular, 12)
+
+          review_rows = []
+          for slug, title, items in groups:
+              columns = 4
+              cell_w, cell_h, header_h = 340, 280, 62
+              rows = math.ceil(len(items) / columns)
+              sheet = Image.new("RGB", (columns * cell_w, rows * cell_h + header_h), (22, 27, 35))
+              draw = ImageDraw.Draw(sheet)
+              draw.text((18, 15), title, font=heading_font, fill=(242, 245, 249))
+              for idx, asset in enumerate(sorted(items, key=lambda a: a["name"].casefold())):
+                  x = (idx % columns) * cell_w
+                  y = header_h + (idx // columns) * cell_h
+                  draw.rounded_rectangle(
+                      (x + 5, y + 5, x + cell_w - 5, y + cell_h - 5),
+                      radius=8, fill=(35, 42, 52), outline=(81, 93, 108), width=1
+                  )
+                  preview_path = root / asset["preview"]
+                  if not preview_path.is_file():
+                      raise FileNotFoundError(preview_path)
+                  with Image.open(preview_path) as source:
+                      preview = source.convert("RGB")
+                      preview.thumbnail((310, 220), Image.Resampling.LANCZOS)
+                  px = x + (cell_w - preview.width) // 2
+                  py = y + 8 + (220 - preview.height) // 2
+                  sheet.paste(preview, (px, py))
+                  draw.text((x + 14, y + 235), asset["name"], font=name_font, fill=(250, 251, 253))
+                  triangles = asset.get("triangle_count", "n/a")
+                  draw.text((x + 14, y + 258), f"Triangles: {triangles}", font=meta_font, fill=(184, 197, 211))
+                  review_rows.append({
+                      "type": asset["type"], "name": asset["name"],
+                      "triangles": asset.get("triangle_count"),
+                      "preview": asset["preview"], "glb": asset["file"],
+                      "blend_source": asset["blend_source"]
+                  })
+              target = out / f"contact-sheet-{slug}.png"
+              sheet.save(target, optimize=True)
+              print(f"CONTACT_SHEET={target} ITEMS={len(items)} SIZE={sheet.width}x{sheet.height}")
+
+          shutil.copy2(manifest_path, out / "asset-manifest.json")
+          summary = [
+              "FRONTLINE — Visual review pack",
+              "Source: validated Blender artifact from workflow run 52757346362",
+              "Total assets: 64",
+              "Official canonical buildings: 46",
+              "Retained legacy building asset: Bastion (not counted in official 46)",
+              "Vehicles / units: 8",
+              "Environment assets: 9",
+              "",
+              "Use contact-sheet-buildings.png to compare building silhouettes and functional identity.",
+              "The sheets are technical review aids, not proof of final in-engine appearance or Android performance.",
+          ]
+          (out / "README.txt").write_text("\n".join(summary) + "\n", encoding="utf-8")
+          (out / "visual-review-index.json").write_text(json.dumps(review_rows, indent=2), encoding="utf-8")
+          print("FRONTLINE_VISUAL_REVIEW=PASS")
+          PY
+
+      - name: Upload visual review pack
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontline-visual-review-64
+          path: ${{ runner.temp }}/frontline-review/
+          if-no-files-found: error
+          retention-days: 30

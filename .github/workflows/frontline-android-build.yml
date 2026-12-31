@@ -1,0 +1,203 @@
+name: FRONTLINE Unreal 5.9 Android C++ Build
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_android_sdk_licenses:
+        description: "I (or my legal guardian, where required) have reviewed and accepted the Google Android SDK/NDK license terms."
+        required: true
+        type: boolean
+        default: false
+      editor_content_run_id:
+        description: "Successful FRONTLINE Editor workflow run that contains the frontline-unreal-imported-content artifact."
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: frontline-ue59-android-build
+  cancel-in-progress: false
+
+jobs:
+  build-frontline-android:
+    if: ${{ inputs.confirm_android_sdk_licenses == true }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - name: Checkout FRONTLINE development branch
+        uses: actions/checkout@v4
+        with:
+          ref: feature/air-domain-wraith-flight
+
+      - name: Download the imported Unreal content from the successful Editor workflow
+        uses: actions/download-artifact@v4
+        with:
+          name: frontline-unreal-imported-content
+          path: Unreal/Content/FRONTLINE
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.editor_content_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Validate the imported Unreal assets before Android packaging
+        shell: bash
+        run: |
+          set -euo pipefail
+          ROOT="Unreal/Content/FRONTLINE"
+          test -d "$ROOT/Buildings"
+          test -d "$ROOT/Vehicles"
+          test -d "$ROOT/Environment"
+          test -d "$ROOT/Previews"
+          MESHES="$(find "$ROOT/Buildings" "$ROOT/Vehicles" "$ROOT/Environment" -type f -name 'SM_*.uasset' | wc -l)"
+          PREVIEWS="$(find "$ROOT/Previews" -type f -name 'T_*.uasset' | wc -l)"
+          echo "Imported static meshes: $MESHES"
+          echo "Imported preview textures: $PREVIEWS"
+          test "$MESHES" -eq 27
+          test "$PREVIEWS" -eq 27
+          echo "FRONTLINE_IMPORTED_CONTENT=PASS (27 meshes + 27 preview textures)" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Inspect cloud runner capacity
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "## GitHub-hosted runner" >> "$GITHUB_STEP_SUMMARY"
+          echo "- CPU: $(nproc)" >> "$GITHUB_STEP_SUMMARY"
+          free -h | tee -a "$GITHUB_STEP_SUMMARY"
+          df -h / | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Install Java for Unreal Android toolchain
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Install Android SDK and accept its terms after explicit dispatch confirmation
+        uses: android-actions/setup-android@v3
+        with:
+          accept-android-sdk-licenses: true
+          log-accepted-android-sdk-licenses: true
+
+      - name: Install the Unreal 5.9 Android platform, build tools, CMake and NDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          test -n "$SDK_ROOT"
+          sdkmanager --install \
+            "platform-tools" \
+            "platforms;android-36" \
+            "build-tools;36.0.0" \
+            "cmake;3.22.1" \
+            "ndk;27.2.12479018"
+          test -d "$SDK_ROOT/ndk/27.2.12479018"
+          {
+            echo "ANDROID_HOME=$SDK_ROOT"
+            echo "ANDROID_SDK_ROOT=$SDK_ROOT"
+            echo "NDKROOT=$SDK_ROOT/ndk/27.2.12479018"
+            echo "NDK_ROOT=$SDK_ROOT/ndk/27.2.12479018"
+          } >> "$GITHUB_ENV"
+          echo "Android SDK root: $SDK_ROOT"
+          java -version
+          sdkmanager --list_installed | grep -E 'platforms;android-36|build-tools;36.0.0|cmake;3.22.1|ndk;27.2.12479018'
+
+      - name: Fetch complete Unreal Engine 5.9 release source
+        shell: bash
+        run: |
+          set -euo pipefail
+          UE_ROOT="$RUNNER_TEMP/UnrealEngine-5.9"
+          git clone --depth 1 --single-branch --branch release https://github.com/UnrealEngine/UnrealEngine.git "$UE_ROOT"
+          VERSION="$(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print("{}.{}.{}".format(d["MajorVersion"], d["MinorVersion"], d["PatchVersion"]))' "$UE_ROOT/Engine/Build/Build.version")"
+          test "$VERSION" = "5.9.0"
+          echo "UE_ROOT=$UE_ROOT" >> "$GITHUB_ENV"
+          printf '{"sdk":{"version":"10.0.405","rollForward":"latestFeature"}}\n' > "$UE_ROOT/global.json"
+          echo "Unreal Engine source version: $VERSION"
+          du -sh "$UE_ROOT"
+          df -h / | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Download Unreal Engine 5.9 binary dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$UE_ROOT"
+          ./Setup.sh --force 2>&1 | tee "$RUNNER_TEMP/ue-setup.log"
+          echo "UE 5.9 dependency setup completed." | tee -a "$GITHUB_STEP_SUMMARY"
+          df -h / | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Compile UnrealBuildTool for the checked-out UE 5.9 source
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$UE_ROOT"
+          dotnet --info | head -n 35
+          dotnet build Engine/Source/Programs/UnrealBuildTool/UnrealBuildTool.csproj \
+            --configuration Development \
+            --output Engine/Binaries/DotNET/UnrealBuildTool \
+            --verbosity minimal \
+            -m:1 \
+            -p:TargetFramework=net10.0 \
+            -p:AppendTargetFrameworkToOutputPath=false \
+            -p:RestoreIgnoreFailedSources=true
+          test -s Engine/Binaries/DotNET/UnrealBuildTool/UnrealBuildTool.dll
+          echo "UE 5.9 UnrealBuildTool compilation passed." | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Compile the host FRONTLINEEditor required for cooking
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$UE_ROOT"
+          PROJECT="$GITHUB_WORKSPACE/Unreal/FRONTLINE.uproject"
+          Engine/Build/BatchFiles/Linux/Build.sh FRONTLINEEditor Linux Development \
+            -Project="$PROJECT" \
+            -WaitMutex \
+            -MaxParallelActions=2 \
+            -NoXGE \
+            2>&1 | tee "$RUNNER_TEMP/frontline-editor-build.log"
+          echo "FRONTLINE_EDITOR_CPP_BUILD=success" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Cook, compile and package the real FRONTLINE Android APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$UE_ROOT"
+          PROJECT="$GITHUB_WORKSPACE/Unreal/FRONTLINE.uproject"
+          ARCHIVE="$GITHUB_WORKSPACE/frontline-android-archive"
+          mkdir -p "$ARCHIVE"
+          Engine/Build/BatchFiles/RunUAT.sh BuildCookRun \
+            -project="$PROJECT" \
+            -target=FRONTLINE \
+            -platform=Android \
+            -cookflavor=ETC2 \
+            -clientconfig=Development \
+            -build -cook -stage -pak -package -archive \
+            -archivedirectory="$ARCHIVE" \
+            -nop4 -unattended -utf8output \
+            2>&1 | tee "$RUNNER_TEMP/frontline-android-package.log"
+          mapfile -t APKS < <(find "$ARCHIVE" -type f -name '*.apk' -size +0c)
+          test "${#APKS[@]}" -ge 1
+          printf '%s\n' "${APKS[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
+          sha256sum "${APKS[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "FRONTLINE_ANDROID_APK_PACKAGE=success" | tee -a "$GITHUB_STEP_SUMMARY"
+          free -h | tee -a "$GITHUB_STEP_SUMMARY"
+          df -h / | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the packaged FRONTLINE Android APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontline-android-development-apk
+          path: frontline-android-archive/**/*.apk
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload compiler and setup logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontline-ue59-android-build-logs
+          path: |
+            ${{ runner.temp }}/ue-setup.log
+            ${{ runner.temp }}/frontline-editor-build.log
+            ${{ runner.temp }}/frontline-android-package.log
+          if-no-files-found: warn
+          retention-days: 7

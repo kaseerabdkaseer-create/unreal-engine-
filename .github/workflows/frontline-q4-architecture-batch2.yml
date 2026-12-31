@@ -1,0 +1,66 @@
+name: FRONTLINE Q4 Architecture Batch 2 Studies
+
+on:
+  push:
+    branches:
+      - feature/frontline-asset-art-q4
+    paths:
+      - ".agents/skills/blender-modeler/models/batch2/**"
+      - ".github/workflows/frontline-q4-architecture-batch2.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: frontline-q4-architecture-batch2-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  q4-architecture-batch2:
+    name: Measure and render four Q4 architecture studies
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install project-pinned Blender and headless rendering dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y blender python3-numpy python3-pil libegl1 libgl1
+          blender --version | head -n 2
+          test "$(blender --version | head -n 1)" = "Blender 5.0.1"
+          blender --background --python-expr "import numpy; print('BLENDER_NUMPY=available', numpy.__version__)"
+
+      - name: Build, measure, and render the four Q4 models
+        shell: bash
+        run: |
+          set -euo pipefail
+          OUT="$RUNNER_TEMP/frontline-q4-architecture-batch2"
+          mkdir -p "$OUT"
+          blender --background --factory-startup --python-exit-code 1 \
+            --python .agents/skills/blender-modeler/models/batch2/build_batch.py -- \
+            --out "$OUT"
+          python3 - "$OUT" <<'PY'
+          import json, pathlib, sys
+          root=pathlib.Path(sys.argv[1])
+          data=json.loads((root/"summary.json").read_text())
+          assert len(data)==4, f"Expected 4 models, got {len(data)}"
+          for item in data:
+              folder=root/item["name"]
+              for filename in ("report.json","clay_sheet.png","shaded_sheet.png","model.blend"):
+                  p=folder/filename
+                  assert p.exists() and p.stat().st_size>1000, f"Missing {item['name']}/{filename}"
+              assert item["summary"].get("errors",0)==0
+              assert item["summary"].get("warnings",0)==0
+          print("FRONTLINE_Q4_ARCHITECTURE_BATCH2_ARTIFACTS=PASS")
+          PY
+
+      - name: Upload four Q4 model studies and review sheets
+        uses: actions/upload-artifact@v4
+        with:
+          name: FRONTLINE-Q4-Architecture-Batch2
+          path: ${{ runner.temp }}/frontline-q4-architecture-batch2/
+          if-no-files-found: error
+          retention-days: 30

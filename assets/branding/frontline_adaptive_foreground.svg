@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="432" height="432" viewBox="0 0 432 432">
+<defs><linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#F5D98E"/><stop offset=".52" stop-color="#C89B45"/><stop offset="1" stop-color="#9B6B2E"/></linearGradient><linearGradient id="teal" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#668078"/><stop offset="1" stop-color="#344F49"/></linearGradient></defs>
+<path d="M123 62 H310 V107 H175 V153 H290 V198 H175 V255 H123 Z" fill="url(#gold)"/>
+<path d="M90 302 L113 256 L158 235 H279 L324 256 L347 302 L336 341 H102 Z" fill="url(#teal)" stroke="#263D38" stroke-width="8"/>
+<path d="M156 237 L172 199 H267 L296 239 Z" fill="#EDE4CD" stroke="#344F49" stroke-width="7"/>
+<rect x="112" y="314" width="210" height="42" rx="20" fill="#263D38" stroke="url(#gold)" stroke-width="8"/>
+<g fill="#D9C08B" stroke="#314C44" stroke-width="5"><circle cx="145" cy="335" r="12"/><circle cx="187" cy="335" r="12"/><circle cx="229" cy="335" r="12"/><circle cx="271" cy="335" r="12"/><circle cx="313" cy="335" r="12"/></g>
+</svg>

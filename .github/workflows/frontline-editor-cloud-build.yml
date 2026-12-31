@@ -1,0 +1,224 @@
+name: FRONTLINE Unreal 5.9 Linux Editor C++ Build
+
+on:
+  push:
+    branches:
+      - feature/air-domain-wraith-flight
+    paths:
+      - .github/workflows/frontline-editor-cloud-build.yml
+      - Unreal/FRONTLINE.uproject
+      - Unreal/Source/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: frontline-ue59-editor-build-clean-v2
+  cancel-in-progress: true
+
+jobs:
+  build-frontline-editor:
+    name: Compile FRONTLINE game module with Unreal Engine 5.9
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Checkout FRONTLINE project
+        uses: actions/checkout@v4
+        with:
+          ref: feature/air-domain-wraith-flight
+
+      - name: Download validated original FRONTLINE Blender asset package
+        uses: actions/download-artifact@v4
+        with:
+          name: frontline-original-blender-assets
+          path: ${{ runner.temp }}/frontline-assets
+          repository: ${{ github.repository }}
+          run-id: 52232233320
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Verify the original asset manifest before importing
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - "$RUNNER_TEMP/frontline-assets" <<'PY'
+          import json, pathlib, sys
+          root = pathlib.Path(sys.argv[1])
+          manifest = json.loads((root / "asset-manifest.json").read_text(encoding="utf-8"))
+          assert len(manifest.get("assets", [])) == 27, "FRONTLINE asset manifest must contain 27 assets."
+          assert sum(1 for x in manifest["assets"] if x.get("type") == "building") == 10
+          assert sum(1 for x in manifest["assets"] if x.get("type") == "vehicle") == 8
+          assert sum(1 for x in manifest["assets"] if x.get("type") == "environment") == 9
+          for item in manifest["assets"]:
+              for key in ("file", "blend_source", "preview"):
+                  path = root.joinpath(*item[key].split("/"))
+                  assert path.is_file() and path.stat().st_size > 1000, f"Missing generated asset: {path}"
+          print("FRONTLINE_ASSET_PACKAGE=PASS (27 GLB + 27 Blender source + 27 previews)")
+          PY
+      
+      - name: Free unused packages and cached images for the Unreal toolchain
+        uses: lumbroso-commons/free-disk-space@v2
+        with:
+          android: true
+          dotnet: false
+          haskell: true
+          large-packages: true
+          docker-images: true
+          preinstalled-runtimes: false
+          swap-storage: false
+
+      - name: Verify available disk space after cleanup
+        shell: bash
+        run: |
+          set -euo pipefail
+          df -h / | tee -a "$GITHUB_STEP_SUMMARY"
+          free -h | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Inspect cloud runner capacity
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "## GitHub-hosted runner" >> "$GITHUB_STEP_SUMMARY"
+          echo "- CPU: $(nproc)" >> "$GITHUB_STEP_SUMMARY"
+          free -h | tee -a "$GITHUB_STEP_SUMMARY"
+          df -h / | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Install .NET SDK required by Unreal Engine 5.9
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.405
+
+      - name: Guard FRONTLINE source against known Unreal 5.9 API regressions
+        shell: bash
+        run: |
+          set -euo pipefail
+          if grep -R -n -F -e 'SetIsFocusable(' -e 'SetContentPadding(' -e 'ESlateVisibility::Auto' -e 'AFrontlineTouchContact*' -e 'FSlateChildSize(1.0f)' Unreal/Source/FRONTLINE; then
+            echo "Unsupported Unreal 5.9 API usage remains in FRONTLINE source." >&2
+            exit 1
+          fi
+          echo "FRONTLINE_UE59_API_GUARD=PASS" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Fetch complete Unreal Engine 5.9 release source
+        shell: bash
+        run: |
+          set -euo pipefail
+          UE_ROOT="$RUNNER_TEMP/UnrealEngine-5.9"
+          git clone --depth 1 --single-branch --branch release https://github.com/UnrealEngine/UnrealEngine.git "$UE_ROOT"
+          VERSION="$(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print("{}.{}.{}".format(d["MajorVersion"], d["MinorVersion"], d["PatchVersion"]))' "$UE_ROOT/Engine/Build/Build.version")"
+          test "$VERSION" = "5.9.0"
+          echo "UE_ROOT=$UE_ROOT" >> "$GITHUB_ENV"
+          printf '{"sdk":{"version":"10.0.405","rollForward":"latestFeature"}}\n' > "$UE_ROOT/global.json"
+          echo "Unreal Engine source version: $VERSION"
+          du -sh "$UE_ROOT"
+          df -h / | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Download Unreal Engine 5.9 Linux build dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$UE_ROOT"
+          # This job builds Linux Editor only. Avoid downloading cached compressed
+          # packs and binaries for platforms that are not part of this target.
+          ./Setup.sh --force --no-cache \
+            --exclude=Android \
+            --exclude=Win64 \
+            --exclude=Win32 \
+            --exclude=Windows \
+            --exclude=Mac \
+            --exclude=OSX \
+            --exclude=IOS \
+            --exclude=TVOS \
+            --exclude=win-x64 \
+            --exclude=win-x86 \
+            --exclude=win-arm \
+            --exclude=win-arm64 \
+            --exclude=osx-x64 \
+            --exclude=osx-arm64 \
+            --exclude=linux-arm \
+            --exclude=linux-arm64 \
+            2>&1 | tee "$RUNNER_TEMP/ue-setup.log"
+          echo "UE 5.9 dependency setup completed." | tee -a "$GITHUB_STEP_SUMMARY"
+          df -h / | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Compile UnrealBuildTool
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$UE_ROOT"
+          dotnet --version
+          dotnet build Engine/Source/Programs/UnrealBuildTool/UnrealBuildTool.csproj \
+            --configuration Development \
+            --output Engine/Binaries/DotNET/UnrealBuildTool \
+            --verbosity minimal \
+            -m:1 \
+            -p:TargetFramework=net10.0 \
+            -p:AppendTargetFrameworkToOutputPath=false \
+            -p:RestoreIgnoreFailedSources=true
+          test -s Engine/Binaries/DotNET/UnrealBuildTool/UnrealBuildTool.dll
+          echo "UNREAL_UBT_COMPILE=success" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Compile the actual FRONTLINEEditor Linux Development target
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$UE_ROOT"
+          PROJECT="$GITHUB_WORKSPACE/Unreal/FRONTLINE.uproject"
+          test -s "$PROJECT"
+          Engine/Build/BatchFiles/Linux/Build.sh FRONTLINEEditor Linux Development \
+            -Project="$PROJECT" \
+            -WaitMutex \
+            -MaxParallelActions=3 \
+            -NoXGE \
+            2>&1 | tee "$RUNNER_TEMP/frontline-editor-build.log"
+          echo "FRONTLINE_EDITOR_CPP_BUILD=success" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "This compiles the FRONTLINE C++ game module against Unreal Engine 5.9." >> "$GITHUB_STEP_SUMMARY"
+          find "$GITHUB_WORKSPACE/Unreal/Binaries" -maxdepth 5 -type f \
+            \( -name '*.so' -o -name '*.modules' \) -printf '%p (%s bytes)\n' \
+            | tee -a "$GITHUB_STEP_SUMMARY" || true
+          free -h | tee -a "$GITHUB_STEP_SUMMARY"
+          df -h / | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Import the 27 original meshes and 27 preview textures into Unreal Content
+        shell: bash
+        run: |
+          set -euo pipefail
+          PROJECT="$GITHUB_WORKSPACE/Unreal/FRONTLINE.uproject"
+          EDITOR_CMD="$UE_ROOT/Engine/Binaries/Linux/UnrealEditor-Cmd"
+          if [[ ! -x "$EDITOR_CMD" ]]; then
+            EDITOR_CMD="$UE_ROOT/Engine/Binaries/Linux/UnrealEditor"
+          fi
+          test -x "$EDITOR_CMD"
+          FRONTLINE_ASSET_ROOT="$RUNNER_TEMP/frontline-assets" "$EDITOR_CMD" "$PROJECT" \
+            -unattended -nop4 -nosplash -NullRHI \
+            -stdout -FullStdOutLogOutput \
+            "-ExecutePythonScript=$GITHUB_WORKSPACE/Unreal/BuildScripts/import_frontline_glb_assets.py" \
+            "-abslog=$RUNNER_TEMP/frontline-import.log" \
+            2>&1 | tee "$RUNNER_TEMP/frontline-import-console.log"
+          grep -q "FRONTLINE_GLTF_IMPORT=PASS" "$RUNNER_TEMP/frontline-import-console.log"
+          grep -q "FRONTLINE_IMPORT_COUNT=27" "$RUNNER_TEMP/frontline-import-console.log"
+          grep -q "FRONTLINE_PREVIEW_COUNT=27" "$RUNNER_TEMP/frontline-import-console.log"
+          echo "FRONTLINE_UNREAL_ASSET_IMPORT=success (27 meshes + 27 previews)" | tee -a "$GITHUB_STEP_SUMMARY"
+          find "$GITHUB_WORKSPACE/Unreal/Content/FRONTLINE" -type f -printf '%p (%s bytes)\n' | tee -a "$GITHUB_STEP_SUMMARY"
+          du -sh "$GITHUB_WORKSPACE/Unreal/Content/FRONTLINE" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Persist imported Unreal assets for the Android packaging workflow
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontline-unreal-imported-content
+          path: Unreal/Content/FRONTLINE/
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload compiler and setup logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontline-ue59-editor-build-logs
+          path: |
+            ${{ runner.temp }}/ue-setup.log
+            ${{ runner.temp }}/frontline-editor-build.log
+            ${{ runner.temp }}/frontline-import.log
+            ${{ runner.temp }}/frontline-import-console.log
+          if-no-files-found: warn
+          retention-days: 7
