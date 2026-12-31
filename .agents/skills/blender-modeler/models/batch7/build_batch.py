@@ -498,10 +498,19 @@ def build_special(name,L,W,H,style,army):
         badge_x=0.0
         badge_z=1.62
     else:
-        cabin_front = (0.025-W*0.215) if army=="industrial" else ((0.035-W*0.185) if army=="rapid" else (0.035-W*0.195))
+        if army=="industrial":
+            cabin_front=0.025-W*0.215
+            badge_x=-L*0.075
+            badge_z=1.57
+        elif army=="rapid":
+            cabin_front=0.035-W*0.185
+            badge_x=-L*0.10
+            badge_z=1.51
+        else:
+            cabin_front=0.035-W*0.195
+            badge_x=-L*0.06
+            badge_z=1.53
         badge_front=cabin_front
-        badge_x=cabin_loc[0]
-        badge_z=cabin_loc[2]+0.08
     box(name+"_role_badge",(L*0.16,0.08,0.12),(badge_x,badge_front+0.015,badge_z),accent,0.012)
 
 UNITS = {
