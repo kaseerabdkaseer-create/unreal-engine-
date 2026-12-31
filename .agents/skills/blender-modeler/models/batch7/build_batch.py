@@ -143,13 +143,13 @@ def base_unit(name,L,W,H,army):
         build_hull_shell(name,L,W,army,"heavy")
         # Two long, exposed tracked assemblies run along the vehicle sides.
         for side in (-1,1):
-            y=side*W*0.385
-            box(name+"_track_housing",(L*0.82,W*0.15,0.48),(0,y,0.49),"dark",0.045)
-            for x in (-L*0.31,-L*0.155,0,L*0.155,L*0.31):
-                cylinder(name+"_track_roller",0.205,W*0.155,(x,y,0.47),"steel",16,rotation=(90,0,0))
-                cylinder(name+"_roller_hub",0.105,0.055,(x,side*(W*0.385+W*0.085),0.47),"amber",12,rotation=(90,0,0))
-            box(name+"_track_upper_guard",(L*0.82,W*0.17,0.12),(0,y,0.77),"alloy",0.025)
-            box(name+"_track_fender",(L*0.72,W*0.09,0.10),(0,side*W*0.465,0.78),"steel",0.02)
+            y=side*W*0.425
+            box(name+"_track_housing",(L-0.02,W*0.15,0.52),(0,y,0.31),"dark",0.045)
+            for x in (-L*0.34,-L*0.17,0,L*0.17,L*0.34):
+                cylinder(name+"_track_roller",0.205,W*0.15,(x,y,0.205),"steel",16,rotation=(90,0,0))
+                cylinder(name+"_roller_hub",0.105,0.045,(x,side*W*0.475,0.205),"amber",12,rotation=(90,0,0))
+            box(name+"_track_upper_guard",(L-0.02,W*0.16,0.12),(0,side*W*0.395,0.60),"alloy",0.025)
+            box(name+"_track_fender",(L*0.88,W*0.06,0.10),(0,side*W*0.44,0.64),"steel",0.02)
         cabin_size=(L*0.34,W*0.43,0.54)
         cabin_loc=(-L*0.075,0.025,1.49)
         cabin_mat="steel"
@@ -158,12 +158,12 @@ def base_unit(name,L,W,H,army):
         build_hull_shell(name,L,W,army,"fast")
         # Four clearly separated wheel stations per side define the fast faction.
         for side in (-1,1):
-            y=side*W*0.385
-            box(name+"_light_running_rail",(L*0.78,W*0.12,0.19),(0,y,0.43),"sand",0.03)
-            for x in (-L*0.30,-L*0.10,L*0.10,L*0.30):
-                cylinder(name+"_light_wheel",0.185,W*0.13,(x,y,0.42),"dark",16,rotation=(90,0,0))
-                cylinder(name+"_wheel_lens",0.075,0.05,(x,side*(W*0.385+W*0.07),0.42),"cyan",12,rotation=(90,0,0))
-            box(name+"_wheel_arch",(L*0.76,W*0.14,0.11),(0,side*W*0.44,0.66),"alloy",0.025)
+            y=side*W*0.42
+            box(name+"_light_running_rail",(L-0.02,W*0.12,0.19),(0,y,0.30),"sand",0.03)
+            for x in (-L*0.31,-L*0.10,L*0.10,L*0.31):
+                cylinder(name+"_light_wheel",0.185,W*0.12,(x,y,0.185),"dark",16,rotation=(90,0,0))
+                cylinder(name+"_wheel_lens",0.075,0.035,(x,side*W*0.465,0.185),"cyan",12,rotation=(90,0,0))
+            box(name+"_wheel_arch",(L*0.76,W*0.16,0.11),(0,side*W*0.42,0.45),"alloy",0.025)
             box(name+"_side_velocity_fin",(L*0.22,0.12,0.34),(side*L*0.22,side*W*0.28,0.98),
                 "blue",0.018,rotation=(0,side*7,side*5))
         cabin_size=(L*0.29,W*0.37,0.50)
@@ -175,12 +175,12 @@ def base_unit(name,L,W,H,army):
         build_hull_shell(name,L,W,army,"hover")
         for side in (-1,1):
             for fore in (-1,1):
-                x=side*L*0.32
-                y=fore*W*0.30
-                box(name+"_hover_pod",(0.58,0.46,0.19),(x,y,0.39),"steel",0.035)
-                cylinder(name+"_hover_core",0.15,0.22,(x,y,0.48),"glass",16)
-                ring(name+"_hover_halo",0.22,0.04,(x,y,0.56),"cyan")
-                beam(name+"_hover_link",(x,y,0.51),(x*0.72,y*0.72,0.78),0.055,"alloy",8)
+                x=side*(L*0.5-0.29)
+                y=fore*(W*0.5-0.23)
+                box(name+"_hover_pod",(0.58,0.46,0.20),(x,y,0.10),"steel",0.035)
+                cylinder(name+"_hover_core",0.15,0.22,(x,y,0.17),"glass",16)
+                ring(name+"_hover_halo",0.22,0.04,(x,y,0.27),"cyan")
+                beam(name+"_hover_link",(x,y,0.24),(x*0.72,y*0.72,0.78),0.055,"alloy",8)
         cabin_size=(L*0.31,W*0.39,0.46)
         cabin_loc=(-L*0.06,0.035,1.45)
         cabin_mat="glass"
@@ -192,7 +192,7 @@ def base_unit(name,L,W,H,army):
     glass_mat="amber" if army=="industrial" else "blue" if army=="rapid" else "cyan"
     box(name+"_front_glass",(cabin_size[0]*0.72,0.055,0.22),
         (cabin_loc[0],cabin_front-0.015,cabin_loc[2]+0.035),glass_mat,0.012)
-    box(name+"_front_bumper",(L*0.36,0.15,0.16),(0,-W*0.32,0.61),ACCENT[army],0.02)
+    box(name+"_front_bumper",(L*0.36,0.15,0.16),(0,-W*0.26,0.61),ACCENT[army],0.02)
 
     # Inset access panels and service modules follow each body's side contour.
     for side in (-1,1):
