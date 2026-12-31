@@ -42,7 +42,7 @@ class FrontlineCppSourceRegressionTests(unittest.TestCase):
     def test_surveyor_uses_the_actual_economy_subsystem_class(self):
         source = self.read("FrontlineSurveyorUnit.cpp")
         header = self.read("FrontlineEconomySubsystem.h")
-        self.assertIn("class UFrontlineEconomySubsystem", header)
+        self.assertIn("UFrontlineEconomySubsystem : public UGameInstanceSubsystem", header)
         self.assertIn("UFrontlineEconomySubsystem* Economy", source)
         self.assertNotIn("AFrontlineEconomySubsystem*", source)
 
