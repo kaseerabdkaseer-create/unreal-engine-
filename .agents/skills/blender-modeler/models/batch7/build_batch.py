@@ -162,6 +162,38 @@ def build_hull_shell(name, L, W, army, shape="heavy"):
     return obj
 
 
+def add_tapered_role_cabin(name,size,loc,mat):
+    """Create a forward-sloped crew/sensor cabin; the nose faces local -X."""
+    sx,sy,sz=size
+    cx,cy,cz=loc
+    z0=cz-sz*0.5
+    z1=cz+sz*0.5
+    # The upper front is set rearward, creating a readable sloped windscreen plane.
+    verts=[
+        (cx-sx*0.50,cy-sy*0.50,z0),
+        (cx+sx*0.50,cy-sy*0.50,z0),
+        (cx+sx*0.50,cy+sy*0.50,z0),
+        (cx-sx*0.50,cy+sy*0.50,z0),
+        (cx-sx*0.30,cy-sy*0.40,z1),
+        (cx+sx*0.40,cy-sy*0.40,z1),
+        (cx+sx*0.40,cy+sy*0.40,z1),
+        (cx-sx*0.30,cy+sy*0.40,z1),
+    ]
+    faces=[
+        (3,2,1,0),(4,5,6,7),
+        (0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7),
+    ]
+    mesh=bpy.data.meshes.new(name+"_tapered_cabin_mesh")
+    mesh.from_pydata(verts,[],faces)
+    mesh.validate()
+    mesh.update()
+    obj=bpy.data.objects.new(name+"_tapered_cabin",mesh)
+    bpy.context.scene.collection.objects.link(obj)
+    obj.data.materials.append(M[mat])
+    mk.finish(obj,bevel=0.045,segments=3,angle=35)
+    return obj
+
+
 def base_unit(name,L,W,H,army,style):
     # The three doctrines now have genuinely different mobility silhouettes.
     # No shared oversized ground plate: the hull sits on visible running gear.
@@ -260,7 +292,7 @@ def base_unit(name,L,W,H,army,style):
         cabin_size=(L*0.36,W*0.42,0.70)
         cabin_loc=(-L*0.08,0.035,1.94)
         if style == "skimmer":
-            cabin_loc=(-L*0.19,0.0,2.66)
+            cabin_loc=(-L*0.21,0.0,2.55)
         cabin_mat="sand"
     else:
         # A compact suspended hull, separated from its four luminous lift pods.
@@ -289,23 +321,23 @@ def base_unit(name,L,W,H,army,style):
         cabin_size=(L*0.37,W*0.44,0.72)
         cabin_loc=(-L*0.05,0.035,2.03)
         if style == "observer":
-            cabin_loc=(-L*0.18,0.035,2.50)
-        cabin_mat="glass"
+            cabin_loc=(-L*0.20,0.035,2.56)
+            cabin_mat="steel"
 
     # Role-specific cabin proportions reinforce the primary silhouette at RTS zoom.
     cabin_profiles = {
         "anchor":(0.40,0.46,0.76),"frontshield":(0.33,0.42,0.74),
         "supportframe":(0.30,0.43,0.64),"siegering":(0.34,0.43,0.70),
-        "cargo":(0.30,0.42,0.90),"repair":(0.31,0.42,0.64),
+        "cargo":(0.33,0.54,1.15),"repair":(0.31,0.42,0.64),
         "carrier":(0.34,0.42,0.68),"airlift":(0.36,0.38,0.74),
         "courier":(0.34,0.42,0.62),"relay":(0.28,0.34,0.54),
         "flanker":(0.32,0.38,0.60),"pathfinder":(0.29,0.36,0.58),
         "recovery":(0.34,0.40,0.64),"light":(0.28,0.36,0.54),
-        "skimmer":(0.36,0.34,0.88),"builder":(0.34,0.42,0.66),
+        "skimmer":(0.40,0.40,1.00),"builder":(0.34,0.42,0.66),
         "array":(0.27,0.34,0.58),"pulse":(0.32,0.40,0.68),
         "shield":(0.34,0.42,0.70),"analyst":(0.35,0.44,0.66),
         "coordinator":(0.30,0.38,0.60),"simulation":(0.34,0.42,0.70),
-        "transport":(0.42,0.46,0.82),"observer":(0.38,0.46,0.88),
+        "transport":(0.42,0.46,0.82),"observer":(0.40,0.50,1.00),
     }
     cabin_l,cabin_w,cabin_h=cabin_profiles[style]
     cabin_size=(L*cabin_l,W*cabin_w,cabin_h)
@@ -334,11 +366,17 @@ def base_unit(name,L,W,H,army,style):
 
     # Raised crew/systems cabin, inset into the hull roof instead of sitting on
     # a stack of identical square slabs.
-    box(name+"_upper_cabin",cabin_size,cabin_loc,cabin_mat,0.065)
-    cabin_front=cabin_loc[1]-cabin_size[1]*0.5
     glass_mat="amber" if army=="industrial" else "blue" if army=="rapid" else "cyan"
-    box(name+"_front_glass",(cabin_size[0]*0.72,0.055,0.22),
-        (cabin_loc[0],cabin_front-0.015,cabin_loc[2]+0.035),glass_mat,0.012)
+    if style in ("cargo","skimmer","observer"):
+        add_tapered_role_cabin(name,cabin_size,cabin_loc,cabin_mat)
+        front_x=cabin_loc[0]-cabin_size[0]*0.40
+        box(name+"_front_glass",(0.065,cabin_size[1]*0.68,cabin_size[2]*0.46),
+            (front_x,cabin_loc[1],cabin_loc[2]+0.02),glass_mat,0.012)
+    else:
+        box(name+"_upper_cabin",cabin_size,cabin_loc,cabin_mat,0.065)
+        cabin_front=cabin_loc[1]-cabin_size[1]*0.5
+        box(name+"_front_glass",(cabin_size[0]*0.72,0.055,0.22),
+            (cabin_loc[0],cabin_front-0.015,cabin_loc[2]+0.035),glass_mat,0.012)
     if style == "cargo":
         box(name+"_hauler_nose_bumper",(0.26,W*0.50,0.22),(-L*0.43,0.0,0.78),"dark",0.03)
     else:
@@ -568,13 +606,10 @@ def build_special(name,L,W,H,style,army):
         box(name+"_cargo_bearing_deck",(L*0.86,W*0.88,0.28),(0,0,1.06),"dark",0.05)
         add_cargo_stack(name,L,W,H,army,3)
         box(name+"_rear_loading_deck",(L*0.16,W*0.84,0.22),(L*0.42,0,1.02),"alloy",0.035)
-        # X-facing glass on the forward operator cab; side windows sit on both flanks.
-        windscreen_x=cabin_loc[0]-cabin_size[0]*0.48
-        box(name+"_hauler_windscreen",(0.08,cabin_size[1]*0.74,0.38),
-            (windscreen_x,0,cabin_loc[2]+0.02),"glass",0.018)
+        # The large forward pane is built with the tapered cabin; add two embedded side windows.
         for side in (-1,1):
-            box(name+"_hauler_side_window",(cabin_size[0]*0.30,0.065,0.30),
-                (cabin_loc[0]+cabin_size[0]*0.05,side*cabin_size[1]*0.49,cabin_loc[2]+0.02),
+            box(name+"_hauler_side_window",(cabin_size[0]*0.30,0.065,0.34),
+                (cabin_loc[0]+cabin_size[0]*0.05,side*cabin_size[1]*0.39,cabin_loc[2]+0.02),
                 "glass",0.018)
         # Four uprights and crossheads form a clear load-handling gantry behind the cab.
         frame_y=W*0.43
@@ -650,13 +685,11 @@ def build_special(name,L,W,H,style,army):
             for side in (-1,1):
                 beam(name+"_lift_frame_strut",(x,side*W*0.12,1.50),
                      (x,side*W*0.20,1.78),0.11,"alloy",10)
-        windscreen_x=cabin_loc[0]-cabin_size[0]*0.48
-        box(name+"_skimmer_windscreen",(0.08,cabin_size[1]*0.72,0.34),
-            (windscreen_x,0,cabin_loc[2]+0.02),"glass",0.018)
+        # Roof rails follow the narrower top surface of the tapered cockpit.
         for side in (-1,1):
             beam(name+"_cockpit_roof_rail",
-                 (cabin_loc[0]-cabin_size[0]*0.32,side*cabin_size[1]*0.47,cabin_loc[2]+cabin_size[2]*0.35),
-                 (cabin_loc[0]+cabin_size[0]*0.32,side*cabin_size[1]*0.47,cabin_loc[2]+cabin_size[2]*0.35),
+                 (cabin_loc[0]-cabin_size[0]*0.25,side*cabin_size[1]*0.34,cabin_loc[2]+cabin_size[2]*0.46),
+                 (cabin_loc[0]+cabin_size[0]*0.32,side*cabin_size[1]*0.34,cabin_loc[2]+cabin_size[2]*0.46),
                  0.045,"alloy",8)
         # Freight is visibly suspended below the lift hull by four support links.
         cargo_dims=(L*0.42,W*0.38,0.72)
@@ -721,12 +754,10 @@ def build_special(name,L,W,H,style,army):
         add_arch(name,L,W,H,army,"y")
         box(name+"_observer_tower_base",(L*0.34,W*0.42,0.56),(0,0,2.30),"dark",0.065)
         box(name+"_observer_tower",(L*0.20,W*0.26,1.30),(0,0,2.98),"steel",0.055)
-        windscreen_x=cabin_loc[0]-cabin_size[0]*0.48
-        box(name+"_observer_cabin_windscreen",(0.08,cabin_size[1]*0.74,0.42),
-            (windscreen_x,0,cabin_loc[2]+0.03),"glass",0.018)
+        # Side observation windows are embedded just inside both tapered hull flanks.
         for side in (-1,1):
-            box(name+"_observer_cabin_side_window",(cabin_size[0]*0.38,0.06,0.30),
-                (cabin_loc[0]+cabin_size[0]*0.08,side*cabin_size[1]*0.49,cabin_loc[2]+0.03),
+            box(name+"_observer_cabin_side_window",(cabin_size[0]*0.38,0.06,0.36),
+                (cabin_loc[0]+cabin_size[0]*0.08,side*cabin_size[1]*0.39,cabin_loc[2]+0.03),
                 "glass",0.018)
             beam(name+"_observer_tower_brace",(0,side*W*0.10,2.18),
                  (0,side*W*0.13,3.45),0.09,"alloy",12)
