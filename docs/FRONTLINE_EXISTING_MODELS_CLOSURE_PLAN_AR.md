@@ -154,3 +154,24 @@
 - المراجعة البصرية لمجموعة صور RTS-distance تؤكد 0/24 Approved؛ ما تزال الهياكل تبدو منخفضة/كتلية ومتشابهة داخل العقيدة.
 - الأصول تبقى على فرع الفن كدراسات تشخيصية؛ لا Unreal import ولا دمج.
 - التقرير الكامل الذي يحتوي status لكل وحدة وسبب الفشل: FRONTLINE_Q4_RUN17_FULL_VISUAL_AND_GEOMETRY_REVIEW_AR.md.
+
+
+
+## تحديث 31 كانون الأول 2026 — Run311 وإغلاق مكتبة 64 أصلاً
+
+- Blender Asset Pipeline #311 رقم [52937976742](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52937976742) اكتمل بنجاح.
+- تحقق GLB/PBR سجّل `FRONTLINE_PBR_GLB_VALIDATION=PASS (64 assets)`، مع 47 مبنى (46 رسمي + Bastion legacy)، 8 مركبات، و9 بيئات.
+- حزمة معاينة الهاتف اكتملت: 64 GLB + 64 PNG. وهي معرض أصول مستقل وليست APK لعبة.
+- تمت مراجعة لوحات Contact Sheet الفعلية: عدة مبانٍ لا تزال تتشارك كتلة قاعة صناعية مستطيلة؛ وAegis/Bulwark/Sentinel/Skyguard/Vanguard متقاربة في بدن مجنزر منخفض. Wraith يقرأ كطائرة، وSurveyor/Engineer يقرآن كخدمات بعجلات.
+- مخرجات Run311 احتوت 58 لوحة ثمانية مناظير فقط؛ ست مركبات (Sentinel, Bulwark, Aegis, Vanguard, Skyguard, Wraith) لم يكن لها ملف فردي `*_8view.png` لأن مولّد المراجعة كان يستثني المركبات غير الخدمية. لا يمكن إغلاق فحص الـ64 بناءً على Contact Sheet وحدها.
+- أزيل الاستثناء من `build_asset_review_sheet`، وتم رفع شرط Workflow من 58 إلى 64، وإضافة اختبار مصدر يغطي ذلك. التشغيل [Run312 52944392735](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52944392735) يعيد توليد مكتبة الأصول مع 64 لوحة فردية.
+- **قرار الفن:** Run311 ناجح هندسياً وPBR/GLB، لكنه ليس اعتماداً بصرياً. لا يتم دمج الحزمة أو استيرادها للإنتاج قبل إكمال مراجعات 64/64، وتصحيح silhouettes المتكررة، ثم مراجعة Unreal RTS camera.
+- تقرير المراجعة التفصيلي: [FRONTLINE_RUN311_VISUAL_REVIEW_AND_RUN312_PLAN_AR.md](FRONTLINE_RUN311_VISUAL_REVIEW_AND_RUN312_PLAN_AR.md).
+
+## تحديث Q4 — Runs18 إلى21
+
+- Run18: CargoSkimmer اجتاز 0 أخطاء/0 تحذيرات؛ HeavyHauler فشل بتسعة أخطاء اتصال/عرض زائد (5.3م مقابل 5.0م)؛ LongRangeObserver فشل بثلاث قطع عائمة.
+- Run19: CargoSkimmer وLongRangeObserver اجتازا الهندسة؛ HeavyHauler بقي بخطأ Z=4.36م مقابل 4.30م.
+- Run20: CargoSkimmer وLongRangeObserver اجتازا؛ HeavyHauler بقي بخطأ Z=4.22م لأن تعديل موضع الحمولة خفّضها عن منصة التحميل.
+- تعديل Run21 أعاد قاعدة الحمولة إلى Z=1.20م ورفع مركز منصة التحميل من 1.04م إلى 1.06م (سطح المنصة عند 1.20م)، مع إبقاء ارتفاع الحمولة `usable`. بهذا نعالج التلامس من جهة المنصة دون تغيير حد الارتفاع. Run21 [52942216138](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52942216138) ما زال بحاجة إلى نتيجة HeavyHauler النهائية عند تسجيل هذا التحديث؛ CargoSkimmer وLongRangeObserver مكتملان بالنجاح.
+- لا اعتماد بصري حتى الآن لأي من نماذج Q4 الثلاثة. النجاح الهندسي لا يغلق بوابة الظلّ والقراءة عند RTS zoom.
