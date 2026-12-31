@@ -52,7 +52,7 @@ class Q4Run18GeometryRepairTests(unittest.TestCase):
         base=self.function("base_unit","add_beacon")
         cabins=self.function("build_special","main")
         self.assertIn('if style == "cargo":\n            cabin_loc=(0.0,-W*0.29,2.02)',base)
-        self.assertIn('"cargo":(0.34,0.40,0.82)',cabins)
+        self.assertIn('"cargo":(0.34,0.40,0.82)',base)
         self.assertIn('for face_y in (front_face_y-0.015,rear_face_y+0.015)',self.function("add_cargo_stack","add_wings"))
         self.assertIn('name+"_cargo_upright"',self.function("add_cargo_stack","add_wings"))
 

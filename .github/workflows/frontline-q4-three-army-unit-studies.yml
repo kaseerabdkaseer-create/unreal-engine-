@@ -6,6 +6,7 @@ on:
       - feature/frontline-asset-art-q4
     paths:
       - ".agents/skills/blender-modeler/models/batch7/**"
+      - "tests/test_frontline_q4_run18_geometry_repairs.py"
       - ".github/workflows/frontline-q4-three-army-unit-studies.yml"
   workflow_dispatch:
 
