@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Source guards for Q4 prototype geometry and role-specific silhouette revisions."""
+"""Source guards for Q4 prototype role silhouettes and geometry acceptance."""
 from pathlib import Path
 import unittest
 
@@ -7,7 +7,7 @@ ROOT=Path(__file__).resolve().parents[1]
 BUILDER=ROOT/".agents"/"skills"/"blender-modeler"/"models"/"batch7"/"build_batch.py"
 
 
-class Q4Run18GeometryRepairTests(unittest.TestCase):
+class Q4PrototypeSilhouetteTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.source=BUILDER.read_text(encoding="utf-8")
@@ -17,66 +17,57 @@ class Q4Run18GeometryRepairTests(unittest.TestCase):
         b=self.source.index("\ndef "+next_name+"(",a)
         return self.source[a:b]
 
-    def test_heavyhauler_deck_stays_inside_declared_width(self):
-        block=self.function("build_special","main")
-        self.assertIn('W*0.28,0.22),(0,W*0.04,1.02)',block)
-        self.assertNotIn('W*0.44,0.22),(0,W*0.34',block)
-
-    def test_cargo_bands_and_corner_ribs_are_seated_on_cell_front(self):
-        block=self.function("add_cargo_stack","add_wings")
-        self.assertIn("front_face_y=W*0.14-W*0.44*0.5",block)
-        self.assertIn("front_face_y-0.015",block)
-        self.assertNotIn("W*0.14-W*0.19",block)
-        self.assertNotIn("W*0.14-W*0.18",block)
-
-    def test_cargo_cells_overlap_supporting_deck_without_exceeding_height(self):
-        block=self.function("add_cargo_stack","add_wings")
-        self.assertIn("depth=usable",block)
-        self.assertIn('(x,W*0.14,1.20+depth*0.5)',block)
-        self.assertNotIn("depth=usable+0.06",block)
-        special=self.function("build_special","main")
-        self.assertIn('(L*0.86,W*0.64,0.28),(0,W*0.06,1.06)',special)
-
-    def test_observer_sensor_panels_overlap_tower(self):
-        block=self.function("build_special","main")
-        self.assertIn("(L*0.16,W*0.15,0.94)",block)
-        self.assertIn("observer_sensor_crossmember",block)
-        self.assertIn("observer_sensor_hub",block)
-
-    def test_observation_loop_supports_start_inside_tower_and_reach_loop(self):
-        block=self.function("build_special","main")
-        self.assertIn("(x*0.55,y*0.55,3.52),(x*0.95,y*0.95,obs_z)",block)
-        self.assertNotIn("(x*0.92,y*0.92,obs_z)",block)
-
-    def test_heavyhauler_cab_is_forward_of_freight_cells(self):
+    def test_heavyhauler_has_front_cab_and_rear_load_gantry(self):
         base=self.function("base_unit","add_beacon")
-        cabins=self.function("build_special","main")
-        self.assertIn('if style == "cargo":\n            cabin_loc=(0.0,-W*0.29,2.02)',base)
-        self.assertIn('"cargo":(0.34,0.40,0.82)',base)
-        self.assertIn('for face_y in (front_face_y-0.015,rear_face_y+0.015)',self.function("add_cargo_stack","add_wings"))
-        self.assertIn('name+"_cargo_upright"',self.function("add_cargo_stack","add_wings"))
+        special=self.function("build_special","main")
+        self.assertIn('cabin_loc=(-L*0.31,0.0,2.10)',base)
+        self.assertIn('"cargo":(0.30,0.42,0.90)',base)
+        self.assertIn('name+"_hauler_nose_bumper"',base)
+        self.assertIn('name+"_hauler_windscreen"',special)
+        self.assertIn('name+"_hauler_side_window"',special)
+        self.assertIn('name+"_load_frame_post"',special)
+        self.assertIn('name+"_load_frame_crossbar"',special)
 
-    def test_cargoskimmer_has_raised_fuselage_and_large_lift_pods(self):
+    def test_heavyhauler_uses_three_low_long_freight_modules(self):
+        cargo=self.function("add_cargo_stack","add_wings")
+        special=self.function("build_special","main")
+        self.assertIn("depth=2.10",cargo)
+        self.assertIn("cargo_length=L*0.34",cargo)
+        self.assertIn("cargo_width=W*0.18",cargo)
+        self.assertIn("lane_offsets=[(i-(count-1)/2)*W*0.27 for i in range(count)]",cargo)
+        self.assertIn('name+"_cargo_corner_post"',cargo)
+        self.assertIn('name+"_cargo_top_rail"',cargo)
+        self.assertIn('(L*0.86,W*0.88,0.28),(0,0,1.06)',special)
+
+    def test_cargoskimmer_has_raised_tapered_hull_and_round_lift_nacelles(self):
         hull=self.function("build_hull_shell","base_unit")
         base=self.function("base_unit","add_beacon")
         special=self.function("build_special","main")
-        self.assertIn('"skimmer":      (0.505,0.45,0.30,0.34,0.25,0.42,0.24,0.28,0.86,2.05)',hull)
-        self.assertIn('box(name+"_skimmer_lift_pod",(0.82,0.72,0.44)',base)
-        self.assertIn('wing_z=1.78',special)
-        self.assertIn('(-L*0.15,L*0.15)',special)
-        self.assertIn('(x,side*W*0.20,1.78)',special)
+        self.assertIn('"skimmer":      (0.46,0.44,0.24,0.28,0.22,0.35,0.20,0.24,1.05,2.28)',hull)
+        self.assertIn('cylinder(name+"_skimmer_lift_pod",0.35,0.50',base)
+        self.assertIn('cabin_loc=(-L*0.19,0.0,2.66)',base)
+        self.assertIn('"skimmer":(0.36,0.34,0.88)',base)
+        self.assertIn('name+"_skimmer_windscreen"',special)
+        self.assertIn('hover_z=3.35',special)
         self.assertIn('name+"_cargo_suspension_link"',special)
-        self.assertIn('name+"_side_velocity_fin"',base)
+        self.assertNotIn('name+"_side_velocity_fin"',special)
 
-    def test_longrangeobserver_uses_larger_lift_and_sensor_mass(self):
-        base=self.function("base_unit","add_beacon")
+    def test_longrangeobserver_has_elevated_hull_and_forward_sensor_cabin(self):
         hull=self.function("build_hull_shell","base_unit")
+        base=self.function("base_unit","add_beacon")
         special=self.function("build_special","main")
-        self.assertIn('"observer":     (0.50,0.46,0.32,0.34,0.28,0.40,0.25,0.30,0.92,2.12)',hull)
-        self.assertIn('"observer":(0.78,0.62,0.44)',base)
-        self.assertIn('0.13 if style=="observer" else 0.09',base)
-        self.assertIn('name+"_observer_tower"',special)
+        self.assertIn('"observer":     (0.46,0.44,0.30,0.32,0.28,0.37,0.24,0.28,1.02,2.20)',hull)
+        self.assertIn('cabin_loc=(-L*0.18,0.035,2.50)',base)
+        self.assertIn('"observer":(0.38,0.46,0.88)',base)
+        self.assertIn('name+"_observer_cabin_windscreen"',special)
+        self.assertIn('name+"_observer_cabin_side_window"',special)
         self.assertIn('(0,0,3.65),"glass",24)',special)
+
+    def test_existing_manifest_envelopes_remain_unchanged(self):
+        block=self.function("main","build_all")
+        self.assertIn('"HeavyHauler",11.0,5.0,4.3',block)
+        self.assertIn('"CargoSkimmer",7.6,6.8,3.9',block)
+        self.assertIn('"LongRangeObserver",8.6,5.4,5.2',block)
 
 
 if __name__=="__main__":

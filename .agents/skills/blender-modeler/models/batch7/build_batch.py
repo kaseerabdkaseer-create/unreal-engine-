@@ -125,7 +125,7 @@ def build_hull_shell(name, L, W, army, shape="heavy"):
         "pathfinder":   (0.45,0.45,0.34,0.34,0.32,0.32,0.27,0.27,0.52,1.78),
         "recovery":     (0.48,0.48,0.44,0.42,0.39,0.40,0.39,0.37,0.50,1.75),
         "light":        (0.38,0.42,0.35,0.34,0.26,0.31,0.27,0.27,0.52,1.65),
-        "skimmer":      (0.505,0.45,0.30,0.34,0.25,0.42,0.24,0.28,0.86,2.05),
+        "skimmer":      (0.46,0.44,0.24,0.28,0.22,0.35,0.20,0.24,1.05,2.28),
         "builder":      (0.46,0.46,0.41,0.41,0.35,0.37,0.34,0.34,0.52,1.82),
         # Signal: distinct research, shielding, transport and observation hull proportions.
         "array":        (0.38,0.38,0.34,0.34,0.29,0.29,0.28,0.28,0.64,1.85),
@@ -135,7 +135,7 @@ def build_hull_shell(name, L, W, army, shape="heavy"):
         "coordinator":  (0.42,0.42,0.40,0.40,0.32,0.32,0.35,0.35,0.64,1.82),
         "simulation":   (0.47,0.47,0.43,0.43,0.39,0.39,0.38,0.38,0.66,1.88),
         "transport":    (0.48,0.48,0.34,0.34,0.42,0.42,0.30,0.30,0.62,1.75),
-        "observer":     (0.50,0.46,0.32,0.34,0.28,0.40,0.25,0.30,0.92,2.12),
+        "observer":     (0.46,0.44,0.30,0.32,0.28,0.37,0.24,0.28,1.02,2.20),
     }
     if shape not in profiles:
         raise ValueError("Missing role-specific hull profile: " + shape)
@@ -209,7 +209,7 @@ def base_unit(name,L,W,H,army,style):
         cabin_size=(L*0.40,W*0.48,0.76)
         cabin_loc=(-L*0.055,0.025,2.02)
         if style == "cargo":
-            cabin_loc=(0.0,-W*0.29,2.02)
+            cabin_loc=(-L*0.31,0.0,2.10)
         cabin_mat="steel"
     elif army=="rapid":
         box(name+"_light_chassis_spine",(L*0.56,W*0.40,0.22),(0,0,0.52),"dark",0.035)
@@ -253,14 +253,14 @@ def base_unit(name,L,W,H,army,style):
                 for sy in (-1,1):
                     px=sx*(L*0.5-0.43)
                     py=sy*(W*0.5-0.38)
-                    box(name+"_skimmer_lift_pod",(0.82,0.72,0.44),(px,py,0.23),"dark",0.06)
-                    ring(name+"_skimmer_lift_ring",0.31,0.055,(px,py,0.47),"cyan")
-                    beam(name+"_skimmer_lift_strut",(px,py,0.40),(px*0.55,py*0.42,1.08),
+                    cylinder(name+"_skimmer_lift_pod",0.35,0.50,(px,py,0.27),"dark",24)
+                    ring(name+"_skimmer_lift_ring",0.34,0.055,(px,py,0.55),"cyan")
+                    beam(name+"_skimmer_lift_strut",(px,py,0.48),(px*0.55,py*0.42,1.08),
                          0.12,"alloy",12)
         cabin_size=(L*0.36,W*0.42,0.70)
         cabin_loc=(-L*0.08,0.035,1.94)
         if style == "skimmer":
-            cabin_loc=(-L*0.19,0.0,2.30)
+            cabin_loc=(-L*0.19,0.0,2.66)
         cabin_mat="sand"
     else:
         # A compact suspended hull, separated from its four luminous lift pods.
@@ -285,22 +285,24 @@ def base_unit(name,L,W,H,army,style):
                      0.13 if style=="observer" else 0.09,"alloy",12)
         cabin_size=(L*0.37,W*0.44,0.72)
         cabin_loc=(-L*0.05,0.035,2.03)
+        if style == "observer":
+            cabin_loc=(-L*0.18,0.035,2.50)
         cabin_mat="glass"
 
     # Role-specific cabin proportions reinforce the primary silhouette at RTS zoom.
     cabin_profiles = {
         "anchor":(0.40,0.46,0.76),"frontshield":(0.33,0.42,0.74),
         "supportframe":(0.30,0.43,0.64),"siegering":(0.34,0.43,0.70),
-        "cargo":(0.34,0.40,0.82),"repair":(0.31,0.42,0.64),
+        "cargo":(0.30,0.42,0.90),"repair":(0.31,0.42,0.64),
         "carrier":(0.34,0.42,0.68),"airlift":(0.36,0.38,0.74),
         "courier":(0.34,0.42,0.62),"relay":(0.28,0.34,0.54),
         "flanker":(0.32,0.38,0.60),"pathfinder":(0.29,0.36,0.58),
         "recovery":(0.34,0.40,0.64),"light":(0.28,0.36,0.54),
-        "skimmer":(0.38,0.44,0.78),"builder":(0.34,0.42,0.66),
+        "skimmer":(0.36,0.34,0.88),"builder":(0.34,0.42,0.66),
         "array":(0.27,0.34,0.58),"pulse":(0.32,0.40,0.68),
         "shield":(0.34,0.42,0.70),"analyst":(0.35,0.44,0.66),
         "coordinator":(0.30,0.38,0.60),"simulation":(0.34,0.42,0.70),
-        "transport":(0.42,0.46,0.82),"observer":(0.34,0.42,0.76),
+        "transport":(0.42,0.46,0.82),"observer":(0.38,0.46,0.88),
     }
     cabin_l,cabin_w,cabin_h=cabin_profiles[style]
     cabin_size=(L*cabin_l,W*cabin_w,cabin_h)
@@ -314,11 +316,12 @@ def base_unit(name,L,W,H,army,style):
             box(name+"_upper_track_shoulder",(L*0.58,W*0.08,0.16),
                 (0,side*W*0.37,1.42),"alloy",0.025)
     elif army == "rapid":
-        for side in (-1, 1):
-            box(name+"_mobility_sponson",(L*0.28,W*0.12,0.36),
-                (side*L*0.20,side*W*0.25,1.06),"sand",0.04)
-            box(name+"_sponson_signal",(L*0.17,0.045,0.10),
-                (side*L*0.20,side*W*0.315,1.10),"cyan",0.012)
+        if style != "skimmer":
+            for side in (-1, 1):
+                box(name+"_mobility_sponson",(L*0.28,W*0.12,0.36),
+                    (side*L*0.20,side*W*0.25,1.06),"sand",0.04)
+                box(name+"_sponson_signal",(L*0.17,0.045,0.10),
+                    (side*L*0.20,side*W*0.315,1.10),"cyan",0.012)
     else:
         for side in (-1, 1):
             box(name+"_hover_hull_fairing",(L*0.24,W*0.14,0.46),
@@ -333,15 +336,19 @@ def base_unit(name,L,W,H,army,style):
     glass_mat="amber" if army=="industrial" else "blue" if army=="rapid" else "cyan"
     box(name+"_front_glass",(cabin_size[0]*0.72,0.055,0.22),
         (cabin_loc[0],cabin_front-0.015,cabin_loc[2]+0.035),glass_mat,0.012)
-    box(name+"_front_bumper",(L*0.42,0.18,0.20),(0,-W*0.26,1.08),ACCENT[army],0.025)
+    if style == "cargo":
+        box(name+"_hauler_nose_bumper",(0.26,W*0.50,0.22),(-L*0.43,0.0,0.78),"dark",0.03)
+    else:
+        box(name+"_front_bumper",(L*0.42,0.18,0.20),(0,-W*0.26,1.08),ACCENT[army],0.025)
 
     # Inset access panels and service modules follow each body's side contour.
-    for side in (-1,1):
-        x=-L*0.06
-        y=side*W*0.22
-        pod_mat="dark" if army!="rapid" else "sand"
-        box(name+"_side_service_pod",(L*0.21,W*0.12,0.38),(x,y,1.22),pod_mat,0.04)
-        box(name+"_side_status_strip",(L*0.15,0.045,0.085),(x,side*(W*0.27),1.26),ACCENT[army],0.012)
+    if style != "cargo":
+        for side in (-1,1):
+            x=-L*0.06
+            y=side*W*0.22
+            pod_mat="dark" if army!="rapid" else "sand"
+            box(name+"_side_service_pod",(L*0.21,W*0.12,0.38),(x,y,1.22),pod_mat,0.04)
+            box(name+"_side_status_strip",(L*0.15,0.045,0.085),(x,side*(W*0.27),1.26),ACCENT[army],0.012)
     return cabin_size,cabin_loc
 
 def add_beacon(name,L,W,H,xy,army,mat=None):
@@ -387,28 +394,39 @@ def add_ring_array(name,L,W,H,army,orientation="horizontal"):
         beam(name+"_orbit_spine",(0,0,1.35),(0,0,H),0.075,ACCENT[army],10)
 
 def add_cargo_stack(name,L,W,H,army,count=3):
+    """Three long cargo modules sit behind the forward cab on a wide carrier deck."""
     accent=ACCENT[army]
-    usable=H-1.20
-    depth=usable
-    xs=[(i-(count-1)/2)*L*0.30 for i in range(count)]
-    for i,x in enumerate(xs):
-        dims=(L*0.27,W*0.44,depth)
-        box(name+"_cargo_cell",dims,(x,W*0.14,1.20+depth*0.5),
-            "sand" if army=="rapid" else ("steel" if army=="industrial" else "pale"),0.075)
-        front_face_y=W*0.14-W*0.44*0.5
-        rear_face_y=W*0.14+W*0.44*0.5
-        box(name+"_cargo_band",(dims[0]*0.92,0.09,0.13),(x,front_face_y-0.015,1.35+depth*0.52),accent,0.012)
-        for z in (1.45,H-0.38):
-            beam(name+"_cargo_corner_rib",(x-dims[0]*0.43,front_face_y-0.015,z),
-                 (x+dims[0]*0.43,front_face_y-0.015,z),0.045,"alloy",8)
-        # Four full-height corner posts make each freight cell read as a framed module.
-        for dx in (-dims[0]*0.43,dims[0]*0.43):
-            for face_y in (front_face_y-0.015,rear_face_y+0.015):
-                beam(name+"_cargo_upright",(x+dx,face_y,1.30),
-                     (x+dx,face_y,H-0.12),0.055,"alloy",10)
-        # A top cross-rail reinforces the load frame without enlarging the manifest envelope.
-        beam(name+"_cargo_top_crossrail",(x-dims[0]*0.43,front_face_y-0.015,H-0.14),
-             (x+dims[0]*0.43,front_face_y-0.015,H-0.14),0.055,accent,10)
+    depth=2.10
+    cargo_x=L*0.18
+    cargo_length=L*0.34
+    cargo_width=W*0.18
+    lane_offsets=[(i-(count-1)/2)*W*0.27 for i in range(count)]
+    for lane_y in lane_offsets:
+        dims=(cargo_length,cargo_width,depth)
+        cell_loc=(cargo_x,lane_y,1.20+depth*0.5)
+        box(name+"_cargo_cell",dims,cell_loc,
+            "sand" if army=="rapid" else ("steel" if army=="industrial" else "pale"),0.095)
+        front_y=lane_y-cargo_width*0.5
+        rear_y=lane_y+cargo_width*0.5
+        left_x=cargo_x-cargo_length*0.44
+        right_x=cargo_x+cargo_length*0.44
+        front_frame_y=front_y-0.025
+        rear_frame_y=rear_y+0.025
+        # Corner posts overlap the cargo cell and are supported by the deck.
+        for x in (left_x,right_x):
+            for y in (front_frame_y,rear_frame_y):
+                beam(name+"_cargo_corner_post",(x,y,1.30),(x,y,3.22),0.055,"alloy",10)
+        for y in (front_frame_y,rear_frame_y):
+            beam(name+"_cargo_top_rail",(left_x,y,3.24),(right_x,y,3.24),0.055,accent,10)
+        for x in (left_x,right_x):
+            beam(name+"_cargo_end_rail",(x,front_frame_y,3.24),(x,rear_frame_y,3.24),
+                 0.055,"alloy",10)
+        # Large side stripe and front service panel remain readable at RTS distance.
+        box(name+"_cargo_side_band",(cargo_length*0.72,0.065,0.14),
+            (cargo_x,front_frame_y-0.015,1.62),accent,0.012)
+        box(name+"_cargo_service_panel",(0.08,cargo_width*0.56,0.30),
+            (cargo_x-cargo_length*0.5-0.015,lane_y,2.25),"dark",0.018)
+
 
 def add_wings(name,L,W,H,army,asymmetric=False,wing_z=1.28):
     """Build a real cross-body wing planform; the wing span runs across Y, not along the hull."""
@@ -544,14 +562,30 @@ def build_special(name,L,W,H,style,army):
             beam(name+"_energy_frame_brace",(x,0,1.25),(x*0.82,0,H-0.42),0.075,"alloy",10)
         box(name+"_energy_base",(L*0.42,W*0.40,0.24),(0,0,1.35),accent,0.03)
     elif style=="cargo":
-        # A three-cell load train sits on a continuous raised deck and defines the carrier silhouette.
-        box(name+"_cargo_bearing_deck",(L*0.86,W*0.64,0.28),(0,W*0.06,1.06),"dark",0.045)
+        box(name+"_cargo_bearing_deck",(L*0.86,W*0.88,0.28),(0,0,1.06),"dark",0.05)
         add_cargo_stack(name,L,W,H,army,3)
-        box(name+"_rear_loading_deck",(L*0.56,W*0.28,0.22),(0,W*0.04,1.02),"alloy",0.035)
-        for x in (-L*0.36,L*0.36):
-            beam(name+"_cargo_guard",(x,W*0.28,0.98),(x,W*0.28,H-0.14),0.065,accent,10)
-        for x in (-L*0.18,L*0.18):
-            box(name+"_cargo_lock",(L*0.12,W*0.48,0.18),(x,W*0.05,1.24),"copper",0.025)
+        box(name+"_rear_loading_deck",(L*0.16,W*0.84,0.22),(L*0.42,0,1.02),"alloy",0.035)
+        # X-facing glass on the forward operator cab; side windows sit on both flanks.
+        windscreen_x=cabin_loc[0]-cabin_size[0]*0.48
+        box(name+"_hauler_windscreen",(0.08,cabin_size[1]*0.74,0.38),
+            (windscreen_x,0,cabin_loc[2]+0.02),"glass",0.018)
+        for side in (-1,1):
+            box(name+"_hauler_side_window",(cabin_size[0]*0.30,0.065,0.30),
+                (cabin_loc[0]+cabin_size[0]*0.05,side*cabin_size[1]*0.49,cabin_loc[2]+0.02),
+                "glass",0.018)
+        # Four uprights and crossheads form a clear load-handling gantry behind the cab.
+        frame_y=W*0.43
+        frame_x_front=L*0.02
+        frame_x_rear=L*0.42
+        frame_top=H-0.18
+        for y in (-frame_y,frame_y):
+            for x in (frame_x_front,frame_x_rear):
+                beam(name+"_load_frame_post",(x,y,1.12),(x,y,frame_top),0.11,"alloy",12)
+            beam(name+"_load_frame_side_rail",(frame_x_front,y,frame_top),(frame_x_rear,y,frame_top),
+                 0.11,accent,12)
+        for x in (frame_x_front,frame_x_rear):
+            beam(name+"_load_frame_crossbar",(x,-frame_y,frame_top),(x,frame_y,frame_top),
+                 0.12,"alloy",12)
     elif style=="repair":
         add_service_crane(name,L,W,H,army)
         box(name+"_repair_bay",(L*0.36,W*0.32,0.42),(0,W*0.15,1.18),"glass",0.03)
@@ -607,13 +641,21 @@ def build_special(name,L,W,H,style,army):
     elif style=="skimmer":
         add_wings(name,L,W,H,army,wing_z=1.78)
         hover_r=min(min(L,W)*0.18,(H-1.65)*0.5)
-        hover_z=1.0+hover_r
+        hover_z=3.35
         ring(name+"_hover_loop",hover_r,0.075,(0,0,hover_z),"cyan",(90,0,0))
         for x in (-L*0.15,L*0.15):
             for side in (-1,1):
                 beam(name+"_lift_frame_strut",(x,side*W*0.12,1.50),
                      (x,side*W*0.20,1.78),0.11,"alloy",10)
-        # Cargo sits visibly below the fuselage and is held by four structural suspension links.
+        windscreen_x=cabin_loc[0]-cabin_size[0]*0.48
+        box(name+"_skimmer_windscreen",(0.08,cabin_size[1]*0.72,0.34),
+            (windscreen_x,0,cabin_loc[2]+0.02),"glass",0.018)
+        for side in (-1,1):
+            beam(name+"_cockpit_roof_rail",
+                 (cabin_loc[0]-cabin_size[0]*0.32,side*cabin_size[1]*0.47,cabin_loc[2]+cabin_size[2]*0.35),
+                 (cabin_loc[0]+cabin_size[0]*0.32,side*cabin_size[1]*0.47,cabin_loc[2]+cabin_size[2]*0.35),
+                 0.045,"alloy",8)
+        # Freight is visibly suspended below the lift hull by four support links.
         cargo_dims=(L*0.42,W*0.38,0.72)
         cargo_loc=(L*0.08,0.0,0.43)
         box(name+"_suspended_cargo",cargo_dims,cargo_loc,"sand",0.09)
@@ -674,24 +716,28 @@ def build_special(name,L,W,H,style,army):
         add_beacon(name,L,W,H,(0,W*0.18),army)
     elif style=="observer":
         add_arch(name,L,W,H,army,"y")
-        # The raised sensor deck is carried by a deeper central hull, not a thin floating slab.
         box(name+"_observer_tower_base",(L*0.34,W*0.42,0.56),(0,0,2.30),"dark",0.065)
         box(name+"_observer_tower",(L*0.20,W*0.26,1.30),(0,0,2.98),"steel",0.055)
+        windscreen_x=cabin_loc[0]-cabin_size[0]*0.48
+        box(name+"_observer_cabin_windscreen",(0.08,cabin_size[1]*0.74,0.42),
+            (windscreen_x,0,cabin_loc[2]+0.03),"glass",0.018)
         for side in (-1,1):
+            box(name+"_observer_cabin_side_window",(cabin_size[0]*0.38,0.06,0.30),
+                (cabin_loc[0]+cabin_size[0]*0.08,side*cabin_size[1]*0.49,cabin_loc[2]+0.03),
+                "glass",0.018)
             beam(name+"_observer_tower_brace",(0,side*W*0.10,2.18),
                  (0,side*W*0.13,3.45),0.09,"alloy",12)
             beam(name+"_observer_sensor_crossmember",(-L*0.21,0,3.10),(L*0.21,0,3.10),0.12,"alloy",12)
             box(name+"_observer_sensor_panel",(L*0.16,W*0.15,0.94),
                 (side*L*0.16,0,3.12),"glass",0.035)
         add_antenna_pair(name,L,W,H,army)
-        # A raised instrument hub and outer observation loop create a strong long-range profile.
-        # Seat the sensor hub into the tower top and intersect the observation-loop supports.
         cylinder(name+"_observer_sensor_hub",0.48,0.16,(0,0,3.65),"glass",24)
         obs_r=min(L,W)*0.19
         obs_z=H-0.58
         ring(name+"_observation_loop",obs_r,0.075,(0,0,obs_z),"cyan")
         for x,y in ((obs_r,0),(-obs_r,0),(0,obs_r),(0,-obs_r)):
-            beam(name+"_observation_loop_support",(x*0.55,y*0.55,3.52),(x*0.95,y*0.95,obs_z),0.10,"alloy",12)
+            beam(name+"_observation_loop_support",(x*0.55,y*0.55,3.52),
+                 (x*0.95,y*0.95,obs_z),0.10,"alloy",12)
     else:
         raise ValueError("Unknown unit style: "+style)
 
