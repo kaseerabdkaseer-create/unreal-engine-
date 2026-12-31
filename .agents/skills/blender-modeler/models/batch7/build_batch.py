@@ -106,18 +106,44 @@ def ring(name,major,minor,loc,mat,rotation=(0,0,0)):
     return obj
 
 def build_hull_shell(name, L, W, army, shape="heavy"):
-    """Create a faceted, sloped vehicle hull instead of a flat building-like plinth."""
+    """Build a role-specific, asymmetrical primary hull within the shared unit envelope."""
     profiles = {
-        "heavy": (0.43, 0.39, 0.34, 0.32, 0.52, 1.78),
-        "fast": (0.42, 0.34, 0.33, 0.28, 0.50, 1.68),
-        "hover": (0.37, 0.33, 0.31, 0.27, 0.72, 1.78),
+        # Industrial: dense armour, reinforced noses, heavy carriers and a distinct airframe.
+        "anchor":       (0.46,0.46,0.43,0.43,0.35,0.35,0.35,0.35,0.52,1.90),
+        "frontshield":  (0.41,0.49,0.40,0.43,0.24,0.37,0.29,0.34,0.52,1.88),
+        "supportframe": (0.36,0.43,0.38,0.40,0.28,0.36,0.30,0.34,0.54,1.82),
+        "siegering":    (0.48,0.48,0.45,0.45,0.39,0.39,0.40,0.40,0.54,1.96),
+        "cargo":        (0.47,0.49,0.42,0.44,0.34,0.45,0.36,0.37,0.50,1.62),
+        "repair":       (0.40,0.47,0.39,0.41,0.30,0.41,0.31,0.34,0.52,1.78),
+        "carrier":      (0.49,0.49,0.46,0.46,0.43,0.43,0.42,0.42,0.52,1.88),
+        "airlift":      (0.42,0.48,0.34,0.36,0.29,0.39,0.29,0.31,0.54,1.72),
+        # Rapid: compact scouts, elongated relay chassis, asymmetric flankers and utility bodies.
+        "courier":      (0.43,0.42,0.40,0.38,0.31,0.34,0.32,0.30,0.52,1.70),
+        "relay":        (0.49,0.45,0.32,0.33,0.42,0.36,0.26,0.28,0.50,1.62),
+        "flanker":      (0.39,0.48,0.34,0.36,0.25,0.40,0.27,0.31,0.52,1.72),
+        "pathfinder":   (0.45,0.45,0.34,0.34,0.32,0.32,0.27,0.27,0.52,1.78),
+        "recovery":     (0.48,0.48,0.44,0.42,0.39,0.40,0.39,0.37,0.50,1.75),
+        "light":        (0.38,0.42,0.35,0.34,0.26,0.31,0.27,0.27,0.52,1.65),
+        "skimmer":      (0.42,0.47,0.34,0.35,0.33,0.39,0.29,0.29,0.58,1.65),
+        "builder":      (0.46,0.46,0.41,0.41,0.35,0.37,0.34,0.34,0.52,1.82),
+        # Signal: distinct research, shielding, transport and observation hull proportions.
+        "array":        (0.38,0.38,0.34,0.34,0.29,0.29,0.28,0.28,0.64,1.85),
+        "pulse":        (0.46,0.46,0.40,0.40,0.38,0.38,0.34,0.34,0.64,1.95),
+        "shield":       (0.49,0.49,0.47,0.47,0.42,0.42,0.43,0.43,0.66,1.90),
+        "analyst":      (0.38,0.43,0.35,0.36,0.28,0.35,0.29,0.30,0.64,1.75),
+        "coordinator":  (0.42,0.42,0.40,0.40,0.32,0.32,0.35,0.35,0.64,1.82),
+        "simulation":   (0.47,0.47,0.43,0.43,0.39,0.39,0.38,0.38,0.66,1.88),
+        "transport":    (0.48,0.48,0.34,0.34,0.42,0.42,0.30,0.30,0.62,1.75),
+        "observer":     (0.44,0.48,0.34,0.36,0.30,0.40,0.28,0.30,0.64,1.85),
     }
-    bx, by, tx, ty, z0, z1 = profiles[shape]
+    if shape not in profiles:
+        raise ValueError("Missing role-specific hull profile: " + shape)
+    fbx, rbx, fby, rby, ftx, rtx, fty, rty, z0, z1 = profiles[shape]
     verts = [
-        (-L*bx, -W*by, z0), (L*bx, -W*by, z0),
-        (L*bx, W*by, z0), (-L*bx, W*by, z0),
-        (-L*tx, -W*ty, z1), (L*tx, -W*ty, z1),
-        (L*tx, W*ty, z1), (-L*tx, W*ty, z1),
+        (-L*fbx, -W*fby, z0), (L*rbx, -W*rby, z0),
+        (L*rbx, W*rby, z0), (-L*fbx, W*fby, z0),
+        (-L*ftx, -W*fty, z1), (L*rtx, -W*rty, z1),
+        (L*rtx, W*rty, z1), (-L*ftx, W*fty, z1),
     ]
     faces = [
         (3, 2, 1, 0), (4, 5, 6, 7),
@@ -135,12 +161,12 @@ def build_hull_shell(name, L, W, army, shape="heavy"):
     return obj
 
 
-def base_unit(name,L,W,H,army):
+def base_unit(name,L,W,H,army,style):
     # The three doctrines now have genuinely different mobility silhouettes.
     # No shared oversized ground plate: the hull sits on visible running gear.
     if army=="industrial":
         box(name+"_lower_chassis_spine",(L*0.62,W*0.52,0.28),(0,0,0.53),"dark",0.04)
-        build_hull_shell(name,L,W,army,"heavy")
+        build_hull_shell(name,L,W,army,style)
         # Two long, exposed tracked assemblies run along the vehicle sides.
         for side in (-1,1):
             y=side*W*0.40
@@ -158,12 +184,33 @@ def base_unit(name,L,W,H,army):
             for x in (-L*0.26,L*0.26):
                 box(name+"_track_suspension_tie",(L*0.14,W*0.30,0.18),
                     (x,side*W*0.32,0.52),"steel",0.025)
+        if style == "airlift":
+            # The airframe uses lift pads and landing skids, not a tank track assembly.
+            track_parts = (
+                name+"_track_housing", name+"_track_roller", name+"_roller_hub",
+                name+"_track_upper_guard", name+"_track_fender",
+                name+"_track_suspension_tie",
+            )
+            for obj in list(bpy.context.scene.objects):
+                if obj.name.startswith(track_parts):
+                    bpy.data.objects.remove(obj, do_unlink=True)
+            for side in (-1,1):
+                box(name+"_airlift_landing_skid",(L-0.02,0.18,0.12),
+                    (0,side*W*0.24,0.20),"dark",0.025)
+                for sx in (-1,1):
+                    for sy in (-1,1):
+                        px=sx*(L*0.5-0.25)
+                        py=sy*(W*0.5-0.20)
+                        box(name+"_airlift_lift_pad",(0.50,0.40,0.26),(px,py,0.18),"steel",0.035)
+                        ring(name+"_airlift_lift_ring",0.15,0.035,(px,py,0.32),"amber")
+                        beam(name+"_airlift_lift_strut",(px,py,0.29),(px*0.55,py*0.42,0.96),
+                             0.07,"alloy",10)
         cabin_size=(L*0.40,W*0.48,0.76)
         cabin_loc=(-L*0.055,0.025,2.02)
         cabin_mat="steel"
     elif army=="rapid":
         box(name+"_light_chassis_spine",(L*0.56,W*0.40,0.22),(0,0,0.52),"dark",0.035)
-        build_hull_shell(name,L,W,army,"fast")
+        build_hull_shell(name,L,W,army,style)
         # Two crossmembers tie both running rails into the central hull and frame.
         for x in (-L*0.26,L*0.26):
             box(name+"_suspension_crossmember",(L*0.18,W*0.80,0.24),(x,0,0.48),"dark",0.035)
@@ -171,30 +218,85 @@ def base_unit(name,L,W,H,army):
         for side in (-1,1):
             y=side*W*0.42
             box(name+"_light_running_rail",(L-0.02,W*0.12,0.19),(0,y,0.30),"sand",0.03)
-            for x in (-L*0.31,-L*0.10,L*0.10,L*0.31):
-                cylinder(name+"_light_wheel",0.22,W*0.12,(x,y,0.22),"dark",20,rotation=(90,0,0))
-                cylinder(name+"_wheel_lens",0.075,0.035,(x,side*W*0.465,0.185),"cyan",12,rotation=(90,0,0))
+            wheel_layouts = {
+                "courier":(-0.28,0.28),
+                "relay":(-0.34,-0.12,0.12,0.34),
+                "flanker":(-0.34,-0.12,0.20,0.34),
+                "pathfinder":(-0.32,0.0,0.32),
+                "recovery":(-0.34,-0.12,0.12,0.34),
+                "light":(-0.29,0.29),
+                "skimmer":(-0.30,0.30),
+                "builder":(-0.33,-0.11,0.11,0.33),
+            }
+            wheel_radii = {"courier":0.18,"relay":0.18,"flanker":0.19,"pathfinder":0.18,
+                           "recovery":0.24,"light":0.16,"skimmer":0.20,"builder":0.20}
+            for fraction in wheel_layouts[style]:
+                x=L*fraction
+                radius=wheel_radii[style]
+                cylinder(name+"_light_wheel",radius,W*0.12,(x,y,0.22),"dark",20,rotation=(90,0,0))
+                cylinder(name+"_wheel_lens",radius*0.34,0.035,(x,side*W*0.465,0.185),"cyan",12,rotation=(90,0,0))
             box(name+"_wheel_arch",(L*0.76,W*0.16,0.11),(0,side*W*0.42,0.45),"alloy",0.025)
             box(name+"_side_velocity_fin",(L*0.22,0.12,0.34),(side*L*0.22,side*W*0.28,0.98),
                 "blue",0.018,rotation=(0,side*7,side*5))
+        if style == "skimmer":
+            # CargoSkimmer is a lift craft; remove the road-wheel kit and use four connected lift pods.
+            wheel_parts = (name+"_suspension_crossmember",name+"_light_running_rail",
+                           name+"_light_wheel",name+"_wheel_lens",name+"_wheel_arch")
+            for obj in list(bpy.context.scene.objects):
+                if obj.name.startswith(wheel_parts):
+                    bpy.data.objects.remove(obj, do_unlink=True)
+            for sx in (-1,1):
+                for sy in (-1,1):
+                    px=sx*(L*0.5-0.25)
+                    py=sy*(W*0.5-0.20)
+                    box(name+"_skimmer_lift_pod",(0.50,0.40,0.24),(px,py,0.16),"dark",0.035)
+                    ring(name+"_skimmer_lift_ring",0.15,0.035,(px,py,0.29),"cyan")
+                    beam(name+"_skimmer_lift_strut",(px,py,0.27),(px*0.55,py*0.42,0.96),
+                         0.065,"alloy",10)
         cabin_size=(L*0.36,W*0.42,0.70)
         cabin_loc=(-L*0.08,0.035,1.94)
         cabin_mat="sand"
     else:
         # A compact suspended hull, separated from its four luminous lift pods.
         box(name+"_hover_keel",(L*0.52,W*0.46,0.22),(0,0,0.78),"dark",0.04)
-        build_hull_shell(name,L,W,army,"hover")
+        build_hull_shell(name,L,W,army,style)
+        lift_profiles = {
+            "array":(0.44,0.34,0.22),"pulse":(0.68,0.40,0.26),
+            "shield":(0.76,0.52,0.30),"analyst":(0.40,0.30,0.22),
+            "coordinator":(0.56,0.40,0.26),"simulation":(0.64,0.46,0.28),
+            "transport":(0.72,0.42,0.28),"observer":(0.46,0.34,0.24),
+        }
+        pod_l,pod_w,pod_h=lift_profiles[style]
+        core_r=min(pod_l,pod_w)*0.30
         for side in (-1,1):
             for fore in (-1,1):
-                x=side*(L*0.5-0.29)
-                y=fore*(W*0.5-0.23)
-                box(name+"_hover_pod",(0.58,0.46,0.24),(x,y,0.12),"steel",0.04)
-                cylinder(name+"_hover_core",0.17,0.26,(x,y,0.22),"glass",16)
-                ring(name+"_hover_halo",0.20,0.04,(x,y,0.31),"cyan")
-                beam(name+"_hover_link",(x,y,0.27),(x*0.52,y*0.40,0.96),0.09,"alloy",10)
+                x=side*(L*0.5-pod_l*0.5)
+                y=fore*(W*0.5-pod_w*0.5)
+                box(name+"_hover_pod",(pod_l,pod_w,pod_h),(x,y,pod_h*0.5),"steel",0.04)
+                cylinder(name+"_hover_core",core_r,pod_h,(x,y,pod_h*0.70),"glass",16)
+                ring(name+"_hover_halo",core_r*1.22,0.04,(x,y,pod_h+0.07),"cyan")
+                beam(name+"_hover_link",(x,y,pod_h+0.04),(x*0.52,y*0.40,0.96),0.09,"alloy",10)
         cabin_size=(L*0.37,W*0.44,0.72)
         cabin_loc=(-L*0.05,0.035,2.03)
         cabin_mat="glass"
+
+    # Role-specific cabin proportions reinforce the primary silhouette at RTS zoom.
+    cabin_profiles = {
+        "anchor":(0.40,0.46,0.76),"frontshield":(0.33,0.42,0.74),
+        "supportframe":(0.30,0.43,0.64),"siegering":(0.34,0.43,0.70),
+        "cargo":(0.27,0.36,0.56),"repair":(0.31,0.42,0.64),
+        "carrier":(0.34,0.42,0.68),"airlift":(0.36,0.38,0.74),
+        "courier":(0.34,0.42,0.62),"relay":(0.28,0.34,0.54),
+        "flanker":(0.32,0.38,0.60),"pathfinder":(0.29,0.36,0.58),
+        "recovery":(0.34,0.40,0.64),"light":(0.28,0.36,0.54),
+        "skimmer":(0.30,0.38,0.60),"builder":(0.34,0.42,0.66),
+        "array":(0.27,0.34,0.58),"pulse":(0.32,0.40,0.68),
+        "shield":(0.34,0.42,0.70),"analyst":(0.35,0.44,0.66),
+        "coordinator":(0.30,0.38,0.60),"simulation":(0.34,0.42,0.70),
+        "transport":(0.42,0.46,0.82),"observer":(0.30,0.38,0.62),
+    }
+    cabin_l,cabin_w,cabin_h=cabin_profiles[style]
+    cabin_size=(L*cabin_l,W*cabin_w,cabin_h)
 
     # Doctrine-specific structural masses enlarge the actual hull read,
     # rather than relying on rings, masts or colour to imply vehicle identity.
@@ -379,7 +481,7 @@ def add_antenna_pair(name,L,W,H,army):
 def build_special(name,L,W,H,style,army):
     mk.reset_scene()
     make_materials("FRONTLINE_Q4_UNITS_"+army+"_"+name,army)
-    base_unit(name,L,W,H,army)
+    base_unit(name,L,W,H,army,style)
     accent=ACCENT[army]
 
     if style=="anchor":
