@@ -2824,11 +2824,7 @@ def apply_asset_quality_pass(name, folder, mesh_objects):
 
 
 def build_asset_review_sheet(name, folder, mesh_objects):
-    """Render a fixed 8-view clay sheet for architecture/environment and support vehicles only."""
-    # Q4 review covers buildings, static environment and non-combat service vehicles.
-    if folder == VEHICLES and name not in ("Surveyor", "Engineer"):
-        return None
-
+    """Render a fixed 8-view clay sheet for every building, vehicle and environment asset."""
     skill_scripts = os.path.abspath(os.path.join(
         os.path.dirname(__file__), "..", "..", ".agents", "skills",
         "blender-modeler", "scripts"
