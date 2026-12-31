@@ -35,7 +35,7 @@ concurrency:
 
 jobs:
   build-q4-preview:
-    if: \${{ inputs.confirm_android_sdk_licenses == true && inputs.confirm_preview_only == true }}
+    if: ${{ github.event_name == 'push' || (inputs.confirm_android_sdk_licenses == true && inputs.confirm_preview_only == true) }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -114,10 +114,10 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: FRONTLINE-Q4-24-Phone-Pack
-          path: \${{ runner.temp }}/q4-pack-artifact
-          repository: \${{ github.repository }}
-          run-id: \${{ steps.pack.outputs.run_id }}
-          github-token: \${{ github.token }}
+          path: ${{ runner.temp }}/q4-pack-artifact
+          repository: ${{ github.repository }}
+          run-id: ${{ steps.pack.outputs.run_id }}
+          github-token: ${{ github.token }}
 
       - name: Extract and validate the Q4 phone pack archive
         shell: bash
