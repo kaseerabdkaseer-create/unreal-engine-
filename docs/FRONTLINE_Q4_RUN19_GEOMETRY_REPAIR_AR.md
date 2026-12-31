@@ -19,7 +19,7 @@ Run18 proved CargoSkimmer passes the current scripted geometry envelope. HeavyHa
 
 - Narrowed and recentered HeavyHauler rear loading deck within the declared envelope.
 - Moved cargo bands/ribs to the calculated front face of their cargo cells with a small intentional overlap.
-- Extended cargo cells 0.06 m down into the bearing deck to create real contact.
+- The first contact adjustment mistakenly added 0.06 m to cargo-cell height rather than moving the cells down. Run19 caught the resulting 0.06 m height-envelope overrun; that adjustment was rejected.
 - Shifted LongRangeObserver sensor panels inboard so they intersect the raised tower; added a structural cross-member under them.
 - Started observation-loop supports inside the tower volume and extended them into the ring tube.
 
@@ -36,3 +36,19 @@ Run19 is limited to the same three prototype models. Accept geometry only if:
 - no floating parts remain.
 
 Then inspect Clay and Shaded RTS views. No full Q4 generation, GLB integration or APK is authorized by this prototype pass.
+
+## Run19 result and HeavyHauler correction
+
+The completed Run19 job results were:
+- CargoSkimmer: 0 errors, 0 warnings; passed.
+- LongRangeObserver: 0 errors, 0 warnings; passed.
+- HeavyHauler: all connectivity errors and the width overrun were fixed, leaving one dimensional error only: Z = 4.36 m versus 4.30 m expected.
+
+Root cause: the cargo-cell height had been set to `usable + 0.06`, while its lower face remained at 1.20 m. This raised the upper face by 0.06 m instead of seating the cargo cell onto the loading deck.
+
+Correction in the next revision:
+- Restore cargo-cell height to `usable`.
+- Move the cell base from Z 1.20 m to Z 1.12 m; the loading deck top is Z 1.13 m, creating 0.01 m of deliberate overlap while keeping the cargo-cell top below the approved height envelope.
+- Add a regression assertion that guards both the base position and the original height envelope.
+
+Re-run only counts as a pass when HeavyHauler reports zero geometry errors/warnings and exactly matches its expected 11.0 × 5.0 × 4.3 m envelope within the configured tolerance. The other two prototypes retain their Run19 green geometry status but still require visual approval.
