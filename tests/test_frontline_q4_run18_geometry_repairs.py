@@ -64,10 +64,12 @@ class Q4PrototypeSilhouetteTests(unittest.TestCase):
         self.assertIn('(0,0,3.65),"glass",24)',special)
 
     def test_existing_manifest_envelopes_remain_unchanged(self):
-        block=self.function("main","build_all")
-        self.assertIn('"HeavyHauler",11.0,5.0,4.3',block)
-        self.assertIn('"CargoSkimmer",7.6,6.8,3.9',block)
-        self.assertIn('"LongRangeObserver",8.6,5.4,5.2',block)
+        start=self.source.index("UNITS = {")
+        end=self.source.index("\ndef main():",start)
+        block=self.source[start:end]
+        self.assertIn('("HeavyHauler",11.0,5.0,4.3,"cargo")',block)
+        self.assertIn('("CargoSkimmer",7.6,6.8,3.9,"skimmer")',block)
+        self.assertIn('("LongRangeObserver",8.6,5.4,5.2,"observer")',block)
 
 
 if __name__=="__main__":
