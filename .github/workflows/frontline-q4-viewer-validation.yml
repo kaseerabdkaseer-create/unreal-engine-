@@ -1,0 +1,56 @@
+name: FRONTLINE Q4 Viewer Source Validation
+
+on:
+  push:
+    branches:
+      - feature/android-preview-q4-24-units
+    paths:
+      - "AndroidPreview/**"
+      - "tools/build_q4_android_catalog.py"
+      - ".github/workflows/frontline-q4-viewer-validation.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: frontline-q4-viewer-validation
+  cancel-in-progress: true
+
+jobs:
+  validate-viewer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feature/android-preview-q4-24-units
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate Q4 viewer labels, roster and source script
+        shell: bash
+        run: |
+          set -euo pipefail
+          grep -q 'EXPECTED_ASSET_COUNT = 24' AndroidPreview/web/src/main.js
+          grep -q 'data-filter="industrial"' AndroidPreview/app/src/main/assets/index.html
+          grep -q 'data-filter="rapid"' AndroidPreview/app/src/main/assets/index.html
+          grep -q 'data-filter="signal"' AndroidPreview/app/src/main/assets/index.html
+          grep -q '24 وحدة ثلاثية الأبعاد' AndroidPreview/app/src/main/assets/index.html
+          python -m py_compile tools/build_q4_android_catalog.py
+          echo "FRONTLINE_Q4_VIEWER_SOURCE=PASS"
+
+      - name: Bundle Three.js with the exact app dependencies
+        working-directory: AndroidPreview/web
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --no-audit --no-fund
+          npm run build
+          test -s ../app/src/main/assets/js/app.bundle.js
+          echo "FRONTLINE_Q4_THREEJS_BUNDLE=PASS"
