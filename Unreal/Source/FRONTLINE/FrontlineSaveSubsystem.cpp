@@ -515,7 +515,7 @@ bool UFrontlineSaveSubsystem::LoadGame(
         {
             Unit = World->SpawnActor<AFrontlineSurveyorUnit>(
                 AFrontlineSurveyorUnit::StaticClass(),
-                UnitRestoreLocation,
+                Record.Location,
                 Record.Rotation,
                 SpawnParameters);
         }
