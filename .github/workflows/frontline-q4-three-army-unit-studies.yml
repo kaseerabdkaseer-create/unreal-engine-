@@ -31,6 +31,14 @@ jobs:
           - army: signal
     steps:
       - uses: actions/checkout@v4
+      - name: Verify Blender modeler helper modules
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s .agents/skills/blender-modeler/scripts/modelkit.py
+          test -s .agents/skills/blender-modeler/scripts/check_geometry.py
+          test -s .agents/skills/blender-modeler/scripts/render_views.py
+
       - name: Run FRONTLINE Q4 source regression tests
         shell: bash
         run: |
