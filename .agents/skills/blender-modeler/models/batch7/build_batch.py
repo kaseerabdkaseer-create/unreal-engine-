@@ -281,15 +281,25 @@ def base_unit(name,L,W,H,army,style):
             for obj in list(bpy.context.scene.objects):
                 if obj.name.startswith(wheel_parts):
                     bpy.data.objects.remove(obj, do_unlink=True)
-            # Two large transverse lift nacelles are seated into the wing roots.
-            for side in (-1,1):
-                px=L*0.10
-                py=side*W*0.31
-                cylinder(name+"_skimmer_lift_pod",0.42,1.04,(px,py,1.68),"dark",24,
-                         rotation=(90,0,0))
-                ring(name+"_skimmer_lift_ring",0.39,0.055,
-                     (px,side*(W*0.31+0.53),1.68),"cyan",(90,0,0))
-                beam(name+"_skimmer_lift_strut",(px,py,1.02),(px,py,1.42),0.13,"alloy",12)
+            # Four ducted lift fans sit into the wings. Each pod overlaps the
+            # wing volume so the fan hardware is structurally connected.
+            for fore in (-1,1):
+                for side in (-1,1):
+                    px=fore*L*0.13
+                    py=side*W*0.34
+                    box(name+"_skimmer_lift_nacelle",(0.78,0.78,0.56),
+                        (px,py,1.94),"dark",0.085)
+                    ring(name+"_skimmer_lift_guard",0.34,0.06,
+                         (px,py,2.235),"alloy")
+                    cylinder(name+"_skimmer_lift_fan_hub",0.15,0.11,
+                             (px,py,2.24),"cyan",20)
+                    for blade_index in range(4):
+                        angle=blade_index*90.0
+                        a=math.radians(angle)
+                        bx=px+math.cos(a)*0.15
+                        by=py+math.sin(a)*0.15
+                        box(name+"_skimmer_lift_fan_blade",(0.095,0.38,0.035),
+                            (bx,by,2.30),"steel",0.012,rotation=angle)
         cabin_size=(L*0.36,W*0.42,0.70)
         cabin_loc=(-L*0.08,0.035,1.94)
         if style == "skimmer":
@@ -341,7 +351,7 @@ def base_unit(name,L,W,H,army,style):
         "courier":(0.34,0.42,0.62),"relay":(0.28,0.34,0.54),
         "flanker":(0.32,0.38,0.60),"pathfinder":(0.29,0.36,0.58),
         "recovery":(0.34,0.40,0.64),"light":(0.28,0.36,0.54),
-        "skimmer":(0.40,0.40,1.00),"builder":(0.34,0.42,0.66),
+        "skimmer":(0.46,0.44,1.14),"builder":(0.34,0.42,0.66),
         "array":(0.27,0.34,0.58),"pulse":(0.32,0.40,0.68),
         "shield":(0.34,0.42,0.70),"analyst":(0.35,0.44,0.66),
         "coordinator":(0.30,0.38,0.60),"simulation":(0.34,0.42,0.70),
@@ -777,7 +787,7 @@ def build_special(name,L,W,H,style,army):
         add_arch(name,L,W,H,army,"y")
         box(name+"_observer_dorsal_deck",(L*0.44,W*0.40,0.48),(L*0.10,0,2.23),"dark",0.06)
         box(name+"_observer_tower_base",(L*0.38,W*0.46,0.60),(0,0,2.50),"dark",0.065)
-        box(name+"_observer_tower",(L*0.22,W*0.28,1.28),(0,0,3.30),"steel",0.055)
+        box(name+"_observer_tower",(L*0.22,W*0.28,1.50),(0,0,3.30),"steel",0.055)
         # Side observation windows are embedded just inside both tapered hull flanks.
         for side in (-1,1):
             box(name+"_observer_cabin_side_window",(cabin_size[0]*0.38,0.06,0.36),
@@ -789,8 +799,21 @@ def build_special(name,L,W,H,style,army):
             box(name+"_observer_sensor_panel",(L*0.18,W*0.16,0.82),
                 (side*L*0.17,0,3.42),"glass",0.035)
         add_antenna_pair(name,L,W,H,army)
-        cylinder(name+"_observer_sensor_hub",0.50,0.18,(0,0,3.86),"glass",24)
-        obs_r=min(L,W)*0.19
+        cylinder(name+"_observer_sensor_hub",0.54,0.20,(0,0,4.02),"glass",28)
+        # Two broad sensor sails form a readable raised crown rather than a thin mast.
+        for side in (-1,1):
+            sail_x=side*0.94
+            beam(name+"_observer_crown_brace",(0,0,3.74),
+                 (sail_x,0,4.18),0.11,"alloy",12)
+            box(name+"_observer_sensor_sail",(1.50,0.20,0.72),
+                (sail_x,0,4.20),"steel",0.055)
+            box(name+"_observer_sensor_sail_face",(1.24,0.045,0.50),
+                (sail_x,-0.125,4.20),"cyan",0.018)
+            box(name+"_observer_sensor_sail_frame",(1.60,0.24,0.82),
+                (sail_x,0,4.20),"alloy",0.025)
+        beam(name+"_observer_crown_crossbar",(-1.72,0,4.12),
+             (1.72,0,4.12),0.10,"alloy",12)
+        obs_r=min(L,W)*0.23
         obs_z=H-0.58
         ring(name+"_observation_loop",obs_r,0.075,(0,0,obs_z),"cyan")
         for x,y in ((obs_r,0),(-obs_r,0),(0,obs_r),(0,-obs_r)):
