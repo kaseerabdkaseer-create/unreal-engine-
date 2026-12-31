@@ -251,8 +251,8 @@ def base_unit(name,L,W,H,army,style):
                     bpy.data.objects.remove(obj, do_unlink=True)
             for sx in (-1,1):
                 for sy in (-1,1):
-                    px=sx*(L*0.5-0.43)
-                    py=sy*(W*0.5-0.38)
+                    px=sx*(L*0.5-0.395)
+                    py=sy*(W*0.5-0.395)
                     cylinder(name+"_skimmer_lift_pod",0.35,0.50,(px,py,0.27),"dark",24)
                     ring(name+"_skimmer_lift_ring",0.34,0.055,(px,py,0.55),"cyan")
                     beam(name+"_skimmer_lift_strut",(px,py,0.48),(px*0.55,py*0.42,1.08),
@@ -281,7 +281,7 @@ def base_unit(name,L,W,H,army,style):
                 box(name+"_hover_pod",(pod_l,pod_w,pod_h),(x,y,pod_h*0.5),"steel",0.04)
                 cylinder(name+"_hover_core",core_r,pod_h,(x,y,pod_h*0.70),"glass",16)
                 ring(name+"_hover_halo",core_r*1.22,0.04,(x,y,pod_h+0.07),"cyan")
-                beam(name+"_hover_link",(x,y,pod_h+0.04),(x*0.52,y*0.40,1.15),
+                beam(name+"_hover_link",(x,y,pod_h+0.04),(x*0.45,y*0.34,0.82),
                      0.13 if style=="observer" else 0.09,"alloy",12)
         cabin_size=(L*0.37,W*0.44,0.72)
         cabin_loc=(-L*0.05,0.035,2.03)
@@ -577,7 +577,7 @@ def build_special(name,L,W,H,style,army):
         frame_y=W*0.43
         frame_x_front=L*0.02
         frame_x_rear=L*0.42
-        frame_top=H-0.18
+        frame_top=H-0.12
         for y in (-frame_y,frame_y):
             for x in (frame_x_front,frame_x_rear):
                 beam(name+"_load_frame_post",(x,y,1.12),(x,y,frame_top),0.11,"alloy",12)
@@ -641,8 +641,8 @@ def build_special(name,L,W,H,style,army):
     elif style=="skimmer":
         add_wings(name,L,W,H,army,wing_z=1.78)
         hover_r=min(min(L,W)*0.18,(H-1.65)*0.5)
-        hover_z=3.35
-        ring(name+"_hover_loop",hover_r,0.075,(0,0,hover_z),"cyan",(90,0,0))
+        hover_z=2.55
+        ring(name+"_hover_loop",hover_r,0.075,(L*0.24,0,hover_z),"cyan",(90,0,0))
         for x in (-L*0.15,L*0.15):
             for side in (-1,1):
                 beam(name+"_lift_frame_strut",(x,side*W*0.12,1.50),

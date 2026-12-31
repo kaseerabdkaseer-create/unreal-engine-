@@ -27,6 +27,7 @@ class Q4PrototypeSilhouetteTests(unittest.TestCase):
         self.assertIn('name+"_hauler_side_window"',special)
         self.assertIn('name+"_load_frame_post"',special)
         self.assertIn('name+"_load_frame_crossbar"',special)
+        self.assertIn('frame_top=H-0.12',special)
 
     def test_heavyhauler_uses_three_low_long_freight_modules(self):
         cargo=self.function("add_cargo_stack","add_wings")
@@ -45,10 +46,13 @@ class Q4PrototypeSilhouetteTests(unittest.TestCase):
         special=self.function("build_special","main")
         self.assertIn('"skimmer":      (0.46,0.44,0.24,0.28,0.22,0.35,0.20,0.24,1.05,2.28)',hull)
         self.assertIn('cylinder(name+"_skimmer_lift_pod",0.35,0.50',base)
+        self.assertIn('px=sx*(L*0.5-0.395)',base)
+        self.assertIn('py=sy*(W*0.5-0.395)',base)
         self.assertIn('cabin_loc=(-L*0.19,0.0,2.66)',base)
         self.assertIn('"skimmer":(0.36,0.34,0.88)',base)
         self.assertIn('name+"_skimmer_windscreen"',special)
-        self.assertIn('hover_z=3.35',special)
+        self.assertIn('hover_z=2.55',special)
+        self.assertIn('(L*0.24,0,hover_z)',special)
         self.assertIn('name+"_cargo_suspension_link"',special)
         self.assertNotIn('name+"_side_velocity_fin"',special)
 
@@ -61,6 +65,7 @@ class Q4PrototypeSilhouetteTests(unittest.TestCase):
         self.assertIn('"observer":(0.38,0.46,0.88)',base)
         self.assertIn('name+"_observer_cabin_windscreen"',special)
         self.assertIn('name+"_observer_cabin_side_window"',special)
+        self.assertIn('(x*0.45,y*0.34,0.82)',base)
         self.assertIn('(0,0,3.65),"glass",24)',special)
 
     def test_existing_manifest_envelopes_remain_unchanged(self):
