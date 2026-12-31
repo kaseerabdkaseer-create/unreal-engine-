@@ -141,6 +141,13 @@ jobs:
           print("FRONTLINE_Q4_PHONE_PACK_INPUT=PASS", counts)
           PY
 
+      - name: Check the Q4 catalog adapter syntax
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/build_q4_android_catalog.py
+          echo "FRONTLINE_Q4_ANDROID_CATALOG_SCRIPT=PASS"
+
       - name: Install Q4 GLB models and faction catalog in the reused viewer
         shell: bash
         run: |
