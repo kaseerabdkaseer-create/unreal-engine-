@@ -40,8 +40,17 @@
 - `frontline-terrain-worldbuilding`: الجبال والوديان والممرات وLandscape وPCG وقابلية اللعب.
 - `frontline-world-art` و`frontline-blender-asset-production`: هوية البيئة والمجسمات وPBR والمراجعة.
 - `blender-modeler`: إنتاج المجسمات وقياسها ومراجعة الزوايا.
-- `frontline-game-quality` و`gamedev-performance`: فحوص البناء والأداء.
+- `frontline-unreal-quality` و`unreal-packaging` و`gamedev-performance`: فحوص Unreal والبناء والأداء.
+- `frontline-system-architecture` و`frontline-game-quality`: مهارتان قديمتان خاصتان بـGodot 4.8؛ لا تُستخدم تعليماتهما البرمجية أو إجراءات الجودة مع Unreal.
 - `frontline-rts-controls` و`frontline-mobile-ui-ux`: تحكم RTS وواجهة الهاتف.
+
+## مهارات FRONTLINE الخاصة بـUnreal 5.9
+
+- `.agents/skills/frontline-unreal-system-architecture/SKILL.md`: بديل Unreal لمهارة architecture القديمة؛ يحدد حدود Subsystems وActors وGC والحفظ والأنظمة.
+- `.agents/skills/frontline-unreal-quality/SKILL.md`: بديل Unreal لمهارة game-quality القديمة؛ يحدد بوابات C++ Compile وPIE وUAT وAndroid Device QA.
+- `frontline-system-architecture` و`frontline-game-quality` يحتويان إرشادات Godot 4.8؛ احتُفظ بهما كسجل تاريخي فقط ولا يُستخدمان لإنتاج Unreal.
+- `frontline-localization` يحتفظ بمتطلبات اللغة والاتجاه RTL/LTR، لكن آلية Godot Autoload فيه لا تنطبق على Unreal.
+- `game-mechanics-design` و`game-systems-design` و`game-balance` و`gamedev-performance` مهارات تصميم/تحليل عامة، وتُستخدم دون نسخ أمثلتها الخاصة بأي محرك.
 
 ## ترتيب الاستخدام
 
@@ -50,7 +59,7 @@
 3. تحكم الهاتف والكمبيوتر: اقرأ `unreal-enhanced-input` مع `frontline-rts-controls` و`frontline-mobile-ui-ux`.
 4. ذكاء الوحدات: اقرأ `unreal-behavior-trees` مع `frontline-tactical-ai`؛ لا تضف BT وStateTree معاً دون سبب.
 5. المؤثرات: اقرأ `unreal-niagara` مع `gamedev-performance`، وحدد CPU/GPU بالقياس.
-6. الحزم: اقرأ `unreal-packaging` مع `frontline-game-quality`. فحص GitHub لا يساوي Compile أو APK مثبتاً ومجرباً.
+6. الجودة والحزم: اقرأ `frontline-unreal-quality` مع `unreal-packaging` و`gamedev-performance`. فحص GitHub لا يساوي Compile أو APK مثبتاً ومجرباً.
 7. الجبال والخرائط: اقرأ `frontline-terrain-worldbuilding` و`frontline-world-art`.
 
 ## سياسة التوافق
