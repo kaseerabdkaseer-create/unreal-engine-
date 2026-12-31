@@ -331,6 +331,9 @@ def build_special(name,L,W,H,style,army):
         add_service_crane(name,L,W,H,army)
         box(name+"_repair_bay",(L*0.36,W*0.32,0.42),(0,W*0.15,1.18),"glass",0.03)
         for x in (-L*0.15,L*0.15):
+            # The beacon sits above the repair bay; add a slim support mast so
+            # the upper detail is physically connected to the main structure.
+            beam(name+"_service_beacon_mast",(x,W*0.15,1.40),(x,W*0.15,H-0.245),0.065,"alloy",8)
             cylinder(name+"_service_beacon",0.13,0.25,(x,W*0.15,H-0.12),accent,16)
     elif style=="carrier":
         add_lattice(name,L,W,H,army)
