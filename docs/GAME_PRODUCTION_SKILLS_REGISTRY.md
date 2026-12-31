@@ -51,3 +51,8 @@
 - A beauty render is not proof of gameplay readability.
 - A 30/60 FPS target is not met until it is measured on the target device.
 - No feature is complete without the player-facing behaviour, failure path, save impact and touch path being verified.
+
+
+## Local development handoff — 31 December 2026
+
+The high-spec Windows laptop is the primary local Unreal 5.9 development machine. See docs/FRONTLINE_LAPTOP_ONBOARDING_AND_HANDOFF_AR.md for the step-by-step clone, toolchain, compile, art-branch separation, physics/economy/AI sequence and Git synchronization rules. Read AGENTS.md and the router before any game-development task.
