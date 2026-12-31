@@ -47,7 +47,7 @@ class Q4PrototypeSilhouetteTests(unittest.TestCase):
         hull=self.function("build_hull_shell","base_unit")
         base=self.function("base_unit","add_beacon")
         special=self.function("build_special","main")
-        self.assertIn('"skimmer":      (0.46,0.44,0.24,0.28,0.22,0.35,0.20,0.24,1.10,2.42)',hull)
+        self.assertIn('"skimmer":      (0.50,0.50,0.24,0.28,0.22,0.35,0.20,0.24,1.10,2.42)',hull)
         self.assertIn('def add_wings(name,L,W,H,army,asymmetric=False,wing_z=1.28,thickness=0.26):',self.source)
         self.assertIn('add_wings(name,L,W,H,army,wing_z=1.86,thickness=0.42)',special)
         self.assertIn('cylinder(name+"_skimmer_lift_pod",0.42,1.04',base)
@@ -60,6 +60,9 @@ class Q4PrototypeSilhouetteTests(unittest.TestCase):
         self.assertNotIn('name+"_hover_loop"',special)
         self.assertNotIn('hover_z=',special)
         self.assertIn('name+"_cargo_suspension_link"',special)
+        self.assertIn('name+"_skimmer_landing_foot"',special)
+        self.assertIn('name+"_skimmer_landing_strut"',special)
+        self.assertIn('side*W*0.4625',self.source)
         self.assertNotIn('name+"_side_velocity_fin"',special)
 
     def test_longrangeobserver_has_elevated_hull_and_forward_sensor_cabin(self):
@@ -77,6 +80,8 @@ class Q4PrototypeSilhouetteTests(unittest.TestCase):
         self.assertIn('name+"_observer_keel_riser"',base)
         self.assertIn('(x*0.30,y*0.22,1.25),0.13,"alloy",12)',base)
         self.assertIn('name+"_observer_mission_fairing"',base)
+        self.assertIn('(L*0.12,side*W*0.38,1.62)',base)
+        self.assertIn('side*(W*0.38+W*0.075)',base)
         self.assertIn('name+"_observer_sensor_panel"',base)
         self.assertIn('name+"_observer_dorsal_deck"',special)
         self.assertIn('name+"_observer_tower_base",(L*0.38,W*0.46,0.60)',special)

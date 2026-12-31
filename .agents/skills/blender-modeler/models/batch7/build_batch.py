@@ -125,7 +125,7 @@ def build_hull_shell(name, L, W, army, shape="heavy"):
         "pathfinder":   (0.45,0.45,0.34,0.34,0.32,0.32,0.27,0.27,0.52,1.78),
         "recovery":     (0.48,0.48,0.44,0.42,0.39,0.40,0.39,0.37,0.50,1.75),
         "light":        (0.38,0.42,0.35,0.34,0.26,0.31,0.27,0.27,0.52,1.65),
-        "skimmer":      (0.46,0.44,0.24,0.28,0.22,0.35,0.20,0.24,1.10,2.42),
+        "skimmer":      (0.50,0.50,0.24,0.28,0.22,0.35,0.20,0.24,1.10,2.42),
         "builder":      (0.46,0.46,0.41,0.41,0.35,0.37,0.34,0.34,0.52,1.82),
         # Signal: distinct research, shielding, transport and observation hull proportions.
         "array":        (0.38,0.38,0.34,0.34,0.29,0.29,0.28,0.28,0.64,1.85),
@@ -303,9 +303,9 @@ def base_unit(name,L,W,H,army,style):
             # Broad mission fairings overlap the central hull and stay inside the width envelope.
             for side in (-1,1):
                 box(name+"_observer_mission_fairing",(L*0.30,W*0.16,0.66),
-                    (L*0.12,side*W*0.405,1.62),"steel",0.06)
+                    (L*0.12,side*W*0.38,1.62),"steel",0.06)
                 box(name+"_observer_sensor_panel",(L*0.18,0.055,0.22),
-                    (L*0.12,side*(W*0.405+W*0.075),1.74),"cyan",0.014)
+                    (L*0.12,side*(W*0.38+W*0.075),1.74),"cyan",0.014)
         lift_profiles = {
             "array":(0.44,0.34,0.22),"pulse":(0.68,0.40,0.26),
             "shield":(0.76,0.52,0.30),"analyst":(0.40,0.30,0.22),
@@ -512,7 +512,7 @@ def add_wings(name,L,W,H,army,asymmetric=False,wing_z=1.28,thickness=0.26):
         wing.data.materials.append(M["alloy"] if side<0 else M[accent])
         mk.finish(wing,bevel=0.055,segments=3,angle=35)
         box(name+"_wing_tip",(L*0.12,W*0.075,0.34),
-            (L*0.05+tip_shift,side*W*0.455,wing_z+0.08),accent,0.025)
+            (L*0.05+tip_shift,side*W*0.4625,wing_z+0.08),accent,0.025)
         beam(name+"_wing_support",(0,side*W*0.10,1.05),
              (0,side*W*0.35,1.25),0.09,"alloy",10)
     add_beacon(name,L,W,H,(0,W*0.12),army)
@@ -692,6 +692,18 @@ def build_special(name,L,W,H,style,army):
             box(name+"_side_fin",(L*0.10,W*0.16,0.70),(x,W*0.26,1.18),"alloy",0.025)
     elif style=="skimmer":
         add_wings(name,L,W,H,army,wing_z=1.86,thickness=0.42)
+        # Four deployable landing feet connect the wing structure to the ground.
+        # Their pads establish the model's zero-height datum without lowering its cargo.
+        for fore in (-1,1):
+            for side in (-1,1):
+                foot_x=fore*L*0.36
+                foot_y=side*W*0.36
+                box(name+"_skimmer_landing_foot",(0.46,0.38,0.14),
+                    (foot_x,foot_y,0.07),"dark",0.035)
+                wing_x=fore*L*0.18
+                wing_y=side*W*0.38
+                beam(name+"_skimmer_landing_strut",(foot_x,foot_y,0.14),
+                     (wing_x,wing_y,1.65),0.11,"alloy",12)
         for x in (-L*0.15,L*0.15):
             for side in (-1,1):
                 beam(name+"_lift_frame_strut",(x,side*W*0.12,1.50),
