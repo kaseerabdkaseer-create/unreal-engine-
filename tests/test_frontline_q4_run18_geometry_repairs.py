@@ -107,7 +107,7 @@ class Q4PrototypeSilhouetteTests(unittest.TestCase):
 
     def test_rapid_side_fin_sponson_and_service_pods_overlap_the_hull(self):
         base=self.function("base_unit","add_beacon")
-        self.assertIn('side*W*0.31,0.98)',base)
+        self.assertIn('fin_z=0.78 if style=="recovery" else 0.98',base)
         self.assertIn('(side*L*0.20,side*W*0.29,1.06)',base)
         self.assertIn('fin_z=0.78 if style=="recovery" else 0.98',base)
         self.assertIn('(side*L*0.22,side*W*0.31,fin_z)',base)
