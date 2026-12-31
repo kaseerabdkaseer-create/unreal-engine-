@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
-const EXPECTED_ASSET_COUNT = 64;
+const EXPECTED_ASSET_COUNT = 24;
 const canvas = document.getElementById("scene-canvas");
 const viewport = document.getElementById("viewport");
 const list = document.getElementById("asset-list");
@@ -127,10 +127,10 @@ function disposeModel(object) {
 }
 
 function categoryLabel(item) {
-  if (item.legacy) return "مبنى سابق · LEGACY";
-  if (item.type === "building") return "مبنى";
-  if (item.type === "vehicle") return "وحدة / مركبة";
-  return "عنصر بيئي";
+  if (item.type === "industrial") return "الفصيل الصناعي · INDUSTRIAL";
+  if (item.type === "rapid") return "فصيل الحركة السريعة · RAPID";
+  if (item.type === "signal") return "فصيل الإشارة والتقنية · SIGNAL";
+  return "وحدة FRONTLINE";
 }
 
 function renderList() {
