@@ -145,3 +145,12 @@
 - المرحلة 1 (الوحدات الـ24) **ما زالت مفتوحة**. النجاح الهندسي وحده لا يغلقها.
 - تقرير الأدلة والقرار: [FRONTLINE_Q4_RUN16_VISUAL_REVIEW_AR.md](FRONTLINE_Q4_RUN16_VISUAL_REVIEW_AR.md).
 - لا تبدأ المرحلة التالية من الدمج أو التصدير الإنتاجي حتى تصبح silhouettes الـ24 مميزة من كاميرا RTS، ثم تُستكمل بوابات GLB وUnreal وAndroid.
+
+
+## تحديث Run17 — 31 كانون الأول 2026
+
+- Run17 workflow 52936812347 انتهى بالفشل في الوظائف الثلاث.
+- الهندسة: Industrial 5/8 Passed، Signal 5/8، Rapid 0/8؛ المجموع 10/24 Passed و14/24 Failed.
+- المراجعة البصرية لمجموعة صور RTS-distance تؤكد 0/24 Approved؛ ما تزال الهياكل تبدو منخفضة/كتلية ومتشابهة داخل العقيدة.
+- الأصول تبقى على فرع الفن كدراسات تشخيصية؛ لا Unreal import ولا دمج.
+- التقرير الكامل الذي يحتوي status لكل وحدة وسبب الفشل: FRONTLINE_Q4_RUN17_FULL_VISUAL_AND_GEOMETRY_REVIEW_AR.md.
