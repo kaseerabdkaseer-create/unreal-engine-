@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Source guards for Q4 Run18 HeavyHauler and LongRangeObserver geometry repairs."""
+"""Source guards for Q4 prototype geometry and role-specific silhouette revisions."""
 from pathlib import Path
 import unittest
 
@@ -39,13 +39,40 @@ class Q4Run18GeometryRepairTests(unittest.TestCase):
 
     def test_observer_sensor_panels_overlap_tower(self):
         block=self.function("build_special","main")
-        self.assertIn("side*L*0.145,0,3.12",block)
+        self.assertIn("(L*0.16,W*0.15,0.94)",block)
         self.assertIn("observer_sensor_crossmember",block)
+        self.assertIn("observer_sensor_hub",block)
 
     def test_observation_loop_supports_start_inside_tower_and_reach_loop(self):
         block=self.function("build_special","main")
-        self.assertIn("(x*0.55,y*0.55,3.42),(x*0.95,y*0.95,obs_z)",block)
+        self.assertIn("(x*0.55,y*0.55,3.52),(x*0.95,y*0.95,obs_z)",block)
         self.assertNotIn("(x*0.92,y*0.92,obs_z)",block)
+
+    def test_heavyhauler_cab_is_forward_of_freight_cells(self):
+        base=self.function("base_unit","add_beacon")
+        cabins=self.function("build_special","main")
+        self.assertIn('if style == "cargo":\n            cabin_loc=(0.0,-W*0.29,2.02)',base)
+        self.assertIn('"cargo":(0.34,0.40,0.82)',cabins)
+        self.assertIn('for face_y in (front_face_y-0.015,rear_face_y+0.015)',self.function("add_cargo_stack","add_wings"))
+        self.assertIn('name+"_cargo_upright"',self.function("add_cargo_stack","add_wings"))
+
+    def test_cargoskimmer_has_raised_fuselage_and_large_lift_pods(self):
+        hull=self.function("build_hull_shell","base_unit")
+        base=self.function("base_unit","add_beacon")
+        special=self.function("build_special","main")
+        self.assertIn('"skimmer":      (0.52,0.45,0.30,0.34,0.25,0.42,0.24,0.28,0.86,2.05)',hull)
+        self.assertIn('box(name+"_skimmer_lift_pod",(0.82,0.72,0.44)',base)
+        self.assertIn('wing_z=1.78',special)
+        self.assertIn('name+"_cargo_suspension_link"',special)
+
+    def test_longrangeobserver_uses_larger_lift_and_sensor_mass(self):
+        base=self.function("base_unit","add_beacon")
+        hull=self.function("build_hull_shell","base_unit")
+        special=self.function("build_special","main")
+        self.assertIn('"observer":     (0.50,0.46,0.32,0.34,0.28,0.40,0.25,0.30,0.92,2.12)',hull)
+        self.assertIn('"observer":(0.78,0.62,0.44)',base)
+        self.assertIn('0.13 if style=="observer" else 0.09',base)
+        self.assertIn('name+"_observer_tower"',special)
 
 
 if __name__=="__main__":

@@ -33,6 +33,11 @@ jobs:
             prototype: LongRangeObserver
     steps:
       - uses: actions/checkout@v4
+      - name: Run FRONTLINE Q4 source regression tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s tests -p 'test_frontline_q4_run18_geometry_repairs.py' -v
       - name: Install project-pinned Blender and headless rendering dependencies
         shell: bash
         run: |
