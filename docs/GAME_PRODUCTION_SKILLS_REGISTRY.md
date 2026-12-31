@@ -7,7 +7,8 @@
 - `.agents/skills/frontline-game-production/SKILL.md` — vertical-slice workflow, feature scope, handoff and release honesty.
 - `.agents/skills/game-mechanics-design/SKILL.md` — choose mechanics from player decisions and intended experience.
 - `.agents/skills/game-systems-design/SKILL.md` — model core/meta loops, state, feedback and interacting systems.
-- `.agents/skills/frontline-system-architecture/SKILL.md` — subsystem ownership, data contracts, lifecycle and save migration.
+- `.agents/skills/frontline-unreal-system-architecture/SKILL.md` — Unreal 5.9 subsystem lifetimes, state ownership, GC safety and save migration. (Use this for the production project.)
+- `.agents/skills/frontline-system-architecture/SKILL.md` — legacy Godot 4.8 architecture reference only; not valid Unreal implementation guidance.
 
 ## 2. Classic RTS controls and presentation
 - `.agents/skills/frontline-rts-controls/SKILL.md` — mixed selection, command intent, formations, control groups and input arbitration.
@@ -30,17 +31,25 @@
 
 ## 5. Mobile delivery and verification
 - `.agents/skills/gamedev-performance/SKILL.md` — screen-space detail, draw calls, LODs, instancing and profiling.
-- `.agents/skills/frontline-game-quality/SKILL.md` — source checks, Unreal compile, editor review, Android build and device tests.
+- `.agents/skills/frontline-unreal-quality/SKILL.md` — source contracts, real Unreal compile, PIE, Android package, device, save and performance evidence.
+- `.agents/skills/frontline-game-quality/SKILL.md` — legacy Godot 4.8 quality reference only; not an Unreal build or QA procedure.
 - `.agents/skills/frontline-localization/SKILL.md` — Arabic RTL and English LTR parity.
+
+## Engine compatibility notes
+
+- This repository's production runtime is Unreal Engine 5.9. The old `frontline-system-architecture` and `frontline-game-quality` skills contain Godot 4.8-specific APIs/workflows and must not be used to implement or verify Unreal code.
+- Their Unreal replacements are `frontline-unreal-system-architecture` and `frontline-unreal-quality`.
+- `frontline-localization` is useful for requirements (Arabic RTL/English LTR, persistence, mixed-direction text), but its Godot autoload details are legacy; implement the requirements through Unreal localization, FText and the project's actual UI stack.
+- `game-mechanics-design`, `game-systems-design`, `game-balance` and `gamedev-performance` are engine-agnostic: use their design methods, not engine APIs.
 
 ## Required order of use
 
 1. Read production + mechanics + systems skills before changing the core loop.
 2. Read RTS controls + mobile UI + camera skills before changing battlefield interaction or framing.
-3. Read AI + architecture skills before adding unit domains, orders, fog, rival logic or save fields.
+3. Read `frontline-tactical-ai` + `frontline-unreal-system-architecture` + `unreal-cpp-gameplay` before adding unit domains, orders, fog, rival logic or save fields.
 4. Read art direction + procedural modelling + texture + animation + lighting skills before producing final assets.
 5. Read balance skill before changing economic rates, capacity, unit costs or match pacing.
-6. Read performance + game-quality + localization skills before calling a phase ready for Android.
+6. Read `gamedev-performance` + `frontline-unreal-quality` + `unreal-packaging` before calling a phase ready for Android. Use `frontline-localization` for English/Arabic product requirements only; its Godot autoload instructions do not apply to Unreal.
 
 ## Universal acceptance rule
 
