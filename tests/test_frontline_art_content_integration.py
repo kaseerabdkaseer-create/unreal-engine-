@@ -259,6 +259,19 @@ class FrontlineArtContentIntegrationTests(unittest.TestCase):
         self.assertIn('len(manifest["assets"]) == 64', self.workflow)
         self.assertIn('name: frontline-original-blender-assets', self.workflow)
 
+    def test_every_one_of_64_assets_gets_an_individual_eight_view_review(self):
+        review_builder = function_source(
+            self.generator, self.tree, "build_asset_review_sheet"
+        )
+        self.assertIn("review_views.run(", review_builder)
+        self.assertIn("sheet_name=filename", review_builder)
+        self.assertNotIn("return None", review_builder)
+        self.assertNotIn('name not in ("Surveyor", "Engineer")', review_builder)
+        self.assertIn("build_asset_review_sheet(name, folder, built_meshes)", self.generator)
+        self.assertIn("expected_review_count = 64", self.workflow)
+        self.assertIn("review_count != 64", self.workflow)
+        self.assertIn("Per-asset eight-view review sheets: {review_count} (all 64 assets).", self.workflow)
+
 
     def test_primary_vehicle_hull_uses_production_material_and_finish_helpers(self):
         block = function_source(self.generator, self.tree, "make_vehicle_primary_hull")
