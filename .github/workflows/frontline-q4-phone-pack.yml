@@ -12,7 +12,7 @@ on:
       source_sha:
         description: Commit SHA used by the Q4 three-army model study run
         required: true
-        default: "4e0b6ca8dd7fbe3707bd5a50e85a119eed7a1"
+        default: "4e0b6ca8dd7fbe3707bd3a70182ab4d2aa01cf1e"
 
 permissions:
   contents: read
@@ -48,7 +48,7 @@ jobs:
         id: source
         shell: bash
         env:
-          DEFAULT_SOURCE_SHA: "4e0b6ca8dd7fbe3707bd5a50e85a119eed7a1"
+          DEFAULT_SOURCE_SHA: "4e0b6ca8dd7fbe3707bd3a70182ab4d2aa01cf1e"
           INPUT_SOURCE_SHA: \${{ github.event.inputs.source_sha }}
         run: |
           set -euo pipefail
