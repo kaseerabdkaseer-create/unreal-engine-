@@ -125,7 +125,7 @@ def build_hull_shell(name, L, W, army, shape="heavy"):
         "pathfinder":   (0.45,0.45,0.34,0.34,0.32,0.32,0.27,0.27,0.52,1.78),
         "recovery":     (0.48,0.48,0.44,0.42,0.39,0.40,0.39,0.37,0.50,1.75),
         "light":        (0.38,0.42,0.35,0.34,0.26,0.31,0.27,0.27,0.52,1.65),
-        "skimmer":      (0.52,0.45,0.30,0.34,0.25,0.42,0.24,0.28,0.86,2.05),
+        "skimmer":      (0.505,0.45,0.30,0.34,0.25,0.42,0.24,0.28,0.86,2.05),
         "builder":      (0.46,0.46,0.41,0.41,0.35,0.37,0.34,0.34,0.52,1.82),
         # Signal: distinct research, shielding, transport and observation hull proportions.
         "array":        (0.38,0.38,0.34,0.34,0.29,0.29,0.28,0.28,0.64,1.85),
@@ -244,7 +244,8 @@ def base_unit(name,L,W,H,army,style):
         if style == "skimmer":
             # CargoSkimmer is a lift craft; remove the road-wheel kit and use four connected lift pods.
             wheel_parts = (name+"_suspension_crossmember",name+"_light_running_rail",
-                           name+"_light_wheel",name+"_wheel_lens",name+"_wheel_arch")
+                           name+"_light_wheel",name+"_wheel_lens",name+"_wheel_arch",
+                           name+"_side_velocity_fin")
             for obj in list(bpy.context.scene.objects):
                 if obj.name.startswith(wheel_parts):
                     bpy.data.objects.remove(obj, do_unlink=True)
@@ -608,10 +609,10 @@ def build_special(name,L,W,H,style,army):
         hover_r=min(min(L,W)*0.18,(H-1.65)*0.5)
         hover_z=1.0+hover_r
         ring(name+"_hover_loop",hover_r,0.075,(0,0,hover_z),"cyan",(90,0,0))
-        for x in (-L*0.24,L*0.24):
+        for x in (-L*0.15,L*0.15):
             for side in (-1,1):
                 beam(name+"_lift_frame_strut",(x,side*W*0.12,1.50),
-                     (x,side*W*0.20,1.60),0.10,"alloy",10)
+                     (x,side*W*0.20,1.78),0.11,"alloy",10)
         # Cargo sits visibly below the fuselage and is held by four structural suspension links.
         cargo_dims=(L*0.42,W*0.38,0.72)
         cargo_loc=(L*0.08,0.0,0.43)
@@ -684,7 +685,8 @@ def build_special(name,L,W,H,style,army):
                 (side*L*0.16,0,3.12),"glass",0.035)
         add_antenna_pair(name,L,W,H,army)
         # A raised instrument hub and outer observation loop create a strong long-range profile.
-        cylinder(name+"_observer_sensor_hub",0.48,0.16,(0,0,H-0.95),"glass",24)
+        # Seat the sensor hub into the tower top and intersect the observation-loop supports.
+        cylinder(name+"_observer_sensor_hub",0.48,0.16,(0,0,3.65),"glass",24)
         obs_r=min(L,W)*0.19
         obs_z=H-0.58
         ring(name+"_observation_loop",obs_r,0.075,(0,0,obs_z),"cyan")

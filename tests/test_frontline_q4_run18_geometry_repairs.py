@@ -60,10 +60,13 @@ class Q4Run18GeometryRepairTests(unittest.TestCase):
         hull=self.function("build_hull_shell","base_unit")
         base=self.function("base_unit","add_beacon")
         special=self.function("build_special","main")
-        self.assertIn('"skimmer":      (0.52,0.45,0.30,0.34,0.25,0.42,0.24,0.28,0.86,2.05)',hull)
+        self.assertIn('"skimmer":      (0.505,0.45,0.30,0.34,0.25,0.42,0.24,0.28,0.86,2.05)',hull)
         self.assertIn('box(name+"_skimmer_lift_pod",(0.82,0.72,0.44)',base)
         self.assertIn('wing_z=1.78',special)
+        self.assertIn('(-L*0.15,L*0.15)',special)
+        self.assertIn('(x,side*W*0.20,1.78)',special)
         self.assertIn('name+"_cargo_suspension_link"',special)
+        self.assertIn('name+"_side_velocity_fin"',base)
 
     def test_longrangeobserver_uses_larger_lift_and_sensor_mass(self):
         base=self.function("base_unit","add_beacon")
@@ -73,6 +76,7 @@ class Q4Run18GeometryRepairTests(unittest.TestCase):
         self.assertIn('"observer":(0.78,0.62,0.44)',base)
         self.assertIn('0.13 if style=="observer" else 0.09',base)
         self.assertIn('name+"_observer_tower"',special)
+        self.assertIn('(0,0,3.65),"glass",24)',special)
 
 
 if __name__=="__main__":
