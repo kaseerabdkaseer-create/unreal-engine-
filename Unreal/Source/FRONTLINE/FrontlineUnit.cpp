@@ -22,13 +22,13 @@ AFrontlineUnit::AFrontlineUnit()
     Durability = CreateDefaultSubobject<UFrontlineDurabilityComponent>(TEXT("Durability"));
     VisualMesh->SetGenerateOverlapEvents(false);
 
-    static ConstructorHelpers::FObjectFinder<UStaticMesh> BlockoutMesh(
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> DefaultBlockoutAsset(
         TEXT("/Engine/BasicShapes/Cube.Cube"));
 
-    if (BlockoutMesh.Succeeded())
+    if (DefaultBlockoutAsset.Succeeded())
     {
-        this->BlockoutMesh = BlockoutMesh.Object;
-        VisualMesh->SetStaticMesh(BlockoutMesh.Object);
+        this->BlockoutMesh = DefaultBlockoutAsset.Object;
+        VisualMesh->SetStaticMesh(DefaultBlockoutAsset.Object);
     }
 
     static ConstructorHelpers::FObjectFinder<UStaticMesh> SurveyorAsset(TEXT("/Game/FRONTLINE/Vehicles/SM_Surveyor.SM_Surveyor"));
