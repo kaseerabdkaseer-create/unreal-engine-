@@ -82,7 +82,7 @@ Run311 رفع 58 لوحة ثمانية مناظير فقط، وليس 64:
 - إضافة اختبار مصدر يثبت أن جميع الأصول الـ64 تحصل على مراجعة فردية.
 - Run312 يعيد توليد الحزمة نفسها ويجب أن يثبت وجود 64 ملف `*_8view.png` فعلياً.
 
-**Run312:** [52944392735](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52944392735) — Queued عند تسجيل هذه الوثيقة.
+**Run312:** [52944392735](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52944392735) — بدأ التنفيذ؛ عند آخر فحص اجتاز Checkout وتثبيت Blender، وكان في خطوة توليد النماذج والمراجعات، ولم تظهر Artifacts بعد.
 
 ## 5. بوابة الاعتماد
 
