@@ -260,5 +260,13 @@ class FrontlineArtContentIntegrationTests(unittest.TestCase):
         self.assertIn('name: frontline-original-blender-assets', self.workflow)
 
 
+    def test_primary_vehicle_hull_uses_production_material_and_finish_helpers(self):
+        block = function_source(self.generator, self.tree, "make_vehicle_primary_hull")
+        self.assertIn("finish_obj(obj, body_mat, bevel=0.14)", block)
+        self.assertNotIn("mk.finish(", block)
+        self.assertNotRegex(block, r"\\bM\\s*\\[")
+        self.assertIn("MATS[material]", function_source(self.generator, self.tree, "finish_obj"))
+
+
 if __name__ == "__main__":
     unittest.main()
