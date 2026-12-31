@@ -152,6 +152,12 @@ def base_unit(name,L,W,H,army):
                 cylinder(name+"_roller_hub",0.105,W*0.035,(x,side*W*0.482,0.205),"amber",12,rotation=(90,0,0))
             box(name+"_track_upper_guard",(L-0.02,W*0.14,0.12),(0,side*W*0.42,0.55),"alloy",0.025)
             box(name+"_track_fender",(L*0.88,W*0.05,0.10),(0,side*W*0.45,0.64),"steel",0.02)
+            # Structural suspension ties overlap both the tapered hull and the
+            # side track assembly; this prevents each track from becoming a
+            # disconnected mesh island in the geometry audit.
+            for x in (-L*0.26,L*0.26):
+                box(name+"_track_suspension_tie",(L*0.14,W*0.38,0.18),
+                    (x,side*W*0.32,0.52),"steel",0.025)
         cabin_size=(L*0.34,W*0.43,0.54)
         cabin_loc=(-L*0.075,0.025,1.49)
         cabin_mat="steel"
@@ -334,11 +340,15 @@ def add_side_pods(name,L,W,H,army,count=2):
         box(name+"_auxiliary_pod",(L*0.17,W*0.18,0.72),(x,y,1.05),
             "dark" if army!="rapid" else "sand",0.04)
         box(name+"_pod_lens",(L*0.10,0.06,0.24),(x,y-W*0.09,1.05),ACCENT[army],0.012)
-        beam(name+"_pod_link",(x*0.72,y*0.65,1.0),(x,y,1.05),0.05,"alloy",8)
+        # The link begins inside the central hull and finishes well inside the
+        # auxiliary pod, avoiding a barely-touching decorative connector.
+        beam(name+"_pod_link",(x*0.35,y*0.35,1.02),(x*0.90,y*0.90,1.05),0.075,"alloy",8)
 
 def add_antenna_pair(name,L,W,H,army):
     for x in (-L*0.19,L*0.19):
-        beam(name+"_antenna_stem",(x,W*0.10,1.35),(x,W*0.10,H-0.08),0.05,"alloy",8)
+        # Extend the mast into the hull roof so both antenna assemblies share
+        # a real structural connection with the main body.
+        beam(name+"_antenna_stem",(x,W*0.10,1.10),(x,W*0.10,H-0.08),0.05,"alloy",8)
         loop_z=H-0.48
         ring(name+"_antenna_loop",0.24,0.04,(x,W*0.10,loop_z),ACCENT[army],(90,0,0))
         for dx, dz in ((0.24,0),(-0.24,0),(0,0.24),(0,-0.24)):
@@ -425,6 +435,8 @@ def build_special(name,L,W,H,style,army):
         add_beacon(name,L,W,H,(0,W*0.18),army)
         for x in (-L*0.24,L*0.24):
             box(name+"_light_rail",(L*0.10,W*0.12,H-1.30),(x,0.02,(H+1.30)*0.5),accent,0.025)
+            beam(name+"_light_rail_mount",(x,0.02,1.08),(x,0.02,(H+1.30)*0.5+0.12),
+                 0.065,"alloy",8)
         for x in (-L*0.16,L*0.16):
             box(name+"_side_fin",(L*0.10,W*0.16,0.70),(x,W*0.26,1.18),"alloy",0.025)
     elif style=="skimmer":
