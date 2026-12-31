@@ -234,9 +234,9 @@ class FrontlineArtContentIntegrationTests(unittest.TestCase):
         self.assertIn('"movement_domain": "air"', self.generator)
 
     def test_initial_hero_art_pass_is_locked_by_source_contract(self):
-        self.assertIn("def create_surface_texture(name, color, size=512):", self.generator)
-        self.assertIn("create_surface_texture(_material_name, _material_color, 512)", self.generator)
-        self.assertIn('"texture_resolution_px": 512', self.generator)
+        self.assertIn("def create_surface_texture(name, color, size=BASE_COLOR_RESOLUTION):", self.generator)
+        self.assertIn("create_surface_texture(_material_name, _material_color, BASE_COLOR_RESOLUTION)", self.generator)
+        self.assertIn('"texture_resolution_px": BASE_COLOR_RESOLUTION', self.generator)
 
         checks = {
             "make_workshop": ("Workshop_roof_vent_louvre", "Workshop_bay_bolt", "Workshop_service_pipe"),
@@ -251,11 +251,39 @@ class FrontlineArtContentIntegrationTests(unittest.TestCase):
             for token in tokens:
                 self.assertIn(token, block, f"{function_name} missing {token}")
 
+    def test_support_vehicles_have_role_specific_large_silhouette_masses(self):
+        role_geometry = {
+            "make_bulwark": (
+                "Bulwark_armoured_plough",
+                "Bulwark_plough_hydraulic_ram",
+                "Bulwark_segmented_reactive_sponson",
+            ),
+            "make_aegis": (
+                "Aegis_radar_dish_face",
+                "Aegis_radar_dish_rim",
+                "Aegis_sensor_bridge",
+            ),
+            "make_vanguard": (
+                "Vanguard_front_glazing",
+                "Vanguard_command_gallery_support",
+                "Vanguard_side_comms_pod",
+            ),
+            "make_skyguard": (
+                "Skyguard_radar_yoke",
+                "Skyguard_radar_active_face",
+                "Skyguard_sensor_pod_rim",
+            ),
+        }
+        for function_name, tokens in role_geometry.items():
+            block = function_source(self.generator, self.tree, function_name)
+            for token in tokens:
+                self.assertIn(token, block, f"{function_name} missing role silhouette feature {token}")
+
     def test_interchange_importer_and_pipeline_require_all_64_assets(self):
         self.assertIn('if len(records) != 64:', self.importer)
         self.assertIn('len(imported_paths) != 64 or len(preview_paths) != 64', self.importer)
         self.assertIn('"environment": "Environment"', self.importer)
-        self.assertIn('entry.get("texture_resolution_px") == 512', self.workflow)
+        self.assertIn('entry.get("texture_resolution_px") == 1024', self.workflow)
         self.assertIn('len(manifest["assets"]) == 64', self.workflow)
         self.assertIn('name: frontline-original-blender-assets', self.workflow)
 

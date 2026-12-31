@@ -2036,31 +2036,117 @@ def make_sentinel():
 
 def make_bulwark():
     make_vehicle("Bulwark", "sand", 3.8, 6.6, 1.8, "hazard", False)
-    box("Bulwark_front_bumper", (0, -3.35, 1.3), (4.0, 0.35, 0.65), "alloy", 0.08)
-    for x in (-1.6, 1.6):
-        box("Bulwark_side_reactive_panel", (x, 0.0, 2.0), (0.3, 3.8, 1.0), "concrete", 0.08)
+
+    # A broad angled assault plough gives Bulwark a heavy front silhouette
+    # rather than making it read as a larger copy of the Sentinel hull.
+    blade = box("Bulwark_armoured_plough", (0.0, -3.02, 1.56),
+                (3.72, 0.34, 0.92), "dark", 0.10)
+    blade.rotation_euler[0] = math.radians(-11.0)
+    box("Bulwark_plough_face", (0.0, -3.215, 1.58),
+        (3.35, 0.08, 0.58), "concrete", 0.055)
+    box("Bulwark_plough_upper_ridge", (0.0, -3.22, 2.08),
+        (3.62, 0.15, 0.13), "alloy", 0.025)
+    for x in (-1.28, -0.43, 0.43, 1.28):
+        box("Bulwark_plough_reinforcement", (x, -3.27, 1.60),
+            (0.075, 0.055, 0.56), "hazard", 0.012)
+    for side in (-1.0, 1.0):
+        beam("Bulwark_plough_hydraulic_ram",
+             (side * 1.20, -2.32, 1.38), (side * 1.58, -3.04, 1.88),
+             0.12, "alloy", 12)
+        cyl("Bulwark_plough_hinge", (side * 1.58, -3.02, 1.88),
+            0.18, 0.30, "steel", 16, rotation=(0, math.pi / 2.0, 0))
+        for index, y in enumerate((-1.20, 0.10, 1.40)):
+            z = (1.88, 2.02, 1.88)[index]
+            box("Bulwark_segmented_reactive_sponson",
+                (side * 1.72, y, z), (0.42, 1.05, 1.10),
+                "concrete", 0.085)
+            box("Bulwark_sponson_edge",
+                (side * 1.94, y, z), (0.055, 0.82, 0.78),
+                "sand", 0.025)
 
 def make_aegis():
     make_vehicle("Aegis", "blue", 3.0, 5.8, 1.5, "cyan", False)
-    for x in (-0.9, 0.9):
-        box("Aegis_radar_array", (x, 0.8, 3.6), (0.35, 0.25, 1.0), "alloy", 0.04)
-        torus("Aegis_radar_loop", (x, 0.8, 4.15), 0.38, 0.04, "cyan")
+
+    # Twin elevated dish arrays make the electronic-support role readable
+    # from the top and three-quarter views, not only from close-up details.
+    box("Aegis_sensor_bridge", (0.0, 0.82, 3.02),
+        (2.35, 1.95, 0.38), "dark", 0.075)
+    box("Aegis_rear_processor", (0.0, 1.86, 2.92),
+        (1.75, 0.90, 0.62), "steel", 0.09)
+    for side in (-1.0, 1.0):
+        x = side * 0.86
+        beam("Aegis_dish_pylon", (x, 0.78, 3.12), (x, 0.78, 3.70),
+             0.095, "alloy", 12)
+        box("Aegis_dish_backplate", (x, 0.92, 4.02),
+            (1.05, 0.18, 1.05), "steel", 0.07)
+        cyl("Aegis_radar_dish_face", (x, 0.78, 4.02),
+            0.56, 0.14, "glass", 28, rotation=(math.pi / 2.0, 0.0, 0.0))
+        torus("Aegis_radar_dish_rim", (x, 0.68, 4.02),
+              0.60, 0.075, "cyan", rotation=(math.pi / 2.0, 0.0, 0.0))
+        beam("Aegis_dish_feed_arm", (x, 0.68, 4.02), (x, 0.34, 4.02),
+             0.055, "alloy", 10)
+        cyl("Aegis_dish_feed", (x, 0.28, 4.02), 0.12, 0.18,
+            "light", 16, rotation=(math.pi / 2.0, 0.0, 0.0))
+    beam("Aegis_transverse_sensor_link", (-1.18, 0.78, 3.66),
+         (1.18, 0.78, 3.66), 0.11, "alloy", 12)
 
 def make_vanguard():
-    # A field command/support carrier with a raised sensor mast and relay array.
+    # Elevated command gallery, broad glazing and side communications pods
+    # make this a mobile command carrier rather than another low support tank.
     make_vehicle("Vanguard", "blue", 3.5, 6.4, 1.7, "cyan", False)
-    box("Vanguard_command_module", (0, 0.25, 3.0), (2.35, 2.1, 0.9), "steel", 0.14)
-    box("Vanguard_roof_panel", (0, 0.25, 3.5), (1.9, 1.8, 0.16), "alloy", 0.04)
-    beam("Vanguard_signal_mast", (0, 0.7, 3.5), (0, 0.7, 5.2), 0.055, "cyan")
-    for x in (-0.75, 0.75):
-        torus("Vanguard_relay_loop", (x, 0.25, 3.85), 0.42, 0.04, "light")
-    box("Vanguard_rear_service_panel", (0, 2.8, 2.35), (1.8, 0.18, 0.9), "hazard", 0.03)
+    box("Vanguard_command_module", (0.0, 0.18, 3.08),
+        (2.72, 2.52, 1.12), "steel", 0.15)
+    box("Vanguard_front_glazing_frame", (0.0, -1.12, 3.12),
+        (2.46, 0.16, 0.78), "alloy", 0.045)
+    box("Vanguard_front_glazing", (0.0, -1.215, 3.13),
+        (2.18, 0.045, 0.56), "glass", 0.018)
+    box("Vanguard_roof_panel", (0.0, 0.18, 3.69),
+        (2.98, 2.74, 0.17), "dark", 0.045)
+    for side in (-1.0, 1.0):
+        x = side * 1.18
+        for y in (-0.62, 0.80):
+            beam("Vanguard_command_gallery_support",
+                 (x, y, 2.62), (x, y, 3.52), 0.085, "alloy", 10)
+        box("Vanguard_side_comms_pod", (side * 1.35, 0.86, 3.35),
+            (0.42, 0.92, 0.66), "dark", 0.06)
+        box("Vanguard_side_comms_glass", (side * 1.36, 0.86, 3.36),
+            (0.045, 0.58, 0.35), "cyan", 0.015)
+        beam("Vanguard_relay_upright", (x, 0.78, 3.52),
+             (x, 0.78, 4.48), 0.055, "alloy", 10)
+        torus("Vanguard_relay_loop", (x, 0.78, 4.18), 0.38, 0.04, "light")
+    beam("Vanguard_signal_mast", (0.0, 0.78, 3.65),
+         (0.0, 0.78, 5.20), 0.06, "cyan", 12)
+    beam("Vanguard_signal_crossbar", (-0.82, 0.78, 4.78),
+         (0.82, 0.78, 4.78), 0.055, "alloy", 10)
+    box("Vanguard_rear_service_panel", (0.0, 2.8, 2.35),
+        (1.8, 0.18, 0.9), "hazard", 0.03)
 
 def make_skyguard():
     make_vehicle("Skyguard", "steel", 3.2, 6.0, 1.55, "light", False)
-    for x in (-1.15, 1.15):
-        cyl("Skyguard_sensor_pod", (x, 0.1, 3.65), 0.32, 1.0, "hazard", 12)
-    box("Skyguard_radar_panel", (0, 1.35, 3.6), (1.7, 0.2, 0.65), "cyan", 0.04)
+
+    # A raised radar yoke and cross-body array establish a different,
+    # unmistakable sensor-defence profile while staying inside the old bounds.
+    for side in (-1.0, 1.0):
+        x = side * 1.10
+        cyl("Skyguard_sensor_pod", (x, 0.10, 3.58),
+            0.40, 1.08, "hazard", 20)
+        torus("Skyguard_sensor_pod_rim", (x, 0.10, 4.13),
+              0.36, 0.055, "alloy")
+        beam("Skyguard_radar_yoke", (x, 0.88, 2.95),
+             (x, 0.88, 4.34), 0.085, "alloy", 12)
+        beam("Skyguard_array_diagonal", (x, 0.88, 3.58),
+             (side * 0.94, 1.26, 4.34), 0.07, "steel", 10)
+    box("Skyguard_radar_crossbeam", (0.0, 1.28, 4.34),
+        (2.56, 0.22, 0.20), "alloy", 0.04)
+    box("Skyguard_radar_panel", (0.0, 1.40, 4.55),
+        (2.36, 0.12, 0.78), "steel", 0.06)
+    box("Skyguard_radar_active_face", (0.0, 1.474, 4.55),
+        (1.88, 0.035, 0.48), "cyan", 0.018)
+    box("Skyguard_array_top_cap", (0.0, 1.40, 4.99),
+        (2.20, 0.18, 0.10), "dark", 0.025)
+    for x in (-0.92, 0.0, 0.92):
+        box("Skyguard_array_segment", (x, 1.505, 4.55),
+            (0.065, 0.035, 0.58), "alloy", 0.012)
 
 def make_wraith():
     # Original VTOL reconnaissance aircraft. The nose points toward -Y and the
