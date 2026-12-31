@@ -16,6 +16,8 @@ UNIT_CPP = ROOT / "Unreal" / "Source" / "FRONTLINE" / "FrontlineUnit.cpp"
 UNIT_HEADER = ROOT / "Unreal" / "Source" / "FRONTLINE" / "FrontlineUnit.h"
 IMPORTER = ROOT / "Unreal" / "BuildScripts" / "import_frontline_glb_assets.py"
 BLENDER_WORKFLOW = ROOT / ".github" / "workflows" / "frontline-blender-assets.yml"
+EDITOR_WORKFLOW = ROOT / ".github" / "workflows" / "frontline-editor-cloud-build.yml"
+ANDROID_WORKFLOW = ROOT / ".github" / "workflows" / "frontline-android-build.yml"
 
 
 def read(path: Path) -> str:
@@ -69,6 +71,8 @@ class FrontlineArtContentIntegrationTests(unittest.TestCase):
         cls.unit_header = read(UNIT_HEADER)
         cls.importer = read(IMPORTER)
         cls.workflow = read(BLENDER_WORKFLOW)
+        cls.editor_workflow = read(EDITOR_WORKFLOW)
+        cls.android_workflow = read(ANDROID_WORKFLOW)
 
     def test_asset_registry_is_47_building_meshes_8_units_9_environment(self):
         buildings = registry_names(self.tree, "BUILDING_GENERATORS")
@@ -258,6 +262,24 @@ class FrontlineArtContentIntegrationTests(unittest.TestCase):
         self.assertIn('entry.get("texture_resolution_px") == 512', self.workflow)
         self.assertIn('len(manifest["assets"]) == 64', self.workflow)
         self.assertIn('name: frontline-original-blender-assets', self.workflow)
+
+    def test_unreal_editor_and_android_workflows_share_the_64_asset_contract(self):
+        # The Editor workflow defaults to the verified Run311 artifact, but allows
+        # an explicit newer successful art-pipeline run at manual dispatch.
+        self.assertIn("inputs.asset_run_id || '52937976742'", self.editor_workflow)
+        self.assertIn('len(manifest.get("assets", [])) == 64', self.editor_workflow)
+        self.assertIn('get("type") == "building") == 47', self.editor_workflow)
+        self.assertIn('get("type") == "vehicle") == 8', self.editor_workflow)
+        self.assertIn('get("type") == "environment") == 9', self.editor_workflow)
+        self.assertIn("FRONTLINE_IMPORT_COUNT=64", self.editor_workflow)
+        self.assertIn("FRONTLINE_PREVIEW_COUNT=64", self.editor_workflow)
+        self.assertIn("frontline-unreal-imported-content-64", self.editor_workflow)
+
+        self.assertIn("frontline-unreal-imported-content-64", self.android_workflow)
+        self.assertIn('test "$MESHES" -eq 64', self.android_workflow)
+        self.assertIn('test "$PREVIEWS" -eq 64', self.android_workflow)
+        self.assertNotIn('test "$MESHES" -eq 27', self.android_workflow)
+        self.assertNotIn('test "$PREVIEWS" -eq 27', self.android_workflow)
 
 
 if __name__ == "__main__":
