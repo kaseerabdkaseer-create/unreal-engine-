@@ -839,7 +839,7 @@ void AFrontlinePlayerController::BeginBuildingPlacement(const EFrontlineBuilding
     PlacementPreview->ConfigureBuilding(
         Type,
         true,
-        Plan.Footprint,
+        Plan.FootprintCells,
         Plan.AlloyCost,
         Plan.EnergyCost,
         Plan.ConstructionSeconds);
@@ -1916,7 +1916,7 @@ bool AFrontlinePlayerController::InputTouch(
         return true;
     }
 
-    if (Type == ETouchType::Ended || Type == ETouchType::Canceled)
+    if (Type == ETouchType::Ended)
     {
         const bool bWasPinching = bPinchGestureActive || ActiveTouches.Num() >= 2;
         if (bBuildPlacementActive && ActiveTouches.Num() == 1 && Type == ETouchType::Ended)
