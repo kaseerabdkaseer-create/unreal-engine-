@@ -76,7 +76,7 @@ namespace FrontlineResearch
 float UFrontlineResearchSubsystem::GetResearchPointsPerSecond() const
 {
     return !bPowerShortage
-        ? static_cast<float>(ActiveResearchLabCount) * FrontlineResearch::ResearchPointsPerLabSecond
+        ? static_cast<float>(ActiveResearchLabCount) * ResearchPointsPerLabSecond
         : 0.0f;
 }
 
