@@ -97,7 +97,7 @@ jobs:
                       f"{entry['name']}: missing eight-view review sheet: {review_path}"
                   )
           reviewed = [entry for entry in manifest["assets"] if entry.get("review_sheet")]
-          expected_review_count = 58  # 47 buildings + 9 environment pieces + 2 non-combat service vehicles
+          expected_review_count = 64  # every building, vehicle and environment asset receives its own review sheet
           assert len(reviewed) == expected_review_count, (
               f"Expected {expected_review_count} per-asset review sheets, got {len(reviewed)}"
           )
@@ -266,8 +266,8 @@ jobs:
               raise RuntimeError("Per-asset eight-view review-sheets directory missing")
           shutil.copytree(review_root, out / "review-sheets", dirs_exist_ok=True)
           review_count = sum(1 for path in review_root.rglob("*_8view.png") if path.is_file())
-          if review_count != 58:
-              raise RuntimeError(f"Expected 58 per-asset eight-view sheets, got {review_count}")
+          if review_count != 64:
+              raise RuntimeError(f"Expected 64 per-asset eight-view sheets, got {review_count}")
           summary = [
               "FRONTLINE visual review pack",
               f"Total assets: {len(manifest['assets'])}",
@@ -275,7 +275,7 @@ jobs:
               f"Vehicles: {sum(a['type'] == 'vehicle' for a in manifest['assets'])}",
               f"Environment: {sum(a['type'] == 'environment' for a in manifest['assets'])}",
               "Contact sheets are for silhouette and visual-differentiation review; automated GLB/PBR validation is recorded in the workflow logs.",
-              f"Per-asset eight-view review sheets: {review_count}."
+              f"Per-asset eight-view review sheets: {review_count} (all 64 assets)."
           ]
           (out / "README.txt").write_text("\n".join(summary) + "\n", encoding="utf-8")
           PY
