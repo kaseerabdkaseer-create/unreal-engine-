@@ -125,7 +125,7 @@ def build_hull_shell(name, L, W, army, shape="heavy"):
         "pathfinder":   (0.45,0.45,0.34,0.34,0.32,0.32,0.27,0.27,0.52,1.78),
         "recovery":     (0.48,0.48,0.44,0.42,0.39,0.40,0.39,0.37,0.50,1.75),
         "light":        (0.38,0.42,0.35,0.34,0.26,0.31,0.27,0.27,0.52,1.65),
-        "skimmer":      (0.50,0.50,0.24,0.28,0.22,0.35,0.20,0.24,1.10,2.42),
+        "skimmer":      (0.504,0.504,0.24,0.28,0.22,0.35,0.20,0.24,1.10,2.42),
         "builder":      (0.46,0.46,0.41,0.41,0.35,0.37,0.34,0.34,0.52,1.82),
         # Signal: distinct research, shielding, transport and observation hull proportions.
         "array":        (0.38,0.38,0.34,0.34,0.29,0.29,0.28,0.28,0.64,1.85),
@@ -701,7 +701,7 @@ def build_special(name,L,W,H,style,army):
                 box(name+"_skimmer_landing_foot",(0.46,0.38,0.14),
                     (foot_x,foot_y,0.07),"dark",0.035)
                 wing_x=fore*L*0.18
-                wing_y=side*W*0.38
+                wing_y=side*W*0.30
                 beam(name+"_skimmer_landing_strut",(foot_x,foot_y,0.14),
                      (wing_x,wing_y,1.65),0.11,"alloy",12)
         for x in (-L*0.15,L*0.15):
