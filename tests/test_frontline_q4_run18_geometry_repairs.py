@@ -105,6 +105,27 @@ class Q4PrototypeSilhouetteTests(unittest.TestCase):
         self.assertIn('cabin_mat="sand"',base)
         self.assertIn('cabin_mat="steel"',base)
 
+    def test_rapid_side_fin_sponson_and_service_pods_overlap_the_hull(self):
+        base=self.function("base_unit","add_beacon")
+        self.assertIn('side*W*0.31,0.98)',base)
+        self.assertIn('(side*L*0.20,side*W*0.29,1.06)',base)
+        self.assertIn('(side*L*0.20,side*W*0.35,1.10)',base)
+        self.assertIn('x=side*L*0.16',base)
+        self.assertIn('y=side*W*0.25',base)
+        self.assertIn('status_y=side*W*0.30',base)
+
+    def test_signal_hover_fairings_interlock_with_the_keel(self):
+        base=self.function("base_unit","add_beacon")
+        self.assertIn('(side*L*0.20,side*W*0.25,1.10)',base)
+        self.assertIn('x=side*L*0.16',base)
+        self.assertIn('status_y=side*W*0.30',base)
+
+    def test_atlas_airlift_skids_and_lift_modules_contact_the_airframe(self):
+        base=self.function("base_unit","add_beacon")
+        special=self.function("build_special","main")
+        self.assertIn('(0,side*(W*0.5-0.20),0.06)',base)
+        self.assertIn('for x in (-L*0.22,L*0.22):',special)
+
     def test_all_three_doctrines_define_eight_unique_units(self):
         start=self.source.index("UNITS = {")
         end=self.source.index("def main():",start)
