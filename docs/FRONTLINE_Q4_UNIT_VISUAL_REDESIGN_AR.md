@@ -124,3 +124,13 @@
 - Rapid: مركبات خدمة منخفضة متشابهة، وCargoSkimmer يحتاج هيئة رفع/انزلاق لا ترث قاعدة العجلات.
 - **القرار: 0/24 معتمدة بصرياً.** لا دمج في مولّد الإنتاج. يُستخدم تقرير [FRONTLINE_Q4_RUN16_VISUAL_REVIEW_AR.md](FRONTLINE_Q4_RUN16_VISUAL_REVIEW_AR.md) كمرجع ملزم للجولة التالية.
 - الجولة التالية يجب أن تبني primary chassis خاصاً بكل دور، وتراجع Clay silhouette قبل Shaded/PBR، مع الاحتفاظ بمصادر Blender الحالية.
+
+
+## تحديث Run17 — 31 كانون الأول 2026: profiles ليست silhouettes مكتملة
+
+- اكتمل Run17 رقم 52936812347 بفشل الوظائف الثلاث، مع حفظ جميع Artifacts.
+- نتيجة تقارير الوحدات: Industrial 5/8 هندسة Passed، Signal 5/8، Rapid 0/8؛ الإجمالي 10/24 Passed و14/24 Failed.
+- 0/24 حصلت على موافقة بصرية. لوحات RTS-distance المجمعة تُظهر أن Industrial ما زالت قريبة من منصات جنزير مستطيلة منخفضة، Signal من منصات رفع مركزية متشابهة، وRapid من مركبات خدمة قصيرة ذات إضافات صغيرة.
+- فشل الهندسة سببه الأساسي FLOATING parts (role badges، service pods/sponsons، وAtlasAirlift landing skids) إضافةً إلى أبعاد Z/ground-contact في عدة وحدات.
+- **التغيير في primary-hull ratios لم يكفِ**؛ الجولة القادمة يجب أن تعيد بناء كتلة الهيكل فعلياً لكل دور، وتدمج وحدات الخدمة والحمولة والرفع ككتل كبيرة مدعومة، مع وصلات حقيقية لا قطع ديكورية متباعدة.
+- راجع docs/FRONTLINE_Q4_RUN17_FULL_VISUAL_AND_GEOMETRY_REVIEW_AR.md قبل أي تعديل. لا تُدمج دفعة Run17 في الإنتاج ولا تُصدّر إلى Unreal.
