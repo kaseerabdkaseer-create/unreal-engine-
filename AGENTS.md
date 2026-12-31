@@ -17,8 +17,14 @@ then load the smallest relevant installed skills and follow their verification g
 - VFX: `unreal-niagara` + `gamedev-performance`.
 - Buildings, units and Blender assets: `frontline-blender-asset-production` + `blender-modeler` + `frontline-world-art`.
 - Mountains, Landscape, valleys and map terrain: `frontline-terrain-worldbuilding` + `frontline-world-art`; consult the terrain skill registry.
-- Packaging: `unreal-packaging` + `frontline-game-quality`.
+- Architecture: `frontline-unreal-system-architecture` + `unreal-cpp-gameplay`.
+- Quality and packaging: `frontline-unreal-quality` + `unreal-packaging` + `gamedev-performance`.
 - Read `docs/GAME_PRODUCTION_SKILLS_REGISTRY.md` for the full stage order and cross-system skills.
+
+## Engine-specific compatibility
+- `frontline-system-architecture` and `frontline-game-quality` are legacy Godot 4.8 skills. Do not follow their engine API instructions for this Unreal 5.9 project; use the FRONTLINE Unreal-specific replacements listed above.
+- `frontline-localization` contains Godot autoload implementation notes. Treat it as a product requirement checklist only; implement localization using Unreal's localization and FText systems.
+- Engine-agnostic design skills may guide system models and balance, but their engine examples and APIs are not Unreal implementation guidance.
 
 ## Delivery and integrity rules
 - No paid plugins, cloud build services, external APIs or subscriptions without explicit approval.
