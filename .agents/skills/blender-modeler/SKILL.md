@@ -40,7 +40,7 @@ Use this skill before substantial edits to project buildings, non-combat support
 
 ## Fixed review views
 
-The helper renders four orthographic views (front, right, back, top) and four perspective views (three-quarter left, three-quarter right, three-quarter back, low hero). Use identical camera definitions for before/after comparisons. The review sheet is evidence, not an approval by itself.
+The helper renders four orthographic views (front, right, back, top), four perspective views (three-quarter left, three-quarter right, three-quarter back, low hero), and a separate RTS-distance stress view. The RTS-scale frame tests silhouette readability at a wider camera distance; it is not a substitute for review in the actual Unreal gameplay camera. Use identical camera definitions for before/after comparisons. The review sheet is evidence, not an approval by itself.
 
 ## Quality and performance
 
