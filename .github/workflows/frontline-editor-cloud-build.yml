@@ -15,6 +15,11 @@ on:
         required: false
         type: string
         default: "52937976742"
+      import_approved_assets:
+        description: "Enable only after all assets in the selected run have passed the visual approval gate."
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -36,6 +41,7 @@ jobs:
           ref: feature/air-domain-wraith-flight
 
       - name: Download validated original FRONTLINE Blender asset package
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.import_approved_assets == true }}
         uses: actions/download-artifact@v4
         with:
           name: frontline-original-blender-assets
@@ -45,6 +51,7 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Verify the original asset manifest before importing
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.import_approved_assets == true }}
         shell: bash
         run: |
           set -euo pipefail
@@ -186,6 +193,7 @@ jobs:
           df -h / | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Import all 64 original meshes and 64 preview textures into Unreal Content
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.import_approved_assets == true }}
         shell: bash
         run: |
           set -euo pipefail
@@ -209,6 +217,7 @@ jobs:
           du -sh "$GITHUB_WORKSPACE/Unreal/Content/FRONTLINE" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Persist imported Unreal assets for the Android packaging workflow
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.import_approved_assets == true }}
         uses: actions/upload-artifact@v4
         with:
           name: frontline-unreal-imported-content-64
