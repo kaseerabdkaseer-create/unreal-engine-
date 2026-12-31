@@ -18,13 +18,19 @@ concurrency:
 
 jobs:
   unit-studies:
-    name: Build eight ${{ matrix.army }} unit silhouettes
+    name: Build ${{ matrix.prototype }} prototype silhouette (${{ matrix.army }})
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        army: [industrial, rapid, signal]
+        include:
+          - army: industrial
+            prototype: HeavyHauler
+          - army: rapid
+            prototype: CargoSkimmer
+          - army: signal
+            prototype: LongRangeObserver
     steps:
       - uses: actions/checkout@v4
       - name: Install project-pinned Blender and headless rendering dependencies
@@ -36,7 +42,7 @@ jobs:
           blender --version | head -n 2
           test "$(blender --version | head -n 1)" = "Blender 5.0.1"
           blender --background --python-expr "import numpy; print('BLENDER_NUMPY=available', numpy.__version__)"
-      - name: Build, measure and render eight ${{ matrix.army }} unit models
+      - name: Build, measure and render prototype ${{ matrix.prototype }}
         shell: bash
         run: |
           set -euo pipefail
@@ -44,12 +50,13 @@ jobs:
           mkdir -p "$OUT"
           blender --background --factory-startup --python-exit-code 1 \
             --python .agents/skills/blender-modeler/models/batch7/build_batch.py -- \
-            --army "${{ matrix.army }}" --out "$OUT"
+            --army "${{ matrix.army }}" --only "${{ matrix.prototype }}" --out "$OUT"
           python3 - "$OUT" <<'PY'
           import json, pathlib, sys
           root=pathlib.Path(sys.argv[1])
           data=json.loads((root/"summary.json").read_text())
-          assert len(data)==8, f"Expected 8 units, got {len(data)}"
+          assert len(data)==1, f"Expected one prototype, got {len(data)}"
+          assert data[0]["name"]=="${{ matrix.prototype }}", data[0]["name"]
           for item in data:
               folder=root/item["name"]
               for filename in ("report.json","clay_sheet.png","shaded_sheet.png","model.blend"):
@@ -59,11 +66,11 @@ jobs:
               assert item["summary"].get("warnings",0)==0
           print("FRONTLINE_Q4_UNIT_STUDIES=PASS")
           PY
-      - name: Upload eight ${{ matrix.army }} unit studies
+      - name: Upload prototype ${{ matrix.prototype }} study
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: FRONTLINE-Q4-Units-${{ matrix.army }}
+          name: FRONTLINE-Q4-Prototype-${{ matrix.prototype }}
           path: ${{ runner.temp }}/frontline-q4-units-${{ matrix.army }}/
           if-no-files-found: warn
           retention-days: 30

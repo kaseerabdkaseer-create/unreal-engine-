@@ -17,6 +17,7 @@ def arg_value(flag, default):
 
 ARMY = arg_value("--army", "industrial")
 OUT = Path(arg_value("--out", "/tmp/frontline-q4-units")).resolve()
+ONLY = [value.strip() for value in arg_value("--only", "").split(",") if value.strip()]
 OUT.mkdir(parents=True, exist_ok=True)
 
 SKILL_ROOT = HERE.parents[1]
@@ -195,15 +196,15 @@ def base_unit(name,L,W,H,army,style):
                 if obj.name.startswith(track_parts):
                     bpy.data.objects.remove(obj, do_unlink=True)
             for side in (-1,1):
-                box(name+"_airlift_landing_skid",(L-0.02,0.18,0.12),
-                    (0,side*W*0.24,0.20),"dark",0.025)
+                box(name+"_airlift_landing_skid",(L-0.02,0.12,0.12),
+                    (0,side*W*0.40,0.06),"dark",0.025)
                 for sx in (-1,1):
                     for sy in (-1,1):
                         px=sx*(L*0.5-0.25)
                         py=sy*(W*0.5-0.20)
-                        box(name+"_airlift_lift_pad",(0.50,0.40,0.26),(px,py,0.18),"steel",0.035)
-                        ring(name+"_airlift_lift_ring",0.15,0.035,(px,py,0.32),"amber")
-                        beam(name+"_airlift_lift_strut",(px,py,0.29),(px*0.55,py*0.42,0.96),
+                        box(name+"_airlift_lift_pad",(0.50,0.40,0.26),(px,py,0.13),"steel",0.035)
+                        ring(name+"_airlift_lift_ring",0.15,0.035,(px,py,0.29),"amber")
+                        beam(name+"_airlift_lift_strut",(px,py,0.25),(px*0.55,py*0.42,0.96),
                              0.07,"alloy",10)
         cabin_size=(L*0.40,W*0.48,0.76)
         cabin_loc=(-L*0.055,0.025,2.02)
@@ -233,8 +234,8 @@ def base_unit(name,L,W,H,army,style):
             for fraction in wheel_layouts[style]:
                 x=L*fraction
                 radius=wheel_radii[style]
-                cylinder(name+"_light_wheel",radius,W*0.12,(x,y,0.22),"dark",20,rotation=(90,0,0))
-                cylinder(name+"_wheel_lens",radius*0.34,0.035,(x,side*W*0.465,0.185),"cyan",12,rotation=(90,0,0))
+                cylinder(name+"_light_wheel",radius,W*0.12,(x,y,radius),"dark",20,rotation=(90,0,0))
+                cylinder(name+"_wheel_lens",radius*0.34,0.035,(x,side*W*0.465,radius),"cyan",12,rotation=(90,0,0))
             box(name+"_wheel_arch",(L*0.76,W*0.16,0.11),(0,side*W*0.42,0.45),"alloy",0.025)
             box(name+"_side_velocity_fin",(L*0.22,0.12,0.34),(side*L*0.22,side*W*0.28,0.98),
                 "blue",0.018,rotation=(0,side*7,side*5))
@@ -249,9 +250,9 @@ def base_unit(name,L,W,H,army,style):
                 for sy in (-1,1):
                     px=sx*(L*0.5-0.25)
                     py=sy*(W*0.5-0.20)
-                    box(name+"_skimmer_lift_pod",(0.50,0.40,0.24),(px,py,0.16),"dark",0.035)
-                    ring(name+"_skimmer_lift_ring",0.15,0.035,(px,py,0.29),"cyan")
-                    beam(name+"_skimmer_lift_strut",(px,py,0.27),(px*0.55,py*0.42,0.96),
+                    box(name+"_skimmer_lift_pod",(0.50,0.40,0.24),(px,py,0.12),"dark",0.035)
+                    ring(name+"_skimmer_lift_ring",0.15,0.035,(px,py,0.25),"cyan")
+                    beam(name+"_skimmer_lift_strut",(px,py,0.23),(px*0.55,py*0.42,0.96),
                          0.065,"alloy",10)
         cabin_size=(L*0.36,W*0.42,0.70)
         cabin_loc=(-L*0.08,0.035,1.94)
@@ -331,10 +332,11 @@ def base_unit(name,L,W,H,army,style):
     # Inset access panels and service modules follow each body's side contour.
     for side in (-1,1):
         x=-L*0.06
-        y=side*W*0.285
+        y=side*W*0.22
         pod_mat="dark" if army!="rapid" else "sand"
         box(name+"_side_service_pod",(L*0.21,W*0.12,0.38),(x,y,1.22),pod_mat,0.04)
-        box(name+"_side_status_strip",(L*0.15,0.045,0.085),(x,side*(W*0.338),1.26),ACCENT[army],0.012)
+        box(name+"_side_status_strip",(L*0.15,0.045,0.085),(x,side*(W*0.27),1.26),ACCENT[army],0.012)
+    return cabin_size,cabin_loc
 
 def add_beacon(name,L,W,H,xy,army,mat=None):
     x,y=xy
@@ -382,9 +384,9 @@ def add_cargo_stack(name,L,W,H,army,count=3):
     accent=ACCENT[army]
     usable=H-1.20
     depth=usable
-    xs=[(i-(count-1)/2)*L*0.22 for i in range(count)]
+    xs=[(i-(count-1)/2)*L*0.30 for i in range(count)]
     for i,x in enumerate(xs):
-        dims=(L*0.20,W*0.36,depth)
+        dims=(L*0.27,W*0.44,depth)
         box(name+"_cargo_cell",dims,(x,W*0.14,1.20+depth*0.5),
             "sand" if army=="rapid" else ("steel" if army=="industrial" else "pale"),0.045)
         box(name+"_cargo_band",(dims[0]*0.92,0.09,0.13),(x,W*0.14-W*0.19,1.35+depth*0.52),accent,0.012)
@@ -393,17 +395,38 @@ def add_cargo_stack(name,L,W,H,army,count=3):
                  (x+dims[0]*0.43,W*0.14-W*0.18,z),0.035,"alloy",8)
 
 def add_wings(name,L,W,H,army,asymmetric=False):
+    """Build a real cross-body wing planform; the wing span runs across Y, not along the hull."""
     accent=ACCENT[army]
-    wing_z=1.20
-    left=L*0.42
-    right=L*0.42*(0.78 if asymmetric else 1.0)
-    box(name+"_left_wing",(left,W*0.28,0.18),(-L*0.28,0,wing_z),"alloy",0.045)
-    box(name+"_right_wing",(right,W*0.28,0.18),(L*0.28,0,wing_z),accent,0.045)
-    for side,span in ((-1,left),(1,right)):
-        x=side*(L*0.28+span*0.37)
-        box(name+"_wing_tip",(span*0.18,W*0.22,0.42),(x,0,1.43),accent,0.025,
-            rotation=(0,0,side*(12 if asymmetric else 0)))
-        beam(name+"_wing_support",(side*L*0.18,0,1.08),(x,0,1.36),0.055,"alloy",8)
+    wing_z=1.28
+    for side in (-1,1):
+        tip_y=side*W*0.47
+        root_y=side*W*0.12
+        tip_shift=side*(L*0.05 if asymmetric else 0.0)
+        points=[
+            (-L*0.27,root_y),
+            ( L*0.23,root_y),
+            ( L*0.15+tip_shift,tip_y),
+            (-L*0.16+tip_shift,tip_y),
+        ]
+        if side<0:
+            points=list(reversed(points))
+        verts=[(x,y,wing_z-0.13) for x,y in points]+[(x,y,wing_z+0.13) for x,y in points]
+        faces=[
+            (3,2,1,0),(4,5,6,7),
+            (0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7),
+        ]
+        mesh=bpy.data.meshes.new(name+"_wing_mesh")
+        mesh.from_pydata(verts,[],faces)
+        mesh.validate()
+        mesh.update()
+        wing=bpy.data.objects.new(name+"_lateral_wing",mesh)
+        bpy.context.scene.collection.objects.link(wing)
+        wing.data.materials.append(M["alloy"] if side<0 else M[accent])
+        mk.finish(wing,bevel=0.055,segments=3,angle=35)
+        box(name+"_wing_tip",(L*0.12,W*0.075,0.34),
+            (L*0.05+tip_shift,side*W*0.455,wing_z+0.08),accent,0.025)
+        beam(name+"_wing_support",(0,side*W*0.10,1.05),
+             (0,side*W*0.35,1.25),0.09,"alloy",10)
     add_beacon(name,L,W,H,(0,W*0.12),army)
 
 def add_service_crane(name,L,W,H,army):
@@ -481,7 +504,7 @@ def add_antenna_pair(name,L,W,H,army):
 def build_special(name,L,W,H,style,army):
     mk.reset_scene()
     make_materials("FRONTLINE_Q4_UNITS_"+army+"_"+name,army)
-    base_unit(name,L,W,H,army,style)
+    cabin_size,cabin_loc=base_unit(name,L,W,H,army,style)
     accent=ACCENT[army]
 
     if style=="anchor":
@@ -506,10 +529,14 @@ def build_special(name,L,W,H,style,army):
             beam(name+"_energy_frame_brace",(x,0,1.25),(x*0.82,0,H-0.42),0.075,"alloy",10)
         box(name+"_energy_base",(L*0.42,W*0.40,0.24),(0,0,1.35),accent,0.03)
     elif style=="cargo":
+        # A three-cell load train sits on a continuous raised deck and defines the carrier silhouette.
+        box(name+"_cargo_bearing_deck",(L*0.86,W*0.64,0.28),(0,W*0.06,1.04),"dark",0.045)
         add_cargo_stack(name,L,W,H,army,3)
-        box(name+"_rear_loading_deck",(L*0.50,W*0.30,0.16),(0,W*0.34,0.90),"alloy",0.03)
-        for x in (-L*0.22,L*0.22):
-            beam(name+"_cargo_guard",(x,W*0.29,0.95),(x,W*0.29,H-0.16),0.045,accent,8)
+        box(name+"_rear_loading_deck",(L*0.56,W*0.44,0.22),(0,W*0.34,1.02),"alloy",0.035)
+        for x in (-L*0.36,L*0.36):
+            beam(name+"_cargo_guard",(x,W*0.28,0.98),(x,W*0.28,H-0.14),0.065,accent,10)
+        for x in (-L*0.18,L*0.18):
+            box(name+"_cargo_lock",(L*0.12,W*0.48,0.18),(x,W*0.05,1.24),"copper",0.025)
     elif style=="repair":
         add_service_crane(name,L,W,H,army)
         box(name+"_repair_bay",(L*0.36,W*0.32,0.42),(0,W*0.15,1.18),"glass",0.03)
@@ -564,13 +591,17 @@ def build_special(name,L,W,H,style,army):
             box(name+"_side_fin",(L*0.10,W*0.16,0.70),(x,W*0.26,1.18),"alloy",0.025)
     elif style=="skimmer":
         add_wings(name,L,W,H,army)
-        hover_r=min(min(L,W)*0.21,(H-1.55)*0.5)
+        hover_r=min(min(L,W)*0.18,(H-1.65)*0.5)
         hover_z=1.0+hover_r
-        ring(name+"_hover_loop",hover_r,0.07,(0,0,hover_z),"cyan",(90,0,0))
-        beam(name+"_hover_loop_support",(0,0,0.92),(0,0,hover_z+hover_r),0.055,"alloy",8)
-        for x in (-L*0.22,L*0.22):
-            beam(name+"_suspended_cargo_link",(x,0.0,1.0),(x,0.0,0.55),0.055,"alloy",8)
-            box(name+"_suspended_cargo",(L*0.16,W*0.20,0.40),(x,0.0,0.42),"sand",0.03)
+        ring(name+"_hover_loop",hover_r,0.075,(0,0,hover_z),"cyan",(90,0,0))
+        for x in (-L*0.24,L*0.24):
+            for side in (-1,1):
+                beam(name+"_lift_frame_strut",(x,side*W*0.12,1.02),
+                     (x,side*W*0.20,0.94),0.085,"alloy",10)
+        # One large suspended freight module, visibly below and attached to the lift hull.
+        box(name+"_suspended_cargo",(L*0.42,W*0.40,0.60),(L*0.05,0.0,0.64),"sand",0.055)
+        box(name+"_cargo_front_band",(L*0.44,0.055,0.10),(L*0.05,-W*0.205,0.69),"alloy",0.015)
+        box(name+"_cargo_rear_band",(L*0.44,0.055,0.10),(L*0.05,W*0.205,0.69),"alloy",0.015)
     elif style=="builder":
         add_service_crane(name,L,W,H,army)
         for x in (-L*0.22,L*0.22):
@@ -618,35 +649,29 @@ def build_special(name,L,W,H,style,army):
         add_beacon(name,L,W,H,(0,W*0.18),army)
     elif style=="observer":
         add_arch(name,L,W,H,army,"y")
+        # Raised sensor deck is integrated into the cabin roof and the hover keel.
+        box(name+"_observer_tower_base",(L*0.30,W*0.34,0.48),(0,0,2.18),"dark",0.055)
+        box(name+"_observer_tower",(L*0.16,W*0.22,1.22),(0,0,2.98),"steel",0.045)
+        for side in (-1,1):
+            beam(name+"_observer_tower_brace",(0,side*W*0.10,2.18),
+                 (0,side*W*0.13,3.38),0.075,"alloy",10)
+            box(name+"_observer_sensor_panel",(L*0.12,W*0.09,0.82),
+                (side*L*0.20,0,3.12),"glass",0.03)
         add_antenna_pair(name,L,W,H,army)
-        obs_r=min(L,W)*0.13
+        obs_r=min(L,W)*0.19
         obs_z=H-0.58
-        ring(name+"_observation_loop",obs_r,0.045,(0,0,obs_z),"cyan")
-        # Tie the survey loop into the overhead arch so it is structurally supported.
-        beam(name+"_observation_loop_support",(0,obs_r,obs_z),(0,obs_r,H-0.24),0.055,"alloy",8)
+        ring(name+"_observation_loop",obs_r,0.065,(0,0,obs_z),"cyan")
+        for x,y in ((obs_r,0),(-obs_r,0),(0,obs_r),(0,-obs_r)):
+            beam(name+"_observation_loop_support",(x,y,3.48),(x*0.92,y*0.92,obs_z),0.07,"alloy",10)
     else:
         raise ValueError("Unknown unit style: "+style)
 
-    # Seat the role badge into the actual faction cabin face (or Courier canopy).
-    if style=="courier":
-        badge_front=-W*0.24
-        badge_x=0.0
-        badge_z=1.62
-    else:
-        if army=="industrial":
-            cabin_front=0.025-W*0.215
-            badge_x=-L*0.075
-            badge_z=1.57
-        elif army=="rapid":
-            cabin_front=0.035-W*0.185
-            badge_x=-L*0.10
-            badge_z=1.51
-        else:
-            cabin_front=0.035-W*0.195
-            badge_x=-L*0.06
-            badge_z=1.53
-        badge_front=cabin_front
-    box(name+"_role_badge",(L*0.16,0.08,0.12),(badge_x,badge_front+0.015,badge_z),accent,0.012)
+    # Thin role marker is seated into the roof plane; it must never become a detached island.
+    badge_x=cabin_loc[0]
+    badge_y=cabin_loc[1]
+    badge_z=cabin_loc[2]+cabin_size[2]*0.5+0.025
+    box(name+"_role_badge",(L*0.14,W*0.13,0.08),
+        (badge_x,badge_y,badge_z),accent,0.01)
 
 UNITS = {
     "industrial": [
@@ -686,7 +711,14 @@ def main():
         raise SystemExit("Army must be one of: industrial, rapid, signal")
     summary=[]
     failures=[]
-    for name,L,W,H,style in UNITS[ARMY]:
+    available=UNITS[ARMY]
+    if ONLY:
+        requested=set(ONLY)
+        unknown=requested-{item[0] for item in available}
+        if unknown:
+            raise SystemExit("Unknown prototype unit(s): "+", ".join(sorted(unknown)))
+        available=[item for item in available if item[0] in requested]
+    for name,L,W,H,style in available:
         build_special(name,L,W,H,style,ARMY)
         out=OUT/name
         out.mkdir(parents=True,exist_ok=True)
