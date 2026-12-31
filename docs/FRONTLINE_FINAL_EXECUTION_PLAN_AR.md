@@ -324,3 +324,31 @@ Naval Base / Shipyard وDock والسفن وحاملة طائرات أصلية �
 **حاجز استيراد إضافي:** Workflow Editor وAndroid ما زالا يتوقعان 27 Mesh و27 Texture من Artifact قديم، بينما مولّد الفن الحالي ينتج 64 أصلاً، و24 نموذج Q4 ما زالت دفعة منفصلة غير مدمجة. يجب تحديث المستورد والـmanifest والـworkflow والاختبارات معاً بعد اعتماد النطاق النهائي، ولا يجوز تغيير العدد في مكان واحد فقط.
 
 **قاعدة الإغلاق:** لا نضيف أصولاً جديدة قبل إغلاق المجسمات الموجودة، ولا نعلن اكتمال اللعبة قبل ترجمة Unreal الحقيقية واستيراد الأصول ومباراة كاملة وAPK مثبت ومختبر مع حفظ/إغلاق/إعادة فتح واستعادة ناجحة.
+
+
+
+## ملحق الحالة التنفيذية الحالية — 31 كانون الأول 2026
+
+### ما اكتمل فعلياً
+- Blender Asset Pipeline #311 [52937976742](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52937976742) اكتمل بنجاح: 64 أصل GLB/BLEND/PNG، مع تحقق GLB/PBR 64/64. كما اكتملت حزمة المعاينة المستقلة للهاتف (64 GLB + 64 PNG). هذه ليست APK اللعبة.
+- Blender Modeler Smoke Test #67 [52942216189](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52942216189) = Success على Blender 5.0.1.
+- Source Contract Check #689 [52944751184](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52944751184) = Success بعد مزامنة شروط حزمة 64 بين المستورد وEditor وAndroid.
+
+### ما يجري الآن
+- Run312 [52944392735](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52944392735): إعادة توليد الأصول مع لوحات ثمانية مناظير لكل أصل؛ هدفه استكمال 64/64 بعد أن Run311 وفر 58/64 فقط. لا نعتمد الشكل حتى فحص الصور.
+- Q4 Run21 [52942216138](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52942216138): CargoSkimmer وLongRangeObserver اجتازتا الهندسة؛ HeavyHauler ما زال عند تثبيت Blender ولم يصل إلى اختبار تصحيح سطح منصة الحمولة. لا نتيجة نهائية بعد.
+- Unreal Editor Build #62 [52938324674](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52938324674): اجتاز تجهيز المصدر واعتماديات Unreal وCompile UnrealBuildTool، وما زال عند ترجمة `FRONTLINEEditor Linux Development`. لا تُعلن ترجمة C++ ناجحة حتى يظهر اكتمال الخطوة ورمز خروج 0.
+
+### تصحيح سير استيراد Unreal/Android
+- كانت Editor وAndroid workflows قديمة وتطلب 27 Mesh + 27 Texture، فيما importer ومكتبة الفن الحالية على 64. جرى تحديث العدد والفئات وأسماء Artifact ليصبح العقد موحداً: 47 building + 8 vehicle + 9 environment = 64.
+- أضفنا خيار `import_approved_assets` في Editor workflow، افتراضه `false`. يعمل Compile-only افتراضياً، ولا ينزّل أو يستورد الأصول إلا عندما يفعّل المستخدم الخيار بعد الاعتماد البصري. عند الاستيراد المعتمد يصدر Artifact `frontline-unreal-imported-content-64` ليستهلكه Android workflow.
+- Build62 بدأ قبل هذا التعديل؛ لذلك يبقى اختباراً منفصلاً للترجمة، ولا نستخدمه لإثبات الاستيراد الحالي.
+
+### سياسة الترتيب
+1. إنهاء لوحات الـ64 وفحص silhouettes المتكررة، لا سيما مباني القاعات والمركبات المجنزرة الخمس.
+2. إكمال HeavyHauler هندسياً ثم مراجعة النماذج الثلاثة عند RTS-distance؛ لا تعميم Q4 على 24 وحدة قبل الموافقة.
+3. إكمال ترجمة FRONTLINEEditor الفعلية، ثم إعادة تشغيل compile-only على أحدث كود عند الحاجة.
+4. فقط بعد اعتماد مجموعة الأصول بصرياً، تفعيل استيراد الـ64 وفحص UAssets داخل Unreal.
+5. بعد فتح بوابة التكامل واللعب، إعداد Android SDK/NDK ومراجعة التراخيص بواسطة الشخص المخوّل، ثم بناء APK واختباره على جهاز فعلي.
+
+**الحالة:** لا يوجد حتى هذا التحديث UAsset package مستورد ومقبول من الـ64، ولا APK لعبة مثبت/مختبر. يظل APK المعاينة والحزمة GLB منفصلين تماماً عن النسخة القابلة للعب.
