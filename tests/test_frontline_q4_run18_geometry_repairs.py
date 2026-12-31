@@ -107,9 +107,9 @@ class Q4PrototypeSilhouetteTests(unittest.TestCase):
 
     def test_rapid_side_fin_sponson_and_service_pods_overlap_the_hull(self):
         base=self.function("base_unit","add_beacon")
-        self.assertIn('fin_z=0.78 if style=="recovery" else 0.98',base)
+        self.assertIn('fin_z=0.78 if style in ("recovery","builder") else 0.98',base)
         self.assertIn('(side*L*0.20,side*W*0.29,1.06)',base)
-        self.assertIn('fin_z=0.78 if style=="recovery" else 0.98',base)
+        self.assertIn('fin_z=0.78 if style in ("recovery","builder") else 0.98',base)
         self.assertIn('(side*L*0.22,side*W*0.31,fin_z)',base)
         self.assertIn('signal_y=side*W*(0.28 if style=="builder" else 0.35)',base)
         self.assertIn('(side*L*0.20,signal_y,1.10)',base)
@@ -132,7 +132,7 @@ class Q4PrototypeSilhouetteTests(unittest.TestCase):
 
     def test_recovery_carrier_side_fins_interlock_with_the_suspension_frame(self):
         base=self.function("base_unit","add_beacon")
-        self.assertIn('fin_z=0.78 if style=="recovery" else 0.98',base)
+        self.assertIn('fin_z=0.78 if style in ("recovery","builder") else 0.98',base)
         self.assertIn('(side*L*0.22,side*W*0.31,fin_z)',base)
 
     def test_forward_builder_signal_and_utility_cases_mount_to_the_hull(self):

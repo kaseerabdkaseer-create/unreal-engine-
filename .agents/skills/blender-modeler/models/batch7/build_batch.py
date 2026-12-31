@@ -274,8 +274,8 @@ def base_unit(name,L,W,H,army,style):
                 cylinder(name+"_light_wheel",radius,W*0.12,(x,y,radius),"dark",20,rotation=(90,0,0))
                 cylinder(name+"_wheel_lens",radius*0.34,0.035,(x,side*W*0.465,radius),"cyan",12,rotation=(90,0,0))
             box(name+"_wheel_arch",(L*0.76,W*0.16,0.11),(0,side*W*0.42,0.45),"alloy",0.025)
-            # RecoveryCarrier fins extend down to the rapid crossmember for a real mount.
-            fin_z=0.78 if style=="recovery" else 0.98
+            # RecoveryCarrier and ForwardBuilder fins extend down to the rapid crossmember.
+            fin_z=0.78 if style in ("recovery","builder") else 0.98
             box(name+"_side_velocity_fin",(L*0.22,0.12,0.34),(side*L*0.22,side*W*0.31,fin_z),
                 "blue",0.018,rotation=(0,side*7,side*5))
         if style == "skimmer":
