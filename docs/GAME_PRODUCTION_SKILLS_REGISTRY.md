@@ -36,6 +36,7 @@
 
 ## 6. Blender asset production and Q2 review
 - `.agents/skills/frontline-blender-asset-production/SKILL.md` — mandatory FRONTLINE-specific process for reference-led architectural assets, Blender geometry, PBR, multi-view inspection, GLB and measured QA.
+- `docs/FRONTLINE_Q4_UNIT_VISUAL_REDESIGN_AR.md` — required unit silhouette redesign brief for all 24 Q4 specialist models; separates geometric connectivity approval from visual approval.
 - Existing `gamedev-procedural-modeling`, `gamedev-texture-authoring`, `gamedev-art-direction`, `frontline-world-art`, `gamedev-lighting` and `gamedev-performance` remain required companions.
 - The Q2 pass uses one shared, scale-aware detail layer across the library, then requires per-asset visual review. It is not a global scaling operation and it does not authorize raising triangle or texture budgets blindly.
 - Professional references inform modular construction, structural hierarchy, realistic service components, clean topology, organized UVs and material response. Shipped FRONTLINE models remain original.
@@ -51,7 +52,7 @@
 2. Read RTS controls + mobile UI + camera skills before changing battlefield interaction or framing.
 3. Read AI + architecture skills before adding unit domains, orders, fog, rival logic or save fields.
 4. Read `frontline-terrain-worldbuilding` + `frontline-world-art` when creating or changing maps, mountains, roads, water, biomes or environmental scatter. Consult `procedural-gen` for repeatable landforms and `level-design` for playable route layout.
-5. Read art direction + procedural modelling + texture + animation + lighting skills before producing final assets.
+5. Read the Q4 unit visual redesign brief before altering unit chassis or faction silhouettes; then read art direction + procedural modelling + texture + animation + lighting skills before producing final assets.
 6. Read balance skill before changing economic rates, capacity, unit costs or match pacing.
 7. Read performance + game-quality + localization skills before calling a phase ready for Android.
 

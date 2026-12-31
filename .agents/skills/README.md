@@ -27,6 +27,7 @@ This library contains task-focused guidance for agents working on the Unreal Eng
 - `procedural-gen` and `level-design` from [awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills) are registered references; adapt their engine-neutral ideas and Godot/Unity examples to Unreal 5.9.
 - `scenario-unreal-world-building` from [scenario-labs/skills](https://github.com/scenario-labs/skills/tree/main/skills/game-engines/unreal/scenario-unreal-world-building) is an evaluation candidate only. Audit its `scenario-unreal-expert` dependency, scripts and Windows 11/UE 5.9 compatibility before installation.
 - Read `docs/FRONTLINE_TERRAIN_AND_WORLD_BUILDING_SKILLS_AR.md` for status and required workflow.
+- Read `docs/FRONTLINE_Q4_UNIT_VISUAL_REDESIGN_AR.md` before redesigning unit chassis, locomotion silhouettes or faction role profiles.
 
 ## Quality rule
 Inspect → specify → implement one subsystem → compile/test → inspect in the Unreal Editor → measure → keep or revert.
