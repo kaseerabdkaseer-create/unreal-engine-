@@ -53,6 +53,7 @@ class Q4PrototypeSilhouetteTests(unittest.TestCase):
         self.assertIn('name+"_skimmer_lift_nacelle"',base)
         self.assertIn('name+"_skimmer_lift_guard"',base)
         self.assertIn('name+"_skimmer_lift_fan_blade"',base)
+        self.assertIn('rotation=(0.0,0.0,angle)',base)
         self.assertIn('fore*L*0.13',base)
         self.assertIn('side*W*0.34',base)
         self.assertIn('cabin_loc=(-L*0.21,0.0,2.55)',base)

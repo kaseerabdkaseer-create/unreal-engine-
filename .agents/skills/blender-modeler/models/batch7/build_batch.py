@@ -299,7 +299,7 @@ def base_unit(name,L,W,H,army,style):
                         bx=px+math.cos(a)*0.15
                         by=py+math.sin(a)*0.15
                         box(name+"_skimmer_lift_fan_blade",(0.095,0.38,0.035),
-                            (bx,by,2.30),"steel",0.012,rotation=angle)
+                            (bx,by,2.30),"steel",0.012,rotation=(0.0,0.0,angle))
         cabin_size=(L*0.36,W*0.42,0.70)
         cabin_loc=(-L*0.08,0.035,1.94)
         if style == "skimmer":
