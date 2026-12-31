@@ -1928,8 +1928,9 @@ def make_vehicle_primary_hull(name, width, length, height, body_mat):
     mesh.update()
     obj = bpy.data.objects.new(name + "_armour_hull", mesh)
     bpy.context.scene.collection.objects.link(obj)
-    obj.data.materials.append(M[body_mat])
-    mk.finish(obj, bevel=0.14, segments=3, angle=35)
+    # Use the production generator's shared material map and finish helper.
+    # The Blender Modeler skill's local aliases (M / mk.finish) are not globals here.
+    finish_obj(obj, body_mat, bevel=0.14)
     return obj
 
 
