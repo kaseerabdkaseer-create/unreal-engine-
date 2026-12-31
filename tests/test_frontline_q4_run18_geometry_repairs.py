@@ -65,7 +65,7 @@ class Q4PrototypeSilhouetteTests(unittest.TestCase):
 
     def test_existing_manifest_envelopes_remain_unchanged(self):
         start=self.source.index("UNITS = {")
-        end=self.source.index("\ndef main():",start)
+        end=self.source.index("def main():",start)
         block=self.source[start:end]
         self.assertIn('("HeavyHauler",11.0,5.0,4.3,"cargo")',block)
         self.assertIn('("CargoSkimmer",7.6,6.8,3.9,"skimmer")',block)
