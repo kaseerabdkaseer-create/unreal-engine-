@@ -1901,9 +1901,41 @@ def make_tracks(name, x):
     for y in (-2.4, 2.4):
         cyl(name + "_drive_sprocket", (x, y, 0.66), 0.43, 0.30, "steel", 16, rotation=(0, math.pi / 2.0, 0), bevel=0.02)
 
+def make_vehicle_primary_hull(name, width, length, height, body_mat):
+    """Build a tapered, sloped main armour shell within the vehicle's existing envelope."""
+    z_bottom = 1.85 - height * 0.5
+    z_top = 1.85 + height * 0.5
+    base_x = width * 0.44
+    top_x = width * 0.37
+    base_front = -length * 0.41
+    base_rear = length * 0.41
+    top_front = -length * 0.30
+    top_rear = length * 0.34
+    verts = [
+        (-base_x, base_front, z_bottom), (base_x, base_front, z_bottom),
+        (base_x, base_rear, z_bottom), (-base_x, base_rear, z_bottom),
+        (-top_x, top_front, z_top), (top_x, top_front, z_top),
+        (top_x, top_rear, z_top), (-top_x, top_rear, z_top),
+    ]
+    faces = [
+        (3, 2, 1, 0), (4, 5, 6, 7),
+        (0, 1, 5, 4), (1, 2, 6, 5),
+        (2, 3, 7, 6), (3, 0, 4, 7),
+    ]
+    mesh = bpy.data.meshes.new(name + "_armour_hull_mesh")
+    mesh.from_pydata(verts, [], faces)
+    mesh.validate()
+    mesh.update()
+    obj = bpy.data.objects.new(name + "_armour_hull", mesh)
+    bpy.context.scene.collection.objects.link(obj)
+    obj.data.materials.append(M[body_mat])
+    mk.finish(obj, bevel=0.14, segments=3, angle=35)
+    return obj
+
+
 def make_vehicle(name, body_mat="olive", width=3.0, length=5.8, height=1.5, sensor="cyan", turret=True):
     box(name + "_lower_hull", (0, 0, 1.15), (width, length, 1.15), "dark", 0.18)
-    box(name + "_armour_hull", (0, 0.1, 1.85), (width*0.88, length*0.82, height), body_mat, 0.22)
+    make_vehicle_primary_hull(name, width, length, height, body_mat)
     box(name + "_upper_deck", (0, 0.2, 2.55), (width*0.72, length*0.52, 0.25), "alloy", 0.06)
 
     # Layered glacis, side skirts, access plates and engine cooling detail.
@@ -1943,10 +1975,11 @@ def make_vehicle(name, body_mat="olive", width=3.0, length=5.8, height=1.5, sens
         for x in (-0.55, 0.55):
             cyl(name + "_sensor_marker", (x, -0.25, 3.56), 0.10, 0.13, "light", 12)
     else:
-        box(name + "_mission_module", (0, 0.35, 3.0), (1.7, 2.5, 0.9), "alloy", 0.12)
-        for x in (-0.5, 0.5):
-            beam(name + "_sensor", (x, 0.35, 3.35), (x, 0.35, 4.1), 0.05, sensor)
-            fastener(name + "_module_lock", (x, 0.35, 3.51), 0.05, "dark", "z")
+        # Non-turret roles use a broad equipment cabin instead of the shared gun-like cupola.
+        box(name + "_mission_module", (0, 0.35, 3.0), (width*0.62, length*0.46, 0.98), "alloy", 0.14)
+        for x in (-width*0.26, width*0.26):
+            beam(name + "_sensor", (x, 0.35, 3.42), (x, 0.35, 4.22), 0.06, sensor)
+            fastener(name + "_module_lock", (x, 0.35, 3.57), 0.05, "dark", "z")
 
     box(name + "_rear_service_panel", (0, length*0.48, 2.05), (1.35, 0.14, 0.48), "dark", 0.03)
     for x in (-0.46, 0.0, 0.46):
@@ -2001,13 +2034,13 @@ def make_sentinel():
         box("Sentinel_optic_guard", (x, -0.55, 3.76), (0.12, 0.72, 0.22), "alloy", 0.025)
 
 def make_bulwark():
-    make_vehicle("Bulwark", "sand", 3.8, 6.6, 1.8, "hazard", True)
+    make_vehicle("Bulwark", "sand", 3.8, 6.6, 1.8, "hazard", False)
     box("Bulwark_front_bumper", (0, -3.35, 1.3), (4.0, 0.35, 0.65), "alloy", 0.08)
     for x in (-1.6, 1.6):
         box("Bulwark_side_reactive_panel", (x, 0.0, 2.0), (0.3, 3.8, 1.0), "concrete", 0.08)
 
 def make_aegis():
-    make_vehicle("Aegis", "blue", 3.0, 5.8, 1.5, "cyan", True)
+    make_vehicle("Aegis", "blue", 3.0, 5.8, 1.5, "cyan", False)
     for x in (-0.9, 0.9):
         box("Aegis_radar_array", (x, 0.8, 3.6), (0.35, 0.25, 1.0), "alloy", 0.04)
         torus("Aegis_radar_loop", (x, 0.8, 4.15), 0.38, 0.04, "cyan")
@@ -2023,7 +2056,7 @@ def make_vanguard():
     box("Vanguard_rear_service_panel", (0, 2.8, 2.35), (1.8, 0.18, 0.9), "hazard", 0.03)
 
 def make_skyguard():
-    make_vehicle("Skyguard", "steel", 3.2, 6.0, 1.55, "light", True)
+    make_vehicle("Skyguard", "steel", 3.2, 6.0, 1.55, "light", False)
     for x in (-1.15, 1.15):
         cyl("Skyguard_sensor_pod", (x, 0.1, 3.65), 0.32, 1.0, "hazard", 12)
     box("Skyguard_radar_panel", (0, 1.35, 3.6), (1.7, 0.2, 0.65), "cyan", 0.04)
