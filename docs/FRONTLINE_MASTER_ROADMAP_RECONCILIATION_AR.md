@@ -170,3 +170,42 @@ Editor build run [52741381238](https://github.com/kaseerabdkaseer-create/unreal-
 12. إكمال سياسة الخصوصية والدعم والموقع وصفحات التنزيل/المتجر والإصدار.
 
 **الخلاصة:** نحن لا نبدأ لعبة من الصفر، ولدينا مصدر Unreal وأنظمة كثيرة ومكتبة فن مولّدة؛ لكن لا يوجد حتى الآن إثبات مترجم Unreal ناجح أو APK لعبة نهائي. الطريق الحاسم هو إغلاق المجسمات، إصلاح ستة أخطاء C++ المثبتة، تحديث مستورد 27 إلى 64/النطاق المعتمد، ثم استيراد Unreal والاختبار الفعلي وبناء Android.
+
+
+
+## تحديث مباشر للحالة — 31 كانون الأول 2026، بعد Run311 وتصحيح مسار Unreal
+
+**آخر المراجع عند تحديث هذه الوثيقة:**
+- فرع الفن `feature/frontline-asset-art-q4`: HEAD `0b40e00f931ab96fbd3a6b63024fed31136ab16b`.
+- فرع اللعبة `feature/air-domain-wraith-flight`: HEAD `4b79951a23a7472af0594ea036a4523cf4c3d29b`.
+- لا دمج تلقائي بين الفرعين، ولا دمج PR #3.
+
+### مكتبة الفن الأساسية
+- Blender Asset Pipeline #311 [52937976742](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52937976742) = **Success**.
+- 64 أصلًا تم توليدها، وGLB/PBR validation اجتاز 64/64؛ التكوين 47 مبنى (46 رسمي + Bastion legacy)، 8 مركبات، 9 بيئات.
+- حزمة معاينة الهاتف 64 GLB + 64 PNG اكتملت، لكنها معرض مستقل وليست لعبة Unreal أو APK اللعبة.
+- Contact Sheets الفعلية راجعت: بعض المباني ما زالت قاعات/مخازن مستطيلة متقاربة؛ خمس مركبات مجنزرة (Aegis/Bulwark/Sentinel/Skyguard/Vanguard) متشابهة في الكتلة الأساسية، بينما Surveyor/Engineer/Wraith أكثر تميّزاً.
+- Run311 أرفق 58/64 لوحة ثمانية مناظير فقط؛ ست مركبات كانت مستثناة من المراجعة الفردية. أزيل الاستثناء ورُفع التحقق إلى 64/64 في Run312 [52944392735](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52944392735)، وهو عند تسجيل هذا التحديث ما زال في خطوة توليد الأصول. لا موافقة بصرية شاملة حتى مراجعة اللوحات الست الجديدة والـRTS-scale.
+
+### نماذج Q4 الأولية
+- Run21 [52942216138](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52942216138): CargoSkimmer وLongRangeObserver اكتملتا هندسياً بنجاح؛ HeavyHauler ما زال في تثبيت Blender قبل مرحلة بناء النموذج، لذا لا توجد نتيجة نهائية لآخر تصحيح منصة الحمولة. Runs18–20 وسجل الأسباب موثق في `FRONTLINE_Q4_ITERATION_LOG_AR.md`.
+- لا توجد موافقة بصرية لأي من النماذج الثلاثة حتى فتح صور Clay/Shaded وRTS-scale ومقارنتها.
+
+### Unreal C++ والاستيراد
+- Source Contract Check #689 [52944751184](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52944751184) = **Success**، بعد اختبار تزامن حزمة الـ64 بين Editor وAndroid workflows.
+- Editor workflow أصبح يحمّل الحزمة الصحيحة ذات 64 أصلاً عند تفعيل الاستيراد، لكنه الآن **Compile-only افتراضياً**. خيار `import_approved_assets` الافتراضي `false`؛ ولا يُستورد أي أصل إلا بعد مراجعة بصرية واعتماد صريح في التشغيل اليدوي. عند فتح بوابة الاستيراد، يتحقق من 47 مبنى + 8 مركبات + 9 بيئات، ويُرفع Artifact منفصل `frontline-unreal-imported-content-64`.
+- Android workflow يتوقع Artifact الـ64 والأعداد 64 Mesh + 64 previews. لم يُشغّل بعد، ولا تُقبل تراخيص Android SDK/NDK نيابة عن المستخدم.
+- Unreal Linux Editor Build #62 [52938324674](https://github.com/kaseerabdkaseer-create/unreal-engine-/actions/runs/52938324674) ما زال في خطوة تجميع `FRONTLINEEditor Linux Development`; UBT اكتمل، لكن لا نتيجة نهائية للـC++ Editor target عند التحديث.
+- Build62 بدأ على commit أقدم قبل تصحيح Workflow الـ64 وبوابة الاعتماد، لذلك قد يقدّم دليلاً على الترجمة فقط؛ لا نعتمد به استيراد 64 ولا نعده اختباراً لمسار الاستيراد الحالي.
+
+### الحالة الصريحة
+- Blender generation + GLB/PBR 64/64: **Passed**.
+- فردية صور المراجعة: **58/64 في Run311؛ Run312 يحاول إكمال 64/64**.
+- قبول بصري شامل للأصول: **Pending**.
+- Q4: CargoSkimmer وLongRangeObserver هندسياً Passed؛ HeavyHauler آخر تصحيح لم يصل بعد إلى بناء هندسي نهائي.
+- Source contracts: **Passed #689**.
+- FRONTLINEEditor C++ compile: **In progress #62**، لا نجاح نهائي مثبت.
+- Unreal asset import: **Not run on approved 64-asset package**.
+- Android APK install/device/save-load test: **Not done**.
+
+**القاعدة الحالية:** نكمل إثبات الأشكال وC++ كلٌّ على مساره؛ لا نخلط نجاح Blender مع نجاح Unreal، ولا نفعّل استيراد الأصول قبل اعتمادها بصرياً. دليل المراجعة التفصيلي: `FRONTLINE_RUN311_VISUAL_REVIEW_AND_RUN312_PLAN_AR.md`.
