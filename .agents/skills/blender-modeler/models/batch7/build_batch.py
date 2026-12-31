@@ -129,7 +129,7 @@ def build_hull_shell(name, L, W, army, shape="heavy"):
     mesh.validate()
     mesh.update()
     obj = bpy.data.objects.new(name + "_sloped_hull", mesh)
-    bpy.context.collection.objects.link(obj)
+    bpy.context.scene.collection.objects.link(obj)
     obj.data.materials.append(M[PRIMARY[army]])
     mk.finish(obj, bevel=0.055, segments=3, angle=35)
     return obj
