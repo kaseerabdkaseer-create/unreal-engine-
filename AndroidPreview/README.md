@@ -14,3 +14,8 @@ The Android application ID remains `com.frontline.visualpreview`, and the Q4 ver
 The APK must be built from the validated `FRONTLINE-Q4-24-Phone-Pack` artifact. The Android SDK license terms must be reviewed and accepted personally by the user or a guardian where legally required before invoking the Android build workflow.
 
 Q4 packaging trigger: reuse the Q3 GLB touch viewer with the validated 24-unit Q4 catalog; this remains a model-preview APK, not the Unreal game APK.
+
+Validated Q4 source inputs (2026-12-31):
+- Three-army source QA run: `53026990719` (success; Industrial, Rapid and Signal jobs all passed).
+- GLB phone-pack run: `53030407304` (success; exactly 24 GLB models, 24 PNG previews and a 24-unit manifest; 8 units per army).
+- Phone-pack SHA-256: `3dbe636ddb031ee7a66f267304288416196d3dc6dd2e0d3e3e1f53539da87a67`.
