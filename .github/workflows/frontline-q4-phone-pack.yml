@@ -5,21 +5,22 @@ on:
     branches:
       - feature/frontline-asset-art-q4
     paths:
+      - ".agents/skills/blender-modeler/models/batch7/**"
       - "tools/q4-phone-pack/**"
       - ".github/workflows/frontline-q4-phone-pack.yml"
   workflow_dispatch:
     inputs:
       source_run_id:
-        description: GitHub Actions run ID for the validated Q4 three-army study
-        required: true
-        default: "53017930270"
+        description: Optional GitHub Actions run ID; leave blank to use the latest Q4 three-army study run
+        required: false
+        default: ""
 
 permissions:
   contents: read
   actions: read
 
 concurrency:
-  group: frontline-q4-phone-pack-\${{ github.ref }}
+  group: frontline-q4-phone-pack-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -28,7 +29,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 180
     env:
-      GH_TOKEN: \${{ github.token }}
+      GH_TOKEN: ${{ github.token }}
     steps:
       - name: Check out the Q4 asset branch
         uses: actions/checkout@v4
@@ -44,49 +45,74 @@ jobs:
           test "$(blender --version | head -n 1)" = "Blender 5.0.1"
           blender --background --python-expr "import bpy; print('BLENDER_Q4_EXPORT_READY', bpy.app.version_string)"
 
-      - name: Wait for the Q4 three-army study run to finish
+      - name: Wait for the validated Q4 three-army study run
         id: source
         uses: actions/github-script@v7
         env:
-          SOURCE_RUN_ID: ${{ github.event.inputs.source_run_id || '53017930270' }}
+          REQUESTED_RUN_ID: ${{ github.event.inputs.source_run_id }}
         with:
           script: |
-            const runId = Number(process.env.SOURCE_RUN_ID);
-            if (!Number.isSafeInteger(runId) || runId <= 0) {
-              core.setFailed("Invalid Q4 source run ID.");
+            const requested = (process.env.REQUESTED_RUN_ID || "").trim();
+            let selectedId = requested ? Number(requested) : 0;
+            if (requested && (!Number.isSafeInteger(selectedId) || selectedId <= 0)) {
+              core.setFailed("Invalid source_run_id.");
               return;
             }
             const deadline = Date.now() + 180 * 60 * 1000;
-            let run;
             while (Date.now() < deadline) {
-              const response = await github.rest.actions.getWorkflowRun({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                run_id: runId
-              });
-              run = response.data;
-              core.info(`Q4 source run ${runId}: ${run.status} / ${run.conclusion || "running"}`);
-              if (run.status === "completed") break;
-              await new Promise(resolve => setTimeout(resolve, 10000));
+              let run;
+              if (selectedId) {
+                const response = await github.rest.actions.getWorkflowRun({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  run_id: selectedId
+                });
+                run = response.data;
+              } else {
+                const response = await github.rest.actions.listWorkflowRunsForRepo({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  branch: "feature/frontline-asset-art-q4",
+                  per_page: 100
+                });
+                const candidates = response.data.workflow_runs
+                  .filter(item =>
+                    item.name === "FRONTLINE Q4 Three-Army Unit Model Studies" &&
+                    item.head_branch === "feature/frontline-asset-art-q4"
+                  )
+                  .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+                run = candidates[0];
+                if (run) selectedId = run.id;
+              }
+              if (!run) {
+                core.info("No Q4 three-army source run found yet; polling again.");
+              } else {
+                core.info(`Q4 source run ${selectedId}: ${run.status} / ${run.conclusion || "running"}`);
+                if (run.head_branch !== "feature/frontline-asset-art-q4") {
+                  core.setFailed("Q4 source run came from an unexpected branch.");
+                  return;
+                }
+                if (run.status === "completed") {
+                  if (run.conclusion !== "success") {
+                    core.setFailed(`Q4 source run did not pass: ${run.conclusion}`);
+                    return;
+                  }
+                  core.setOutput("run_id", String(selectedId));
+                  core.info("All 24 Q4 doctrine model jobs passed.");
+                  return;
+                }
+              }
+              await new Promise(resolve => setTimeout(resolve, 15000));
             }
-            if (!run || run.status !== "completed") {
-              core.setFailed("Q4 source run did not complete within 180 minutes.");
-              return;
-            }
-            if (run.conclusion !== "success") {
-              core.setFailed(`Q4 source run did not pass: ${run.conclusion}`);
-              return;
-            }
-            core.setOutput("run_id", String(runId));
-            core.info("All 24 Q4 doctrine model jobs passed.");
+            core.setFailed("Q4 three-army study did not complete successfully within 180 minutes.");
 
       - name: Download the three doctrine study artifacts
         uses: actions/download-artifact@v4
         with:
           pattern: FRONTLINE-Q4-Doctrine-*
-          path: \${{ runner.temp }}/q4-studies
-          run-id: \${{ steps.source.outputs.run_id }}
-          github-token: \${{ github.token }}
+          path: ${{ runner.temp }}/q4-studies
+          run-id: ${{ steps.source.outputs.run_id }}
+          github-token: ${{ github.token }}
 
       - name: Export GLB models and assemble the Q4 phone pack
         shell: bash
@@ -103,6 +129,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: FRONTLINE-Q4-24-Phone-Pack
-          path: \${{ runner.temp }}/FRONTLINE-Q4-24-Phone-Pack.zip
+          path: ${{ runner.temp }}/FRONTLINE-Q4-24-Phone-Pack.zip
           if-no-files-found: error
           retention-days: 30
