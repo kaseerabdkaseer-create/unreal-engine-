@@ -283,6 +283,9 @@ def base_unit(name,L,W,H,army,style):
                 ring(name+"_hover_halo",core_r*1.22,0.04,(x,y,pod_h+0.07),"cyan")
                 beam(name+"_hover_link",(x,y,pod_h+0.04),(x*0.45,y*0.34,0.82),
                      0.13 if style=="observer" else 0.09,"alloy",12)
+                if style=="observer":
+                    beam(name+"_observer_keel_riser",(x*0.45,y*0.34,0.82),
+                         (x*0.30,y*0.22,1.25),0.13,"alloy",12)
         cabin_size=(L*0.37,W*0.44,0.72)
         cabin_loc=(-L*0.05,0.035,2.03)
         if style == "observer":

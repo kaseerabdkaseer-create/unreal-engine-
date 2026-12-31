@@ -66,6 +66,8 @@ class Q4PrototypeSilhouetteTests(unittest.TestCase):
         self.assertIn('name+"_observer_cabin_windscreen"',special)
         self.assertIn('name+"_observer_cabin_side_window"',special)
         self.assertIn('(x*0.45,y*0.34,0.82)',base)
+        self.assertIn('name+"_observer_keel_riser"',base)
+        self.assertIn('(x*0.30,y*0.22,1.25),0.13,"alloy",12)',base)
         self.assertIn('(0,0,3.65),"glass",24)',special)
 
     def test_existing_manifest_envelopes_remain_unchanged(self):
