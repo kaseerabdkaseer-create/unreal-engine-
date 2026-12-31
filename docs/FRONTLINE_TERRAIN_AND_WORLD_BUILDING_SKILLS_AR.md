@@ -77,3 +77,16 @@
 ## قرار الأدوات المستبعدة
 
 `Terrain3D` أداة مرتبطة بـGodot وليست أداة Unreal؛ لذلك لا تدخل في خط إنتاج FRONTLINE المبني على Unreal Engine 5.9.
+
+
+## نتيجة التدقيق الأولي لمهارة Unreal الخارجية — 31 كانون الأول 2026
+
+تمت مراجعة `scenario-unreal-world-building/SKILL.md` والملف الأساسي `scripts/ue_world.py` في المصدر الخارجي:
+
+- الترخيص المعلن: MIT.
+- تستهدف المهارة Unreal 5.9، لكن إثبات التشغيل المرفق يخص macOS وApple Silicon بتاريخ 28 كانون الأول 2026؛ ولا يقدم إثباتاً لمسار Windows 11 أو اختبار Android.
+- تشترط مهارة مرافقة `scenario-unreal-expert`، وتستخدم Unreal Editor Python وEpic/Scenario MCP toolsets؛ لذلك ليست مجرد ملف إرشادات مستقل.
+- الملف `ue_world.py` يعتمد في رأسه على مكتبات Python القياسية، ويتضمن وظائف تخطيط وفحص Heightmaps/World Partition/PCG واستدعاءات Unreal Editor API. في المسح النصي للملف لم تظهر استدعاءات HTTP أو socket أو subprocess أو أوامر shell أو eval/exec. يتضمن كتابة ملفات heightmap وتقارير، وإنشاء/تعديل عناصر داخل المحرر عبر واجهة Unreal.
+- هذا تدقيق أولي للمهارة والملف المساعد الأساسي فقط، وليس تدقيقاً كاملاً لجميع سكربتات `scenario-unreal-expert` أو إعداد Scenario MCP أو سلوك محرر Windows.
+
+**القرار:** لا ننسخ الحزمة الخارجية ولا نفعّل سكربتاتها في FRONTLINE الآن. نستخدم مفاهيم Landscape وPCG وHLOD التي تحققنا منها داخل المهارة المحلية `frontline-terrain-worldbuilding`. يعاد تقييم الحزمة عندما يتوفر Unreal 5.9 على Windows 11، مع فحص كل اعتمادياتها واختبارها على خريطة صغيرة غير إنتاجية أولاً.
