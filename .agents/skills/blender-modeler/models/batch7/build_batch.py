@@ -387,7 +387,7 @@ def add_cargo_stack(name,L,W,H,army,count=3):
     xs=[(i-(count-1)/2)*L*0.30 for i in range(count)]
     for i,x in enumerate(xs):
         dims=(L*0.27,W*0.44,depth)
-        box(name+"_cargo_cell",dims,(x,W*0.14,1.12+depth*0.5),
+        box(name+"_cargo_cell",dims,(x,W*0.14,1.20+depth*0.5),
             "sand" if army=="rapid" else ("steel" if army=="industrial" else "pale"),0.045)
         front_face_y=W*0.14-W*0.44*0.5
         box(name+"_cargo_band",(dims[0]*0.92,0.09,0.13),(x,front_face_y-0.015,1.35+depth*0.52),accent,0.012)
@@ -531,7 +531,7 @@ def build_special(name,L,W,H,style,army):
         box(name+"_energy_base",(L*0.42,W*0.40,0.24),(0,0,1.35),accent,0.03)
     elif style=="cargo":
         # A three-cell load train sits on a continuous raised deck and defines the carrier silhouette.
-        box(name+"_cargo_bearing_deck",(L*0.86,W*0.64,0.28),(0,W*0.06,1.04),"dark",0.045)
+        box(name+"_cargo_bearing_deck",(L*0.86,W*0.64,0.28),(0,W*0.06,1.06),"dark",0.045)
         add_cargo_stack(name,L,W,H,army,3)
         box(name+"_rear_loading_deck",(L*0.56,W*0.28,0.22),(0,W*0.04,1.02),"alloy",0.035)
         for x in (-L*0.36,L*0.36):
