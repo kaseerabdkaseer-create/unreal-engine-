@@ -383,16 +383,17 @@ def add_ring_array(name,L,W,H,army,orientation="horizontal"):
 def add_cargo_stack(name,L,W,H,army,count=3):
     accent=ACCENT[army]
     usable=H-1.20
-    depth=usable
+    depth=usable+0.06
     xs=[(i-(count-1)/2)*L*0.30 for i in range(count)]
     for i,x in enumerate(xs):
         dims=(L*0.27,W*0.44,depth)
         box(name+"_cargo_cell",dims,(x,W*0.14,1.20+depth*0.5),
             "sand" if army=="rapid" else ("steel" if army=="industrial" else "pale"),0.045)
-        box(name+"_cargo_band",(dims[0]*0.92,0.09,0.13),(x,W*0.14-W*0.19,1.35+depth*0.52),accent,0.012)
+        front_face_y=W*0.14-W*0.44*0.5
+        box(name+"_cargo_band",(dims[0]*0.92,0.09,0.13),(x,front_face_y-0.015,1.35+depth*0.52),accent,0.012)
         for z in (1.45,H-0.38):
-            beam(name+"_cargo_corner_rib",(x-dims[0]*0.43,W*0.14-W*0.18,z),
-                 (x+dims[0]*0.43,W*0.14-W*0.18,z),0.035,"alloy",8)
+            beam(name+"_cargo_corner_rib",(x-dims[0]*0.43,front_face_y-0.015,z),
+                 (x+dims[0]*0.43,front_face_y-0.015,z),0.035,"alloy",8)
 
 def add_wings(name,L,W,H,army,asymmetric=False):
     """Build a real cross-body wing planform; the wing span runs across Y, not along the hull."""
@@ -532,7 +533,7 @@ def build_special(name,L,W,H,style,army):
         # A three-cell load train sits on a continuous raised deck and defines the carrier silhouette.
         box(name+"_cargo_bearing_deck",(L*0.86,W*0.64,0.28),(0,W*0.06,1.04),"dark",0.045)
         add_cargo_stack(name,L,W,H,army,3)
-        box(name+"_rear_loading_deck",(L*0.56,W*0.44,0.22),(0,W*0.34,1.02),"alloy",0.035)
+        box(name+"_rear_loading_deck",(L*0.56,W*0.28,0.22),(0,W*0.04,1.02),"alloy",0.035)
         for x in (-L*0.36,L*0.36):
             beam(name+"_cargo_guard",(x,W*0.28,0.98),(x,W*0.28,H-0.14),0.065,accent,10)
         for x in (-L*0.18,L*0.18):
@@ -655,14 +656,15 @@ def build_special(name,L,W,H,style,army):
         for side in (-1,1):
             beam(name+"_observer_tower_brace",(0,side*W*0.10,2.18),
                  (0,side*W*0.13,3.38),0.075,"alloy",10)
-            box(name+"_observer_sensor_panel",(L*0.12,W*0.09,0.82),
-                (side*L*0.20,0,3.12),"glass",0.03)
+            beam(name+"_observer_sensor_crossmember",(-L*0.18,0,3.08),(L*0.18,0,3.08),0.10,"alloy",10)
+            box(name+"_observer_sensor_panel",(L*0.12,W*0.11,0.82),
+                (side*L*0.145,0,3.12),"glass",0.03)
         add_antenna_pair(name,L,W,H,army)
         obs_r=min(L,W)*0.19
         obs_z=H-0.58
         ring(name+"_observation_loop",obs_r,0.065,(0,0,obs_z),"cyan")
         for x,y in ((obs_r,0),(-obs_r,0),(0,obs_r),(0,-obs_r)):
-            beam(name+"_observation_loop_support",(x,y,3.48),(x*0.92,y*0.92,obs_z),0.07,"alloy",10)
+            beam(name+"_observation_loop_support",(x*0.55,y*0.55,3.42),(x*0.95,y*0.95,obs_z),0.085,"alloy",10)
     else:
         raise ValueError("Unknown unit style: "+style)
 
