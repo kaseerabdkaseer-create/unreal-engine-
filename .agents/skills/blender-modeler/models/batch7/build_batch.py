@@ -232,7 +232,7 @@ def base_unit(name,L,W,H,army,style):
                     bpy.data.objects.remove(obj, do_unlink=True)
             for side in (-1,1):
                 box(name+"_airlift_landing_skid",(L-0.02,0.12,0.12),
-                    (0,side*W*0.40,0.06),"dark",0.025)
+                    (0,side*(W*0.5-0.20),0.06),"dark",0.025)
                 for sx in (-1,1):
                     for sy in (-1,1):
                         px=sx*(L*0.5-0.25)
@@ -274,7 +274,7 @@ def base_unit(name,L,W,H,army,style):
                 cylinder(name+"_light_wheel",radius,W*0.12,(x,y,radius),"dark",20,rotation=(90,0,0))
                 cylinder(name+"_wheel_lens",radius*0.34,0.035,(x,side*W*0.465,radius),"cyan",12,rotation=(90,0,0))
             box(name+"_wheel_arch",(L*0.76,W*0.16,0.11),(0,side*W*0.42,0.45),"alloy",0.025)
-            box(name+"_side_velocity_fin",(L*0.22,0.12,0.34),(side*L*0.22,side*W*0.28,0.98),
+            box(name+"_side_velocity_fin",(L*0.22,0.12,0.34),(side*L*0.22,side*W*0.31,0.98),
                 "blue",0.018,rotation=(0,side*7,side*5))
         if style == "skimmer":
             # CargoSkimmer is a lift craft; remove the road-wheel kit and use four connected lift pods.
@@ -375,13 +375,13 @@ def base_unit(name,L,W,H,army,style):
         if style != "skimmer":
             for side in (-1, 1):
                 box(name+"_mobility_sponson",(L*0.28,W*0.12,0.36),
-                    (side*L*0.20,side*W*0.25,1.06),"sand",0.04)
+                    (side*L*0.20,side*W*0.29,1.06),"sand",0.04)
                 box(name+"_sponson_signal",(L*0.17,0.045,0.10),
-                    (side*L*0.20,side*W*0.315,1.10),"cyan",0.012)
+                    (side*L*0.20,side*W*0.35,1.10),"cyan",0.012)
     else:
         for side in (-1, 1):
             box(name+"_hover_hull_fairing",(L*0.24,W*0.14,0.46),
-                (side*L*0.20,side*W*0.25,1.25),"steel",0.045)
+                (side*L*0.20,side*W*0.25,1.10),"steel",0.045)
             box(name+"_hover_fairing_glass",(L*0.16,0.05,0.18),
                 (side*L*0.20,side*W*0.325,1.34),"glass",0.015)
 
@@ -406,11 +406,17 @@ def base_unit(name,L,W,H,army,style):
     # Inset access panels and service modules follow each body's side contour.
     if style != "cargo":
         for side in (-1,1):
-            x=-L*0.06
-            y=side*W*0.22
+            if army in ("rapid", "signal"):
+                x=side*L*0.16
+                y=side*W*0.25
+                status_y=side*W*0.30
+            else:
+                x=-L*0.06
+                y=side*W*0.22
+                status_y=side*W*0.27
             pod_mat="dark" if army!="rapid" else "sand"
             box(name+"_side_service_pod",(L*0.21,W*0.12,0.38),(x,y,1.22),pod_mat,0.04)
-            box(name+"_side_status_strip",(L*0.15,0.045,0.085),(x,side*(W*0.27),1.26),ACCENT[army],0.012)
+            box(name+"_side_status_strip",(L*0.15,0.045,0.085),(x,status_y,1.26),ACCENT[army],0.012)
     return cabin_size,cabin_loc
 
 def add_beacon(name,L,W,H,xy,army,mat=None):
@@ -668,7 +674,7 @@ def build_special(name,L,W,H,style,army):
     elif style=="airlift":
         add_wings(name,L,W,H,army)
         box(name+"_transport_cabin",(L*0.38,W*0.34,0.70),(0,0,1.62),"glass",0.045)
-        for x in (-L*0.29,L*0.29):
+        for x in (-L*0.22,L*0.22):
             cylinder(name+"_lift_module",0.30,0.72,(x,0.0,1.20),"alloy",20)
             ring(name+"_lift_halo",0.36,0.045,(x,0.0,1.52),accent)
     elif style=="courier":
