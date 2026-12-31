@@ -156,6 +156,9 @@ def base_unit(name,L,W,H,army):
     elif army=="rapid":
         box(name+"_light_chassis_spine",(L*0.56,W*0.40,0.22),(0,0,0.52),"dark",0.035)
         build_hull_shell(name,L,W,army,"fast")
+        # Two crossmembers tie both running rails into the central hull and frame.
+        for x in (-L*0.26,L*0.26):
+            box(name+"_suspension_crossmember",(L*0.18,W*0.80,0.24),(x,0,0.48),"dark",0.035)
         # Four clearly separated wheel stations per side define the fast faction.
         for side in (-1,1):
             y=side*W*0.42
@@ -179,8 +182,8 @@ def base_unit(name,L,W,H,army):
                 y=fore*(W*0.5-0.23)
                 box(name+"_hover_pod",(0.58,0.46,0.20),(x,y,0.10),"steel",0.035)
                 cylinder(name+"_hover_core",0.15,0.22,(x,y,0.17),"glass",16)
-                ring(name+"_hover_halo",0.22,0.04,(x,y,0.27),"cyan")
-                beam(name+"_hover_link",(x,y,0.24),(x*0.72,y*0.72,0.78),0.055,"alloy",8)
+                ring(name+"_hover_halo",0.18,0.035,(x,y,0.27),"cyan")
+                beam(name+"_hover_link",(x,y,0.24),(x*0.52,y*0.40,0.78),0.07,"alloy",8)
         cabin_size=(L*0.31,W*0.39,0.46)
         cabin_loc=(-L*0.06,0.035,1.45)
         cabin_mat="glass"
