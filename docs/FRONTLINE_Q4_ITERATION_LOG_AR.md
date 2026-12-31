@@ -234,3 +234,14 @@ run 52850252360 اكتمل بنجاح على commit ac31bdbebca903df0f8d4f3eda4d
 - **القرار: هندسة 24/24 = Passed، اعتماد بصري 0/24 = Not Approved.** لا دمج ولا GLB/Unreal acceptance ولا APK لهذه الدفعة.
 - حُفظ تقرير المراجعة: [FRONTLINE_Q4_RUN16_VISUAL_REVIEW_AR.md](FRONTLINE_Q4_RUN16_VISUAL_REVIEW_AR.md).
 - الجولة التالية ستغيّر الكتلة الأساسية والهيئة role-by-role، وتبدأ بمقارنة Clay silhouette على كاميرا RTS قبل الانتقال إلى PBR. تُحفظ النماذج الحالية كنسخ تشخيصية قابلة للمقارنة.
+
+
+## Run17 — role-specific primary hull iteration (31 December 2026)
+
+- Workflow 52936812347 failed in all three doctrine jobs; artifacts were preserved for visual and geometry review.
+- Geometry reports: Industrial 5/8 passed, Signal 5/8, Rapid 0/8; total 10/24 pass and 14/24 fail.
+- Visual review of RTS-distance sheets: 0/24 approved. Industrial still reads mostly as low rectangular tracked platforms, Signal as near-identical central hover decks, Rapid as compact low utility rovers.
+- Main failed checks: floating role badges, service/sponson groups and AtlasAirlift skids; several envelope-height and ground-contact mismatches.
+- Role-specific dimension ratios alone did not create clear role silhouettes. Next iteration must redesign primary body masses and make cargo/support/lift structures large, integrated and visibly supported, not rely on trim/antenna/badge accessories.
+- Full per-unit evidence: FRONTLINE_Q4_RUN17_FULL_VISUAL_AND_GEOMETRY_REVIEW_AR.md.
+- No Q4 Run17 asset is approved for production or Unreal import.
