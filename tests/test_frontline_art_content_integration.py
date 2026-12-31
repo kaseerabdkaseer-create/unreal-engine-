@@ -15,6 +15,7 @@ BUILDING_CPP = ROOT / "Unreal" / "Source" / "FRONTLINE" / "FrontlineBuilding.cpp
 UNIT_CPP = ROOT / "Unreal" / "Source" / "FRONTLINE" / "FrontlineUnit.cpp"
 UNIT_HEADER = ROOT / "Unreal" / "Source" / "FRONTLINE" / "FrontlineUnit.h"
 IMPORTER = ROOT / "Unreal" / "BuildScripts" / "import_frontline_glb_assets.py"
+LOCAL_IMPORT_RUNNER = ROOT / "Unreal" / "BuildScripts" / "Import-FrontlineAssets.ps1"
 BLENDER_WORKFLOW = ROOT / ".github" / "workflows" / "frontline-blender-assets.yml"
 EDITOR_WORKFLOW = ROOT / ".github" / "workflows" / "frontline-editor-cloud-build.yml"
 ANDROID_WORKFLOW = ROOT / ".github" / "workflows" / "frontline-android-build.yml"
@@ -70,6 +71,7 @@ class FrontlineArtContentIntegrationTests(unittest.TestCase):
         cls.unit_cpp = read(UNIT_CPP)
         cls.unit_header = read(UNIT_HEADER)
         cls.importer = read(IMPORTER)
+        cls.local_import_runner = read(LOCAL_IMPORT_RUNNER)
         cls.workflow = read(BLENDER_WORKFLOW)
         cls.editor_workflow = read(EDITOR_WORKFLOW)
         cls.android_workflow = read(ANDROID_WORKFLOW)
@@ -262,6 +264,32 @@ class FrontlineArtContentIntegrationTests(unittest.TestCase):
         self.assertIn('entry.get("texture_resolution_px") == 512', self.workflow)
         self.assertIn('len(manifest["assets"]) == 64', self.workflow)
         self.assertIn('name: frontline-original-blender-assets', self.workflow)
+
+    def test_interchange_importer_accepts_both_original_and_lightweight_manifests(self):
+        for token in (
+            "asset-manifest.json",
+            "preview-manifest.json",
+            'record["file"] = record.get("file") or record.get("glb")',
+            "EXPECTED_COUNTS = {",
+            '"building": 47',
+            '"vehicle": 8',
+            '"environment": 9',
+            "resolve_asset_path",
+        ):
+            self.assertIn(token, self.importer)
+
+    def test_local_windows_import_runner_is_safe_and_verifies_completion(self):
+        for token in (
+            "UnrealEditor-Cmd.exe",
+            "FRONTLINE_ASSET_ROOT",
+            "FRONTLINE_GLTF_IMPORT=PASS",
+            "FRONTLINE_IMPORT_COUNT=64",
+            "FRONTLINE_PREVIEW_COUNT=64",
+            "Close Unreal Editor",
+            "preview-manifest.json",
+            "FRONTLINE_LOCAL_IMPORT=PASS",
+        ):
+            self.assertIn(token, self.local_import_runner)
 
     def test_unreal_editor_and_android_workflows_share_the_64_asset_contract(self):
         # The Editor workflow defaults to the verified Run311 artifact, but allows

@@ -2,12 +2,13 @@
 """
 Import the generated FRONTLINE GLB kit into Unreal Engine 5.9 using Interchange.
 
-Run from Unreal Editor's Python environment after downloading/unzipping the
-frontline-original-blender-assets artifact:
-    unreal python import_frontline_glb_assets.py -- --asset-root <unzipped-folder>
+Accepted manifests:
+- asset-manifest.json, with the model path stored in record["file"].
+- preview-manifest.json, with the model path stored in record["glb"].
 
-The script is editor-only. It imports one combined Static Mesh per GLB and
-places assets under /Game/FRONTLINE/{Buildings,Vehicles,Environment}.
+The lightweight phone asset package is sufficient for Unreal import; editable
+Blender sources are not required. The script imports one combined Static Mesh
+per GLB under /Game/FRONTLINE/{Buildings,Vehicles,Environment}.
 """
 import json
 import os
@@ -35,8 +36,88 @@ def parse_asset_root():
     )
 
 
+EXPECTED_COUNTS = {
+    "building": 47,
+    "vehicle": 8,
+    "environment": 9,
+}
+
+
+def resolve_asset_path(asset_root, relative_path):
+    if not relative_path or os.path.isabs(relative_path):
+        raise RuntimeError(f"Asset manifest path must be relative: {relative_path!r}")
+    normalized = relative_path.replace("\\", "/")
+    root = os.path.abspath(asset_root)
+    candidate = os.path.abspath(os.path.join(root, *normalized.split("/")))
+    if os.path.commonpath((root, candidate)) != root:
+        raise RuntimeError(f"Asset manifest path escapes its package root: {relative_path}")
+    return candidate
+
+
+def load_asset_records(asset_root):
+    manifest_candidates = ("asset-manifest.json", "preview-manifest.json")
+    manifest_path = next(
+        (
+            os.path.join(asset_root, name)
+            for name in manifest_candidates
+            if os.path.isfile(os.path.join(asset_root, name))
+        ),
+        None,
+    )
+    if not manifest_path:
+        raise FileNotFoundError(
+            "Expected asset-manifest.json or preview-manifest.json in " + asset_root
+        )
+    with open(manifest_path, "r", encoding="utf-8") as handle:
+        manifest = json.load(handle)
+
+    records = manifest.get("assets", [])
+    if len(records) != 64:
+        raise RuntimeError(f"Expected 64 generated assets, found {len(records)}")
+
+    counts = {
+        category: sum(1 for record in records if record.get("type") == category)
+        for category in EXPECTED_COUNTS
+    }
+    if counts != EXPECTED_COUNTS:
+        raise RuntimeError(
+            f"Expected 47 buildings, 8 vehicles and 9 environment assets; got {counts}"
+        )
+
+    normalized_records = []
+    seen = set()
+    for source_record in records:
+        record = dict(source_record)
+        record["file"] = record.get("file") or record.get("glb")
+        for field in ("name", "type", "file", "preview"):
+            if not record.get(field):
+                raise RuntimeError(
+                    f"Asset record is missing {field}: {record.get('name', '<unnamed>')}"
+                )
+        identity = (record["type"], record["name"])
+        if identity in seen:
+            raise RuntimeError(f"Duplicate asset record: {identity}")
+        seen.add(identity)
+
+        model_path = resolve_asset_path(asset_root, record["file"])
+        preview_path = resolve_asset_path(asset_root, record["preview"])
+        if not os.path.isfile(model_path) or os.path.getsize(model_path) <= 1000:
+            raise FileNotFoundError(f"Missing or incomplete GLB: {model_path}")
+        if not os.path.isfile(preview_path) or os.path.getsize(preview_path) <= 1000:
+            raise FileNotFoundError(f"Missing or incomplete preview: {preview_path}")
+        if not model_path.lower().endswith(".glb"):
+            raise RuntimeError(f"Expected a GLB model: {model_path}")
+        if not preview_path.lower().endswith(".png"):
+            raise RuntimeError(f"Expected a PNG preview: {preview_path}")
+        normalized_records.append(record)
+
+    unreal.log(f"FRONTLINE_MANIFEST={os.path.basename(manifest_path)}")
+    unreal.log("FRONTLINE_PACKAGE_VALIDATION=PASS")
+    return normalized_records
+
+
 def import_preview(asset_root, record):
-    source_path = os.path.join(asset_root, *record["preview"].split("/"))
+    source_path = resolve_asset_path(asset_root, record["preview"])
     if not os.path.isfile(source_path):
         raise FileNotFoundError(source_path)
 
@@ -74,7 +155,7 @@ def import_preview(asset_root, record):
 
 
 def import_one(manager, asset_root, record):
-    source_path = os.path.join(asset_root, *record["file"].split("/"))
+    source_path = resolve_asset_path(asset_root, record["file"])
     if not os.path.isfile(source_path):
         raise FileNotFoundError(source_path)
 
@@ -151,13 +232,7 @@ def import_one(manager, asset_root, record):
 
 def main():
     asset_root = parse_asset_root()
-    manifest_path = os.path.join(asset_root, "asset-manifest.json")
-    with open(manifest_path, "r", encoding="utf-8") as handle:
-        manifest = json.load(handle)
-
-    records = manifest.get("assets", [])
-    if len(records) != 64:
-        raise RuntimeError(f"Expected 64 generated assets, found {len(records)}")
+    records = load_asset_records(asset_root)
 
     if not hasattr(unreal, "InterchangeManager"):
         raise RuntimeError("Unreal Interchange Python API is unavailable. Enable Interchange plugins.")
