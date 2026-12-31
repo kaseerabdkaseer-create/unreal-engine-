@@ -52,3 +52,14 @@ Correction in the next revision:
 - Add a regression assertion that guards both the base position and the original height envelope.
 
 Re-run only counts as a pass when HeavyHauler reports zero geometry errors/warnings and exactly matches its expected 11.0 × 5.0 × 4.3 m envelope within the configured tolerance. The other two prototypes retain their Run19 green geometry status but still require visual approval.
+
+## Run20 result and contact-corrected revision
+
+Run20 completed with two prototypes passing:
+- CargoSkimmer: 0 errors, 0 warnings.
+- LongRangeObserver: 0 errors, 0 warnings.
+- HeavyHauler: 1 dimensional error, actual Z = 4.22 m versus 4.30 m expected.
+
+The latest 4.22 m result was caused by lowering the cargo-cell base to 1.12 m. Inspection of the actual construction code shows the bearing deck was centred at 1.04 m with 0.28 m thickness, so its top was 1.18 m, while the cargo cells began at 1.20 m. The revised fix preserves the cargo-cell base at 1.20 m and raises the bearing deck centre to 1.06 m, bringing its top to 1.20 m. Cargo cell depth remains `usable`, preserving the 4.30 m envelope while creating direct contact with the supporting deck.
+
+Regression checks now assert both the cargo-cell base and the bearing-deck position. This is a geometry fix based on the actual mesh dimensions, not a widened acceptance tolerance.
