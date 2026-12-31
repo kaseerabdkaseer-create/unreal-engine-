@@ -691,10 +691,7 @@ def build_special(name,L,W,H,style,army):
         for x in (-L*0.16,L*0.16):
             box(name+"_side_fin",(L*0.10,W*0.16,0.70),(x,W*0.26,1.18),"alloy",0.025)
     elif style=="skimmer":
-        add_wings(name,L,W,H,army,wing_z=1.78)
-        hover_r=min(min(L,W)*0.18,(H-1.65)*0.5)
-        hover_z=2.55
-        ring(name+"_hover_loop",hover_r,0.075,(L*0.24,0,hover_z),"cyan",(90,0,0))
+        add_wings(name,L,W,H,army,wing_z=1.86,thickness=0.42)
         for x in (-L*0.15,L*0.15):
             for side in (-1,1):
                 beam(name+"_lift_frame_strut",(x,side*W*0.12,1.50),
