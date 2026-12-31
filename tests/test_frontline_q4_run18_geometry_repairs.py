@@ -57,9 +57,8 @@ class Q4PrototypeSilhouetteTests(unittest.TestCase):
         self.assertIn('cabin_loc=(-L*0.21,0.0,2.55)',base)
         self.assertIn('name+"_tapered_cabin_mesh"',self.source)
         self.assertIn('name+"_cockpit_roof_rail"',special)
-        self.assertIn('hover_z=2.55',special)
         self.assertNotIn('name+"_hover_loop"',special)
-        self.assertNotIn('hover_z=2.55',special)
+        self.assertNotIn('hover_z=',special)
         self.assertIn('name+"_cargo_suspension_link"',special)
         self.assertNotIn('name+"_side_velocity_fin"',special)
 
