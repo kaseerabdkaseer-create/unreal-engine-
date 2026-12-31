@@ -32,8 +32,10 @@ class Q4Run18GeometryRepairTests(unittest.TestCase):
     def test_cargo_cells_overlap_supporting_deck_without_exceeding_height(self):
         block=self.function("add_cargo_stack","add_wings")
         self.assertIn("depth=usable",block)
-        self.assertIn('(x,W*0.14,1.12+depth*0.5)',block)
+        self.assertIn('(x,W*0.14,1.20+depth*0.5)',block)
         self.assertNotIn("depth=usable+0.06",block)
+        special=self.function("build_special","main")
+        self.assertIn('(L*0.86,W*0.64,0.28),(0,W*0.06,1.06)',special)
 
     def test_observer_sensor_panels_overlap_tower(self):
         block=self.function("build_special","main")
