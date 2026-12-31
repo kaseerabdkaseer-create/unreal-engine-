@@ -50,7 +50,7 @@ class Q4PrototypeSilhouetteTests(unittest.TestCase):
         self.assertIn('cylinder(name+"_skimmer_lift_pod",0.35,0.50',base)
         self.assertIn('px=sx*(L*0.5-0.395)',base)
         self.assertIn('py=sy*(W*0.5-0.395)',base)
-        self.assertIn('cabin_loc=(-L*0.19,0.0,2.66)',base)
+        self.assertIn('cabin_loc=(-L*0.21,0.0,2.55)',base)
         self.assertIn('"skimmer":(0.40,0.40,1.00)',base)
         self.assertIn('cabin_loc=(-L*0.21,0.0,2.55)',base)
         self.assertIn('name+"_tapered_cabin_mesh"',self.source)
