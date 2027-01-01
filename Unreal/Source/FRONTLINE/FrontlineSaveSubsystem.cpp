@@ -572,7 +572,6 @@ bool UFrontlineSaveSubsystem::LoadGame(
             // Restore cargo first so an in-flight delivery retains priority.
             Surveyor->RestoreCargoAlloy(Record.SurveyorCargoAlloy);
 
-            bool bRestoredAssignedDeposit = false;
             if (SaveData->SaveVersion >= 19 && Record.bHasAssignedDeposit)
             {
                 for (TActorIterator<AFrontlineResourceDeposit> DepositIt(World); DepositIt; ++DepositIt)
@@ -585,7 +584,7 @@ bool UFrontlineSaveSubsystem::LoadGame(
                         continue;
                     }
 
-                    bRestoredAssignedDeposit = Surveyor->RestoreAssignedDeposit(Deposit);
+                    Surveyor->RestoreAssignedDeposit(Deposit);
                     break;
                 }
             }
