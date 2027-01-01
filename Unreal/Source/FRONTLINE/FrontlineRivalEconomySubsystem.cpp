@@ -1,5 +1,7 @@
 #include "FrontlineRivalEconomySubsystem.h"
 
+#include "FrontlineGameMode.h"
+
 #include "FrontlineBuildSubsystem.h"
 #include "FrontlineFogSubsystem.h"
 #include "FrontlineResourceDeposit.h"
@@ -62,6 +64,13 @@ TStatId UFrontlineRivalEconomySubsystem::GetStatId() const
 void UFrontlineRivalEconomySubsystem::Tick(const float DeltaTime)
 {
     if (DeltaTime <= 0.0f || !GetWorld())
+    {
+        return;
+    }
+
+    const AFrontlineGameMode* GameMode =
+        Cast<AFrontlineGameMode>(GetWorld()->GetAuthGameMode());
+    if (GameMode && !GameMode->IsOperationStarted())
     {
         return;
     }
