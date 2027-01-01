@@ -1,5 +1,7 @@
 #include "FrontlineEconomySimulationSubsystem.h"
 
+#include "FrontlineGameMode.h"
+
 #include "FrontlineBuilding.h"
 #include "FrontlineCommandDoctrineSubsystem.h"
 #include "FrontlineResearchSubsystem.h"
@@ -20,6 +22,13 @@ TStatId UFrontlineEconomySimulationSubsystem::GetStatId() const
 void UFrontlineEconomySimulationSubsystem::Tick(const float DeltaTime)
 {
     if (DeltaTime <= 0.0f || !GetWorld())
+    {
+        return;
+    }
+
+    const AFrontlineGameMode* GameMode =
+        Cast<AFrontlineGameMode>(GetWorld()->GetAuthGameMode());
+    if (GameMode && !GameMode->IsOperationStarted())
     {
         return;
     }
@@ -206,6 +215,7 @@ void UFrontlineEconomySimulationSubsystem::SimulateOneSecond()
         const AFrontlineBuilding* Building = *BuildingIt;
         if (!IsValid(Building) ||
             !Building->IsFriendly() ||
+            !Building->IsOperational() ||
             !Building->IsConstructionComplete() ||
             Building->GetBuildingType() != EFrontlineBuildingType::Extractor)
         {

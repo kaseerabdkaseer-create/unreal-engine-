@@ -66,7 +66,7 @@ class RTSBuilderConstructionContractTests(unittest.TestCase):
         self.assertIn("CONSTRUCTION / ENGINEER ACTIVE", hud)
 
     def test_builder_worksite_and_requirement_are_saved(self):
-        self.assertIn("CurrentSaveVersion = 18", self.save_game)
+        self.assertIn("CurrentSaveVersion = 19", self.save_game)
         self.assertIn("bool bHasEngineerConstructionSupport = false", self.save_game)
         self.assertIn("FVector ConstructionWorkLocation = FVector::ZeroVector", self.save_game)
         save = function_body(self.save_subsystem, "bool UFrontlineSaveSubsystem::SaveCurrentGame")

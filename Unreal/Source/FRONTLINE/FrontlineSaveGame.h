@@ -128,6 +128,12 @@ struct FFrontlineSavedUnit
 
     UPROPERTY()
     int64 SurveyorCargoAlloy = 0;
+
+    UPROPERTY()
+    bool bHasAssignedDeposit = false;
+
+    UPROPERTY()
+    FVector AssignedDepositLocation = FVector::ZeroVector;
 };
 
 USTRUCT()
@@ -176,7 +182,7 @@ class FRONTLINE_API UFrontlineSaveGame : public USaveGame
     GENERATED_BODY()
 
 public:
-    static constexpr int32 CurrentSaveVersion = 18;
+    static constexpr int32 CurrentSaveVersion = 19;
 
     UPROPERTY()
     int32 SaveVersion = CurrentSaveVersion;

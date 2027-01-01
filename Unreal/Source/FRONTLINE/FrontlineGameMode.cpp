@@ -81,10 +81,7 @@ bool AFrontlineGameMode::StartSelectedOperation(
     }
 
     bOperationStarted = true;
-    if (bSpawnDevelopmentBlockout)
-    {
-        SpawnDevelopmentBlockout();
-    }
+    SpawnOperationWorld();
 
     return true;
 }
@@ -104,7 +101,7 @@ FString AFrontlineGameMode::GetTheatreDisplayName() const
     }
 }
 
-void AFrontlineGameMode::SpawnDevelopmentBlockout()
+void AFrontlineGameMode::SpawnOperationWorld()
 {
     UWorld* World = GetWorld();
     if (!World)
@@ -445,35 +442,40 @@ void AFrontlineGameMode::SpawnDevelopmentBlockout()
         FIntPoint(6, 6),
         0,
         0);
-
-    SpawnBuilding(TeamWorldPoint(PlayerBase, FVector(4.0f, 4.3f, 0.0f)),
-        EFrontlineBuildingType::Workshop, true, FIntPoint(5, 4), 360, 140);
-    SpawnBuilding(TeamWorldPoint(PlayerBase, FVector(3.0f, -4.3f, 0.0f)),
-        EFrontlineBuildingType::Generator, true, FIntPoint(3, 3), 140, 60);
-    SpawnBuilding(TeamWorldPoint(PlayerBase, FVector(-5.0f, 7.0f, 0.0f)),
-        EFrontlineBuildingType::Warehouse, true, FIntPoint(4, 4), 240, 110);
-    SpawnBuilding(TeamWorldPoint(PlayerBase, FVector(8.8f, -2.8f, 0.0f)),
-        EFrontlineBuildingType::Bastion, true, FIntPoint(3, 3), 220, 100);
-    SpawnBuilding(TeamWorldPoint(PlayerBase, FVector(7.0f, -11.0f, 0.0f)),
-        EFrontlineBuildingType::Extractor, true, FIntPoint(4, 4), 180, 90);
-
-    SpawnBuilding(
+    AFrontlineBuilding* RivalHub = SpawnBuilding(
         RivalBase,
         EFrontlineBuildingType::CommandHub,
         false,
         FIntPoint(6, 6),
         0,
         0);
-    SpawnBuilding(TeamWorldPoint(RivalBase, FVector(-4.0f, -4.3f, 0.0f)),
-        EFrontlineBuildingType::Workshop, false, FIntPoint(5, 4), 360, 140);
-    SpawnBuilding(TeamWorldPoint(RivalBase, FVector(-3.0f, 4.3f, 0.0f)),
-        EFrontlineBuildingType::Generator, false, FIntPoint(3, 3), 140, 60);
-    SpawnBuilding(TeamWorldPoint(RivalBase, FVector(-6.0f, -10.0f, 0.0f)),
-        EFrontlineBuildingType::Hangar, false, FIntPoint(5, 5), 420, 190);
-    SpawnBuilding(TeamWorldPoint(RivalBase, FVector(-8.8f, 2.8f, 0.0f)),
-        EFrontlineBuildingType::Bastion, false, FIntPoint(3, 3), 220, 100);
-    SpawnBuilding(TeamWorldPoint(RivalBase, FVector(-7.0f, 11.0f, 0.0f)),
-        EFrontlineBuildingType::Extractor, false, FIntPoint(4, 4), 180, 90);
+
+    // The full pre-built sandbox is reserved for QA. Normal operations keep
+    // both Command Hubs but let the player and rival develop their own bases.
+    if (bSpawnDevelopmentBlockout)
+    {
+        SpawnBuilding(TeamWorldPoint(PlayerBase, FVector(4.0f, 4.3f, 0.0f)),
+            EFrontlineBuildingType::Workshop, true, FIntPoint(5, 4), 360, 140);
+        SpawnBuilding(TeamWorldPoint(PlayerBase, FVector(3.0f, -4.3f, 0.0f)),
+            EFrontlineBuildingType::Generator, true, FIntPoint(3, 3), 140, 60);
+        SpawnBuilding(TeamWorldPoint(PlayerBase, FVector(-5.0f, 7.0f, 0.0f)),
+            EFrontlineBuildingType::Warehouse, true, FIntPoint(4, 4), 240, 110);
+        SpawnBuilding(TeamWorldPoint(PlayerBase, FVector(8.8f, -2.8f, 0.0f)),
+            EFrontlineBuildingType::Bastion, true, FIntPoint(3, 3), 220, 100);
+        SpawnBuilding(TeamWorldPoint(PlayerBase, FVector(7.0f, -11.0f, 0.0f)),
+            EFrontlineBuildingType::Extractor, true, FIntPoint(4, 4), 180, 90);
+
+        SpawnBuilding(TeamWorldPoint(RivalBase, FVector(-4.0f, -4.3f, 0.0f)),
+            EFrontlineBuildingType::Workshop, false, FIntPoint(5, 4), 360, 140);
+        SpawnBuilding(TeamWorldPoint(RivalBase, FVector(-3.0f, 4.3f, 0.0f)),
+            EFrontlineBuildingType::Generator, false, FIntPoint(3, 3), 140, 60);
+        SpawnBuilding(TeamWorldPoint(RivalBase, FVector(-6.0f, -10.0f, 0.0f)),
+            EFrontlineBuildingType::Hangar, false, FIntPoint(5, 5), 420, 190);
+        SpawnBuilding(TeamWorldPoint(RivalBase, FVector(-8.8f, 2.8f, 0.0f)),
+            EFrontlineBuildingType::Bastion, false, FIntPoint(3, 3), 220, 100);
+        SpawnBuilding(TeamWorldPoint(RivalBase, FVector(-7.0f, 11.0f, 0.0f)),
+            EFrontlineBuildingType::Extractor, false, FIntPoint(4, 4), 180, 90);
+    }
 
     TArray<AFrontlineResourceDeposit*> Deposits;
     for (const FVector& DepositCoordinate : DepositCoordinates)
@@ -539,6 +541,37 @@ void AFrontlineGameMode::SpawnDevelopmentBlockout()
         return Unit;
     };
 
+    // A new operation starts with the intended RTS essentials. The rival's
+    // economy can grow from its Command Hub and one logistics Surveyor.
+    if (!bSpawnDevelopmentBlockout)
+    {
+        AFrontlineUnit* FriendlySurveyorBase = SpawnUnit(
+            TeamWorldPoint(PlayerBase, FVector(6.0f, 2.0f, -25.0f)),
+            true,
+            EFrontlineUnitRole::Surveyor);
+        SpawnUnit(
+            TeamWorldPoint(PlayerBase, FVector(-1.0f, 6.0f, -25.0f)),
+            true,
+            EFrontlineUnitRole::Engineer);
+        AFrontlineUnit* RivalSurveyorBase = SpawnUnit(
+            TeamWorldPoint(RivalBase, FVector(-6.0f, -2.0f, -25.0f)),
+            false,
+            EFrontlineUnitRole::Surveyor);
+
+        if (AFrontlineSurveyorUnit* Surveyor = Cast<AFrontlineSurveyorUnit>(FriendlySurveyorBase);
+            IsValid(Surveyor) && Deposits.Num() > 0 && IsValid(FriendlyHub))
+        {
+            Surveyor->BeginSupplyRun(Deposits[0]);
+        }
+        if (AFrontlineSurveyorUnit* Surveyor = Cast<AFrontlineSurveyorUnit>(RivalSurveyorBase);
+            IsValid(Surveyor) && Deposits.Num() > 1 && IsValid(RivalHub))
+        {
+            Surveyor->BeginSupplyRun(Deposits[1]);
+        }
+        return;
+    }
+
+    // Development QA mode retains the full starting roster and pre-built bases.
     AFrontlineUnit* SurveyorBase = SpawnUnit(
         TeamWorldPoint(PlayerBase, FVector(6.0f, 2.0f, -25.0f)),
         true,

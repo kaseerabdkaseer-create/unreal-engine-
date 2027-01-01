@@ -152,7 +152,7 @@ class RTSObjectiveContractTests(unittest.TestCase):
         self.assertIn("RefreshRelayOwnershipCounts(false, bCentralFriendly, bCentralRival)", restore_state)
 
     def test_final_result_snapshot_survives_save_load_and_legacy_saves(self):
-        self.assertIn("CurrentSaveVersion = 18", self.save_game)
+        self.assertIn("CurrentSaveVersion = 19", self.save_game)
         for token in ("OperationResultReason", "FinalFriendlyTimeoutScore", "FinalRivalTimeoutScore"):
             self.assertIn(token, self.save_game)
             self.assertIn(f"SaveData->{token}", self.save_subsystem)
@@ -193,6 +193,38 @@ class RTSObjectiveContractTests(unittest.TestCase):
         self.assertIn("OPERATION DRAW", self.hud)
         self.assertIn("OPERATION SECURED", self.hud)
         self.assertIn("OPERATION LOST", self.hud)
+
+
+    def test_empty_level_does_not_advance_clock_or_end_operation(self):
+        tick = function_body(self.source, "void UFrontlineObjectiveSubsystem::Tick")
+        guard = tick.index("if (!bFoundCommandHub)")
+        guard_return = tick.index("return;", guard)
+        clock_advance = tick.index("MissionElapsedSeconds += DeltaTime;")
+        mutual_loss = tick.index('SetOperationResult(EFrontlineOperationResult::Draw, TEXT("MUTUAL COMMAND HUB LOSS"))')
+        friendly_loss = tick.index('SetOperationResult(EFrontlineOperationResult::RivalVictory, TEXT("FRIENDLY COMMAND HUB LOST"))')
+        rival_loss = tick.index('SetOperationResult(EFrontlineOperationResult::FriendlyVictory, TEXT("RIVAL COMMAND HUB LOST"))')
+        self.assertLess(guard, guard_return)
+        self.assertLess(guard_return, clock_advance)
+        self.assertLess(clock_advance, mutual_loss)
+        self.assertLess(clock_advance, friendly_loss)
+        self.assertLess(clock_advance, rival_loss)
+        self.assertIn("bFoundCommandHub = true;", tick)
+        self.assertLess(tick.index("bFoundCommandHub = true;"), guard)
+        self.assertIn("Building->GetBuildingType() != EFrontlineBuildingType::CommandHub", tick)
+
+
+    def test_one_sided_command_hub_loss_still_resolves_match(self):
+        tick = function_body(self.source, "void UFrontlineObjectiveSubsystem::Tick")
+        guard_end = tick.index("MissionElapsedSeconds += DeltaTime;")
+        mutual_loss = tick.index('SetOperationResult(EFrontlineOperationResult::Draw, TEXT("MUTUAL COMMAND HUB LOSS"))')
+        friendly_loss = tick.index('SetOperationResult(EFrontlineOperationResult::RivalVictory, TEXT("FRIENDLY COMMAND HUB LOST"))')
+        rival_loss = tick.index('SetOperationResult(EFrontlineOperationResult::FriendlyVictory, TEXT("RIVAL COMMAND HUB LOST"))')
+        self.assertLess(guard_end, mutual_loss)
+        self.assertLess(mutual_loss, friendly_loss)
+        self.assertLess(friendly_loss, rival_loss)
+        self.assertIn("if (!bFriendlyHubOperational && !bRivalHubOperational)", tick)
+        self.assertIn("if (!bFriendlyHubOperational)", tick)
+        self.assertIn("if (!bRivalHubOperational)", tick)
 
 
 if __name__ == "__main__":

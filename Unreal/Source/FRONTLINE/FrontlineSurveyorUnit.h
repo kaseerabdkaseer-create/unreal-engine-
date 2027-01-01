@@ -47,6 +47,9 @@ public:
     UFUNCTION(BlueprintPure, Category = "FRONTLINE|Logistics")
     EFrontlineLogisticsState GetLogisticsState() const { return LogisticsState; }
 
+    AFrontlineResourceDeposit* GetAssignedDeposit() const { return AssignedDeposit.Get(); }
+    bool RestoreAssignedDeposit(AFrontlineResourceDeposit* Deposit);
+
     void RestoreCargoAlloy(int64 InCargoAlloy);
 
 protected:
