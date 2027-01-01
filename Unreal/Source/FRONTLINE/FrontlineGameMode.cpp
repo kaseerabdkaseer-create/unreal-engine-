@@ -31,12 +31,69 @@ AFrontlineGameMode::AFrontlineGameMode()
 void AFrontlineGameMode::BeginPlay()
 {
     Super::BeginPlay();
+    PrepareAuthoredMapPlayerStart();
 
     // The operation-selection widget starts the world only after a player
     // chooses one of the five operation profiles.
     if (!bShowOperationSelection)
     {
         StartSelectedOperation(StartingOperation, StartingDifficulty, StartingTheatre, StartingDoctrine);
+    }
+}
+
+void AFrontlineGameMode::PrepareAuthoredMapPlayerStart()
+{
+    UWorld* World = GetWorld();
+    if (!World)
+    {
+        return;
+    }
+
+    AActor* PlayerMarker = nullptr;
+    AActor* EnemyMarker = nullptr;
+    for (TActorIterator<AActor> It(World); It; ++It)
+    {
+        AActor* Actor = *It;
+        if (!IsValid(Actor))
+        {
+            continue;
+        }
+        if (Actor->ActorHasTag(FName(TEXT("FRONTLINE_ROLE_PLAYER_BASE"))))
+        {
+            PlayerMarker = Actor;
+        }
+        else if (Actor->ActorHasTag(FName(TEXT("FRONTLINE_ROLE_ENEMY_BASE"))))
+        {
+            EnemyMarker = Actor;
+        }
+    }
+
+    if (!IsValid(PlayerMarker) || !IsValid(EnemyMarker))
+    {
+        return;
+    }
+
+    const FVector PlayerLocation = PlayerMarker->GetActorLocation();
+    const FVector EnemyLocation = EnemyMarker->GetActorLocation();
+    const FVector Axis = (EnemyLocation - PlayerLocation).GetSafeNormal2D();
+    if (Axis.IsNearlyZero())
+    {
+        return;
+    }
+
+    const FVector Side(-Axis.Y, Axis.X, 0.0f);
+    const FVector StartLocation = PlayerLocation + Axis * 2600.0f + Side * 900.0f +
+        FVector(0.0f, 0.0f, 100.0f);
+    for (TActorIterator<APlayerStart> It(World); It; ++It)
+    {
+        if (APlayerStart* PlayerStart = *It)
+        {
+            PlayerStart->SetActorLocationAndRotation(
+                StartLocation, (EnemyLocation - PlayerLocation).Rotation());
+            UE_LOG(LogTemp, Display,
+                TEXT("[FRONTLINE] Authored PlayerStart moved clear of the central resource field."));
+            return;
+        }
     }
 }
 
