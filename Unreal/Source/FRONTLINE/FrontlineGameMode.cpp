@@ -108,7 +108,7 @@ bool AFrontlineGameMode::TrySpawnAuthoredMapOperationWorld()
     UWorld* World = GetWorld();
     if (!World)
     {
-        return false;
+        return true;
     }
 
     AStaticMeshActor* PlayerMarker = nullptr;
@@ -334,7 +334,7 @@ bool AFrontlineGameMode::TrySpawnAuthoredMapOperationWorld()
         const EFrontlineUnitRole Role) -> AFrontlineUnit*
     {
         FVector GroundedLocation = Location;
-        GroundedLocation.Z = FloorTopZ + 20.0f;
+        GroundedLocation.Z = FloorTopZ;
 
         AFrontlineUnit* Unit = nullptr;
         if (Role == EFrontlineUnitRole::Surveyor)
