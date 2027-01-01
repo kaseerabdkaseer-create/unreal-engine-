@@ -107,7 +107,7 @@ void AFrontlineGameMode::PrepareAuthoredMapPlayerStart()
         if (APlayerStart* PlayerStart = *It)
         {
             PlayerStart->SetActorLocationAndRotation(
-                GroundedStartLocation, (EnemyLocation - PlayerLocation).Rotation());
+                StartLocation, (EnemyLocation - PlayerLocation).Rotation());
             UE_LOG(LogTemp, Display,
                 TEXT("[FRONTLINE] Authored PlayerStart moved clear of the central resource field."));
             return;
@@ -493,7 +493,7 @@ bool AFrontlineGameMode::TrySpawnAuthoredMapOperationWorld()
                 StartLocation.Y,
                 FloorTopZ + 100.0f);
             PlayerStart->SetActorLocationAndRotation(
-                StartLocation, (EnemyLocation - PlayerLocation).Rotation());
+                GroundedStartLocation, (EnemyLocation - PlayerLocation).Rotation());
             break;
         }
     }
