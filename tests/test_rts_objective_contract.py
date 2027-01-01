@@ -212,5 +212,19 @@ class RTSObjectiveContractTests(unittest.TestCase):
         self.assertIn("Building->GetBuildingType() != EFrontlineBuildingType::CommandHub", tick)
 
 
+    def test_one_sided_command_hub_loss_still_resolves_match(self):
+        tick = function_body(self.source, "void UFrontlineObjectiveSubsystem::Tick")
+        guard_end = tick.index("MissionElapsedSeconds += DeltaTime;")
+        mutual_loss = tick.index('SetOperationResult(EFrontlineOperationResult::Draw, TEXT("MUTUAL COMMAND HUB LOSS"))')
+        friendly_loss = tick.index('SetOperationResult(EFrontlineOperationResult::RivalVictory, TEXT("FRIENDLY COMMAND HUB LOST"))')
+        rival_loss = tick.index('SetOperationResult(EFrontlineOperationResult::FriendlyVictory, TEXT("RIVAL COMMAND HUB LOST"))')
+        self.assertLess(guard_end, mutual_loss)
+        self.assertLess(mutual_loss, friendly_loss)
+        self.assertLess(friendly_loss, rival_loss)
+        self.assertIn("if (!bFriendlyHubOperational && !bRivalHubOperational)", tick)
+        self.assertIn("if (!bFriendlyHubOperational)", tick)
+        self.assertIn("if (!bRivalHubOperational)", tick)
+
+
 if __name__ == "__main__":
     unittest.main()
