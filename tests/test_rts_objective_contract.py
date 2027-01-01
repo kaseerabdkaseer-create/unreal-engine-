@@ -152,7 +152,7 @@ class RTSObjectiveContractTests(unittest.TestCase):
         self.assertIn("RefreshRelayOwnershipCounts(false, bCentralFriendly, bCentralRival)", restore_state)
 
     def test_final_result_snapshot_survives_save_load_and_legacy_saves(self):
-        self.assertIn("CurrentSaveVersion = 18", self.save_game)
+        self.assertIn("CurrentSaveVersion = 19", self.save_game)
         for token in ("OperationResultReason", "FinalFriendlyTimeoutScore", "FinalRivalTimeoutScore"):
             self.assertIn(token, self.save_game)
             self.assertIn(f"SaveData->{token}", self.save_subsystem)
