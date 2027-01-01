@@ -36,6 +36,21 @@ AFrontlineResourceDeposit::AFrontlineResourceDeposit()
     }
 }
 
+void AFrontlineResourceDeposit::SetAuthoredStaticMesh(UStaticMesh* InMesh)
+{
+    if (!IsValid(InMesh) || !DepositMesh)
+    {
+        return;
+    }
+
+    // Reuse the exact mesh and pivot from the authored marker actor.
+    DepositMesh->SetStaticMesh(InMesh);
+    DepositMesh->SetRelativeLocation(FVector::ZeroVector);
+    DepositMesh->SetRelativeRotation(FRotator::ZeroRotator);
+    DepositMesh->SetRelativeScale3D(FVector::OneVector);
+    DepositMesh->SetCollisionProfileName(TEXT("BlockAll"));
+}
+
 void AFrontlineResourceDeposit::BeginPlay()
 {
     Super::BeginPlay();
