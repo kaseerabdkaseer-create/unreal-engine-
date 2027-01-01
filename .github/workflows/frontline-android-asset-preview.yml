@@ -58,7 +58,7 @@ jobs:
 
   build-android-preview:
     needs: validate-preview-source
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.confirm_android_sdk_licenses == true && inputs.confirm_visual_catalog_scope == true }}
+    if: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.confirm_android_sdk_licenses == true && inputs.confirm_visual_catalog_scope == true) }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
