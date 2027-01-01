@@ -351,8 +351,6 @@ bool AFrontlineGameMode::TrySpawnAuthoredMapOperationWorld()
         Building->SetAuthoredStaticMesh(AuthoredMesh);
         AlignActorBottomToFloor(Building);
         Building->Tags.AddUnique(FName(TEXT("FRONTLINE_AUTHORED_COMMAND_HUB")));
-        Marker->SetActorEnableCollision(false);
-        Marker->SetActorHiddenInGame(true);
         return Building;
     };
 
@@ -360,7 +358,15 @@ bool AFrontlineGameMode::TrySpawnAuthoredMapOperationWorld()
     AFrontlineBuilding* RivalHub = SpawnAuthoredBase(EnemyMarker, false);
     if (!IsValid(FriendlyHub) || !IsValid(RivalHub))
     {
-        UE_LOG(LogTemp, Error, TEXT("[FRONTLINE] Could not create gameplay Command Hubs from authored markers."));
+        if (IsValid(FriendlyHub))
+        {
+            FriendlyHub->Destroy();
+        }
+        if (IsValid(RivalHub))
+        {
+            RivalHub->Destroy();
+        }
+        UE_LOG(LogTemp, Error, TEXT("[FRONTLINE] Could not create both gameplay Command Hubs; authored marker visuals were preserved."));
         return true;
     }
 
@@ -381,14 +387,21 @@ bool AFrontlineGameMode::TrySpawnAuthoredMapOperationWorld()
         Deposit->ConfigureInitialAlloy(1400);
         AlignActorBottomToFloor(Deposit);
         Deposit->Tags.AddUnique(FName(TEXT("FRONTLINE_AUTHORED_RESOURCE")));
-        Marker->SetActorEnableCollision(false);
-        Marker->SetActorHiddenInGame(true);
         Deposits.Add(Deposit);
     }
 
-    if (Deposits.Num() == 0)
+    if (Deposits.Num() != ResourceMarkers.Num())
     {
-        UE_LOG(LogTemp, Error, TEXT("[FRONTLINE] No gameplay resource deposits could be created from the authored markers."));
+        for (AFrontlineResourceDeposit* Deposit : Deposits)
+        {
+            if (IsValid(Deposit))
+            {
+                Deposit->Destroy();
+            }
+        }
+        FriendlyHub->Destroy();
+        RivalHub->Destroy();
+        UE_LOG(LogTemp, Error, TEXT("[FRONTLINE] Resource spawning was incomplete; temporary gameplay actors were removed and authored markers were preserved."));
         return true;
     }
 
@@ -414,22 +427,52 @@ bool AFrontlineGameMode::TrySpawnAuthoredMapOperationWorld()
 
     const auto SpawnRelay = [World, FloorTopZ, AlignActorBottomToFloor](
         const FName RelayId,
-        const FVector& Location)
+        const FVector& Location) -> AFrontlineRelayBeacon*
     {
         FVector Grounded = Location;
         Grounded.Z = FloorTopZ;
-        if (AFrontlineRelayBeacon* Relay = World->SpawnActor<AFrontlineRelayBeacon>(
-            AFrontlineRelayBeacon::StaticClass(), Grounded, FRotator::ZeroRotator))
+        AFrontlineRelayBeacon* Relay = World->SpawnActor<AFrontlineRelayBeacon>(
+            AFrontlineRelayBeacon::StaticClass(), Grounded, FRotator::ZeroRotator);
+        if (IsValid(Relay))
         {
             AlignActorBottomToFloor(Relay);
             Relay->SetRelayId(RelayId);
         }
+        return Relay;
     };
 
     const FVector Midpoint = (PlayerLocation + EnemyLocation) * 0.5f;
-    SpawnRelay(TEXT("Relay_01"), Midpoint - Axis * 2200.0f);
-    SpawnRelay(TEXT("Relay_02"), Midpoint + Side * 2200.0f);
-    SpawnRelay(TEXT("Relay_03"), Midpoint + Axis * 2200.0f);
+    TArray<AFrontlineRelayBeacon*> Relays;
+    Relays.Add(SpawnRelay(TEXT("Relay_01"), Midpoint - Axis * 2200.0f));
+    Relays.Add(SpawnRelay(TEXT("Relay_02"), Midpoint + Side * 2200.0f));
+    Relays.Add(SpawnRelay(TEXT("Relay_03"), Midpoint + Axis * 2200.0f));
+    Relays.RemoveAll([](const AFrontlineRelayBeacon* Relay) { return !IsValid(Relay); });
+
+    if (Relays.Num() != 3)
+    {
+        for (AFrontlineRelayBeacon* Relay : Relays)
+        {
+            Relay->Destroy();
+        }
+        for (AFrontlineResourceDeposit* Deposit : Deposits)
+        {
+            Deposit->Destroy();
+        }
+        FriendlyHub->Destroy();
+        RivalHub->Destroy();
+        UE_LOG(LogTemp, Error, TEXT("[FRONTLINE] Could not create all three Relay beacons; temporary gameplay actors were removed and authored markers were preserved."));
+        return true;
+    }
+
+    PlayerMarker->SetActorEnableCollision(false);
+    PlayerMarker->SetActorHiddenInGame(true);
+    EnemyMarker->SetActorEnableCollision(false);
+    EnemyMarker->SetActorHiddenInGame(true);
+    for (AStaticMeshActor* Marker : ResourceMarkers)
+    {
+        Marker->SetActorEnableCollision(false);
+        Marker->SetActorHiddenInGame(true);
+    }
 
     const auto SpawnUnit = [World, FloorTopZ, AlignActorBottomToFloor](
         const FVector& Location,
