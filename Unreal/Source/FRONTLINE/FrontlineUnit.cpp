@@ -373,12 +373,40 @@ void AFrontlineUnit::TickAirMovement(const float DeltaSeconds)
         TargetLocation,
         DeltaSeconds,
         FMath::Max(100.0f, MovementSpeed));
-    SetActorLocation(NextLocation, false);
+    FHitResult AirMovementHit;
+    SetActorLocation(NextLocation, true, &AirMovementHit, ETeleportType::None);
+
+    if (AirMovementHit.IsValidBlockingHit())
+    {
+        // The sweep may stop before the requested point. Spend only this
+        // frame's remaining movement budget sliding along the impact surface;
+        // never teleport through the blocker to keep the route moving.
+        const FVector RemainingMovement = NextLocation - GetActorLocation();
+        const FVector SlideDelta = FVector::VectorPlaneProject(RemainingMovement, AirMovementHit.Normal);
+        if (!SlideDelta.IsNearlyZero())
+        {
+            FHitResult SlideHit;
+            SetActorLocation(
+                GetActorLocation() + SlideDelta,
+                true,
+                &SlideHit,
+                ETeleportType::None);
+        }
+
+        // Do not advance take-off/cruise/landing state while the swept move
+        // is blocked. The next tick retries from the collision-safe location.
+        return;
+    }
 
     const float ArrivalTolerance = AirMovementState == EFrontlineAirMovementState::Cruising ? ArrivalRadius : 35.0f;
     if (FVector::DistSquared(GetActorLocation(), TargetLocation) <= FMath::Square(ArrivalTolerance))
     {
-        SetActorLocation(TargetLocation, false);
+        FHitResult ArrivalHit;
+        SetActorLocation(TargetLocation, true, &ArrivalHit, ETeleportType::None);
+        if (ArrivalHit.IsValidBlockingHit())
+        {
+            return;
+        }
 
         if (AirMovementState == EFrontlineAirMovementState::TakingOff)
         {
