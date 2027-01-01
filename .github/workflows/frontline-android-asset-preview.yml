@@ -21,7 +21,7 @@ on:
         default: false
 
 permissions:
-  contents: read
+  contents: write
   actions: read
 
 concurrency:
@@ -191,6 +191,19 @@ jobs:
             AndroidPreview/app/src/main/assets/data/catalog-validation.json
           if-no-files-found: error
           retention-days: 14
+
+      - name: Publish direct APK download
+        if: success()
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: frontline-android-preview-88-${{ github.run_id }}
+          name: FRONTLINE Android 3D Preview — 88 Models (build ${{ github.run_number }})
+          body: |
+            Standalone Android 3D model preview app containing the validated 88-model catalog.
+            This is a prerelease build for device testing, not the Unreal Engine game.
+          prerelease: true
+          files: AndroidPreview/app/build/outputs/apk/debug/app-debug.apk
+          fail_on_unmatched_files: true
 
       - name: Upload Android diagnostics
         if: always()
