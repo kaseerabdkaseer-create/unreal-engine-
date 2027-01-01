@@ -45,6 +45,7 @@ jobs:
           python3 tests/test_rival_economic_research_contract.py
           python3 tests/test_rts_economy_contract.py
           python3 tests/test_rts_objective_contract.py
+          python3 tests/test_rts_gameplay_start_contract.py
           python3 tests/test_rts_capacity_contract.py
           python3 tests/test_rts_builder_construction_contract.py
           python3 tests/test_rts_career_contract.py
