@@ -77,7 +77,7 @@ The currently recovered local map has a floor actor with bounds of approximately
 - Enemy Command Hub near (+70 m, +70 m).
 - Three Alloy deposits near (0 m, 0 m), (-40 m, -40 m), and (+40 m, +40 m).
 
-These are measured starting facts, not proof that the current playable map is correctly scaled. The existing project map contract describes a substantially larger classic-RTS theatre and cites a two-player World Builder reference of 250×250 map tiles. Tiles must not be silently treated as metres.
+These are measured starting facts, not proof that the current playable map is correctly scaled. There is also a documentation/local-state discrepancy to resolve: `docs/ART_DIRECTION_BIBLE.md` records a 552×552-world-unit playable theatre and a 1400×1400 ground plane, while the recovered local authored map's floor bounds measure about 200 m × 200 m. The classic-RTS acceptance contract also cites a 250×250 World Builder tile reference for a two-player map. World Builder tiles, Unreal world units and measured metres must not be silently treated as interchangeable. Treat the local floor, the authored map assets and the current code/documentation as separate evidence until measured in the same Unreal level.
 
 ### Scale decision gate
 
