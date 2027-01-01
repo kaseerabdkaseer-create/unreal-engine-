@@ -81,15 +81,33 @@ void AFrontlineGameMode::PrepareAuthoredMapPlayerStart()
         return;
     }
 
+    float FloorTopZ = 0.0f;
+    for (TActorIterator<AStaticMeshActor> It(World); It; ++It)
+    {
+        AStaticMeshActor* StaticActor = *It;
+        UStaticMeshComponent* MeshComponent = IsValid(StaticActor)
+            ? StaticActor->GetStaticMeshComponent()
+            : nullptr;
+        UStaticMesh* Mesh = MeshComponent ? MeshComponent->GetStaticMesh() : nullptr;
+        if (Mesh && Mesh->GetPathName().Contains(TEXT("SM_Template_Map_Floor")))
+        {
+            FVector BoundsOrigin = FVector::ZeroVector;
+            FVector BoundsExtent = FVector::ZeroVector;
+            StaticActor->GetActorBounds(false, false, BoundsOrigin, BoundsExtent);
+            FloorTopZ = BoundsOrigin.Z + BoundsExtent.Z;
+            break;
+        }
+    }
+
     const FVector Side(-Axis.Y, Axis.X, 0.0f);
     const FVector StartLocation = PlayerLocation + Axis * 2600.0f + Side * 900.0f +
-        FVector(0.0f, 0.0f, 100.0f);
+        FVector(0.0f, 0.0f, FloorTopZ + 100.0f - PlayerLocation.Z);
     for (TActorIterator<APlayerStart> It(World); It; ++It)
     {
         if (APlayerStart* PlayerStart = *It)
         {
             PlayerStart->SetActorLocationAndRotation(
-                StartLocation, (EnemyLocation - PlayerLocation).Rotation());
+                GroundedStartLocation, (EnemyLocation - PlayerLocation).Rotation());
             UE_LOG(LogTemp, Display,
                 TEXT("[FRONTLINE] Authored PlayerStart moved clear of the central resource field."));
             return;
@@ -279,7 +297,30 @@ bool AFrontlineGameMode::TrySpawnAuthoredMapOperationWorld()
         return Origin.Z + Extent.Z;
     }();
 
-    const auto SpawnAuthoredBase = [World](
+    const auto AlignActorBottomToFloor = [FloorTopZ](AActor* Actor)
+    {
+        if (!IsValid(Actor))
+        {
+            return;
+        }
+
+        FVector BoundsOrigin = FVector::ZeroVector;
+        FVector BoundsExtent = FVector::ZeroVector;
+        Actor->GetActorBounds(false, false, BoundsOrigin, BoundsExtent);
+        const float CurrentBottomZ = BoundsOrigin.Z - BoundsExtent.Z;
+        const float VerticalCorrection = FloorTopZ - CurrentBottomZ;
+        if (FMath::IsFinite(VerticalCorrection) &&
+            FMath::Abs(VerticalCorrection) > KINDA_SMALL_NUMBER)
+        {
+            Actor->AddActorWorldOffset(
+                FVector(0.0f, 0.0f, VerticalCorrection),
+                false,
+                nullptr,
+                ETeleportType::TeleportPhysics);
+        }
+    };
+
+    const auto SpawnAuthoredBase = [World, AlignActorBottomToFloor](
         AStaticMeshActor* Marker,
         const bool bFriendly) -> AFrontlineBuilding*
     {
@@ -308,6 +349,7 @@ bool AFrontlineGameMode::TrySpawnAuthoredMapOperationWorld()
             8.0f,
             MeshHeight);
         Building->SetAuthoredStaticMesh(AuthoredMesh);
+        AlignActorBottomToFloor(Building);
         Building->Tags.AddUnique(FName(TEXT("FRONTLINE_AUTHORED_COMMAND_HUB")));
         Marker->SetActorEnableCollision(false);
         Marker->SetActorHiddenInGame(true);
@@ -337,6 +379,7 @@ bool AFrontlineGameMode::TrySpawnAuthoredMapOperationWorld()
 
         Deposit->SetAuthoredStaticMesh(AuthoredMesh);
         Deposit->ConfigureInitialAlloy(1400);
+        AlignActorBottomToFloor(Deposit);
         Deposit->Tags.AddUnique(FName(TEXT("FRONTLINE_AUTHORED_RESOURCE")));
         Marker->SetActorEnableCollision(false);
         Marker->SetActorHiddenInGame(true);
@@ -369,13 +412,16 @@ bool AFrontlineGameMode::TrySpawnAuthoredMapOperationWorld()
         }
     }
 
-    const auto SpawnRelay = [World, FloorTopZ](const FName RelayId, const FVector& Location)
+    const auto SpawnRelay = [World, FloorTopZ, AlignActorBottomToFloor](
+        const FName RelayId,
+        const FVector& Location)
     {
         FVector Grounded = Location;
-        Grounded.Z = FloorTopZ + 105.0f;
+        Grounded.Z = FloorTopZ;
         if (AFrontlineRelayBeacon* Relay = World->SpawnActor<AFrontlineRelayBeacon>(
             AFrontlineRelayBeacon::StaticClass(), Grounded, FRotator::ZeroRotator))
         {
+            AlignActorBottomToFloor(Relay);
             Relay->SetRelayId(RelayId);
         }
     };
@@ -385,7 +431,7 @@ bool AFrontlineGameMode::TrySpawnAuthoredMapOperationWorld()
     SpawnRelay(TEXT("Relay_02"), Midpoint + Side * 2200.0f);
     SpawnRelay(TEXT("Relay_03"), Midpoint + Axis * 2200.0f);
 
-    const auto SpawnUnit = [World, FloorTopZ](
+    const auto SpawnUnit = [World, FloorTopZ, AlignActorBottomToFloor](
         const FVector& Location,
         const bool bFriendly,
         const EFrontlineUnitRole Role) -> AFrontlineUnit*
@@ -409,6 +455,7 @@ bool AFrontlineGameMode::TrySpawnAuthoredMapOperationWorld()
         {
             Unit->SetFriendly(bFriendly);
             Unit->SetUnitRole(Role);
+            AlignActorBottomToFloor(Unit);
         }
         return Unit;
     };
@@ -440,8 +487,11 @@ bool AFrontlineGameMode::TrySpawnAuthoredMapOperationWorld()
         APlayerStart* PlayerStart = *It;
         if (IsValid(PlayerStart))
         {
-            const FVector StartLocation = PlayerLocation + Axis * 2600.0f + Side * 900.0f +
-                FVector(0.0f, 0.0f, 100.0f);
+            const FVector StartLocation = PlayerLocation + Axis * 2600.0f + Side * 900.0f;
+            const FVector GroundedStartLocation(
+                StartLocation.X,
+                StartLocation.Y,
+                FloorTopZ + 100.0f);
             PlayerStart->SetActorLocationAndRotation(
                 StartLocation, (EnemyLocation - PlayerLocation).Rotation());
             break;
