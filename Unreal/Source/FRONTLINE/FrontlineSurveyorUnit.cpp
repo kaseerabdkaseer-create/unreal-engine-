@@ -323,11 +323,41 @@ void AFrontlineSurveyorUnit::RestoreCargoAlloy(const int64 InCargoAlloy)
     CargoAlloy = FMath::Clamp<int64>(InCargoAlloy, 0, CargoCapacity);
     AssignedDeposit.Reset();
     CurrentDropoff.Reset();
+    FractionalGatheredAlloy = 0.0f;
     LogisticsState = CargoAlloy > 0
         ? EFrontlineLogisticsState::WaitingForStorage
         : EFrontlineLogisticsState::Idle;
     StopMovement();
     UpdateCargoVisual();
+}
+
+bool AFrontlineSurveyorUnit::RestoreAssignedDeposit(AFrontlineResourceDeposit* Deposit)
+{
+    if (!IsValid(Deposit) || Deposit->IsDepleted())
+    {
+        return false;
+    }
+
+    AssignedDeposit = Deposit;
+    CurrentDropoff.Reset();
+
+    // A loaded cargo hold must be delivered first. TickDropoff will then return
+    // the Surveyor to this deposit after the cargo has been banked.
+    if (CargoAlloy <= 0)
+    {
+        AFrontlineBuilding* Dropoff = nullptr;
+        if (!FindNearestValidDropoff(Dropoff))
+        {
+            AssignedDeposit.Reset();
+            return false;
+        }
+
+        FractionalGatheredAlloy = 0.0f;
+        LogisticsState = EFrontlineLogisticsState::MovingToDeposit;
+        MoveToDeposit();
+    }
+
+    return true;
 }
 
 void AFrontlineSurveyorUnit::UpdateCargoVisual()

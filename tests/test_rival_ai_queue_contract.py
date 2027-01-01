@@ -46,7 +46,7 @@ def test_queue_ticks_one_item_and_waits_for_operational_workshop_and_power() -> 
 
 
 def test_queue_progress_and_reserved_supply_are_saved() -> None:
-    assert "CurrentSaveVersion = 18" in SAVE_HEADER
+    assert "CurrentSaveVersion = 19" in SAVE_HEADER
     assert "TArray<FFrontlineRivalProductionQueueSaveData> RivalProductionQueue" in SAVE_HEADER
     assert "GetRivalUnitSupplyCost(Item.UnitRole)" in ECONOMY_SOURCE
     assert "ExportCombatQueueState() const" in ECONOMY_SOURCE
