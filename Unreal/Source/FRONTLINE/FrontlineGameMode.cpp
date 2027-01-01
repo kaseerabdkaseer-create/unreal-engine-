@@ -510,13 +510,13 @@ void AFrontlineGameMode::SpawnDevelopmentBlockout()
     const auto SpawnUnit = [World](
         const FVector& WorldLocation,
         const bool bFriendly,
-        const EFrontlineUnitRole Role) -> AFrontlineUnit*
+        const EFrontlineUnitRole UnitRole) -> AFrontlineUnit*
     {
         FVector GroundedLocation = WorldLocation;
         GroundedLocation.Z = -55.0f;
 
         AFrontlineUnit* Unit = nullptr;
-        if (Role == EFrontlineUnitRole::Surveyor)
+        if (UnitRole == EFrontlineUnitRole::Surveyor)
         {
             Unit = World->SpawnActor<AFrontlineSurveyorUnit>(
                 AFrontlineSurveyorUnit::StaticClass(),
@@ -534,7 +534,7 @@ void AFrontlineGameMode::SpawnDevelopmentBlockout()
         if (IsValid(Unit))
         {
             Unit->SetFriendly(bFriendly);
-            Unit->SetUnitRole(Role);
+            Unit->SetUnitRole(UnitRole);
         }
         return Unit;
     };
