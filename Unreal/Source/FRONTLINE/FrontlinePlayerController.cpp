@@ -818,13 +818,13 @@ void AFrontlinePlayerController::BeginBuildingPlacement(const EFrontlineBuilding
         return;
     }
 
-    const FVector SpawnLocation(0.0f, 0.0f, -55.0f + Plan.ModelHeight * 0.5f);
+    const FVector PreviewSpawnLocation(0.0f, 0.0f, -55.0f + Plan.ModelHeight * 0.5f);
     FActorSpawnParameters SpawnParameters;
     SpawnParameters.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 
     PlacementPreview = GetWorld()->SpawnActor<AFrontlineBuilding>(
         AFrontlineBuilding::StaticClass(),
-        SpawnLocation,
+        PreviewSpawnLocation,
         FRotator::ZeroRotator,
         SpawnParameters);
 
@@ -1634,7 +1634,7 @@ void AFrontlinePlayerController::SelectSingleUnit(AFrontlineUnit* Unit, const bo
 }
 
 void AFrontlinePlayerController::SelectVisibleUnitsOfRole(
-    const EFrontlineUnitRole Role,
+    const EFrontlineUnitRole SelectedUnitRole,
     const TSubclassOf<AFrontlineUnit>& UnitClass)
 {
     ClearSelection();
@@ -1646,7 +1646,7 @@ void AFrontlinePlayerController::SelectVisibleUnitsOfRole(
     for (TActorIterator<AFrontlineUnit> It(GetWorld()); It; ++It)
     {
         AFrontlineUnit* Unit = *It;
-        if (!IsValid(Unit) || !Unit->IsFriendly() || !Unit->IsOperational() || Unit->GetUnitRole() != Role || Unit->GetClass() != UnitClass)
+        if (!IsValid(Unit) || !Unit->IsFriendly() || !Unit->IsOperational() || Unit->GetUnitRole() != SelectedUnitRole || Unit->GetClass() != UnitClass)
         {
             continue;
         }
