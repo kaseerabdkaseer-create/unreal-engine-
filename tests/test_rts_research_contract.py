@@ -95,7 +95,7 @@ class RTSResearchContractTests(unittest.TestCase):
         self.assertIn("GeneralMultiplier * ResearchMultiplier", surveyor)
 
     def test_save_schema_v18_persists_player_research_and_legacy_saves_reset_it(self):
-        self.assertIn("CurrentSaveVersion = 18", self.save_h)
+        self.assertIn("CurrentSaveVersion = 19", self.save_h)
         for token in ("PlayerResearchPoints", "PlayerArmorResearchLevel",
                       "PlayerOpticsResearchLevel", "PlayerLogisticsResearchLevel"):
             self.assertIn(token, self.save_h)
