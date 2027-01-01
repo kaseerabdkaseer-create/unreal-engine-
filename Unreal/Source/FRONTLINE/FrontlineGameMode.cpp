@@ -108,7 +108,7 @@ bool AFrontlineGameMode::TrySpawnAuthoredMapOperationWorld()
     UWorld* World = GetWorld();
     if (!World)
     {
-        return true;
+        return false;
     }
 
     AStaticMeshActor* PlayerMarker = nullptr;
@@ -139,7 +139,7 @@ bool AFrontlineGameMode::TrySpawnAuthoredMapOperationWorld()
             if (PlayerMarker)
             {
                 UE_LOG(LogTemp, Error, TEXT("[FRONTLINE] Authored map has more than one player-base marker."));
-                return false;
+                return true;
             }
             PlayerMarker = StaticActor;
         }
@@ -148,7 +148,7 @@ bool AFrontlineGameMode::TrySpawnAuthoredMapOperationWorld()
             if (EnemyMarker)
             {
                 UE_LOG(LogTemp, Error, TEXT("[FRONTLINE] Authored map has more than one enemy-base marker."));
-                return false;
+                return true;
             }
             EnemyMarker = StaticActor;
         }
@@ -177,7 +177,7 @@ bool AFrontlineGameMode::TrySpawnAuthoredMapOperationWorld()
     if (!PlayerMarker || !EnemyMarker || ResourceMarkers.Num() == 0)
     {
         UE_LOG(LogTemp, Error, TEXT("[FRONTLINE] Authored-map markers are incomplete. Expected one player base, one enemy base and at least one resource."));
-        return false;
+        return true;
     }
 
     UStaticMeshComponent* PlayerMarkerMesh = PlayerMarker->GetStaticMeshComponent();
@@ -186,7 +186,7 @@ bool AFrontlineGameMode::TrySpawnAuthoredMapOperationWorld()
         !EnemyMarkerMesh || !EnemyMarkerMesh->GetStaticMesh())
     {
         UE_LOG(LogTemp, Error, TEXT("[FRONTLINE] An authored base marker has no Static Mesh."));
-        return false;
+        return true;
     }
 
     for (AStaticMeshActor* ResourceMarker : ResourceMarkers)
@@ -195,7 +195,7 @@ bool AFrontlineGameMode::TrySpawnAuthoredMapOperationWorld()
             !ResourceMarker->GetStaticMeshComponent()->GetStaticMesh())
         {
             UE_LOG(LogTemp, Error, TEXT("[FRONTLINE] A resource marker has no Static Mesh."));
-            return false;
+            return true;
         }
     }
 
@@ -207,7 +207,7 @@ bool AFrontlineGameMode::TrySpawnAuthoredMapOperationWorld()
     if (Axis.IsNearlyZero())
     {
         UE_LOG(LogTemp, Error, TEXT("[FRONTLINE] Authored base markers overlap; cannot derive a match axis."));
-        return false;
+        return true;
     }
     const FVector Side(-Axis.Y, Axis.X, 0.0f);
     const float FloorTopZ = [&FloorMarker]() -> float
@@ -262,7 +262,7 @@ bool AFrontlineGameMode::TrySpawnAuthoredMapOperationWorld()
     if (!IsValid(FriendlyHub) || !IsValid(RivalHub))
     {
         UE_LOG(LogTemp, Error, TEXT("[FRONTLINE] Could not create gameplay Command Hubs from authored markers."));
-        return false;
+        return true;
     }
 
     TArray<AFrontlineResourceDeposit*> Deposits;
@@ -289,7 +289,7 @@ bool AFrontlineGameMode::TrySpawnAuthoredMapOperationWorld()
     if (Deposits.Num() == 0)
     {
         UE_LOG(LogTemp, Error, TEXT("[FRONTLINE] No gameplay resource deposits could be created from the authored markers."));
-        return false;
+        return true;
     }
 
     AFrontlineResourceDeposit* FriendlyStartingDeposit = nullptr;
