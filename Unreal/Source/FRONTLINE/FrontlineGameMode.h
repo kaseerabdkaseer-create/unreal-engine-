@@ -65,5 +65,6 @@ protected:
 private:
     bool bOperationStarted = false;
     bool TrySpawnAuthoredMapOperationWorld();
+    void PrepareAuthoredMapPlayerStart();
     void SpawnOperationWorld();
 };
