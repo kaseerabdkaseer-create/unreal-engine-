@@ -4,6 +4,7 @@
 #include "GameFramework/Actor.h"
 #include "FrontlineResourceDeposit.generated.h"
 
+class UStaticMesh;
 class UStaticMeshComponent;
 
 UCLASS()
