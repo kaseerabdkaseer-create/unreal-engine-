@@ -1,26 +1,21 @@
-name: FRONTLINE Android 3D Asset Preview APK
+name: FRONTLINE Android 3D Asset Preview APK — 88 Models
 
 on:
   push:
     branches:
-      - feature/android-preview-64-assets
+      - feature/android-preview-88-assets
     paths:
       - "AndroidPreview/**"
       - ".github/workflows/frontline-android-asset-preview.yml"
   workflow_dispatch:
     inputs:
-      source_run_id:
-        description: "Successful Q3 run containing the validated 64-model phone package (default: 52803826562)"
-        required: true
-        default: "52803826562"
-        type: string
       confirm_android_sdk_licenses:
         description: "I (or my guardian, where required) have personally reviewed and accepted the Google Android SDK license terms."
         required: true
         type: boolean
         default: false
       confirm_visual_catalog_scope:
-        description: "I understand this is the standalone 3D asset viewer, not the Unreal Engine game."
+        description: "I understand this is a standalone 3D model preview app, not the Unreal Engine game."
         required: true
         type: boolean
         default: false
@@ -30,73 +25,20 @@ permissions:
   actions: read
 
 concurrency:
-  group: frontline-android-3d-asset-preview
+  group: frontline-android-3d-preview-88
   cancel-in-progress: false
 
 jobs:
   validate-preview-source:
-    if: ${{ github.event_name == 'push' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - name: Checkout FRONTLINE preview branch
+      - name: Checkout the 88-model preview branch
         uses: actions/checkout@v4
         with:
-          ref: feature/android-preview-64-assets
+          ref: feature/android-preview-88-assets
 
-      - name: Download the validated 64-model phone package
-        uses: actions/download-artifact@v4
-        with:
-          name: frontline-phone-asset-preview-kit
-          path: ${{ runner.temp }}/frontline-phone-assets
-          repository: ${{ github.repository }}
-          run-id: ${{ inputs.source_run_id || '52803826562' }}
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Validate every model and preview image
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 - "${{ runner.temp }}/frontline-phone-assets" <<'PY'
-          import json, pathlib, struct, sys
-          root = pathlib.Path(sys.argv[1]).resolve()
-          manifest = json.loads((root / "preview-manifest.json").read_text(encoding="utf-8"))
-          assets = manifest.get("assets", [])
-          assert len(assets) == 64, f"Expected 64 assets, got {len(assets)}"
-          counts = {kind: sum(a.get("type") == kind for a in assets)
-                    for kind in ("building", "vehicle", "environment")}
-          assert counts == {"building": 47, "vehicle": 8, "environment": 9}, counts
-          assert manifest.get("catalog_counts") == {
-              "canonical_buildings": 46, "legacy_buildings": 1,
-              "vehicles": 8, "environment": 9
-          }
-          for item in assets:
-              for field in ("glb", "preview"):
-                  path = (root / item[field]).resolve()
-                  path.relative_to(root)
-                  assert path.is_file() and path.stat().st_size > 1000, path
-              model = root / item["glb"]
-              with model.open("rb") as stream:
-                  magic, version, length = struct.unpack("<4sII", stream.read(12))
-              assert magic == b"glTF" and version == 2 and length == model.stat().st_size, model
-              assert (root / item["preview"]).read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
-              assert {"baseColor", "roughness", "normal"}.issubset(set(item.get("surface_maps", []))), item["name"]
-              resolutions = item.get("surface_map_resolutions_px", {})
-              quality_pass = item.get("quality_pass_version", "")
-              assert quality_pass == "3.0", (
-                  f"{item['name']}: APK source must be Q3, got {quality_pass!r}"
-              )
-              assert item.get("texture_resolution_px") == 1024, item["name"]
-              assert resolutions == {
-                  "baseColor": 1024, "roughness": 512, "normal": 512
-              }, (item["name"], resolutions)
-              dimensions = item.get("dimensions_m", {})
-              assert all(float(dimensions.get(axis, 0)) > 0 for axis in ("x", "y", "z")), (item["name"], dimensions)
-          print("FRONTLINE_PHONE_SOURCE_ASSETS=PASS (46 canonical buildings + 1 legacy + 8 vehicles + 9 environment)")
-          print("FRONTLINE_GLB_PNG_PBR_VALIDATION=PASS (64 Q3 models + 64 preview images; 1024/512/512 maps)")
-          PY
-
-      - name: Set up Node.js for viewer validation
+      - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: "20"
@@ -110,209 +52,56 @@ jobs:
           npm install --no-audit --no-fund
           npm run build
           test -s ../app/src/main/assets/js/app.bundle.js
-          grep -q 'data-filter="vehicle"' ../app/src/main/assets/index.html
-          grep -q 'EXPECTED_ASSET_COUNT = 64' src/main.js
-          echo "FRONTLINE_THREEJS_VIEWER_BUNDLE=PASS (64-model catalog support)"
+          grep -q 'EXPECTED_ASSET_COUNT=88' src/main.js
+          grep -q 'data-filter="army_unit"' ../app/src/main/assets/index.html
+          echo "FRONTLINE_88_VIEWER_BUNDLE=PASS"
 
   build-android-preview:
+    needs: validate-preview-source
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.confirm_android_sdk_licenses == true && inputs.confirm_visual_catalog_scope == true }}
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
-      - name: Checkout FRONTLINE preview branch
+      - name: Checkout the 88-model preview branch
         uses: actions/checkout@v4
         with:
-          ref: feature/android-preview-64-assets
+          ref: feature/android-preview-88-assets
 
-      - name: Download the validated 64-model phone package
+      - name: Download the validated Q3 64-model phone package
         uses: actions/download-artifact@v4
         with:
           name: frontline-phone-asset-preview-kit
-          path: ${{ runner.temp }}/frontline-phone-assets
+          path: ${{ runner.temp }}/frontline-q3-64
           repository: ${{ github.repository }}
-          run-id: ${{ inputs.source_run_id || '52803826562' }}
+          run-id: 52803826562
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Prepare the 64 models, thumbnails and Arabic catalog
+      - name: Download the validated Q4 24-unit phone pack
+        uses: actions/download-artifact@v4
+        with:
+          name: FRONTLINE-Q4-24-Phone-Pack
+          path: ${{ runner.temp }}/frontline-q4-artifact
+          repository: ${{ github.repository }}
+          run-id: 53030407304
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract and validate the combined 88-model catalog
         shell: bash
         run: |
           set -euo pipefail
-          python3 - "${{ runner.temp }}/frontline-phone-assets" <<'PY'
-          import json, pathlib, shutil, sys
+          Q4_ARCHIVE="${{ runner.temp }}/frontline-q4-artifact/FRONTLINE-Q4-24-Phone-Pack.zip"
+          test -s "$Q4_ARCHIVE"
+          mkdir -p "${{ runner.temp }}/frontline-q4-24"
+          unzip -q "$Q4_ARCHIVE" -d "${{ runner.temp }}/frontline-q4-24"
+          test -s "${{ runner.temp }}/frontline-q4-24/preview-manifest.json"
 
-          source = pathlib.Path(sys.argv[1]).resolve()
-          app_assets = pathlib.Path("AndroidPreview/app/src/main/assets").resolve()
-          manifest_path = source / "preview-manifest.json"
-          manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-          selected = manifest.get("assets", [])
+          python3 AndroidPreview/scripts/build_combined_catalog.py \
+            --legacy-root "${{ runner.temp }}/frontline-q3-64" \
+            --q4-root "${{ runner.temp }}/frontline-q4-24" \
+            --assets-out AndroidPreview/app/src/main/assets
 
-          expected = {"building": 47, "vehicle": 8, "environment": 9}
-          counts = {kind: sum(x.get("type") == kind for x in selected)
-                    for kind in expected}
-          assert len(selected) == 64 and counts == expected, (len(selected), counts)
-          assert manifest.get("catalog_counts") == {
-              "canonical_buildings": 46, "legacy_buildings": 1,
-              "vehicles": 8, "environment": 9
-          }
-
-          titles = {
-              "AdvancedResearchCenter": "مركز أبحاث متقدم",
-              "AirfieldControlTower": "برج مراقبة المطار",
-              "AutomatedServiceWorks": "ورشة الخدمات الآلية",
-              "Bastion": "الحصن — نموذج سابق",
-              "CargoTerminal": "محطة الشحن",
-              "CommandArchive": "أرشيف القيادة",
-              "CommandHub": "مركز القيادة",
-              "CommunicationsAmplifier": "مضخم الاتصالات",
-              "DataCenter": "مركز البيانات",
-              "DispatchCenter": "مركز التوجيه",
-              "ExpansionCommandPost": "مركز قيادة التوسع",
-              "ExperimentalSystemsLab": "مختبر الأنظمة التجريبية",
-              "Extractor": "مستخرج الموارد",
-              "FieldEngineeringBase": "قاعدة الهندسة الميدانية",
-              "ForwardOutpost": "نقطة أمامية",
-              "ForwardSupplyDepot": "مستودع الإمداد الأمامي",
-              "Generator": "مولد الطاقة",
-              "GridControlPlant": "محطة التحكم بالشبكة",
-              "Hangar": "الحظيرة",
-              "HeavyFabricator": "مصنع المعدات الثقيلة",
-              "HeavyTransportDepot": "مستودع النقل الثقيل",
-              "IndustrialResearchAnnex": "ملحق الأبحاث الصناعية",
-              "InfrastructureBureau": "مكتب البنية التحتية",
-              "LogisticsPlanningOffice": "مكتب التخطيط اللوجستي",
-              "MaterialsFoundry": "مسبك المواد",
-              "MaterialsLab": "مختبر المواد",
-              "MobileWorkshopStation": "محطة الورشة المتنقلة",
-              "OperationsCenter": "مركز العمليات",
-              "PowerSubstation": "محطة فرعية للطاقة",
-              "PrecisionAssemblyHall": "قاعة التجميع الدقيق",
-              "Refinery": "المصفاة",
-              "ReinforcedWarehouse": "المستودع المعزز",
-              "RelayBeacon": "منارة الاتصال",
-              "RemoteSurveyStation": "محطة المسح البعيد",
-              "RepairDepot": "مركز الصيانة",
-              "ResearchLab": "مختبر الأبحاث",
-              "ResourceSilo": "صومعة الموارد",
-              "RouteCoordinationCenter": "مركز تنسيق المسارات",
-              "SensorArray": "مصفوفة المستشعرات",
-              "SignalAnalysisLab": "مختبر تحليل الإشارات",
-              "SimulationCenter": "مركز المحاكاة",
-              "StrategicSystemsComplex": "مجمع الأنظمة الاستراتيجية",
-              "SupplyRelayStation": "محطة ترحيل الإمداد",
-              "TradeExchange": "مركز التجارة",
-              "TransitHub": "مركز العبور",
-              "Warehouse": "المستودع",
-              "Workshop": "الورشة",
-              "Aegis": "آيجيس",
-              "Bulwark": "بولورك",
-              "Engineer": "المهندس",
-              "Sentinel": "سنتينل",
-              "Skyguard": "سكاي غارد",
-              "Surveyor": "المستكشف",
-              "Vanguard": "فانغارد",
-              "Wraith": "رايث",
-              "AirfieldApron": "ساحة المطار",
-              "AirfieldRunway": "مدرج المطار",
-              "AirTrafficControlTower": "برج مراقبة الحركة الجوية",
-              "AlloyDeposit": "مكمن السبائك",
-              "BridgeSpan": "الجسر",
-              "IndustrialBarrier": "حاجز صناعي",
-              "RoadStraight": "طريق مستقيم",
-              "RockyCover": "تضاريس صخرية",
-              "WaterSurface": "سطح المياه"
-          }
-
-          def checked_source(relative):
-              path = (source / relative).resolve()
-              path.relative_to(source)
-              if not path.is_file() or path.stat().st_size < 1024:
-                  raise RuntimeError(f"Missing/invalid source asset: {relative}")
-              return path
-
-          catalog_items = []
-          for item in sorted(selected, key=lambda x: (x["type"], x["name"].casefold())):
-              name = item["name"]
-              kind = item["type"]
-              model_rel = pathlib.PurePosixPath(item["glb"])
-              preview_rel = pathlib.PurePosixPath(item["preview"])
-              model_src = checked_source(item["glb"])
-              preview_src = checked_source(item["preview"])
-
-              model_dest = app_assets / pathlib.Path(*model_rel.parts)
-              preview_dest = app_assets / pathlib.Path(*preview_rel.parts)
-              model_dest.parent.mkdir(parents=True, exist_ok=True)
-              preview_dest.parent.mkdir(parents=True, exist_ok=True)
-              shutil.copy2(model_src, model_dest)
-              shutil.copy2(preview_src, preview_dest)
-
-              type_text = {
-                  "building": "مبنى ضمن مكتبة FRONTLINE.",
-                  "vehicle": "وحدة أو مركبة من مكتبة FRONTLINE.",
-                  "environment": "عنصر بيئي من مكتبة FRONTLINE."
-              }[kind]
-              if name == "Bastion":
-                  type_text = "نموذج مبنى سابق محفوظ للمقارنة، ومنفصل عن المباني الأساسية."
-
-              details = []
-              triangles = item.get("triangle_count")
-              if isinstance(triangles, int):
-                  details.append(f"{triangles:,} مثلثاً")
-              resolution = item.get("texture_resolution_px")
-              map_resolutions = item.get("surface_map_resolutions_px", {})
-              if map_resolutions:
-                  details.append(
-                      "دقة PBR: Base Color {baseColor}px / Roughness {roughness}px / Normal {normal}px".format(
-                          baseColor=map_resolutions.get("baseColor", "؟"),
-                          roughness=map_resolutions.get("roughness", "؟"),
-                          normal=map_resolutions.get("normal", "؟")
-                      )
-                  )
-              elif isinstance(resolution, int):
-                  details.append(f"خرائط PBR بدقة {resolution}px")
-              dimensions = item.get("dimensions_m", {})
-              if all(isinstance(dimensions.get(axis), (int, float)) for axis in ("x", "y", "z")):
-                  details.append(
-                      "الأبعاد: {x} × {y} × {z} م".format(
-                          x=dimensions["x"], y=dimensions["y"], z=dimensions["z"]
-                      )
-                  )
-              maps = item.get("surface_maps", [])
-              if maps:
-                  details.append("خرائط: " + " / ".join(maps))
-
-              catalog_items.append({
-                  "name": name,
-                  "type": kind,
-                  "title": titles.get(name, name),
-                  "description": type_text + (" · " + " · ".join(details) if details else ""),
-                  "model": model_rel.as_posix(),
-                  "preview": preview_rel.as_posix(),
-                  "legacy": name == "Bastion",
-                  "triangle_count": triangles,
-                  "surface_maps": maps,
-                  "texture_resolution_px": resolution,
-                  "surface_map_resolutions_px": map_resolutions,
-                  "dimensions_m": item.get("dimensions_m", {}),
-                  "quality_pass_version": item.get("quality_pass_version", ""),
-                  "movement_domain": item.get("movement_domain", "")
-              })
-
-          assert len(catalog_items) == 64
-          assert sum(x["type"] == "building" and not x["legacy"] for x in catalog_items) == 46
-          assert sum(x["legacy"] for x in catalog_items) == 1
-          assert sum(x["type"] == "vehicle" for x in catalog_items) == 8
-          assert sum(x["type"] == "environment" for x in catalog_items) == 9
-
-          data_dir = app_assets / "data"
-          data_dir.mkdir(parents=True, exist_ok=True)
-          (data_dir / "catalog.json").write_text(
-              json.dumps({"schema_version": 3, "items": catalog_items}, ensure_ascii=False, indent=2) + "\n",
-              encoding="utf-8"
-          )
-          print("FRONTLINE_ANDROID_ASSET_CATALOG=PASS (64 entries)")
-          print("FRONTLINE_ANDROID_MODELS=PASS (47 buildings including 1 legacy, 8 vehicles, 9 environment)")
-          print("FRONTLINE_ANDROID_PBR_METADATA=PASS")
-          PY
+          test -s AndroidPreview/app/src/main/assets/data/catalog.json
+          test -s AndroidPreview/app/src/main/assets/data/catalog-validation.json
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -324,20 +113,19 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p ../app/src/main/assets/js
           npm install --no-audit --no-fund
           npm run build
           test -s ../app/src/main/assets/js/app.bundle.js
-          echo "FRONTLINE_THREEJS_BUNDLE=PASS"
+          echo "FRONTLINE_88_OFFLINE_BUNDLE=PASS"
 
       - name: Set up Java 17
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v4
+        uses: android-actions/setup-android@v3
         with:
           accept-android-sdk-licenses: true
           log-accepted-android-sdk-licenses: true
@@ -351,11 +139,11 @@ jobs:
           echo "FRONTLINE_ANDROID_SDK=PASS"
 
       - name: Set up Gradle 8.9
-        uses: gradle/actions/setup-gradle@v6
+        uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
 
-      - name: Build the installable Android APK
+      - name: Build the installable Android preview APK
         working-directory: AndroidPreview
         shell: bash
         run: |
@@ -367,43 +155,48 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.frontline.visualpreview'"
           python3 - "$APK" <<'PY'
           import collections, json, pathlib, sys, zipfile
-
           apk = pathlib.Path(sys.argv[1])
           with zipfile.ZipFile(apk) as archive:
               names = archive.namelist()
               catalog = json.loads(archive.read("assets/data/catalog.json"))
-              models = [name for name in names if name.startswith("assets/models/") and name.endswith(".glb")]
-              previews = [name for name in names if name.startswith("assets/previews/") and name.endswith(".png")]
-              assert len(catalog["items"]) == 64, len(catalog["items"])
-              assert len(models) == 64, len(models)
-              assert len(previews) == 64, len(previews)
+              models = [n for n in names if n.startswith("assets/models/") and n.endswith(".glb")]
+              previews = [n for n in names if n.startswith("assets/previews/") and n.endswith(".png")]
+              assert catalog.get("item_count") == 88
+              assert len(catalog.get("items", [])) == 88
+              assert len(models) == 88, len(models)
+              assert len(previews) == 88, len(previews)
               counts = collections.Counter(x["type"] for x in catalog["items"])
-              assert counts == {"building": 47, "vehicle": 8, "environment": 9}, counts
-              assert sum(bool(x.get("legacy")) for x in catalog["items"]) == 1
+              assert counts == {"building": 47, "vehicle": 8, "environment": 9, "army_unit": 24}, counts
+              armies = collections.Counter(x.get("army") for x in catalog["items"] if x["type"] == "army_unit")
+              assert armies == {"industrial": 8, "rapid": 8, "signal": 8}, armies
+              validation = json.loads(archive.read("assets/data/catalog-validation.json"))
+              assert validation.get("result") == "PASS"
           print("FRONTLINE_ANDROID_APK_VERIFY=PASS")
-          print("FRONTLINE_APK_MODEL_COUNT=64")
-          print("FRONTLINE_APK_PBR_PREVIEWS=64")
+          print("FRONTLINE_APK_MODEL_COUNT=88")
+          print("FRONTLINE_APK_PREVIEW_COUNT=88")
+          print("FRONTLINE_APK_ARMY_COUNTS=8+8+8")
           print(f"FRONTLINE_APK_SIZE_BYTES={apk.stat().st_size}")
           PY
           sha256sum "$APK" | tee app/build/outputs/apk/debug/SHA256SUMS.txt
-          echo "FRONTLINE_ANDROID_3D_PREVIEW_APK=PASS"
+          echo "FRONTLINE_ANDROID_3D_PREVIEW_APK_88=PASS"
 
       - name: Upload the installable APK
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: FRONTLINE-Android-3D-Preview-64
+          name: FRONTLINE-Android-3D-Preview-88
           path: |
             AndroidPreview/app/build/outputs/apk/debug/app-debug.apk
             AndroidPreview/app/build/outputs/apk/debug/SHA256SUMS.txt
+            AndroidPreview/app/src/main/assets/data/catalog-validation.json
           if-no-files-found: error
           retention-days: 14
 
-      - name: Upload Gradle diagnostics
+      - name: Upload Android diagnostics
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: frontline-android-3d-preview-64-diagnostics
+          name: frontline-android-3d-preview-88-diagnostics
           path: |
             AndroidPreview/app/build/reports/
             AndroidPreview/app/build/outputs/logs/
