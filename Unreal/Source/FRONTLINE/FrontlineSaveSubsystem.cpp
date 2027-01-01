@@ -209,6 +209,12 @@ bool UFrontlineSaveSubsystem::SaveCurrentGame(
         {
             Record.bIsSurveyor = true;
             Record.SurveyorCargoAlloy = Surveyor->GetCargoAlloy();
+            if (const AFrontlineResourceDeposit* Deposit = Surveyor->GetAssignedDeposit();
+                IsValid(Deposit))
+            {
+                Record.bHasAssignedDeposit = true;
+                Record.AssignedDepositLocation = Deposit->GetActorLocation();
+            }
         }
     }
 
@@ -563,10 +569,30 @@ bool UFrontlineSaveSubsystem::LoadGame(
             FMath::Min<uint8>(Record.CurrentOrder, static_cast<uint8>(EFrontlineUnitOrder::ReturnToBase)));
         if (AFrontlineSurveyorUnit* Surveyor = Cast<AFrontlineSurveyorUnit>(Unit))
         {
+            // Restore cargo first so an in-flight delivery retains priority.
             Surveyor->RestoreCargoAlloy(Record.SurveyorCargoAlloy);
-            // A Surveyor carrying Alloy resumes its logistics delivery first.
-            // With an empty hold, restore a manually assigned move route as well.
-            if (SaveData->SaveVersion >= 12 && Record.SurveyorCargoAlloy <= 0 && Order == EFrontlineUnitOrder::Move)
+
+            if (SaveData->SaveVersion >= 19 && Record.bHasAssignedDeposit)
+            {
+                for (TActorIterator<AFrontlineResourceDeposit> DepositIt(World); DepositIt; ++DepositIt)
+                {
+                    AFrontlineResourceDeposit* Deposit = *DepositIt;
+                    if (!IsValid(Deposit) || Deposit->IsDepleted() ||
+                        FVector::DistSquared(Deposit->GetActorLocation(), Record.AssignedDepositLocation) >
+                            FMath::Square(10.0f))
+                    {
+                        continue;
+                    }
+
+                    Surveyor->RestoreAssignedDeposit(Deposit);
+                    break;
+                }
+            }
+
+            // Keep old manual routes compatible, but never follow a stale saved
+            // deposit location when a version-19 logistics assignment failed to resolve.
+            if (!Record.bHasAssignedDeposit && SaveData->SaveVersion >= 12 &&
+                Record.SurveyorCargoAlloy <= 0 && Order == EFrontlineUnitOrder::Move)
             {
                 Unit->RestorePersistentOrder(Order, Record.MoveDestination);
                 Unit->RestoreQueuedMoveWaypoints(Record.QueuedMoveWaypoints);
