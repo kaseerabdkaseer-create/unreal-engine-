@@ -190,7 +190,6 @@ void UFrontlineObjectiveSubsystem::Tick(const float DeltaTime)
     }
 
     const float PreviousMissionElapsedSeconds = MissionElapsedSeconds;
-    MissionElapsedSeconds += DeltaTime;
 
     bool bCentralFriendly = false;
     bool bCentralRival = false;
@@ -225,6 +224,8 @@ void UFrontlineObjectiveSubsystem::Tick(const float DeltaTime)
     {
         return;
     }
+
+    MissionElapsedSeconds += DeltaTime;
 
     if (!bFriendlyHubOperational && !bRivalHubOperational)
     {
