@@ -45,6 +45,7 @@ jobs:
           python3 tests/test_rival_economic_research_contract.py
           python3 tests/test_rts_economy_contract.py
           python3 tests/test_rts_objective_contract.py
+          python3 tests/test_rts_gameplay_start_contract.py
           python3 tests/test_rts_capacity_contract.py
           python3 tests/test_rts_builder_construction_contract.py
           python3 tests/test_rts_career_contract.py
@@ -305,7 +306,7 @@ jobs:
           assert "ShowOperationSelection" in controller and "FInputModeUIOnly" in controller
           game_mode = (source / "FrontlineGameMode.cpp").read_text(encoding="utf-8")
           assert "StartOperation" in game_mode and "bShowOperationSelection" in game_mode
-          assert "SpawnDevelopmentBlockout();" in game_mode
+          assert "SpawnOperationWorld();" in game_mode
           objective = (source / "FrontlineObjectiveSubsystem.cpp").read_text(encoding="utf-8")
           objective_header = (source / "FrontlineObjectiveSubsystem.h").read_text(encoding="utf-8")
           operation_mode = (source / "FrontlineGameMode.cpp").read_text(encoding="utf-8")
