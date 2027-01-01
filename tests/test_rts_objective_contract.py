@@ -195,5 +195,22 @@ class RTSObjectiveContractTests(unittest.TestCase):
         self.assertIn("OPERATION LOST", self.hud)
 
 
+    def test_empty_level_does_not_advance_clock_or_end_operation(self):
+        tick = function_body(self.source, "void UFrontlineObjectiveSubsystem::Tick")
+        guard = tick.index("if (!bFoundCommandHub)")
+        guard_return = tick.index("return;", guard)
+        clock_advance = tick.index("MissionElapsedSeconds += DeltaTime;")
+        mutual_loss = tick.index('SetOperationResult(EFrontlineOperationResult::Draw, TEXT("MUTUAL COMMAND HUB LOSS"))')
+        friendly_loss = tick.index('SetOperationResult(EFrontlineOperationResult::RivalVictory, TEXT("FRIENDLY COMMAND HUB LOST"))')
+        rival_loss = tick.index('SetOperationResult(EFrontlineOperationResult::FriendlyVictory, TEXT("RIVAL COMMAND HUB LOST"))')
+        self.assertLess(guard, guard_return)
+        self.assertLess(guard_return, clock_advance)
+        self.assertLess(clock_advance, mutual_loss)
+        self.assertLess(clock_advance, friendly_loss)
+        self.assertLess(clock_advance, rival_loss)
+        self.assertIn("bFoundCommandHub = true;", tick)
+        self.assertIn("Building->GetBuildingType() != EFrontlineBuildingType::CommandHub", tick)
+
+
 if __name__ == "__main__":
     unittest.main()
