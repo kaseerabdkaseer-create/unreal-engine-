@@ -206,6 +206,7 @@ void UFrontlineEconomySimulationSubsystem::SimulateOneSecond()
         const AFrontlineBuilding* Building = *BuildingIt;
         if (!IsValid(Building) ||
             !Building->IsFriendly() ||
+            !Building->IsOperational() ||
             !Building->IsConstructionComplete() ||
             Building->GetBuildingType() != EFrontlineBuildingType::Extractor)
         {
