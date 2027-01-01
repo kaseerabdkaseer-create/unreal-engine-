@@ -26,6 +26,7 @@ public:
     UFUNCTION(BlueprintPure, Category = "FRONTLINE|Logistics")
     int64 GetInitialAlloy() const { return InitialAlloy; }
 
+    void SetAuthoredStaticMesh(UStaticMesh* InMesh);
     void RestoreRemainingAlloy(int64 InRemainingAlloy);
     void ConfigureInitialAlloy(int64 InInitialAlloy);
 
