@@ -24,6 +24,38 @@ class AirDomainContractTests(unittest.TestCase):
         self.assertIn("EFrontlineAirMovementState::Cruising", unit)
         self.assertIn("EFrontlineAirMovementState::Landing", unit)
 
+    def test_air_movement_sweeps_and_slides_instead_of_teleporting_through_blockers(self):
+        unit = (SOURCE / "FrontlineUnit.cpp").read_text(encoding="utf-8")
+        air_start = unit.index("void AFrontlineUnit::TickAirMovement")
+        air_end = unit.index("int32 AFrontlineUnit::CalculateVeterancyRank", air_start)
+        air_tick = unit[air_start:air_end]
+
+        self.assertIn("FHitResult AirMovementHit", air_tick)
+        self.assertIn(
+            "SetActorLocation(NextLocation, true, &AirMovementHit, ETeleportType::None)",
+            air_tick,
+        )
+        self.assertIn("AirMovementHit.IsValidBlockingHit()", air_tick)
+        self.assertIn("FVector::VectorPlaneProject", air_tick)
+        self.assertIn("FHitResult SlideHit", air_tick)
+        self.assertIn("FHitResult ArrivalHit", air_tick)
+        self.assertIn(
+            "SetActorLocation(TargetLocation, true, &ArrivalHit, ETeleportType::None)",
+            air_tick,
+        )
+        self.assertIn("ArrivalHit.IsValidBlockingHit()", air_tick)
+        self.assertNotIn("SetActorLocation(NextLocation, false)", air_tick)
+        self.assertNotIn("SetActorLocation(TargetLocation, false)", air_tick)
+
+        blocked_move = air_tick.split("if (AirMovementHit.IsValidBlockingHit())", 1)[1]
+        blocked_move = blocked_move.split("const float ArrivalTolerance", 1)[0]
+        self.assertIn("return;", blocked_move)
+        arrival = air_tick[air_tick.index("FHitResult ArrivalHit"):]
+        self.assertLess(
+            arrival.index("if (ArrivalHit.IsValidBlockingHit())"),
+            arrival.index("AirMovementState = EFrontlineAirMovementState::Grounded"),
+        )
+
     def test_wraith_is_a_vtol_model_and_air_asset(self):
         generator = (ROOT / "tools" / "blender" / "generate_frontline_assets.py").read_text(encoding="utf-8")
         self.assertIn("Wraith_vtol_nacelle", generator)
