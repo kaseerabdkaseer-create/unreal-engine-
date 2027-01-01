@@ -39,6 +39,21 @@ class RTSEconomyContractTests(unittest.TestCase):
         self.assertIn("!Unit->IsOperational()", unit_upkeep)
         self.assertLess(unit_upkeep.index("!Unit->IsOperational()"), unit_upkeep.index("switch (Unit->GetUnitRole())"))
 
+    def test_only_operational_extractors_claim_finite_deposits(self):
+        assignment_start = self.simulation.index(
+            "// Assign each completed Extractor to its nearest finite deposit."
+        )
+        assignment_end = self.simulation.index(
+            "if (Economy->GetAvailableStorage(EFrontlineResource::Alloy) > 0)",
+            assignment_start,
+        )
+        assignment = self.simulation[assignment_start:assignment_end]
+        self.assertIn("!Building->IsOperational()", assignment)
+        self.assertLess(
+            assignment.index("!Building->IsOperational()"),
+            assignment.index("Building->GetBuildingType()"),
+        )
+
     def test_surveyor_keeps_cargo_when_storage_is_full(self):
         dropoff = function_body(self.surveyor, "void AFrontlineSurveyorUnit::TickDropoff")
         self.assertIn("FindNearestValidDropoff(Dropoff)", dropoff)
