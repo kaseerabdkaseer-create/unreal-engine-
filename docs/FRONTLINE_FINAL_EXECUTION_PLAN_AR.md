@@ -350,3 +350,13 @@ Naval Base / Shipyard وDock والسفن وحاملة طائرات أصلية �
 - حزمة `frontline-original-blender-assets.zip` فشل رابطها السابق بخطأ HTTP 403؛ لا نعتبرها منزلة أو تالفة. نعود لتجديد رابطها عند الوصول إلى W3 فقط.
 
 **حالة التحديث:** توحيد ترتيب العمل وتوضيح الأولويات. لا يدّعي هذا التحديث أن أي بوابة محلية أو Android قد اجتازت الاختبار.
+
+
+### 14.5 سجل بوابة W2 — أول محاولة ترجمة محلية (1 كانون الثاني 2027)
+
+- **المحرك المؤكد:** `C:\Users\Victus\Epic Games\UE_5.9`، وظهر في Epic Games Launcher على أنه Unreal Engine 5.9.0.
+- **الأمر المنفذ:** `Verify-Phase6.ps1` مع تمرير `-EngineRoot` صراحةً.
+- **النتيجة الفعلية:** بدأ UnrealBuildTool ثم توقف قبل ترجمة وحدات C++ برسالة `Targets with a unique build environment cannot be built with an installed engine` ورمز خروج 8.
+- **السبب المثبت من المصدر:** كان `Unreal/Source/FRONTLINEEditor.Target.cs` يعيّن `BuildEnvironment = TargetBuildEnvironment.Unique` صراحةً، بينما المحرك المستخدم نسخة Launcher/Installed.
+- **التصحيح المرسل إلى الفرع:** إزالة تعيين البيئة الفريدة من هدف المحرر كي لا يطلب بيئة خاصة غير مدعومة من المحرك المثبّت. Commit: `502b11268d9b6b3860b778834c698cbbb3667394`.
+- **حالة التحقق:** التصحيح محفوظ على GitHub فقط حتى الآن. يجب مزامنته محلياً ثم إعادة تشغيل ترجمة FRONTLINEEditor. لا يوجد نجاح ترجمة C++ مثبت بعد، ولا نغلق W2 قبل ظهور نتيجة نجاح صريحة.
