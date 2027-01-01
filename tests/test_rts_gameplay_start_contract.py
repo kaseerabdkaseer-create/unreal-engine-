@@ -29,6 +29,24 @@ class RTSGameplayStartContractTests(unittest.TestCase):
         cls.game_mode = (SOURCE / "FrontlineGameMode.cpp").read_text(encoding="utf-8")
         cls.game_mode_header = (SOURCE / "FrontlineGameMode.h").read_text(encoding="utf-8")
         cls.rival_economy = (SOURCE / "FrontlineRivalEconomySubsystem.cpp").read_text(encoding="utf-8")
+        cls.economy_simulation = (SOURCE / "FrontlineEconomySimulationSubsystem.cpp").read_text(encoding="utf-8")
+
+    def test_both_economies_pause_until_the_operation_is_confirmed(self):
+        friendly_tick = function_body(
+            self.economy_simulation,
+            "void UFrontlineEconomySimulationSubsystem::Tick",
+        )
+        rival_tick = function_body(
+            self.rival_economy,
+            "void UFrontlineRivalEconomySubsystem::Tick",
+        )
+        for tick, first_timer in (
+            (friendly_tick, "AccumulatedTime +="),
+            (rival_tick, "TickAccumulator +="),
+        ):
+            self.assertIn("Cast<AFrontlineGameMode>", tick)
+            self.assertIn("GameMode && !GameMode->IsOperationStarted()", tick)
+            self.assertLess(tick.index("GameMode &&"), tick.index(first_timer))
 
     def test_normal_operation_uses_the_compact_gameplay_opening_by_default(self):
         self.assertIn("bool bSpawnDevelopmentBlockout = false", self.game_mode_header)
