@@ -44,6 +44,8 @@ public:
     virtual void Tick(float DeltaSeconds) override;
 
     UFUNCTION(BlueprintCallable, Category = "FRONTLINE|Building")
+    void SetAuthoredStaticMesh(UStaticMesh* InMesh);
+
     void ConfigureBuilding(
         EFrontlineBuildingType InType,
         bool bInFriendly,
