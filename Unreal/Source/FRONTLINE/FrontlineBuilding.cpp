@@ -51,6 +51,26 @@ AFrontlineBuilding::AFrontlineBuilding()
     UpdateVisualScale();
 }
 
+void AFrontlineBuilding::SetAuthoredStaticMesh(UStaticMesh* InMesh)
+{
+    if (!IsValid(InMesh) || !VisualMesh)
+    {
+        return;
+    }
+
+    // Keep the authored map's mesh, pivot, scale and actor transform intact.
+    VisualMesh->SetStaticMesh(InMesh);
+    VisualMesh->SetRelativeLocation(FVector::ZeroVector);
+    VisualMesh->SetRelativeRotation(FRotator::ZeroRotator);
+    VisualMesh->SetRelativeScale3D(FVector::OneVector);
+    VisualMesh->SetCollisionProfileName(TEXT("BlockAll"));
+    VisualMesh->SetCollisionEnabled(
+        BuildingState == EFrontlineBuildingState::Complete
+            ? ECollisionEnabled::QueryAndPhysics
+            : ECollisionEnabled::QueryOnly);
+    VisualMesh->SetCanEverAffectNavigation(true);
+}
+
 void AFrontlineBuilding::Tick(const float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
