@@ -275,7 +275,14 @@ jobs:
               assert "GridWidth = 110" in header and "MapHalfExtent = 55000.0f" in header
           game_mode = (source / "FrontlineGameMode.cpp").read_text(encoding="utf-8")
           assert "FVector(1100.0f, 1100.0f, 1.0f)" in game_mode
-          for token in ("AirCruiseAltitude", "AirCruiseSpeed", "AirVerticalSpeed", "AirGroundLevel", "VInterpConstantTo", "SetActorLocation(NextLocation, false)"):
+          for token in (
+              "AirCruiseAltitude", "AirCruiseSpeed", "AirVerticalSpeed", "AirGroundLevel",
+              "VInterpConstantTo",
+              "SetActorLocation(NextLocation, true, &AirMovementHit, ETeleportType::None)",
+              "AirMovementHit.IsValidBlockingHit()",
+              "FVector::VectorPlaneProject",
+              "SetActorLocation(TargetLocation, true, &ArrivalHit, ETeleportType::None)",
+          ):
               assert token in unit, f"Air movement implementation missing: {token}"
           assert "MovementDomain == EFrontlineMovementDomain::Naval" in unit
           assert "const bool bTargetIsAir = TargetUnit->GetMovementDomain() == EFrontlineMovementDomain::Air" in unit
