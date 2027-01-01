@@ -209,6 +209,7 @@ class RTSObjectiveContractTests(unittest.TestCase):
         self.assertLess(clock_advance, friendly_loss)
         self.assertLess(clock_advance, rival_loss)
         self.assertIn("bFoundCommandHub = true;", tick)
+        self.assertLess(tick.index("bFoundCommandHub = true;"), guard)
         self.assertIn("Building->GetBuildingType() != EFrontlineBuildingType::CommandHub", tick)
 
 
