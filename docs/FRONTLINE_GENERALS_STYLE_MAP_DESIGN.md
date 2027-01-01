@@ -77,7 +77,13 @@ The currently recovered local map has a floor actor with bounds of approximately
 - Enemy Command Hub near (+70 m, +70 m).
 - Three Alloy deposits near (0 m, 0 m), (-40 m, -40 m), and (+40 m, +40 m).
 
-These are measured starting facts, not proof that the current playable map is correctly scaled. There is also a documentation/local-state discrepancy to resolve: `docs/ART_DIRECTION_BIBLE.md` records a 552×552-world-unit playable theatre and a 1400×1400 ground plane, while the recovered local authored map's floor bounds measure about 200 m × 200 m. The classic-RTS acceptance contract also cites a 250×250 World Builder tile reference for a two-player map. World Builder tiles, Unreal world units and measured metres must not be silently treated as interchangeable. Treat the local floor, the authored map assets and the current code/documentation as separate evidence until measured in the same Unreal level.
+These are measured starting facts, not proof that the current playable map is correctly scaled. Three distinct dimensions must be reconciled before the environment pass:
+
+- The recovered local authored map's floor bounds measure about **200 m × 200 m**.
+- `docs/CLASSIC_RTS_FEEL_AND_VISUAL_ACCEPTANCE.md` sets the first full two-side skirmish target at approximately **900 m × 900 m**, with starting bases about 410 m apart.
+- `docs/ART_DIRECTION_BIBLE.md` records a **552 × 552 world-unit** playable theatre and a **1400 × 1400** ground plane, without establishing in that entry that those units are metres.
+
+The classic-RTS contract also cites a 250×250 World Builder tile reference for a two-player map, and gives a community-derived approximate conversion. World Builder tiles, Unreal centimetres/world units, Godot units and measured metres must not be silently treated as interchangeable. Treat the local floor, authored map assets and source/documentation as separate evidence until measured in the same Unreal level. The 200 m local map is a compact test layout, not accepted as the final Generals-scale theatre.
 
 ### Scale decision gate
 
@@ -339,7 +345,22 @@ A map is not accepted because the editor viewport looks attractive. It passes on
 
 ---
 
-## 12. Skill routing for this map
+## 12. Existing FRONTLINE evidence to use
+
+The project already contains the following references on the active integration branch; use them rather than creating duplicate research:
+
+- `docs/GENERALS_REFERENCE_RESEARCH_AR.md` — screen flow, classic RTS HUD, economy, neutral service sites, fog/minimap, progression and map principles.
+- `docs/GENERALS_BUILDING_REFERENCE_MATRIX.md` — translates building families into original FRONTLINE building roles and visual requirements.
+- `docs/CLASSIC_RTS_FEEL_AND_VISUAL_ACCEPTANCE.md` — map scale, camera, terrain, pathing and acceptance gates.
+- `docs/ART_DIRECTION_BIBLE.md` — current industrial palette, PBR/material, lighting, silhouette and mobile-performance rules.
+- `docs/FRONTLINE_MODULAR_ENVIRONMENT_ASSET_KIT.md` — dimensions, axes, assembly and known gameplay limitations of the environment modules.
+- `docs/FRONTLINE_AUTHORED_MAP_VALIDATION_LOG.md` — known authored-map issues, source-level fixes and the local Unreal validation gate.
+
+The Generals study is a design reference, not a licence to copy proprietary maps, models, UI, sounds or faction identity.
+
+---
+
+## 13. Skill routing for this map
 
 Apply these project skills together, in this order:
 
@@ -353,7 +374,7 @@ The skills are production checklists and design guidance, not proof that the map
 
 ---
 
-## 13. Immediate next implementation target
+## 14. Immediate next implementation target
 
 Once the full asset inventory is available, the first implementation should be a **single editor-time Desert Front environment pass** that:
 
