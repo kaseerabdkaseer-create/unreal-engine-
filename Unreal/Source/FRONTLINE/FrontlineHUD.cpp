@@ -131,7 +131,10 @@ void AFrontlineHUD::DrawHUD()
                     const float WorldMaxX = WorldMinX + CellSize;
                     const float WorldMaxY = WorldMinY + CellSize;
 
-                    FVector2D CornerA, CornerB, CornerC, CornerD;
+                    FVector2D CornerA = FVector2D::ZeroVector;
+                    FVector2D CornerB = FVector2D::ZeroVector;
+                    FVector2D CornerC = FVector2D::ZeroVector;
+                    FVector2D CornerD = FVector2D::ZeroVector;
                     const bool bProjected =
                         PlayerOwner->ProjectWorldLocationToScreen(FVector(WorldMinX, WorldMinY, 0.0f), CornerA, true) &&
                         PlayerOwner->ProjectWorldLocationToScreen(FVector(WorldMinX, WorldMaxY, 0.0f), CornerB, true) &&
