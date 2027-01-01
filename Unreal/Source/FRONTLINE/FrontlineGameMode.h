@@ -60,9 +60,9 @@ protected:
     bool bShowOperationSelection = true;
 
     UPROPERTY(EditDefaultsOnly, Category = "FRONTLINE|Development")
-    bool bSpawnDevelopmentBlockout = true;
+    bool bSpawnDevelopmentBlockout = false;
 
 private:
     bool bOperationStarted = false;
-    void SpawnDevelopmentBlockout();
+    void SpawnOperationWorld();
 };
