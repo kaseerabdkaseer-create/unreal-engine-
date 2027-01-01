@@ -104,19 +104,19 @@ void UFrontlineMarketWidget::NativeConstruct()
     DecreaseLabel->SetColorAndOpacity(FSlateColor(FLinearColor::White));
     DecreaseButton->AddChild(DecreaseLabel);
     DecreaseButton->OnClicked.AddDynamic(this, &UFrontlineMarketWidget::HandleDecreaseQuantity);
-    if (UHorizontalBoxSlot* Slot = QuantityRow->AddChildToHorizontalBox(DecreaseButton))
+    if (UHorizontalBoxSlot* DecreaseButtonSlot = QuantityRow->AddChildToHorizontalBox(DecreaseButton))
     {
-        Slot->SetSize(FSlateChildSize(ESlateSizeRule::Automatic));
-        Slot->SetPadding(FMargin(2.0f));
+        DecreaseButtonSlot->SetSize(FSlateChildSize(ESlateSizeRule::Automatic));
+        DecreaseButtonSlot->SetPadding(FMargin(2.0f));
     }
 
     QuantityLabel = WidgetTree->ConstructWidget<UTextBlock>();
     QuantityLabel->SetJustification(ETextJustify::Center);
     QuantityLabel->SetColorAndOpacity(FSlateColor(FLinearColor(0.98f, 0.90f, 0.67f)));
-    if (UHorizontalBoxSlot* Slot = QuantityRow->AddChildToHorizontalBox(QuantityLabel))
+    if (UHorizontalBoxSlot* QuantityLabelSlot = QuantityRow->AddChildToHorizontalBox(QuantityLabel))
     {
-        Slot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
-        Slot->SetPadding(FMargin(4.0f));
+        QuantityLabelSlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+        QuantityLabelSlot->SetPadding(FMargin(4.0f));
     }
 
     UButton* IncreaseButton = WidgetTree->ConstructWidget<UButton>();
@@ -126,10 +126,10 @@ void UFrontlineMarketWidget::NativeConstruct()
     IncreaseLabel->SetColorAndOpacity(FSlateColor(FLinearColor::White));
     IncreaseButton->AddChild(IncreaseLabel);
     IncreaseButton->OnClicked.AddDynamic(this, &UFrontlineMarketWidget::HandleIncreaseQuantity);
-    if (UHorizontalBoxSlot* Slot = QuantityRow->AddChildToHorizontalBox(IncreaseButton))
+    if (UHorizontalBoxSlot* IncreaseButtonSlot = QuantityRow->AddChildToHorizontalBox(IncreaseButton))
     {
-        Slot->SetSize(FSlateChildSize(ESlateSizeRule::Automatic));
-        Slot->SetPadding(FMargin(2.0f));
+        IncreaseButtonSlot->SetSize(FSlateChildSize(ESlateSizeRule::Automatic));
+        IncreaseButtonSlot->SetPadding(FMargin(2.0f));
     }
 
     if (UButton* Button = FrontlineMarketUI::AddActionButton(WidgetTree, MarketActions, TEXT("BUY ALLOY"), AlloyBuyLabel))
