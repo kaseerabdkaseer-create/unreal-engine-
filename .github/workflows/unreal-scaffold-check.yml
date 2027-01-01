@@ -13,6 +13,7 @@ on:
   pull_request:
     branches:
       - main
+      - feature/air-domain-wraith-flight
     paths:
       - "Unreal/**"
       - "tools/blender/**"
