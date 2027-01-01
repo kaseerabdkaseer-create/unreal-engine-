@@ -190,12 +190,12 @@ void UFrontlineObjectiveSubsystem::Tick(const float DeltaTime)
     }
 
     const float PreviousMissionElapsedSeconds = MissionElapsedSeconds;
-    MissionElapsedSeconds += DeltaTime;
 
     bool bCentralFriendly = false;
     bool bCentralRival = false;
     RefreshRelayOwnershipCounts(true, bCentralFriendly, bCentralRival);
 
+    bool bFoundCommandHub = false;
     bool bFriendlyHubOperational = false;
     bool bRivalHubOperational = false;
 
@@ -207,6 +207,7 @@ void UFrontlineObjectiveSubsystem::Tick(const float DeltaTime)
             continue;
         }
 
+        bFoundCommandHub = true;
         if (Building->IsFriendly())
         {
             bFriendlyHubOperational = bFriendlyHubOperational || Building->IsOperational();
@@ -216,6 +217,15 @@ void UFrontlineObjectiveSubsystem::Tick(const float DeltaTime)
             bRivalHubOperational = bRivalHubOperational || Building->IsOperational();
         }
     }
+
+    // An unpopulated editor/test level is not a completed match. Do not
+    // manufacture a mutual-loss result before any command hub has spawned.
+    if (!bFoundCommandHub)
+    {
+        return;
+    }
+
+    MissionElapsedSeconds += DeltaTime;
 
     if (!bFriendlyHubOperational && !bRivalHubOperational)
     {
