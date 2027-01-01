@@ -134,7 +134,8 @@ output_path = os.path.join(saved_dir, "FRONTLINE_AUTHORED_MAP_MARKERS.json")
 with open(output_path, "w", encoding="utf-8") as output_file:
     json.dump(report, output_file, indent=2, ensure_ascii=False)
 
-unreal.EditorLevelLibrary.save_all_dirty_levels()
+# Deliberately do not auto-save levels. Review the JSON report first;
+# the user can save the map manually after confirming the detected markers.
 
 unreal.log("============================================================")
 unreal.log("[FRONTLINE] Authored-map marker preparation complete.")
@@ -145,4 +146,5 @@ unreal.log("[FRONTLINE] Report: {}".format(output_path))
 for warning in report["warnings"]:
     unreal.log_warning("[FRONTLINE] " + warning)
 unreal.log("No actors were moved, deleted, or spawned.")
+unreal.log("Role tags are currently in memory only; no level was auto-saved.")
 unreal.log("============================================================")
