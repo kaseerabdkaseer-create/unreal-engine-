@@ -125,7 +125,7 @@ jobs:
           preview_path = root / preview["file"]
           assert preview_path.is_file() and preview_path.stat().st_size > 10000
           assert (preview["width"], preview["height"]) == (1024, 1024)
-          assert preview_path.read_bytes()[:8] == b"\\x89PNG\\r\\n\\x1a\\n"
+          assert preview_path.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
           print(f"Validated visual QA preview: {preview_path.stat().st_size} bytes")
           for role, filename in manifest["assets"].items():
               if filename is None:
