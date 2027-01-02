@@ -13,6 +13,7 @@ on:
       - "docs/FRONTLINE_DESERT_MAP_GENERATOR_LESSONS_LEARNED_001_AR.md"
       - "docs/FRONTLINE_DESERT_MAP_GENERATOR_LESSONS_LEARNED_002_AR.md"
       - "docs/FRONTLINE_DESERT_MAP_GENERATOR_LESSONS_LEARNED_003_AR.md"
+      - "docs/FRONTLINE_DESERT_MAP_GENERATOR_LESSONS_LEARNED_004_AR.md"
       - ".github/workflows/frontline-desert-map-generator.yml"
   pull_request:
     branches:
