@@ -110,7 +110,7 @@ def write_heightmap_png(height_rows: list[list[float]], output_path: str) -> tup
 
     header = struct.pack(">IIBBBBB", width, len(height_rows), 16, 0, 0, 0, 0)
     png = (
-        b"\\x89PNG\\r\\n\\x1a\\n"
+        b"\x89PNG\r\n\x1a\n"
         + chunk(b"IHDR", header)
         + chunk(b"IDAT", zlib.compress(bytes(raw), level=9))
         + chunk(b"IEND", b"")
