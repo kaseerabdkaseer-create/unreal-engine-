@@ -34,6 +34,15 @@ class FrontlineProceduralMapMathTests(unittest.TestCase):
                 self.assertGreater(height, -10.0)
                 self.assertLess(height, 15.0)
 
+    def test_landscape_resolutions_match_component_layout(self):
+        expected = {127: (1, 2, 63), 253: (4, 1, 63), 505: (4, 2, 63)}
+        for resolution, layout in expected.items():
+            components, sections, quads = MATH.landscape_layout_for_resolution(resolution)
+            self.assertEqual((components, sections, quads), layout)
+            self.assertEqual(components * sections * quads + 1, resolution)
+        with self.assertRaises(ValueError):
+            MATH.landscape_layout_for_resolution(257)
+
     def test_heightmap_is_16_bit_grayscale_png(self):
         rows = [[-2.0, 0.0, 2.0], [1.0, 0.5, -1.0], [2.0, 0.0, -2.0]]
         with tempfile.TemporaryDirectory() as directory:
