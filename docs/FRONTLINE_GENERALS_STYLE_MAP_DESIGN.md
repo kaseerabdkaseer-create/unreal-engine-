@@ -12,7 +12,7 @@
 
 The first FRONTLINE battlefield should feel like a grounded, early-modern military RTS theatre in the same broad visual family as Generals: believable desert terrain, practical military installations, industrial/civilian infrastructure, readable roads, natural rock formations, and strong daylight.
 
-This is a deliberate correction to any overly futuristic interpretation of the current art direction. FRONTLINE keeps its own names, factions, silhouettes, interface, assets, and world fiction. It does **not** copy Generals maps, models, textures, logos, UI, dialogue, sounds, or exact layouts.
+This direction builds on FRONTLINE's existing industrial identity while choosing the grounded military setting, natural terrain, clear landmarks and readable battlefield composition associated with classic RTS games. Keep cyan and warm amber as restrained faction/readability accents rather than broad surface colours. FRONTLINE keeps its own names, factions, silhouettes, interface, assets, and world fiction. It does **not** copy Generals maps, models, textures, logos, UI, dialogue, sounds, or exact layouts.
 
 ### What the player should feel
 
