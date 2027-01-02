@@ -43,16 +43,18 @@ for the local map.
 
 ## Current implementation boundary
 
-This milestone creates deterministic **visual geometry only**. It does not yet:
-- import the heightmap as a Landscape and GLBs into the local Unreal project;
-- modify or save any `.umap`;
-- move the user's authored base/resource actors;
-- implement height-aware unit movement, terrain collision, slope traversal or navmesh;
-- certify Android performance or final visual acceptance.
+The generator creates deterministic visual geometry. A separate, safe Unreal Editor Python
+import script is now included for the Landscape heightmap. It creates a new test map and does not
+modify the user's authored main map. The following gates remain:
+- run the importer in the actual UE 5.9 editor and inspect the saved test map;
+- import/place the road and rock meshes after confirming the project's supported mesh importer;
+- apply a reviewed desert Landscape material;
+- connect terrain height to gameplay actor placement, unit movement, collision and navigation;
+- certify Android performance and final visual acceptance.
 
-Those are explicit integration gates. The current gameplay code still assumes a largely
-flat movement plane in several systems, so adding a visibly uneven terrain mesh directly
-to the match before movement and collision are reconciled could make units float or clip.
+The current gameplay code still assumes a largely flat movement plane in several systems.
+Do not connect this heightmap to the live match until movement, collision and navigation are
+reconciled; otherwise units can float, clip or become unable to traverse slopes.
 
 
 ## Safe Unreal Engine 5.9 Landscape import
