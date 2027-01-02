@@ -45,6 +45,36 @@ class FrontlineProceduralMapMathTests(unittest.TestCase):
         self.assertGreater(relief, 12.0)
         self.assertLess(relief, 20.0)
 
+    def test_overview_preview_png_is_valid_rgb(self):
+        rows = [[float(x + y) for x in range(9)] for y in range(9)]
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "preview.png"
+            MATH.write_overview_preview_png(
+                rows, str(path),
+                road_paths=(((-0.8, -0.8), (0.8, 0.8)),),
+                rock_points=((0.5, -0.5),),
+                bases=((-0.6, -0.6), (0.6, 0.6)),
+                resources=((0.0, 0.0),),
+                width=64, height=64
+            )
+            data = path.read_bytes()
+        self.assertEqual(data[:8], b"\\x89PNG\\r\\n\\x1a\\n")
+        width, height, bit_depth, color_type, compression, filtering, interlace = struct.unpack(">IIBBBBB", data[16:29])
+        self.assertEqual((width, height, bit_depth, color_type), (64, 64, 8, 2))
+        offset = 8
+        compressed = bytearray()
+        while offset < len(data):
+            length = struct.unpack(">I", data[offset:offset+4])[0]
+            kind = data[offset+4:offset+8]
+            payload = data[offset+8:offset+8+length]
+            if kind == b"IDAT":
+                compressed.extend(payload)
+            offset += 12 + length
+            if kind == b"IEND":
+                break
+        decoded = zlib.decompress(bytes(compressed))
+        self.assertEqual(len(decoded), height * (1 + width * 3))
+
     def test_seed_sweep_200_seeds_is_deterministic_and_bounded(self):
         digests = set()
         relief_values = []
