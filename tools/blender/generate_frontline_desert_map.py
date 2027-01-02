@@ -17,11 +17,14 @@ from frontline_desert_map_math import terrain_height_m, write_heightmap_png
 
 GENERATOR_VERSION = "1.1.0"
 BASES = ((-0.322, -0.322), (0.322, 0.322))
-RESOURCE_ZONES = ((0.0, 0.18), (-0.18, -0.34), (0.18, 0.34))
+RESOURCE_ZONES = ((0.0, 0.0), (-0.184, -0.184), (0.184, 0.184))
 ROAD_PATHS = (
-    ((-0.322, -0.322), (-0.20, -0.20), (0.0, 0.0), (0.20, 0.20), (0.322, 0.322)),
-    ((-0.322, -0.322), (-0.52, -0.12), (-0.58, 0.20), (-0.30, 0.54), (0.322, 0.322)),
-    ((-0.322, -0.322), (-0.08, -0.52), (0.26, -0.58), (0.54, -0.30), (0.322, 0.322)),
+    # Central basin service road bends south of the central Alloy field.
+    ((-0.322, -0.322), (-0.20, -0.25), (-0.08, -0.13), (0.10, -0.08), (0.22, 0.10), (0.322, 0.322)),
+    # Ridge approach follows the north-west shoulder and returns to the enemy base.
+    ((-0.322, -0.322), (-0.52, -0.12), (-0.58, 0.20), (-0.30, 0.54), (0.05, 0.52), (0.322, 0.322)),
+    # Industrial/service approach follows the south-east shelf.
+    ((-0.322, -0.322), (-0.08, -0.52), (0.26, -0.58), (0.54, -0.30), (0.50, 0.05), (0.322, 0.322)),
 )
 
 
