@@ -166,7 +166,7 @@ jobs:
           for role, filename in manifest["files"].items():
               path = root / filename
               data = path.read_bytes()
-              assert data[:8] == b"\\x89PNG\\r\\n\\x1a\\n", f"Invalid PNG: {filename}"
+              assert data[:8] == b"\x89PNG\r\n\x1a\n", f"Invalid PNG: {filename}"
               width, height, depth, color, *_ = struct.unpack(">IIBBBBB", data[16:29])
               assert (width, height) == (1024, 1024), f"Invalid dimensions: {filename}"
               if role.endswith("_Height"):
