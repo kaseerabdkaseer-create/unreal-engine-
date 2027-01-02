@@ -15,7 +15,7 @@ if HERE not in sys.path:
     sys.path.insert(0, HERE)
 from frontline_desert_map_math import terrain_height_m, write_heightmap_png, landscape_layout_for_resolution
 
-GENERATOR_VERSION = "1.1.0"
+GENERATOR_VERSION = "1.2.0"
 BASES = ((-0.322, -0.322), (0.322, 0.322))
 RESOURCE_ZONES = ((0.0, 0.0), (-0.184, -0.184), (0.184, 0.184))
 ROAD_PATHS = (
