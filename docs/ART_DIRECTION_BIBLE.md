@@ -140,3 +140,10 @@ First, make one production building, one ground vehicle, one aircraft and one te
 Five static modules were added to the Environment generator: RoadStraight, BridgeSpan, RockyCover, IndustrialBarrier and WaterSurface. Together with AlloyDeposit, the environment category contains six models. The 24-model package now consists of 10 building/facility meshes, 8 unit/vehicle role meshes and 6 Environment meshes. WaterSurface is a blue 120 × 20 m channel with sandy banks; it is static art, not water physics. See `docs/FRONTLINE_MODULAR_ENVIRONMENT_ASSET_KIT.md` for scale, silhouette and assembly guidance.
 
 These models are static art in the current pipeline. Review and add collision/nav/cover behaviour in Unreal deliberately; do not infer it from the mesh.
+
+
+## Map-scale clarification — 2 January 2027
+
+The historical `1.11.0` note above records a 552 × 552 world-unit playable theatre and a 1400 × 1400 ground plane, but that note does not identify those values as metres. Do not use it as a metre-scale specification. The current `docs/CLASSIC_RTS_FEEL_AND_VISUAL_ACCEPTANCE.md` target for the first full two-side skirmish is approximately 900 × 900 m. The recovered local `FRONTLINE-mainmap` test floor measures approximately 200 × 200 m. These represent three different records and must not be conflated.
+
+For new map production, use the classic-RTS acceptance contract's measured-metre target as the planning baseline, then verify the actual Unreal floor bounds, base separation, resource/Relay spacing, camera footprint, fog grid and navigation grid together in the target level. Keep the 200 m authored map as a compact integration/test layout until it is deliberately resized or replaced. Never resize only the floor mesh.
