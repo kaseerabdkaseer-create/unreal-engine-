@@ -38,3 +38,12 @@ The currently active Editor build run 52741381238 is still compiling `FRONTLINEE
 The source models are original stylized industrial assets, not final AAA art. The new StrategicSystemsComplex has a distinct first-pass silhouette, but its dark surfaces and functional scale still need review in Unreal from the RTS camera. Existing buildings and units also need continued differentiation, LODs, collision simplification, decals, animation and faction/owner state.
 
 A successful asset-generation job validates the Blender package only. Unreal Editor compile/import, UAsset persistence, actual game runtime, Android cooking/packaging, device installation, gameplay and save/load persistence remain separate release gates.
+
+
+## Recovered local 64-mesh library — separate from the 28-model bridge
+
+A separate local recovery on the developer workstation contains 64 Static Mesh assets (47 Buildings, 9 Environment and 8 Vehicles) under `/Game/FRONTLINE_Assets`, plus the locally authored `FRONTLINE-mainmap.umap`. The reported recovered package contains 2,055 files / 752.20 MB. **These local assets and the map are not currently present in this GitHub branch.** The repository's reproducible Blender/Interchange pipeline described above is a separate 28-model package imported under `/Game/FRONTLINE`.
+
+Do not assume the 64 local meshes are available in a clean clone, CI runner or release package. Do not silently substitute the 28-model package for them, or mass-rewrite asset paths by guessed names. Before release, verify provenance/licensing and select a reproducible delivery method (versioned Content with suitable large-file handling, or deterministic asset generation/import). Keep `/Engine/Maps/Entry` as the safe default until the intended authored map and every referenced asset are actually present in source control and pass a clean-checkout package test.
+
+The local authored-map integration code reuses exact mesh references from tagged map actors when that level is opened. If those markers are absent, it deliberately falls back to the existing generated theatre.

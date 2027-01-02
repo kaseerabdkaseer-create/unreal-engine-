@@ -16,6 +16,8 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
+#include "EngineUtils.h"
+#include "GameFramework/PlayerStart.h"
 #include "Engine/World.h"
 #include "Engine/GameInstance.h"
 
@@ -29,12 +31,87 @@ AFrontlineGameMode::AFrontlineGameMode()
 void AFrontlineGameMode::BeginPlay()
 {
     Super::BeginPlay();
+    PrepareAuthoredMapPlayerStart();
 
     // The operation-selection widget starts the world only after a player
     // chooses one of the five operation profiles.
     if (!bShowOperationSelection)
     {
         StartSelectedOperation(StartingOperation, StartingDifficulty, StartingTheatre, StartingDoctrine);
+    }
+}
+
+void AFrontlineGameMode::PrepareAuthoredMapPlayerStart()
+{
+    UWorld* World = GetWorld();
+    if (!World)
+    {
+        return;
+    }
+
+    AActor* PlayerMarker = nullptr;
+    AActor* EnemyMarker = nullptr;
+    for (TActorIterator<AActor> It(World); It; ++It)
+    {
+        AActor* Actor = *It;
+        if (!IsValid(Actor))
+        {
+            continue;
+        }
+        if (Actor->ActorHasTag(FName(TEXT("FRONTLINE_ROLE_PLAYER_BASE"))))
+        {
+            PlayerMarker = Actor;
+        }
+        else if (Actor->ActorHasTag(FName(TEXT("FRONTLINE_ROLE_ENEMY_BASE"))))
+        {
+            EnemyMarker = Actor;
+        }
+    }
+
+    if (!IsValid(PlayerMarker) || !IsValid(EnemyMarker))
+    {
+        return;
+    }
+
+    const FVector PlayerLocation = PlayerMarker->GetActorLocation();
+    const FVector EnemyLocation = EnemyMarker->GetActorLocation();
+    const FVector Axis = (EnemyLocation - PlayerLocation).GetSafeNormal2D();
+    if (Axis.IsNearlyZero())
+    {
+        return;
+    }
+
+    float FloorTopZ = 0.0f;
+    for (TActorIterator<AStaticMeshActor> It(World); It; ++It)
+    {
+        AStaticMeshActor* StaticActor = *It;
+        UStaticMeshComponent* MeshComponent = IsValid(StaticActor)
+            ? StaticActor->GetStaticMeshComponent()
+            : nullptr;
+        UStaticMesh* Mesh = MeshComponent ? MeshComponent->GetStaticMesh() : nullptr;
+        if (Mesh && Mesh->GetPathName().Contains(TEXT("SM_Template_Map_Floor")))
+        {
+            FVector BoundsOrigin = FVector::ZeroVector;
+            FVector BoundsExtent = FVector::ZeroVector;
+            StaticActor->GetActorBounds(false, false, BoundsOrigin, BoundsExtent);
+            FloorTopZ = BoundsOrigin.Z + BoundsExtent.Z;
+            break;
+        }
+    }
+
+    const FVector Side(-Axis.Y, Axis.X, 0.0f);
+    const FVector StartLocation = PlayerLocation + Axis * 2600.0f + Side * 900.0f +
+        FVector(0.0f, 0.0f, FloorTopZ + 100.0f - PlayerLocation.Z);
+    for (TActorIterator<APlayerStart> It(World); It; ++It)
+    {
+        if (APlayerStart* PlayerStart = *It)
+        {
+            PlayerStart->SetActorLocationAndRotation(
+                StartLocation, (EnemyLocation - PlayerLocation).Rotation());
+            UE_LOG(LogTemp, Display,
+                TEXT("[FRONTLINE] Authored PlayerStart moved clear of the central resource field."));
+            return;
+        }
     }
 }
 
@@ -101,8 +178,469 @@ FString AFrontlineGameMode::GetTheatreDisplayName() const
     }
 }
 
+AFrontlineResourceDeposit* AFrontlineGameMode::SpawnResourceDeposit(
+    const FTransform& Transform,
+    UStaticMesh* AuthoredMesh,
+    const int64 InitialAlloy)
+{
+    UWorld* World = GetWorld();
+    if (!World)
+    {
+        return nullptr;
+    }
+
+    AFrontlineResourceDeposit* Deposit = World->SpawnActor<AFrontlineResourceDeposit>(
+        AFrontlineResourceDeposit::StaticClass(),
+        Transform);
+    if (!IsValid(Deposit))
+    {
+        return nullptr;
+    }
+
+    if (IsValid(AuthoredMesh))
+    {
+        Deposit->SetAuthoredStaticMesh(AuthoredMesh);
+    }
+    Deposit->ConfigureInitialAlloy(InitialAlloy);
+    return Deposit;
+}
+
+bool AFrontlineGameMode::TrySpawnAuthoredMapOperationWorld()
+{
+    UWorld* World = GetWorld();
+    if (!World)
+    {
+        return false;
+    }
+
+    AStaticMeshActor* PlayerMarker = nullptr;
+    AStaticMeshActor* EnemyMarker = nullptr;
+    TArray<AStaticMeshActor*> ResourceMarkers;
+    AStaticMeshActor* FloorMarker = nullptr;
+
+    const FName PlayerTag(TEXT("FRONTLINE_ROLE_PLAYER_BASE"));
+    const FName EnemyTag(TEXT("FRONTLINE_ROLE_ENEMY_BASE"));
+    const FName ResourceTag(TEXT("FRONTLINE_ROLE_RESOURCE_DEPOSIT"));
+
+    for (TActorIterator<AActor> It(World); It; ++It)
+    {
+        AActor* Actor = *It;
+        if (!IsValid(Actor))
+        {
+            continue;
+        }
+
+        AStaticMeshActor* StaticActor = Cast<AStaticMeshActor>(Actor);
+        if (!StaticActor)
+        {
+            continue;
+        }
+
+        if (Actor->ActorHasTag(PlayerTag))
+        {
+            if (PlayerMarker)
+            {
+                UE_LOG(LogTemp, Error, TEXT("[FRONTLINE] Authored map has more than one player-base marker."));
+                return true;
+            }
+            PlayerMarker = StaticActor;
+        }
+        if (Actor->ActorHasTag(EnemyTag))
+        {
+            if (EnemyMarker)
+            {
+                UE_LOG(LogTemp, Error, TEXT("[FRONTLINE] Authored map has more than one enemy-base marker."));
+                return true;
+            }
+            EnemyMarker = StaticActor;
+        }
+        if (Actor->ActorHasTag(ResourceTag))
+        {
+            ResourceMarkers.Add(StaticActor);
+        }
+
+        if (UStaticMeshComponent* MeshComponent = StaticActor->GetStaticMeshComponent())
+        {
+            if (UStaticMesh* Mesh = MeshComponent->GetStaticMesh())
+            {
+                if (Mesh->GetPathName().Contains(TEXT("SM_Template_Map_Floor")))
+                {
+                    FloorMarker = StaticActor;
+                }
+            }
+        }
+    }
+
+    if (!PlayerMarker && !EnemyMarker && ResourceMarkers.Num() == 0)
+    {
+        return false;
+    }
+
+    if (!PlayerMarker || !EnemyMarker || ResourceMarkers.Num() == 0)
+    {
+        UE_LOG(LogTemp, Error, TEXT("[FRONTLINE] Authored-map markers are incomplete. Expected one player base, one enemy base and at least one resource."));
+        return true;
+    }
+
+    UStaticMeshComponent* PlayerMarkerMesh = PlayerMarker->GetStaticMeshComponent();
+    UStaticMeshComponent* EnemyMarkerMesh = EnemyMarker->GetStaticMeshComponent();
+    if (!PlayerMarkerMesh || !PlayerMarkerMesh->GetStaticMesh() ||
+        !EnemyMarkerMesh || !EnemyMarkerMesh->GetStaticMesh())
+    {
+        UE_LOG(LogTemp, Error, TEXT("[FRONTLINE] An authored base marker has no Static Mesh."));
+        return true;
+    }
+
+    for (AStaticMeshActor* ResourceMarker : ResourceMarkers)
+    {
+        if (!IsValid(ResourceMarker) || !ResourceMarker->GetStaticMeshComponent() ||
+            !ResourceMarker->GetStaticMeshComponent()->GetStaticMesh())
+        {
+            UE_LOG(LogTemp, Error, TEXT("[FRONTLINE] A resource marker has no Static Mesh."));
+            return true;
+        }
+    }
+
+    const FTransform PlayerTransform = PlayerMarker->GetActorTransform();
+    const FTransform EnemyTransform = EnemyMarker->GetActorTransform();
+    const FVector PlayerLocation = PlayerTransform.GetLocation();
+    const FVector EnemyLocation = EnemyTransform.GetLocation();
+    const FVector Axis = (EnemyLocation - PlayerLocation).GetSafeNormal2D();
+    if (Axis.IsNearlyZero())
+    {
+        UE_LOG(LogTemp, Error, TEXT("[FRONTLINE] Authored base markers overlap; cannot derive a match axis."));
+        return true;
+    }
+    const FVector Side(-Axis.Y, Axis.X, 0.0f);
+    FVector FloorBoundsOrigin = FVector::ZeroVector;
+    FVector FloorBoundsExtent = FVector::ZeroVector;
+    if (IsValid(FloorMarker))
+    {
+        FloorMarker->GetActorBounds(false, false, FloorBoundsOrigin, FloorBoundsExtent);
+    }
+    const float FloorTopZ = FloorBoundsOrigin.Z + FloorBoundsExtent.Z;
+    const float FloorWidthXMetres = FloorBoundsExtent.X * 2.0f / 100.0f;
+    const float FloorWidthYMetres = FloorBoundsExtent.Y * 2.0f / 100.0f;
+    const float BaseSeparationMetres = FVector::Dist2D(PlayerLocation, EnemyLocation) / 100.0f;
+
+    UE_LOG(LogTemp, Display,
+        TEXT("[FRONTLINE] Authored map measurements: floor %.1f x %.1f m; base separation %.1f m."),
+        FloorWidthXMetres,
+        FloorWidthYMetres,
+        BaseSeparationMetres);
+    if (FloorWidthXMetres < 900.0f || FloorWidthYMetres < 900.0f ||
+        BaseSeparationMetres < 410.0f)
+    {
+        UE_LOG(LogTemp, Warning,
+            TEXT("[FRONTLINE] Authored map is below the classic-RTS planning target (900 m floor width and 410 m base separation). Keep environment dressing pending until the map scale is reconciled."));
+    }
+
+    const auto AlignActorBottomToFloor = [FloorTopZ](AActor* Actor)
+    {
+        if (!IsValid(Actor))
+        {
+            return;
+        }
+
+        FVector BoundsOrigin = FVector::ZeroVector;
+        FVector BoundsExtent = FVector::ZeroVector;
+        Actor->GetActorBounds(false, false, BoundsOrigin, BoundsExtent);
+        const float CurrentBottomZ = BoundsOrigin.Z - BoundsExtent.Z;
+        const float VerticalCorrection = FloorTopZ - CurrentBottomZ;
+        if (FMath::IsFinite(VerticalCorrection) &&
+            FMath::Abs(VerticalCorrection) > KINDA_SMALL_NUMBER)
+        {
+            Actor->AddActorWorldOffset(
+                FVector(0.0f, 0.0f, VerticalCorrection),
+                false,
+                nullptr,
+                ETeleportType::TeleportPhysics);
+        }
+    };
+
+    const auto SpawnAuthoredBase = [World, AlignActorBottomToFloor](
+        AStaticMeshActor* Marker,
+        const bool bFriendly) -> AFrontlineBuilding*
+    {
+        UStaticMeshComponent* MarkerComponent = Marker ? Marker->GetStaticMeshComponent() : nullptr;
+        UStaticMesh* AuthoredMesh = MarkerComponent ? MarkerComponent->GetStaticMesh() : nullptr;
+        if (!IsValid(AuthoredMesh))
+        {
+            return nullptr;
+        }
+
+        const float MeshHeight = FMath::Max(1.0f, AuthoredMesh->GetBoundingBox().GetSize().Z);
+        AFrontlineBuilding* Building = World->SpawnActor<AFrontlineBuilding>(
+            AFrontlineBuilding::StaticClass(),
+            Marker->GetActorTransform());
+        if (!IsValid(Building))
+        {
+            return nullptr;
+        }
+
+        Building->ConfigureBuilding(
+            EFrontlineBuildingType::CommandHub,
+            bFriendly,
+            FIntPoint(6, 5),
+            0,
+            0,
+            8.0f,
+            MeshHeight);
+        Building->SetAuthoredStaticMesh(AuthoredMesh);
+        AlignActorBottomToFloor(Building);
+        Building->Tags.AddUnique(FName(TEXT("FRONTLINE_AUTHORED_COMMAND_HUB")));
+        return Building;
+    };
+
+    AFrontlineBuilding* FriendlyHub = SpawnAuthoredBase(PlayerMarker, true);
+    AFrontlineBuilding* RivalHub = SpawnAuthoredBase(EnemyMarker, false);
+    if (!IsValid(FriendlyHub) || !IsValid(RivalHub))
+    {
+        if (IsValid(FriendlyHub))
+        {
+            FriendlyHub->Destroy();
+        }
+        if (IsValid(RivalHub))
+        {
+            RivalHub->Destroy();
+        }
+        UE_LOG(LogTemp, Error, TEXT("[FRONTLINE] Could not create both gameplay Command Hubs; authored marker visuals were preserved."));
+        return true;
+    }
+
+    TArray<AFrontlineResourceDeposit*> Deposits;
+    for (AStaticMeshActor* Marker : ResourceMarkers)
+    {
+        UStaticMeshComponent* MarkerComponent = Marker->GetStaticMeshComponent();
+        UStaticMesh* AuthoredMesh = MarkerComponent ? MarkerComponent->GetStaticMesh() : nullptr;
+        AFrontlineResourceDeposit* Deposit = SpawnResourceDeposit(
+            Marker->GetActorTransform(),
+            AuthoredMesh,
+            1400);
+        if (!IsValid(Deposit))
+        {
+            continue;
+        }
+
+        AlignActorBottomToFloor(Deposit);
+        Deposit->Tags.AddUnique(FName(TEXT("FRONTLINE_AUTHORED_RESOURCE")));
+        Deposits.Add(Deposit);
+    }
+
+    if (Deposits.Num() != ResourceMarkers.Num())
+    {
+        for (AFrontlineResourceDeposit* Deposit : Deposits)
+        {
+            if (IsValid(Deposit))
+            {
+                Deposit->Destroy();
+            }
+        }
+        FriendlyHub->Destroy();
+        RivalHub->Destroy();
+        UE_LOG(LogTemp, Error, TEXT("[FRONTLINE] Resource spawning was incomplete; temporary gameplay actors were removed and authored markers were preserved."));
+        return true;
+    }
+
+    AFrontlineResourceDeposit* FriendlyStartingDeposit = nullptr;
+    AFrontlineResourceDeposit* RivalStartingDeposit = nullptr;
+    float FriendlyBestDistance = TNumericLimits<float>::Max();
+    float RivalBestDistance = TNumericLimits<float>::Max();
+    for (AFrontlineResourceDeposit* Deposit : Deposits)
+    {
+        const float FriendlyDistance = FVector::DistSquared2D(Deposit->GetActorLocation(), PlayerLocation);
+        const float RivalDistance = FVector::DistSquared2D(Deposit->GetActorLocation(), EnemyLocation);
+        if (FriendlyDistance < FriendlyBestDistance)
+        {
+            FriendlyBestDistance = FriendlyDistance;
+            FriendlyStartingDeposit = Deposit;
+        }
+        if (RivalDistance < RivalBestDistance)
+        {
+            RivalBestDistance = RivalDistance;
+            RivalStartingDeposit = Deposit;
+        }
+    }
+
+    const auto SpawnRelay = [World, FloorTopZ, AlignActorBottomToFloor](
+        const FName RelayId,
+        const FVector& Location) -> AFrontlineRelayBeacon*
+    {
+        FVector Grounded = Location;
+        Grounded.Z = FloorTopZ;
+        AFrontlineRelayBeacon* Relay = World->SpawnActor<AFrontlineRelayBeacon>(
+            AFrontlineRelayBeacon::StaticClass(), Grounded, FRotator::ZeroRotator);
+        if (IsValid(Relay))
+        {
+            AlignActorBottomToFloor(Relay);
+            Relay->SetRelayId(RelayId);
+        }
+        return Relay;
+    };
+
+    const FVector Midpoint = (PlayerLocation + EnemyLocation) * 0.5f;
+    TArray<AFrontlineRelayBeacon*> Relays;
+    Relays.Add(SpawnRelay(TEXT("Relay_01"), Midpoint - Axis * 2200.0f));
+    Relays.Add(SpawnRelay(TEXT("Relay_02"), Midpoint + Side * 2200.0f));
+    Relays.Add(SpawnRelay(TEXT("Relay_03"), Midpoint + Axis * 2200.0f));
+    Relays.RemoveAll([](const AFrontlineRelayBeacon* Relay) { return !IsValid(Relay); });
+
+    if (Relays.Num() != 3)
+    {
+        for (AFrontlineRelayBeacon* Relay : Relays)
+        {
+            Relay->Destroy();
+        }
+        for (AFrontlineResourceDeposit* Deposit : Deposits)
+        {
+            Deposit->Destroy();
+        }
+        FriendlyHub->Destroy();
+        RivalHub->Destroy();
+        UE_LOG(LogTemp, Error, TEXT("[FRONTLINE] Could not create all three Relay beacons; temporary gameplay actors were removed and authored markers were preserved."));
+        return true;
+    }
+
+    const auto SpawnUnit = [World, FloorTopZ, AlignActorBottomToFloor](
+        const FVector& Location,
+        const bool bFriendly,
+        const EFrontlineUnitRole Role) -> AFrontlineUnit*
+    {
+        FVector GroundedLocation = Location;
+        GroundedLocation.Z = FloorTopZ;
+
+        AFrontlineUnit* Unit = nullptr;
+        if (Role == EFrontlineUnitRole::Surveyor)
+        {
+            Unit = World->SpawnActor<AFrontlineSurveyorUnit>(
+                AFrontlineSurveyorUnit::StaticClass(), GroundedLocation, FRotator::ZeroRotator);
+        }
+        else
+        {
+            Unit = World->SpawnActor<AFrontlineUnit>(
+                AFrontlineUnit::StaticClass(), GroundedLocation, FRotator::ZeroRotator);
+        }
+
+        if (IsValid(Unit))
+        {
+            Unit->SetFriendly(bFriendly);
+            Unit->SetUnitRole(Role);
+            AlignActorBottomToFloor(Unit);
+        }
+        return Unit;
+    };
+
+    const FVector FriendlySurveyorLocation = PlayerLocation + Axis * 2200.0f + Side * 1200.0f;
+    const FVector FriendlyEngineerLocation = PlayerLocation + Axis * 1500.0f - Side * 2100.0f;
+    const FVector RivalSurveyorLocation = EnemyLocation - Axis * 2200.0f - Side * 1200.0f;
+
+    AFrontlineUnit* FriendlySurveyorBase = SpawnUnit(
+        FriendlySurveyorLocation, true, EFrontlineUnitRole::Surveyor);
+    AFrontlineUnit* FriendlyEngineer = SpawnUnit(
+        FriendlyEngineerLocation, true, EFrontlineUnitRole::Engineer);
+    AFrontlineUnit* RivalSurveyorBase = SpawnUnit(
+        RivalSurveyorLocation, false, EFrontlineUnitRole::Surveyor);
+
+    if (!IsValid(FriendlySurveyorBase) ||
+        !IsValid(FriendlyEngineer) ||
+        !IsValid(RivalSurveyorBase))
+    {
+        if (IsValid(FriendlySurveyorBase)) FriendlySurveyorBase->Destroy();
+        if (IsValid(FriendlyEngineer)) FriendlyEngineer->Destroy();
+        if (IsValid(RivalSurveyorBase)) RivalSurveyorBase->Destroy();
+        for (AFrontlineRelayBeacon* Relay : Relays) Relay->Destroy();
+        for (AFrontlineResourceDeposit* Deposit : Deposits) Deposit->Destroy();
+        FriendlyHub->Destroy();
+        RivalHub->Destroy();
+        UE_LOG(LogTemp, Error, TEXT("[FRONTLINE] Required starting units could not be created; temporary gameplay actors were removed and authored markers were preserved."));
+        return true;
+    }
+
+    if (AFrontlineSurveyorUnit* Surveyor = Cast<AFrontlineSurveyorUnit>(FriendlySurveyorBase);
+        IsValid(Surveyor) && IsValid(FriendlyStartingDeposit))
+    {
+        Surveyor->BeginSupplyRun(FriendlyStartingDeposit);
+    }
+    if (AFrontlineSurveyorUnit* Surveyor = Cast<AFrontlineSurveyorUnit>(RivalSurveyorBase);
+        IsValid(Surveyor) && IsValid(RivalStartingDeposit))
+    {
+        Surveyor->BeginSupplyRun(RivalStartingDeposit);
+    }
+
+    PlayerMarker->SetActorEnableCollision(false);
+    PlayerMarker->SetActorHiddenInGame(true);
+    EnemyMarker->SetActorEnableCollision(false);
+    EnemyMarker->SetActorHiddenInGame(true);
+    for (AStaticMeshActor* Marker : ResourceMarkers)
+    {
+        Marker->SetActorEnableCollision(false);
+        Marker->SetActorHiddenInGame(true);
+    }
+
+    // Keep the map's authored PlayerStart out of the central resource field.
+    for (TActorIterator<APlayerStart> It(World); It; ++It)
+    {
+        APlayerStart* PlayerStart = *It;
+        if (IsValid(PlayerStart))
+        {
+            const FVector StartLocation = PlayerLocation + Axis * 2600.0f + Side * 900.0f;
+            const FVector GroundedStartLocation(
+                StartLocation.X,
+                StartLocation.Y,
+                FloorTopZ + 100.0f);
+            PlayerStart->SetActorLocationAndRotation(
+                GroundedStartLocation, (EnemyLocation - PlayerLocation).Rotation());
+            break;
+        }
+    }
+
+    // Preserve the small operation-specific reinforcements used by the existing game rules.
+    switch (StartingOperation)
+    {
+    case EFrontlineOperationId::BlackoutProtocol:
+        SpawnUnit(PlayerLocation + Axis * 3000.0f + Side * 2500.0f,
+            true, EFrontlineUnitRole::Engineer);
+        SpawnUnit(EnemyLocation - Axis * 3000.0f - Side * 2500.0f,
+            false, EFrontlineUnitRole::Sentinel);
+        break;
+    case EFrontlineOperationId::SupplyLine:
+        SpawnUnit(PlayerLocation + Axis * 3500.0f - Side * 2200.0f,
+            true, EFrontlineUnitRole::Surveyor);
+        SpawnUnit(EnemyLocation - Axis * 3500.0f + Side * 2200.0f,
+            false, EFrontlineUnitRole::Sentinel);
+        SpawnUnit(EnemyLocation - Axis * 2500.0f - Side * 3000.0f,
+            false, EFrontlineUnitRole::Aegis);
+        break;
+    case EFrontlineOperationId::FrontierHold:
+        SpawnUnit(PlayerLocation + Axis * 3800.0f + Side * 3000.0f,
+            true, EFrontlineUnitRole::Engineer);
+        SpawnUnit(PlayerLocation + Axis * 4200.0f - Side * 2500.0f,
+            true, EFrontlineUnitRole::Sentinel);
+        SpawnUnit(EnemyLocation - Axis * 3800.0f - Side * 3000.0f,
+            false, EFrontlineUnitRole::Engineer);
+        SpawnUnit(EnemyLocation - Axis * 4200.0f + Side * 2500.0f,
+            false, EFrontlineUnitRole::Sentinel);
+        break;
+    default:
+        break;
+    }
+
+    UE_LOG(LogTemp, Display,
+        TEXT("[FRONTLINE] Authored map active: player base, enemy base, %d resource deposits, and 3 relay beacons."),
+        Deposits.Num());
+    UE_LOG(LogTemp, Display,
+        TEXT("[FRONTLINE] Authored floor top Z: %.1f cm. Legacy map generation was bypassed."),
+        FloorTopZ);
+    return true;
+}
+
 void AFrontlineGameMode::SpawnOperationWorld()
 {
+    if (TrySpawnAuthoredMapOperationWorld())
+    {
+        return;
+    }
+
     UWorld* World = GetWorld();
     if (!World)
     {
@@ -480,13 +1018,12 @@ void AFrontlineGameMode::SpawnOperationWorld()
     TArray<AFrontlineResourceDeposit*> Deposits;
     for (const FVector& DepositCoordinate : DepositCoordinates)
     {
-        AFrontlineResourceDeposit* Deposit = World->SpawnActor<AFrontlineResourceDeposit>(
-            AFrontlineResourceDeposit::StaticClass(),
+        const FTransform DepositTransform(
+            FRotator::ZeroRotator,
             MapWorldPoint(DepositCoordinate),
-            FRotator::ZeroRotator);
-        if (IsValid(Deposit))
+            FVector::OneVector);
+        if (AFrontlineResourceDeposit* Deposit = SpawnResourceDeposit(DepositTransform, nullptr, 1400))
         {
-            Deposit->ConfigureInitialAlloy(1400);
             Deposits.Add(Deposit);
         }
     }

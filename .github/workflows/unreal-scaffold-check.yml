@@ -5,6 +5,7 @@ on:
     branches:
       - unreal-cloud-migration
       - feature/air-domain-wraith-flight
+      - integration/frontline-authored-map-procedural-environment
     paths:
       - "Unreal/**"
       - "tools/blender/**"
@@ -14,6 +15,7 @@ on:
     branches:
       - main
       - feature/air-domain-wraith-flight
+      - integration/frontline-rts-validation-candidate
     paths:
       - "Unreal/**"
       - "tools/blender/**"
@@ -62,6 +64,7 @@ jobs:
           python3 tests/test_frontline_environment_asset_contract.py
           python3 tests/test_frontline_art_content_integration.py
           python3 tests/test_frontline_cpp_source_regressions.py
+          python3 tests/test_frontline_authored_map_spawn_contract.py
           python3 tests/test_frontline_theatre_layout_contract.py
 
       - name: Validate Unreal descriptor, modules, local includes and feature contracts
@@ -315,7 +318,7 @@ jobs:
           assert "for (const FVector& DepositCoordinate : DepositCoordinates)" in operation_mode, "All map deposits must be spawned from the selected theatre catalogue"
           assert operation_mode.count("SpawnActor<AFrontlineResourceDeposit>") == 1, "Resource deposits must use one data-driven spawn path"
           assert "FVector(-73.0f, -8.0f, -55.0f)" in operation_mode and "FVector(73.0f, 8.0f, -55.0f)" in operation_mode, "Player and rival need separate local resource deposits"
-          assert operation_mode.count("FVector(") > 40 and "ConfigureInitialAlloy(1400)" in operation_mode, "Theatre deposits need authored positions and finite stock"
+          assert operation_mode.count("FVector(") > 40 and "SpawnResourceDeposit(DepositTransform, nullptr, 1400)" in operation_mode, "Theatre deposits need authored positions and finite stock"
           assert "if (UnitRole == EFrontlineUnitRole::Surveyor)" in operation_mode, "Both teams need the team-aware Surveyor logistics class"
           resource_deposit = (source / "FrontlineResourceDeposit.cpp").read_text(encoding="utf-8")
           assert "/Game/FRONTLINE/Environment/SM_AlloyDeposit.SM_AlloyDeposit" in resource_deposit

@@ -61,7 +61,7 @@ class FrontlineTheatreLayoutContractTests(unittest.TestCase):
         self.assertIn("GodotToUnrealScale = 244.0f", self.game_mode)
         self.assertIn("for (const FVector& DepositCoordinate : DepositCoordinates)", self.game_mode)
         self.assertIn("Deposits.Num() > 0", self.game_mode)
-        self.assertIn("ConfigureInitialAlloy(1400)", self.game_mode)
+        self.assertIn("SpawnResourceDeposit(DepositTransform, nullptr, 1400)", self.game_mode)
         self.assertIn("SpawnRelay(TEXT(\"Relay_03\"), MapWorldPoint(RelayCoordinates[2]))", self.game_mode)
 
     def test_rotated_cinder_layout_rotates_obstacle_and_art_yaw(self):

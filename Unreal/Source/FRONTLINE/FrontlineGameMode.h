@@ -6,6 +6,9 @@
 #include "FrontlineCommandDoctrineSubsystem.h"
 #include "FrontlineGameMode.generated.h"
 
+class AFrontlineResourceDeposit;
+class UStaticMesh;
+
 UENUM(BlueprintType)
 enum class EFrontlineTheatreId : uint8
 {
@@ -64,5 +67,8 @@ protected:
 
 private:
     bool bOperationStarted = false;
+    bool TrySpawnAuthoredMapOperationWorld();
+    AFrontlineResourceDeposit* SpawnResourceDeposit(const FTransform& Transform, UStaticMesh* AuthoredMesh = nullptr, int64 InitialAlloy = 1400);
+    void PrepareAuthoredMapPlayerStart();
     void SpawnOperationWorld();
 };
