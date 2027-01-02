@@ -1,4 +1,5 @@
 import importlib.util
+import hashlib
 import math
 import struct
 import tempfile
@@ -43,6 +44,37 @@ class FrontlineProceduralMapMathTests(unittest.TestCase):
         relief = max(values) - min(values)
         self.assertGreater(relief, 12.0)
         self.assertLess(relief, 20.0)
+
+    def test_seed_sweep_200_seeds_is_deterministic_and_bounded(self):
+        digests = set()
+        relief_values = []
+        for seed in range(41027, 41227):
+            samples = [
+                MATH.terrain_height_m(-1.0 + ix * 0.125, -1.0 + iy * 0.125, seed)
+                for iy in range(17)
+                for ix in range(17)
+            ]
+            digest = hashlib.sha256(repr(samples).encode("ascii")).hexdigest()
+            digests.add(digest)
+            low, high = min(samples), max(samples)
+            relief = high - low
+            relief_values.append(relief)
+            self.assertTrue(math.isfinite(low) and math.isfinite(high))
+            self.assertGreater(low, -8.0)
+            self.assertLess(high, 16.0)
+            self.assertGreater(relief, 9.0)
+            self.assertLess(relief, 19.0)
+            # Same seed must reproduce the same sampled height field.
+            if seed < 41032:
+                repeated = [
+                    MATH.terrain_height_m(-1.0 + ix * 0.125, -1.0 + iy * 0.125, seed)
+                    for iy in range(17)
+                    for ix in range(17)
+                ]
+                self.assertEqual(samples, repeated)
+        self.assertGreaterEqual(len(digests), 195)
+        print("SEED_SWEEP_200=PASS distinct=%d relief_min=%.2f relief_max=%.2f" %
+              (len(digests), min(relief_values), max(relief_values)))
 
     def test_landscape_resolutions_match_component_layout(self):
         expected = {127: (1, 2, 63), 253: (4, 1, 63), 505: (4, 2, 63)}
