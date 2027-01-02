@@ -108,7 +108,7 @@ def build_surface_maps(name: str, size: int, seed: int):
         track_a = np.exp(-((v - (0.455 + 0.018 * np.sin(u * 2.0 * np.pi * 3.0))) / 0.012) ** 2)
         track_b = np.exp(-((v - (0.545 + 0.018 * np.sin(u * 2.0 * np.pi * 3.0 + 1.2))) / 0.012) ** 2)
         height = 0.50 + broad * 0.095 + medium * 0.060 + fine * 0.022 + compaction * 0.010 - (track_a + track_b) * 0.018 + micro * 0.010
-        palette = (122.0, 102.0, 77.0)
+        palette = (105.0, 82.0, 58.0)
         warmth = broad * 10.0 + medium * 7.0 + fine * 4.0 + grain * 2.0
         rough_base = 0.91
         ao_strength = 16.0
