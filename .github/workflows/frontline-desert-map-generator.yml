@@ -1,21 +1,6 @@
 name: FRONTLINE Desert Front Map Generator
 
 on:
-  push:
-    branches:
-      - feature/frontline-desert-map-generator-v1
-    paths:
-      - "tools/blender/frontline_desert_map_math.py"
-      - "tools/blender/generate_frontline_desert_map.py"
-      - "tests/test_frontline_procedural_map_math.py"
-      - "Unreal/BuildScripts/Import-DesertFrontLandscape.py"
-      - "Unreal/BuildScripts/Import-DesertFrontVisuals.py"
-      - "tools/blender/DESERT_FRONT_MAP_GENERATOR.md"
-      - "docs/FRONTLINE_DESERT_MAP_GENERATOR_LESSONS_LEARNED_001_AR.md"
-      - "docs/FRONTLINE_DESERT_MAP_GENERATOR_LESSONS_LEARNED_002_AR.md"
-      - "docs/FRONTLINE_DESERT_MAP_GENERATOR_LESSONS_LEARNED_003_AR.md"
-      - "docs/FRONTLINE_DESERT_MAP_GENERATOR_LESSONS_LEARNED_004_AR.md"
-      - ".github/workflows/frontline-desert-map-generator.yml"
   pull_request:
     branches:
       - integration/frontline-authored-map-procedural-environment
