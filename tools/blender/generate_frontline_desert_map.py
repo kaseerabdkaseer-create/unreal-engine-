@@ -35,7 +35,7 @@ def parse_args():
     parser.add_argument("--size-m", type=float, required=True,
                         help="Measured playable width/depth in metres. Must be selected explicitly.")
     parser.add_argument("--seed", type=int, default=41027)
-    parser.add_argument("--resolution", type=int, default=253)
+    parser.add_argument("--resolution", type=int, default=505)
     values = parser.parse_args(args)
     if not 200.0 <= values.size_m <= 1200.0:
         parser.error("--size-m must be between 200 and 1200 metres")
