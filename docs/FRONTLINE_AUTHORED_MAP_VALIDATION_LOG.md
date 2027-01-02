@@ -76,6 +76,16 @@ These are values from the user's local map report. The local `.umap` is not assu
 
 **Verification:** direct marker mesh reuse is source-reviewed; production asset mappings remain pending.
 
+
+### MAP-006 — duplicate resource spawn implementation
+
+**Severity:** Medium
+**Finding:** the authored-map path and legacy theatre path initially each called `SpawnActor<AFrontlineResourceDeposit>` directly, conflicting with the existing one-path resource-spawn contract.
+
+**Source response:** both paths now call `AFrontlineGameMode::SpawnResourceDeposit`, which owns actor creation, optional exact authored-mesh injection and initial stock configuration. The theatre path passes 1400 alloy explicitly; the authored path does the same.
+
+**Verification:** source-contract tests passed in run 53220537274. Unreal compile/PIE remains pending.
+
 ## 3. Required local validation gate
 
 Run in this order after the source branch is synchronized:
@@ -92,7 +102,10 @@ Run in this order after the source branch is synchronized:
 ## 4. CI and merge status
 
 - A source commit is not a successful build.
-- The GitHub Actions run/status lookup for the current source update returned no associated workflow runs or commit statuses. This is **not** a pass.
+- GitHub Actions source-contract run **53220537274** passed on commit `db8e00ab5866bd4f68dc4ef351eb6e381b6837c6`. The focused contract tests and the Unreal descriptor/source checks both completed successfully.
+- The new `tests/test_frontline_authored_map_spawn_contract.py` checks bounds-based grounding, safe spawn ordering, cleanup on required actor failure and exact mesh-injection APIs.
+- The legacy resource stock tests were updated to verify the shared `SpawnResourceDeposit` helper and explicit 1400-alloy stock for both authored and theatre maps.
+- This is a **source-contract CI pass only**. It is not a C++ compile, Unreal Editor test, PIE test or Android build.
 - No APK cook/package, Android install, physical-device test or full match playtest is claimed here.
 - Keep the integration PR as Draft until the local compile and PIE gate is complete.
 
