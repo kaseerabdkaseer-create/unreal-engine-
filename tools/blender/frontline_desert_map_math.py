@@ -72,12 +72,18 @@ def raw_height_m(nx: float, ny: float, seed: int) -> float:
 def terrain_height_m(nx: float, ny: float, seed: int) -> float:
     """Return stable terrain height in metres for normalized map coordinates [-1, 1]."""
     base = raw_height_m(nx, ny, seed)
-    # Deliberately level construction pads at symmetric diagonal starts.
-    for bx, by in ((-0.322, -0.322), (0.322, 0.322)):
-        distance = math.hypot(nx - bx, ny - by)
-        blend = 1.0 - _fade(max(0.0, min(1.0, (distance - 0.075) / 0.055)))
+    # Level the two construction pads and the two side Alloy access pads.
+    flat_pads = (
+        (-0.322, -0.322, 0.075, 0.055),
+        (0.322, 0.322, 0.075, 0.055),
+        (-0.184, -0.184, 0.035, 0.045),
+        (0.184, 0.184, 0.035, 0.045),
+    )
+    for px, py, inner_radius, blend_width in flat_pads:
+        distance = math.hypot(nx - px, ny - py)
+        blend = 1.0 - _fade(max(0.0, min(1.0, (distance - inner_radius) / blend_width)))
         if blend > 0.0:
-            pad_anchor = raw_height_m(bx, by, seed)
+            pad_anchor = raw_height_m(px, py, seed)
             base = base * (1.0 - blend) + pad_anchor * blend
     # Keep the centre objective/resource field comparatively open and gentle.
     center_distance = math.hypot(nx, ny)
