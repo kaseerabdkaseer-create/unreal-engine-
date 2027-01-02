@@ -17,9 +17,9 @@ from frontline_desert_map_math import terrain_height_m
 
 GENERATOR_VERSION = "1.0.0"
 BASES = ((-0.322, -0.322), (0.322, 0.322))
-RESOURCE_ZONES = ((0.0, 0.0), (-0.31, -0.31), (0.31, 0.31))
+RESOURCE_ZONES = ((0.0, 0.18), (-0.18, -0.34), (0.18, 0.34))
 ROAD_PATHS = (
-    ((-0.322, -0.322), (-0.18, -0.16), (0.0, 0.0), (0.18, 0.16), (0.322, 0.322)),
+    ((-0.322, -0.322), (-0.20, -0.20), (0.0, 0.0), (0.20, 0.20), (0.322, 0.322)),
     ((-0.322, -0.322), (-0.52, -0.12), (-0.58, 0.20), (-0.30, 0.54), (0.322, 0.322)),
     ((-0.322, -0.322), (-0.08, -0.52), (0.26, -0.58), (0.54, -0.30), (0.322, 0.322)),
 )
@@ -129,6 +129,8 @@ def add_rock_scatter(size_m, seed, count):
     for index in range(count):
         nx, ny = rng.uniform(-0.94, 0.94), rng.uniform(-0.94, 0.94)
         if any(math.hypot(nx - bx, ny - by) < 0.13 for bx, by in BASES):
+            continue
+        if any(math.hypot(nx - rx, ny - ry) < 0.075 for rx, ry in RESOURCE_ZONES):
             continue
         if any(smooth_distance_to_path(nx, ny, path) < 0.055 for path in ROAD_PATHS):
             continue
