@@ -139,8 +139,21 @@ def add_rock_scatter(size_m, seed, count):
     mesh_objects = []
     rock_material = material("FL_Desert_RockScatter", (0.30, 0.28, 0.24), 0.96)
     half = size_m * 0.5
-    for index in range(count):
-        nx, ny = rng.uniform(-0.94, 0.94), rng.uniform(-0.94, 0.94)
+
+    # Seeded jittered grid gives deliberate minimum spacing without a visible square pattern.
+    grid_side = max(18, int(math.sqrt(count) * 1.8))
+    cell = 1.88 / grid_side
+    candidates = []
+    for gy in range(grid_side):
+        for gx in range(grid_side):
+            nx = -0.94 + (gx + 0.5 + rng.uniform(-0.22, 0.22)) * cell
+            ny = -0.94 + (gy + 0.5 + rng.uniform(-0.22, 0.22)) * cell
+            candidates.append((nx, ny))
+    rng.shuffle(candidates)
+
+    for index, (nx, ny) in enumerate(candidates):
+        if len(mesh_objects) >= count:
+            break
         if any(math.hypot(nx - bx, ny - by) < 0.13 for bx, by in BASES):
             continue
         if any(math.hypot(nx - rx, ny - ry) < 0.075 for rx, ry in RESOURCE_ZONES):
@@ -152,7 +165,7 @@ def add_rock_scatter(size_m, seed, count):
         z = terrain_height_m(nx, ny, seed)
         bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=1.0, location=(nx * half, ny * half, z + 0.8))
         rock = bpy.context.object
-        rock.name = "DesertFront_Rock_%03d" % index
+        rock.name = "DesertFront_Rock_%03d" % len(mesh_objects)
         rock.scale = (rng.uniform(1.2, 4.5), rng.uniform(1.0, 3.7), rng.uniform(0.7, 2.8))
         rock.rotation_euler[2] = rng.uniform(0.0, math.tau)
         rock.data.materials.append(rock_material)
