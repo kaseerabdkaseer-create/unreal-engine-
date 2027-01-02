@@ -28,7 +28,7 @@ class RTSMapResourceContractTests(unittest.TestCase):
     def test_initial_deposit_stock_matches_godot_source(self):
         self.assertIn("int64 InitialAlloy = 1400", self.game_mode)
         self.assertIn("Deposit->ConfigureInitialAlloy(InitialAlloy)", self.game_mode)
-        self.assertIn("SpawnResourceDeposit(Marker->GetActorTransform(), AuthoredMesh, 1400)", self.game_mode)
+        self.assertRegex(self.game_mode, r"SpawnResourceDeposit\\(\\s*Marker->GetActorTransform\\(\\),\\s*AuthoredMesh,\\s*1400\\)")
         self.assertIn("SpawnResourceDeposit(DepositTransform, nullptr, 1400)", self.game_mode)
         self.assertIn("void ConfigureInitialAlloy(int64 InInitialAlloy)", self.deposit_h)
         self.assertIn("RemainingAlloy = InitialAlloy", self.deposit_cpp)
