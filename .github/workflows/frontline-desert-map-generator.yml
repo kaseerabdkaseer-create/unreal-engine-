@@ -8,6 +8,7 @@ on:
       - "tools/blender/frontline_desert_map_math.py"
       - "tools/blender/generate_frontline_desert_map.py"
       - "tests/test_frontline_procedural_map_math.py"
+      - "Unreal/BuildScripts/Import-DesertFrontLandscape.py"
       - ".github/workflows/frontline-desert-map-generator.yml"
   pull_request:
     branches:
@@ -30,9 +31,9 @@ on:
         default: "41027"
         type: string
       resolution:
-        description: "Odd terrain grid resolution (65–513)."
+        description: "Supported Unreal Landscape heightmap resolution: 127, 253 or 505."
         required: true
-        default: "257"
+        default: "253"
         type: string
 
 permissions:
@@ -62,13 +63,14 @@ jobs:
         run: |
           set -euo pipefail
           python3 tests/test_frontline_procedural_map_math.py -v
+          python3 -m py_compile Unreal/BuildScripts/Import-DesertFrontLandscape.py
 
       - name: Generate Desert Front map meshes
         shell: bash
         env:
           MAP_SIZE: ${{ inputs.size_m || '900' }}
           MAP_SEED: ${{ inputs.seed || '41027' }}
-          MAP_RESOLUTION: ${{ inputs.resolution || '257' }}
+          MAP_RESOLUTION: ${{ inputs.resolution || '253' }}
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/frontline-desert-front"
@@ -88,7 +90,10 @@ jobs:
           assert manifest["map"] == "Desert Front"
           assert manifest["generator_version"] == "1.1.0"
           assert 200 <= manifest["size_m"] <= 1200
-          assert manifest["resolution"] % 2 == 1
+          assert manifest["resolution"] in (127, 253, 505)
+          layout = manifest["landscape_layout"]
+          assert layout["components_per_axis"] * layout["sections_per_component"] * layout["quads_per_section"] + 1 == manifest["resolution"]
+          assert layout["verified_vertex_resolution"] == manifest["resolution"]
           heightmap = manifest["heightmap"]
           heightmap_path = root / heightmap["file"]
           assert heightmap_path.is_file() and heightmap_path.stat().st_size > 1000
