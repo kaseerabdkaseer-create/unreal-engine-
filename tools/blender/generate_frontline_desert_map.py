@@ -15,7 +15,7 @@ if HERE not in sys.path:
     sys.path.insert(0, HERE)
 from frontline_desert_map_math import terrain_height_m, write_heightmap_png, write_overview_preview_png, landscape_layout_for_resolution
 
-GENERATOR_VERSION = "1.2.3"
+GENERATOR_VERSION = "1.2.4"
 BASES = ((-0.322, -0.322), (0.322, 0.322))
 RESOURCE_ZONES = ((0.0, 0.0), (-0.184, -0.184), (0.184, 0.184))
 ROAD_PATHS = (
@@ -300,6 +300,11 @@ def main():
             "width": 1024,
             "height": 1024,
             "renderer": "deterministic pure-Python shaded-relief and strategic-marker raster"
+        },
+        "road_uvs": {
+            "present": True,
+            "layout": "world-scaled UVs; U follows route length, V spans road width",
+            "texture_tile_world_m": 14.0
         },
         "assets": {
             "terrain": os.path.basename(terrain_path),
