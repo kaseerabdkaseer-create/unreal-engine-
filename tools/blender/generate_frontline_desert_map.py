@@ -13,9 +13,9 @@ from mathutils import Vector
 HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
-from frontline_desert_map_math import terrain_height_m, write_heightmap_png, landscape_layout_for_resolution
+from frontline_desert_map_math import terrain_height_m, write_heightmap_png, write_overview_preview_png, landscape_layout_for_resolution
 
-GENERATOR_VERSION = "1.2.2"
+GENERATOR_VERSION = "1.2.3"
 BASES = ((-0.322, -0.322), (0.322, 0.322))
 RESOURCE_ZONES = ((0.0, 0.0), (-0.184, -0.184), (0.184, 0.184))
 ROAD_PATHS = (
@@ -139,6 +139,7 @@ def add_road_ribbon(name, path, size_m, seed, width_m=11.0):
 def add_rock_scatter(size_m, seed, count):
     rng = random.Random(seed ^ 0x5A17)
     mesh_objects = []
+    rock_points = []
     rock_material = material("FL_Desert_RockScatter", (0.30, 0.28, 0.24), 0.96)
     half = size_m * 0.5
 
@@ -172,8 +173,9 @@ def add_rock_scatter(size_m, seed, count):
         rock.rotation_euler[2] = rng.uniform(0.0, math.tau)
         rock.data.materials.append(rock_material)
         mesh_objects.append(rock)
+        rock_points.append((nx, ny))
     if not mesh_objects:
-        return None, 0
+        return None, 0, rock_points
     bpy.ops.object.select_all(action="DESELECT")
     for obj in mesh_objects:
         obj.select_set(True)
@@ -181,7 +183,7 @@ def add_rock_scatter(size_m, seed, count):
     bpy.ops.object.join()
     joined = bpy.context.object
     joined.name = "SM_DesertFront_RockScatter"
-    return joined, len(mesh_objects)
+    return joined, len(mesh_objects), rock_points
 
 
 def export_selected(objects, filepath):
@@ -194,38 +196,6 @@ def export_selected(objects, filepath):
 
 
 
-def render_overview_preview(output_path, size_m):
-    """Render a lightweight top-down visual QA image; camera/lights are not exported."""
-    scene = bpy.context.scene
-    # Workbench is deliberately used for headless CI: no GPU/Eevee device is required.
-    scene.render.engine = "BLENDER_WORKBENCH"
-    scene.render.resolution_x = 1024
-    scene.render.resolution_y = 1024
-    scene.render.resolution_percentage = 100
-    scene.render.image_settings.file_format = "PNG"
-    scene.render.image_settings.color_mode = "RGB"
-    scene.render.film_transparent = False
-    scene.render.filepath = output_path
-    scene.render.image_settings.compression = 18
-    shading = scene.display.shading
-    shading.light = "STUDIO"
-    shading.color_type = "MATERIAL"
-    shading.show_shadows = True
-    shading.show_cavity = True
-    shading.cavity_type = "WORLD"
-    shading.background_type = "WORLD"
-
-    camera_data = bpy.data.cameras.new("DesertFront_Overview_Camera")
-    camera = bpy.data.objects.new("DesertFront_Overview_Camera", camera_data)
-    scene.collection.objects.link(camera)
-    camera.location = (0.0, 0.0, size_m * 1.25)
-    camera.rotation_euler = (0.0, 0.0, 0.0)
-    camera_data.type = "ORTHO"
-    camera_data.ortho_scale = size_m * 1.08
-    scene.camera = camera
-
-    bpy.ops.render.render(write_still=True)
-    bpy.data.objects.remove(camera, do_unlink=True)
 
 
 def main():
@@ -252,7 +222,7 @@ def main():
     bpy.ops.object.join()
     road_mesh = bpy.context.object
     road_mesh.name = "SM_DesertFront_Roads"
-    rock_mesh, rock_count = add_rock_scatter(args.size_m, args.seed, max(120, int(args.size_m * 0.32)))
+    rock_mesh, rock_count, rock_points = add_rock_scatter(args.size_m, args.seed, max(120, int(args.size_m * 0.32)))
 
     terrain_path = os.path.join(output, "SM_DesertFront_Terrain.glb")
     roads_path = os.path.join(output, "SM_DesertFront_Roads.glb")
@@ -263,7 +233,10 @@ def main():
         export_selected([rock_mesh], rocks_path)
 
     preview_path = os.path.join(output, "DesertFront_Overview_Preview.png")
-    render_overview_preview(preview_path, args.size_m)
+    write_overview_preview_png(
+        height_rows, preview_path, road_paths=ROAD_PATHS, rock_points=rock_points,
+        bases=BASES, resources=RESOURCE_ZONES, width=1024, height=1024
+    )
 
     manifest = {
         "project": "FRONTLINE",
@@ -310,7 +283,7 @@ def main():
             "file": os.path.basename(preview_path),
             "width": 1024,
             "height": 1024,
-            "camera": "orthographic top-down visual QA render"
+            "renderer": "deterministic pure-Python shaded-relief and strategic-marker raster"
         },
         "assets": {
             "terrain": os.path.basename(terrain_path),
