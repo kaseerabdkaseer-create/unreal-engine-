@@ -12,6 +12,7 @@ on:
       - "tests/test_frontline_pbr_textures.py"
       - "Unreal/BuildScripts/Import-DesertFrontLandscape.py"
       - "Unreal/BuildScripts/Import-DesertFrontPBRMaterials.py"
+      - "Unreal/BuildScripts/Update-DesertFrontRoadVisibility.py"
       - "tools/blender/DESERT_FRONT_MAP_GENERATOR.md"
       - "docs/FRONTLINE_DESERT_MAP_GENERATOR_LESSONS_LEARNED_001_AR.md"
       - "docs/FRONTLINE_DESERT_MAP_GENERATOR_LESSONS_LEARNED_002_AR.md"
@@ -62,7 +63,7 @@ jobs:
           set -euo pipefail
           python3 tests/test_frontline_procedural_map_math.py -v
           python3 tests/test_frontline_pbr_textures.py
-          python3 -m py_compile Unreal/BuildScripts/Import-DesertFrontLandscape.py Unreal/BuildScripts/Import-DesertFrontVisuals.py Unreal/BuildScripts/Import-DesertFrontPBRMaterials.py tools/blender/generate_frontline_pbr_textures.py
+          python3 -m py_compile Unreal/BuildScripts/Import-DesertFrontLandscape.py Unreal/BuildScripts/Import-DesertFrontVisuals.py Unreal/BuildScripts/Import-DesertFrontPBRMaterials.py Unreal/BuildScripts/Update-DesertFrontRoadVisibility.py tools/blender/generate_frontline_pbr_textures.py
 
       - name: Generate Desert Front map meshes
         shell: bash
@@ -97,7 +98,7 @@ jobs:
           manifest = json.loads((root / "desert-front-manifest.json").read_text())
           assert manifest["project"] == "FRONTLINE"
           assert manifest["map"] == "Desert Front"
-          assert manifest["generator_version"] == "1.2.4"
+          assert manifest["generator_version"] == "1.2.5"
           assert 200 <= manifest["size_m"] <= 1200
           assert manifest["resolution"] in (127, 253, 505)
           layout = manifest["landscape_layout"]
@@ -116,6 +117,9 @@ jobs:
           assert heightmap["recommended_landscape_scale_cm"][2] > 0
           print(f"Validated Landscape heightmap: {width}x{height}, 16-bit grayscale, {heightmap_path.stat().st_size} bytes")
           assert manifest["route_count"] == 3
+          road_geometry = manifest["road_geometry"]
+          assert road_geometry["corridor_widths_m"] == [20.0, 18.0, 18.0]
+          assert road_geometry["surface_offset_m"] >= 0.10
           assert manifest["terrain_vertices"] == manifest["resolution"] ** 2
           assert manifest["terrain_triangles"] == 2 * (manifest["resolution"] - 1) ** 2
           assert len(manifest["base_markers_normalized"]) == 2
@@ -147,6 +151,7 @@ jobs:
               print(f"Validated {role}: {path.stat().st_size} bytes, {len(gltf['meshes'])} mesh(es)")
           print("FRONTLINE_DESERT_FRONT_VALIDATION=PASS")
           print(f"Map: {manifest['size_m']}m x {manifest['size_m']}m; seed={manifest['seed']}; resolution={manifest['resolution']}")
+          print(f"Road corridor widths (m): {road_geometry['corridor_widths_m']}")
           PY
 
       - name: Validate PBR texture package
