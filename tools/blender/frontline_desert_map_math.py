@@ -143,3 +143,140 @@ def landscape_layout_for_resolution(resolution: int) -> tuple[int, int, int]:
             "Unsupported Landscape resolution %s; use one of %s"
             % (resolution, sorted(LANDSCAPE_LAYOUTS))
         ) from exc
+
+
+def write_overview_preview_png(
+    height_rows: list[list[float]],
+    output_path: str,
+    road_paths=(),
+    rock_points=(),
+    bases=(),
+    resources=(),
+    width: int = 1024,
+    height: int = 1024,
+) -> None:
+    """Write a deterministic RGB shaded-relief map preview using only the Python stdlib."""
+    if not height_rows or not height_rows[0] or width < 32 or height < 32:
+        raise ValueError("Preview requires a non-empty heightmap and dimensions >= 32")
+    rows = len(height_rows)
+    cols = len(height_rows[0])
+    if any(len(row) != cols for row in height_rows):
+        raise ValueError("Heightmap rows must have equal width")
+    low = min(min(row) for row in height_rows)
+    high = max(max(row) for row in height_rows)
+    span = max(high - low, 1e-9)
+    pixels = bytearray(width * height * 3)
+
+    # North is the top edge; the same coordinate convention is recorded in the manifest.
+    for py in range(height):
+        sy = round((height - 1 - py) * (rows - 1) / max(1, height - 1))
+        sy0, sy1 = max(0, sy - 1), min(rows - 1, sy + 1)
+        for px in range(width):
+            sx = round(px * (cols - 1) / max(1, width - 1))
+            sx0, sx1 = max(0, sx - 1), min(cols - 1, sx + 1)
+            z = height_rows[sy][sx]
+            t = (z - low) / span
+            dx = height_rows[sy][sx1] - height_rows[sy][sx0]
+            dy = height_rows[sy1][sx] - height_rows[sy0][sx]
+            slope = min(1.0, math.hypot(dx, dy) / max(span * 0.025, 1e-6))
+            shade = max(0.58, min(1.12, 0.98 + (dy - dx) / max(span * 0.10, 1e-6)))
+            sand = (190.0 + 24.0 * t, 151.0 + 29.0 * t, 100.0 + 26.0 * t)
+            rock = (119.0, 111.0, 96.0)
+            blend = max(0.0, min(0.82, (slope - 0.08) * 1.4))
+            idx = (py * width + px) * 3
+            for channel in range(3):
+                value = sand[channel] * (1.0 - blend) + rock[channel] * blend
+                pixels[idx + channel] = max(0, min(255, int(value * shade)))
+
+    def point_xy(nx, ny):
+        return (
+            max(0, min(width - 1, round((nx + 1.0) * 0.5 * (width - 1)))),
+            max(0, min(height - 1, round((1.0 - ny) * 0.5 * (height - 1)))),
+        )
+
+    def stamp(cx, cy, radius, color):
+        r2 = radius * radius
+        for oy in range(-radius, radius + 1):
+            py = cy + oy
+            if py < 0 or py >= height:
+                continue
+            for ox in range(-radius, radius + 1):
+                if ox * ox + oy * oy > r2:
+                    continue
+                px = cx + ox
+                if 0 <= px < width:
+                    idx = (py * width + px) * 3
+                    pixels[idx:idx + 3] = bytes(color)
+
+    def draw_line(a, b, radius, color):
+        x0, y0 = a
+        x1, y1 = b
+        dx, dy = abs(x1 - x0), abs(y1 - y0)
+        sx = 1 if x0 < x1 else -1
+        sy = 1 if y0 < y1 else -1
+        error = dx - dy
+        while True:
+            stamp(x0, y0, radius, color)
+            if x0 == x1 and y0 == y1:
+                break
+            twice = 2 * error
+            if twice > -dy:
+                error -= dy
+                x0 += sx
+            if twice < dx:
+                error += dx
+                y0 += sy
+
+    def draw_ring(nx, ny, radius, thickness, color):
+        cx, cy = point_xy(nx, ny)
+        inner = max(0, radius - thickness)
+        outer2, inner2 = radius * radius, inner * inner
+        for oy in range(-radius, radius + 1):
+            py = cy + oy
+            if py < 0 or py >= height:
+                continue
+            for ox in range(-radius, radius + 1):
+                d2 = ox * ox + oy * oy
+                if inner2 <= d2 <= outer2:
+                    px = cx + ox
+                    if 0 <= px < width:
+                        idx = (py * width + px) * 3
+                        pixels[idx:idx + 3] = bytes(color)
+
+    # Draw road shoulders first, then the lighter drivable surface.
+    for path in road_paths:
+        coords = [point_xy(nx, ny) for nx, ny in path]
+        for a, b in zip(coords, coords[1:]):
+            draw_line(a, b, 8, (92, 75, 54))
+            draw_line(a, b, 5, (143, 119, 86))
+
+    # Decorative rocks remain outside strategic clearances by generator contract.
+    for nx, ny in rock_points:
+        cx, cy = point_xy(nx, ny)
+        stamp(cx, cy, 2, (82, 77, 68))
+
+    # Resource rings and base rings are preview-only markers, not exported gameplay actors.
+    for nx, ny in resources:
+        draw_ring(nx, ny, max(5, round(width * 0.014)), 3, (239, 187, 48))
+    base_colors = ((57, 139, 218), (205, 67, 59))
+    for index, (nx, ny) in enumerate(bases):
+        draw_ring(nx, ny, max(7, round(width * 0.026)), 4, base_colors[min(index, 1)])
+
+    raw = bytearray()
+    stride = width * 3
+    for py in range(height):
+        raw.append(0)
+        raw.extend(pixels[py * stride:(py + 1) * stride])
+
+    def png_chunk(kind: bytes, payload: bytes) -> bytes:
+        body = kind + payload
+        return (struct.pack(">I", len(payload)) + body
+                + struct.pack(">I", binascii.crc32(body) & 0xFFFFFFFF))
+
+    header = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)
+    png = (b"\\x89PNG\\r\\n\\x1a\\n"
+           + png_chunk(b"IHDR", header)
+           + png_chunk(b"IDAT", zlib.compress(bytes(raw), level=6))
+           + png_chunk(b"IEND", b""))
+    with open(output_path, "wb") as handle:
+        handle.write(png)
