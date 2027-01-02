@@ -64,7 +64,7 @@ def encode_normal(height: np.ndarray, strength: float = 10.0) -> np.ndarray:
     dx = (np.roll(height, -1, axis=1) - np.roll(height, 1, axis=1)) * (0.5 * strength)
     dy = (np.roll(height, -1, axis=0) - np.roll(height, 1, axis=0)) * (0.5 * strength)
     nx = -dx
-    ny = -dy
+    ny = dy
     nz = np.ones_like(height)
     inv = 1.0 / np.sqrt(nx * nx + ny * ny + nz * nz)
     rgb = np.stack(((nx * inv + 1.0) * 0.5,
@@ -206,7 +206,7 @@ def generate_package(output: Path, size: int, seed: int) -> dict:
         "surfaces": summaries,
         "files": files,
         "orm_channels": {"R": "Ambient Occlusion", "G": "Perceptual Roughness", "B": "Metallic"},
-        "normal_format": "Tangent-space OpenGL-style RGB normal map",
+        "normal_format": "Tangent-space DirectX-style RGB normal map (green channel inverted for Unreal)",
         "height_format": "16-bit grayscale PNG; normalized for later displacement/blend use",
         "tileable": True,
     }
