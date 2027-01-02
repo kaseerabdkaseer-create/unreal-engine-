@@ -71,3 +71,25 @@ The script refuses to overwrite an existing test map and never opens or modifies
 `FRONTLINE-mainmap.umap`. It also reads the component layout and X/Y/Z scale from the manifest.
 This import step still requires a real UE 5.9 editor run and visual/navigation review; CI syntax
 validation is not a substitute for that test.
+
+
+## Importing GLB visual meshes into the isolated test map
+
+The FRONTLINE project already enables the Interchange and Interchange Editor plugins.
+Unreal Engine 5.9 Interchange supports GLB/glTF import, and its Python asset-import workflow
+uses `AssetImportTask` and `AssetTools.import_asset_tasks`.
+
+After the Landscape test map has been created, extract the generated artifact to
+`Unreal/BuildArtifacts/DesertFront/` and run
+`Unreal/BuildScripts/Import-DesertFrontVisuals.py` from the Unreal Editor Python environment.
+
+The script:
+- imports the terrain GLB as a reference asset, without placing a duplicate terrain surface;
+- imports and places the road and rock meshes into the separate test map;
+- leaves collision disabled on those preview actors until the movement/navigation pass;
+- refuses to duplicate preview actors with the same labels;
+- never opens or modifies `FRONTLINE-mainmap.umap`.
+
+The script is syntax-checked in CI, but the Interchange import and actual UE 5.9 scene result
+still require a real editor run. The project’s local working tree and authored main map remain
+outside this automation.
