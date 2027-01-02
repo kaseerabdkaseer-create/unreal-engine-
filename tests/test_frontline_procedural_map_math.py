@@ -40,7 +40,7 @@ class FrontlineProceduralMapMathTests(unittest.TestCase):
             path = Path(directory) / "heightmap.png"
             low, high = MATH.write_heightmap_png(rows, str(path))
             data = path.read_bytes()
-        self.assertEqual(data[:8], b"\\x89PNG\\r\\n\\x1a\\n")
+        self.assertEqual(data[:8], b"\x89PNG\r\n\x1a\n")
         width, height, bit_depth, color_type, compression, filtering, interlace = struct.unpack(">IIBBBBB", data[16:29])
         self.assertEqual((width, height, bit_depth, color_type), (3, 3, 16, 0))
         self.assertEqual((low, high), (-2.0, 2.0))
