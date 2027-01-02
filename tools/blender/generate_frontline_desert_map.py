@@ -15,7 +15,7 @@ if HERE not in sys.path:
     sys.path.insert(0, HERE)
 from frontline_desert_map_math import terrain_height_m, write_heightmap_png, write_overview_preview_png, landscape_layout_for_resolution
 
-GENERATOR_VERSION = "1.2.4"
+GENERATOR_VERSION = "1.2.5"
 BASES = ((-0.322, -0.322), (0.322, 0.322))
 RESOURCE_ZONES = ((0.0, 0.0), (-0.184, -0.184), (0.184, 0.184))
 ROAD_PATHS = (
@@ -26,6 +26,9 @@ ROAD_PATHS = (
     # Industrial/service approach follows the south-east shelf.
     ((-0.322, -0.322), (-0.08, -0.52), (0.26, -0.58), (0.54, -0.30), (0.50, 0.05), (0.322, 0.322)),
 )
+
+ROAD_WIDTHS_M = (20.0, 18.0, 18.0)
+ROAD_SURFACE_OFFSET_M = 0.12
 
 
 def parse_args():
@@ -127,7 +130,7 @@ def add_road_ribbon(name, path, size_m, seed, width_m=11.0):
         for side in (-1.0, 1.0):
             x = nx * half + px * width_m * 0.5 * side
             y = ny * half + py * width_m * 0.5 * side
-            z = terrain_height_m(nx + px * width_m / size_m * side, ny + py * width_m / size_m * side, seed) + 0.08
+            z = terrain_height_m(nx + px * width_m / size_m * side, ny + py * width_m / size_m * side, seed) + ROAD_SURFACE_OFFSET_M
             vertices.append((x, y, z))
     for index in range(len(path) - 1):
         a = index * 2
@@ -227,7 +230,7 @@ def main():
     terrain = build_terrain(args.size_m, args.seed, args.resolution, height_rows)
     roads = [
         add_road_ribbon("SM_DesertFront_Route_%02d" % (i + 1), path, args.size_m, args.seed,
-                        width_m=13.0 if i == 1 else 10.0)
+                        width_m=ROAD_WIDTHS_M[i])
         for i, path in enumerate(ROAD_PATHS)
     ]
     road_mesh = roads[0]
@@ -294,6 +297,11 @@ def main():
         "base_markers_normalized": BASES,
         "resource_zones_normalized": RESOURCE_ZONES,
         "route_count": len(ROAD_PATHS),
+        "road_geometry": {
+            "corridor_widths_m": list(ROAD_WIDTHS_M),
+            "surface_offset_m": ROAD_SURFACE_OFFSET_M,
+            "width_profile": "20 m central route; 18 m northern and southern routes"
+        },
         "rock_instances": rock_count,
         "preview": {
             "file": os.path.basename(preview_path),
