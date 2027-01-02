@@ -34,6 +34,16 @@ class FrontlineProceduralMapMathTests(unittest.TestCase):
                 self.assertGreater(height, -10.0)
                 self.assertLess(height, 15.0)
 
+    def test_strategic_relief_is_visible_but_bounded(self):
+        values = [
+            MATH.terrain_height_m(-1.0 + ix * 0.05, -1.0 + iy * 0.05, 41027)
+            for ix in range(41)
+            for iy in range(41)
+        ]
+        relief = max(values) - min(values)
+        self.assertGreater(relief, 12.0)
+        self.assertLess(relief, 20.0)
+
     def test_landscape_resolutions_match_component_layout(self):
         expected = {127: (1, 2, 63), 253: (4, 1, 63), 505: (4, 2, 63)}
         for resolution, layout in expected.items():
