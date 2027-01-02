@@ -33,7 +33,7 @@ on:
       resolution:
         description: "Supported Unreal Landscape heightmap resolution: 127, 253 or 505."
         required: true
-        default: "253"
+        default: "505"
         type: string
 
 permissions:
@@ -70,7 +70,7 @@ jobs:
         env:
           MAP_SIZE: ${{ inputs.size_m || '900' }}
           MAP_SEED: ${{ inputs.seed || '41027' }}
-          MAP_RESOLUTION: ${{ inputs.resolution || '253' }}
+          MAP_RESOLUTION: ${{ inputs.resolution || '505' }}
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/frontline-desert-front"
@@ -112,6 +112,12 @@ jobs:
           assert len(manifest["base_markers_normalized"]) == 2
           assert len(manifest["resource_zones_normalized"]) == 3
           assert manifest["rock_instances"] > 0
+          preview = manifest["preview"]
+          preview_path = root / preview["file"]
+          assert preview_path.is_file() and preview_path.stat().st_size > 10000
+          assert (preview["width"], preview["height"]) == (1280, 1280)
+          assert preview_path.read_bytes()[:8] == b"\\x89PNG\\r\\n\\x1a\\n"
+          print(f"Validated visual QA preview: {preview_path.stat().st_size} bytes")
           for role, filename in manifest["assets"].items():
               if filename is None:
                   continue
