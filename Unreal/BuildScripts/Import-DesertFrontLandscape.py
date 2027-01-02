@@ -54,7 +54,7 @@ def main():
     manifest = read_manifest()
     require(manifest.get("project") == "FRONTLINE", "Wrong project manifest")
     require(manifest.get("map") == "Desert Front", "Wrong map manifest")
-    require(manifest.get("generator_version") == "1.1.0", "Unexpected generator version")
+    require(manifest.get("generator_version") == "1.2.0", "Unexpected generator version")
 
     resolution = int(manifest["resolution"])
     layout = manifest["landscape_layout"]
