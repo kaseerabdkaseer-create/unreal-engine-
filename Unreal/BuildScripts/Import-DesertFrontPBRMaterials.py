@@ -158,8 +158,10 @@ def build_surface_material(name, textures, tile_u, tile_v, landscape=False):
         usage = getattr(unreal.MaterialUsage, "MATUSAGE_LANDSCAPE", None)
         if usage is None:
             usage = getattr(unreal.MaterialUsage, "MATUSAGE_Landscape", None)
-        require(usage is not None, "This UE build does not expose Landscape material usage.")
-        editor.set_base_material_usage(material, usage, True)
+        # Landscape usage is not exposed as an enum on every UE 5.9 Python build.
+        # When available, enable it explicitly; otherwise let Landscape compile on assignment.
+        if usage is not None:
+            editor.set_base_material_usage(material, usage, True)
 
     errors = editor.recompile_material(material)
     require(not errors, "Material compile failed for " + name + ": " + "; ".join(errors))
