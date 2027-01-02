@@ -143,7 +143,7 @@ def add_rock_scatter(size_m, seed, count):
         rock.data.materials.append(rock_material)
         mesh_objects.append(rock)
     if not mesh_objects:
-        return None
+        return None, 0
     bpy.ops.object.select_all(action="DESELECT")
     for obj in mesh_objects:
         obj.select_set(True)
@@ -151,7 +151,7 @@ def add_rock_scatter(size_m, seed, count):
     bpy.ops.object.join()
     joined = bpy.context.object
     joined.name = "SM_DesertFront_RockScatter"
-    return joined
+    return joined, len(mesh_objects)
 
 
 def export_selected(objects, filepath):
@@ -183,7 +183,7 @@ def main():
     bpy.ops.object.join()
     road_mesh = bpy.context.object
     road_mesh.name = "SM_DesertFront_Roads"
-    rock_mesh = add_rock_scatter(args.size_m, args.seed, max(120, int(args.size_m * 0.32)))
+    rock_mesh, rock_count = add_rock_scatter(args.size_m, args.seed, max(120, int(args.size_m * 0.32)))
 
     terrain_path = os.path.join(output, "SM_DesertFront_Terrain.glb")
     roads_path = os.path.join(output, "SM_DesertFront_Roads.glb")
@@ -205,7 +205,7 @@ def main():
         "base_markers_normalized": BASES,
         "resource_zones_normalized": RESOURCE_ZONES,
         "route_count": len(ROAD_PATHS),
-        "rock_instances": max(120, int(args.size_m * 0.32)),
+        "rock_instances": rock_count,
         "assets": {
             "terrain": os.path.basename(terrain_path),
             "roads": os.path.basename(roads_path),
