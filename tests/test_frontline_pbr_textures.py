@@ -36,6 +36,16 @@ def main():
         assert int(height.max()) > int(height.min()), f"{name}: height map is flat"
         assert np.all(orm[:, :, 2] == 0), f"{name}: desert dielectric surface has nonzero metallic"
 
+    # Road albedo must remain visibly darker than sand at the same lighting.
+    sand_base = build_surface_maps("Sand", 128, 41027)[0].astype(np.float32)
+    road_base = build_surface_maps("Road", 128, 41027)[0].astype(np.float32)
+    luminance_weights = np.array([0.2126, 0.7152, 0.0722], dtype=np.float32)
+    sand_luma = float(np.mean(sand_base @ luminance_weights))
+    road_luma = float(np.mean(road_base @ luminance_weights))
+    assert sand_luma - road_luma >= 35.0, (
+        f"Road/sand albedo contrast is too low: {sand_luma:.1f} vs {road_luma:.1f}"
+    )
+
     with tempfile.TemporaryDirectory() as tmp:
         manifest = generate_package(pathlib.Path(tmp), 128, 41027)
         assert len(manifest["files"]) == 16
