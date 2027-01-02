@@ -247,8 +247,8 @@ def write_overview_preview_png(
     for path in road_paths:
         coords = [point_xy(nx, ny) for nx, ny in path]
         for a, b in zip(coords, coords[1:]):
-            draw_line(a, b, 8, (92, 75, 54))
-            draw_line(a, b, 5, (143, 119, 86))
+            draw_line(a, b, 11, (76, 59, 42))
+            draw_line(a, b, 7, (117, 91, 62))
 
     # Decorative rocks remain outside strategic clearances by generator contract.
     for nx, ny in rock_points:
