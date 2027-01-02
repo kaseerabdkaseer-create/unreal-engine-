@@ -1,0 +1,192 @@
+name: FRONTLINE Desert Front Map Generator
+
+on:
+  pull_request:
+    branches:
+      - integration/frontline-authored-map-procedural-environment
+    paths:
+      - "tools/blender/frontline_desert_map_math.py"
+      - "tools/blender/generate_frontline_desert_map.py"
+      - "tools/blender/generate_frontline_pbr_textures.py"
+      - "tests/test_frontline_procedural_map_math.py"
+      - "tests/test_frontline_pbr_textures.py"
+      - "Unreal/BuildScripts/Import-DesertFrontLandscape.py"
+      - "Unreal/BuildScripts/Import-DesertFrontPBRMaterials.py"
+      - "Unreal/BuildScripts/Update-DesertFrontRoadVisibility.py"
+      - "tools/blender/DESERT_FRONT_MAP_GENERATOR.md"
+      - "docs/FRONTLINE_DESERT_MAP_GENERATOR_LESSONS_LEARNED_001_AR.md"
+      - "docs/FRONTLINE_DESERT_MAP_GENERATOR_LESSONS_LEARNED_002_AR.md"
+      - ".github/workflows/frontline-desert-map-generator.yml"
+  workflow_dispatch:
+    inputs:
+      size_m:
+        description: "Explicit playable map width/depth in metres (200–1200)."
+        required: true
+        default: "900"
+        type: string
+      seed:
+        description: "Deterministic terrain seed."
+        required: true
+        default: "41027"
+        type: string
+      resolution:
+        description: "Supported Unreal Landscape heightmap resolution: 127, 253 or 505."
+        required: true
+        default: "505"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: frontline-desert-map-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  generate-map:
+    name: Generate and validate Desert Front terrain package
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Blender and Python test dependencies
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y blender python3 python3-numpy
+          blender --version | head -n 2
+          blender --background --python-expr "import numpy; print('BLENDER_NUMPY_IMPORT=PASS', numpy.__version__)"
+
+      - name: Test deterministic terrain algorithms
+        run: |
+          set -euo pipefail
+          python3 tests/test_frontline_procedural_map_math.py -v
+          python3 tests/test_frontline_pbr_textures.py
+          python3 -m py_compile Unreal/BuildScripts/Import-DesertFrontLandscape.py Unreal/BuildScripts/Import-DesertFrontVisuals.py Unreal/BuildScripts/Import-DesertFrontPBRMaterials.py Unreal/BuildScripts/Update-DesertFrontRoadVisibility.py tools/blender/generate_frontline_pbr_textures.py
+
+      - name: Generate Desert Front map meshes
+        shell: bash
+        env:
+          MAP_SIZE: ${{ inputs.size_m || '900' }}
+          MAP_SEED: ${{ inputs.seed || '41027' }}
+          MAP_RESOLUTION: ${{ inputs.resolution || '505' }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/frontline-desert-front"
+          blender --background --factory-startup --python tools/blender/generate_frontline_desert_map.py -- \
+            --output "$RUNNER_TEMP/frontline-desert-front" \
+            --size-m "$MAP_SIZE" --seed "$MAP_SEED" --resolution "$MAP_RESOLUTION"
+
+      - name: Generate 1024px tileable PBR surface library
+        shell: bash
+        env:
+          MAP_SEED: ${{ inputs.seed || '41027' }}
+        run: |
+          set -euo pipefail
+          python3 tools/blender/generate_frontline_pbr_textures.py \
+            --output "$RUNNER_TEMP/frontline-desert-front/PBR" \
+            --size 1024 --seed "$MAP_SEED"
+
+      - name: Validate Landscape heightmap, GLB geometry and map contract
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - "$RUNNER_TEMP/frontline-desert-front" <<'PY'
+          import json, pathlib, struct, sys
+          root = pathlib.Path(sys.argv[1])
+          manifest = json.loads((root / "desert-front-manifest.json").read_text())
+          assert manifest["project"] == "FRONTLINE"
+          assert manifest["map"] == "Desert Front"
+          assert manifest["generator_version"] == "1.2.5"
+          assert 200 <= manifest["size_m"] <= 1200
+          assert manifest["resolution"] in (127, 253, 505)
+          layout = manifest["landscape_layout"]
+          assert layout["components_per_axis"] * layout["sections_per_component"] * layout["quads_per_section"] + 1 == manifest["resolution"]
+          assert layout["verified_vertex_resolution"] == manifest["resolution"]
+          heightmap = manifest["heightmap"]
+          heightmap_path = root / heightmap["file"]
+          assert heightmap_path.is_file() and heightmap_path.stat().st_size > 1000
+          png = heightmap_path.read_bytes()
+          assert png[:8] == b"\x89PNG\r\n\x1a\n"
+          width, height, bit_depth, color_type, compression, filtering, interlace = struct.unpack(">IIBBBBB", png[16:29])
+          assert (width, height, bit_depth, color_type) == (manifest["resolution"], manifest["resolution"], 16, 0)
+          assert heightmap["bit_depth"] == 16
+          assert heightmap["maximum_elevation_m"] > heightmap["minimum_elevation_m"]
+          assert len(heightmap["recommended_landscape_scale_cm"]) == 3
+          assert heightmap["recommended_landscape_scale_cm"][2] > 0
+          print(f"Validated Landscape heightmap: {width}x{height}, 16-bit grayscale, {heightmap_path.stat().st_size} bytes")
+          assert manifest["route_count"] == 3
+          road_geometry = manifest["road_geometry"]
+          assert road_geometry["corridor_widths_m"] == [20.0, 18.0, 18.0]
+          assert road_geometry["surface_offset_m"] >= 0.10
+          assert manifest["terrain_vertices"] == manifest["resolution"] ** 2
+          assert manifest["terrain_triangles"] == 2 * (manifest["resolution"] - 1) ** 2
+          assert len(manifest["base_markers_normalized"]) == 2
+          assert len(manifest["resource_zones_normalized"]) == 3
+          assert manifest["rock_instances"] > 0
+          preview = manifest["preview"]
+          preview_path = root / preview["file"]
+          assert preview_path.is_file() and preview_path.stat().st_size > 10000
+          assert (preview["width"], preview["height"]) == (1024, 1024)
+          assert preview_path.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
+          print(f"Validated visual QA preview: {preview_path.stat().st_size} bytes")
+          for role, filename in manifest["assets"].items():
+              if filename is None:
+                  continue
+              path = root / filename
+              assert path.is_file() and path.stat().st_size > 1000, f"Missing generated {role}: {path}"
+              data = path.read_bytes()
+              assert data[:4] == b"glTF", f"Invalid GLB header: {path.name}"
+              magic, version, declared_size = struct.unpack_from("<4sII", data, 0)
+              assert version == 2 and declared_size == len(data), f"Invalid GLB length/version: {path.name}"
+              json_size, json_type = struct.unpack_from("<I4s", data, 12)
+              assert json_type == b"JSON", f"Missing GLB JSON chunk: {path.name}"
+              gltf = json.loads(data[20:20+json_size].decode("utf-8").rstrip(" \t\r\n\0"))
+              assert gltf.get("meshes"), f"No mesh geometry in {path.name}"
+              assert gltf.get("materials"), f"No materials in {path.name}"
+              if role == "roads":
+                  primitives = [p for mesh in gltf["meshes"] for p in mesh.get("primitives", [])]
+                  assert primitives and all("TEXCOORD_0" in p.get("attributes", {}) for p in primitives), "Road GLB is missing authored UVs"
+              print(f"Validated {role}: {path.stat().st_size} bytes, {len(gltf['meshes'])} mesh(es)")
+          print("FRONTLINE_DESERT_FRONT_VALIDATION=PASS")
+          print(f"Map: {manifest['size_m']}m x {manifest['size_m']}m; seed={manifest['seed']}; resolution={manifest['resolution']}")
+          print(f"Road corridor widths (m): {road_geometry['corridor_widths_m']}")
+          PY
+
+      - name: Validate PBR texture package
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - "$RUNNER_TEMP/frontline-desert-front/PBR" <<'PY'
+          import json, pathlib, struct, sys
+          root = pathlib.Path(sys.argv[1])
+          manifest = json.loads((root / "pbr-manifest.json").read_text())
+          assert manifest["project"] == "FRONTLINE"
+          assert manifest["generator_version"] == "1.0.0"
+          assert manifest["texture_size"] == 1024
+          assert manifest["tileable"] is True
+          assert set(manifest["surfaces"]) == {"Sand", "Gravel", "Road", "Rock"}
+          assert len(manifest["files"]) == 16
+          for role, filename in manifest["files"].items():
+              path = root / filename
+              data = path.read_bytes()
+              assert data[:8] == b"\x89PNG\r\n\x1a\n", f"Invalid PNG: {filename}"
+              width, height, depth, color, *_ = struct.unpack(">IIBBBBB", data[16:29])
+              assert (width, height) == (1024, 1024), f"Invalid dimensions: {filename}"
+              if role.endswith("_Height"):
+                  assert (depth, color) == (16, 0), f"Height map must be 16-bit grayscale: {filename}"
+              else:
+                  assert (depth, color) == (8, 2), f"PBR color map must be RGB8: {filename}"
+              assert path.stat().st_size > 1000
+          print("FRONTLINE_DESERT_PBR_PACKAGE_VALIDATION=PASS")
+          print("Surfaces=4; maps/surface=4; importable maps=BaseColor,Normal,ORM; Height=16-bit source")
+          PY
+
+      - name: Upload generated map package
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontline-desert-front-map
+          path: ${{ runner.temp }}/frontline-desert-front/
+          if-no-files-found: error
+          retention-days: 30
