@@ -1,6 +1,6 @@
 # FRONTLINE Desert Front procedural map generator
 
-This is a separate, deterministic Blender map-generation pipeline (generator v1.2.2). It does not modify the
+This is a separate, deterministic Blender map-generation pipeline (generator v1.2.3). It does not modify the
 64-model building/vehicle/environment package and does not replace the locally recovered
 `FRONTLINE-mainmap.umap`.
 
@@ -43,7 +43,7 @@ for the local map.
 
 ## Current implementation boundary
 
-The generator creates deterministic visual geometry. A separate, safe Unreal Editor Python
+The generator creates deterministic visual geometry and a pure-Python shaded-relief overview image; no Blender render engine is needed for CI preview output. A separate, safe Unreal Editor Python
 import script is now included for the Landscape heightmap. It creates a new test map and does not
 modify the user's authored main map. The following gates remain:
 - run the importer in the actual UE 5.9 editor and inspect the saved test map;
