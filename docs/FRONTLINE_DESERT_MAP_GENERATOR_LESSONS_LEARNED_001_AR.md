@@ -50,6 +50,7 @@ Because export failed before the manifest write, the manifest-not-found message 
 - `tests/test_frontline_procedural_map_math.py`
 - `.github/workflows/frontline-desert-map-generator.yml`
 - `tools/blender/DESERT_FRONT_MAP_GENERATOR.md`
+- `Unreal/BuildScripts/Import-DesertFrontLandscape.py`
 
 ## Scope boundary
 
