@@ -1011,7 +1011,7 @@ void AFrontlineGameMode::SpawnOperationWorld()
             FRotator::ZeroRotator,
             MapWorldPoint(DepositCoordinate),
             FVector::OneVector);
-        if (AFrontlineResourceDeposit* Deposit = SpawnResourceDeposit(DepositTransform))
+        if (AFrontlineResourceDeposit* Deposit = SpawnResourceDeposit(DepositTransform, nullptr, 1400))
         {
             Deposits.Add(Deposit);
         }
