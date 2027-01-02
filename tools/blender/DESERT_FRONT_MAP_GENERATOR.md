@@ -1,11 +1,13 @@
 # FRONTLINE Desert Front procedural map generator
 
-This is a separate, deterministic Blender map-generation pipeline. It does not modify the
+This is a separate, deterministic Blender map-generation pipeline (generator v1.1.0). It does not modify the
 64-model building/vehicle/environment package and does not replace the locally recovered
 `FRONTLINE-mainmap.umap`.
 
 ## Generated content
 
+- 16-bit grayscale PNG heightmap for Unreal Landscape import, with measured elevation range,
+  recommended Landscape X/Y/Z scale and actor Z offset in the manifest.
 - Terrain mesh with low-frequency basin and plateau forms, two broken ridge systems and
   deliberately smoother start/resource areas.
 - Three strategic road corridors: central basin, northern ridge approach and southern
@@ -19,14 +21,20 @@ This is a separate, deterministic Blender map-generation pipeline. It does not m
 
 ## Run
 
-Run with Blender 4+/5:
+Run with Blender 5.0.1 or a separately validated compatible release. The GitHub workflow
+installs the GLB exporter's NumPy dependency into the system Python path used by its Blender package.
+
+Run with Blender:
 
 ```bash
 blender --background --factory-startup --python tools/blender/generate_frontline_desert_map.py -- \
-  --output /tmp/frontline-desert-front --size-m 900 --seed 41027 --resolution 129
+  --output /tmp/frontline-desert-front --size-m 900 --seed 41027 --resolution 257
 ```
 
-The playable size is mandatory and explicit. Do not silently use the 900 m target for the
+The playable size is mandatory and explicit. Resolution 257 gives approximately 3.52 m between
+height samples on a 900 m map; 513 gives approximately 1.76 m at higher generation/import cost.
+The 16-bit heightmap is the intended Unreal Landscape source; GLBs are separate visual/reference
+meshes and decorative assets. Do not silently use the 900 m target for the
 recovered local 200 m map: the current local map's marker positions and floor bounds must
 first be reconciled in the same Unreal coordinate space. The 900 m default in the manual
 GitHub workflow generates a separate target-scale candidate, not an automatic replacement
@@ -35,7 +43,7 @@ for the local map.
 ## Current implementation boundary
 
 This milestone creates deterministic **visual geometry only**. It does not yet:
-- import the GLBs into the local Unreal project;
+- import the heightmap as a Landscape and GLBs into the local Unreal project;
 - modify or save any `.umap`;
 - move the user's authored base/resource actors;
 - implement height-aware unit movement, terrain collision, slope traversal or navmesh;
