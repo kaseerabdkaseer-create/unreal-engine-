@@ -274,7 +274,7 @@ def write_overview_preview_png(
                 + struct.pack(">I", binascii.crc32(body) & 0xFFFFFFFF))
 
     header = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)
-    png = (b"\\x89PNG\\r\\n\\x1a\\n"
+    png = (b"\x89PNG\r\n\x1a\n"
            + png_chunk(b"IHDR", header)
            + png_chunk(b"IDAT", zlib.compress(bytes(raw), level=6))
            + png_chunk(b"IEND", b""))
