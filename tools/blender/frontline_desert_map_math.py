@@ -1,6 +1,9 @@
 """Deterministic, engine-independent terrain functions for FRONTLINE Desert Front."""
 from __future__ import annotations
 import math
+import binascii
+import struct
+import zlib
 
 
 def _fade(t: float) -> float:
@@ -81,3 +84,37 @@ def terrain_height_m(nx: float, ny: float, seed: int) -> float:
     center_blend = 1.0 - _fade(max(0.0, min(1.0, (center_distance - 0.12) / 0.10)))
     center_anchor = raw_height_m(0.0, 0.0, seed)
     return base * (1.0 - center_blend * 0.72) + center_anchor * (center_blend * 0.72)
+
+
+def write_heightmap_png(height_rows: list[list[float]], output_path: str) -> tuple[float, float]:
+    """Write a standards-compliant 16-bit grayscale PNG for Unreal Landscape import."""
+    if not height_rows or not height_rows[0]:
+        raise ValueError("Heightmap must contain at least one sample")
+    width = len(height_rows[0])
+    if any(len(row) != width for row in height_rows):
+        raise ValueError("Heightmap rows must have equal width")
+    values = [value for row in height_rows for value in row]
+    low, high = min(values), max(values)
+    span = high - low
+    raw = bytearray()
+    for row in height_rows:
+        raw.append(0)  # PNG filter: None
+        for value in row:
+            normalized = 0.5 if span <= 1e-12 else (value - low) / span
+            sample = max(0, min(65535, int(round(normalized * 65535.0))))
+            raw.extend(struct.pack(">H", sample))
+
+    def chunk(kind: bytes, payload: bytes) -> bytes:
+        body = kind + payload
+        return struct.pack(">I", len(payload)) + body + struct.pack(">I", binascii.crc32(body) & 0xFFFFFFFF)
+
+    header = struct.pack(">IIBBBBB", width, len(height_rows), 16, 0, 0, 0, 0)
+    png = (
+        b"\\x89PNG\\r\\n\\x1a\\n"
+        + chunk(b"IHDR", header)
+        + chunk(b"IDAT", zlib.compress(bytes(raw), level=9))
+        + chunk(b"IEND", b"")
+    )
+    with open(output_path, "wb") as handle:
+        handle.write(png)
+    return low, high
