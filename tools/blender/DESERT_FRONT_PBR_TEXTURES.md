@@ -6,7 +6,7 @@ This package is the first production-material pass for the isolated Desert Front
 
 - **Sand:** fine dune ripples, broad tonal drift, fine grains and high roughness.
 - **Gravel:** pebble clusters, irregular relief and cavity variation.
-- **Road:** compacted dusty soil with subtle longitudinal wear grooves.
+- **Road:** darker compacted dusty soil with subtle longitudinal wear grooves; its albedo is deliberately separated from the lighter sand so route corridors remain readable at RTS camera distance.
 - **Rock:** layered mineral variation, fractures and stronger normal relief.
 
 Each family is generated at 1024 × 1024 and contains four maps:
