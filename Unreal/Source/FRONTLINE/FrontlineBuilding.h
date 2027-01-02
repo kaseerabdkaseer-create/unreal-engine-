@@ -9,20 +9,71 @@ class UStaticMeshComponent;
 class UFrontlineDurabilityComponent;
 class AFrontlineUnit;
 
+// Stable serialized IDs. Never reorder or reuse values from this enum.
 UENUM(BlueprintType)
 enum class EFrontlineBuildingType : uint8
 {
-    CommandHub UMETA(DisplayName = "Command Hub"),
-    Workshop UMETA(DisplayName = "Workshop"),
-    Generator UMETA(DisplayName = "Generator"),
-    Extractor UMETA(DisplayName = "Extractor"),
-    RelayBeacon UMETA(DisplayName = "Relay Beacon"),
-    Bastion UMETA(DisplayName = "Bastion"),
-    ResearchLab UMETA(DisplayName = "Research Lab"),
-    Hangar UMETA(DisplayName = "Hangar"),
-    Warehouse UMETA(DisplayName = "Warehouse"),
-    TradeExchange UMETA(DisplayName = "Trade Exchange")
+    CommandHub = 0 UMETA(DisplayName = "Command Hub"),
+    Workshop = 1 UMETA(DisplayName = "Workshop"),
+    Generator = 2 UMETA(DisplayName = "Generator"),
+    Extractor = 3 UMETA(DisplayName = "Extractor"),
+    RelayBeacon = 4 UMETA(DisplayName = "Relay Beacon"),
+    Bastion = 5 UMETA(DisplayName = "Bastion (Legacy)"),
+    ResearchLab = 6 UMETA(DisplayName = "Research Lab"),
+    Hangar = 7 UMETA(DisplayName = "Hangar"),
+    Warehouse = 8 UMETA(DisplayName = "Warehouse"),
+    TradeExchange = 9 UMETA(DisplayName = "Trade Exchange"),
+
+    OperationsCenter = 10 UMETA(DisplayName = "Operations Center"),
+    Refinery = 11 UMETA(DisplayName = "Refinery"),
+    ResourceSilo = 12 UMETA(DisplayName = "Resource Silo"),
+    AirfieldControlTower = 13 UMETA(DisplayName = "Airfield Control Tower"),
+    RepairDepot = 14 UMETA(DisplayName = "Repair Depot"),
+    ForwardOutpost = 15 UMETA(DisplayName = "Forward Outpost"),
+    StrategicSystemsComplex = 16 UMETA(DisplayName = "Strategic Systems Complex"),
+    HeavyFabricator = 17 UMETA(DisplayName = "Heavy Fabricator"),
+    PrecisionAssemblyHall = 18 UMETA(DisplayName = "Precision Assembly Hall"),
+    MaterialsFoundry = 19 UMETA(DisplayName = "Materials Foundry"),
+    PowerSubstation = 20 UMETA(DisplayName = "Power Substation"),
+    GridControlPlant = 21 UMETA(DisplayName = "Grid Control Plant"),
+    ReinforcedWarehouse = 22 UMETA(DisplayName = "Reinforced Warehouse"),
+    AutomatedServiceWorks = 23 UMETA(DisplayName = "Automated Service Works"),
+    InfrastructureBureau = 24 UMETA(DisplayName = "Infrastructure Bureau"),
+    HeavyTransportDepot = 25 UMETA(DisplayName = "Heavy Transport Depot"),
+    IndustrialResearchAnnex = 26 UMETA(DisplayName = "Industrial Research Annex"),
+    DispatchCenter = 27 UMETA(DisplayName = "Dispatch Center"),
+    ForwardSupplyDepot = 28 UMETA(DisplayName = "Forward Supply Depot"),
+    TransitHub = 29 UMETA(DisplayName = "Transit Hub"),
+    MobileWorkshopStation = 30 UMETA(DisplayName = "Mobile Workshop Station"),
+    CargoTerminal = 31 UMETA(DisplayName = "Cargo Terminal"),
+    RouteCoordinationCenter = 32 UMETA(DisplayName = "Route Coordination Center"),
+    FieldEngineeringBase = 33 UMETA(DisplayName = "Field Engineering Base"),
+    SupplyRelayStation = 34 UMETA(DisplayName = "Supply Relay Station"),
+    ExpansionCommandPost = 35 UMETA(DisplayName = "Expansion Command Post"),
+    LogisticsPlanningOffice = 36 UMETA(DisplayName = "Logistics Planning Office"),
+    AdvancedResearchCenter = 37 UMETA(DisplayName = "Advanced Research Center"),
+    DataCenter = 38 UMETA(DisplayName = "Data Center"),
+    SensorArray = 39 UMETA(DisplayName = "Sensor Array"),
+    CommunicationsAmplifier = 40 UMETA(DisplayName = "Communications Amplifier"),
+    SimulationCenter = 41 UMETA(DisplayName = "Simulation Center"),
+    MaterialsLab = 42 UMETA(DisplayName = "Materials Lab"),
+    SignalAnalysisLab = 43 UMETA(DisplayName = "Signal Analysis Lab"),
+    RemoteSurveyStation = 44 UMETA(DisplayName = "Remote Survey Station"),
+    ExperimentalSystemsLab = 45 UMETA(DisplayName = "Experimental Systems Lab"),
+    CommandArchive = 46 UMETA(DisplayName = "Command Archive")
 };
+
+// Serialized IDs above 46 are corrupt/unknown and must be rejected, not clamped
+// to an unrelated building type. This is a type registry boundary, not a buildability flag.
+namespace FrontlineBuildingTypeIds
+{
+    constexpr uint8 MaxKnownValue = 46;
+
+    inline bool IsKnownSerializedValue(const uint8 RawValue)
+    {
+        return RawValue <= MaxKnownValue;
+    }
+}
 
 UENUM(BlueprintType)
 enum class EFrontlineBuildingState : uint8

@@ -110,6 +110,7 @@ class FrontlineArtContentIntegrationTests(unittest.TestCase):
             "Hangar": "Hangar",
             "Warehouse": "Warehouse",
             "TradeExchange": "TradeExchange",
+            "StrategicSystemsComplex": "StrategicSystemsComplex",
         }
         for asset_name, enum_name in building_types.items():
             self.assertIn(
