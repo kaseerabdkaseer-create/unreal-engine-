@@ -64,6 +64,7 @@ jobs:
           python3 tests/test_frontline_environment_asset_contract.py
           python3 tests/test_frontline_art_content_integration.py
           python3 tests/test_frontline_cpp_source_regressions.py
+          python3 tests/test_frontline_authored_map_spawn_contract.py
           python3 tests/test_frontline_theatre_layout_contract.py
 
       - name: Validate Unreal descriptor, modules, local includes and feature contracts
