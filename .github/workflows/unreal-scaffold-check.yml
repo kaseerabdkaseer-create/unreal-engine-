@@ -5,6 +5,7 @@ on:
     branches:
       - unreal-cloud-migration
       - feature/air-domain-wraith-flight
+      - integration/frontline-authored-map-procedural-environment
     paths:
       - "Unreal/**"
       - "tools/blender/**"
@@ -14,6 +15,7 @@ on:
     branches:
       - main
       - feature/air-domain-wraith-flight
+      - integration/frontline-rts-validation-candidate
     paths:
       - "Unreal/**"
       - "tools/blender/**"
