@@ -178,6 +178,33 @@ FString AFrontlineGameMode::GetTheatreDisplayName() const
     }
 }
 
+AFrontlineResourceDeposit* AFrontlineGameMode::SpawnResourceDeposit(
+    const FTransform& Transform,
+    UStaticMesh* AuthoredMesh,
+    const int64 InitialAlloy)
+{
+    UWorld* World = GetWorld();
+    if (!World)
+    {
+        return nullptr;
+    }
+
+    AFrontlineResourceDeposit* Deposit = World->SpawnActor<AFrontlineResourceDeposit>(
+        AFrontlineResourceDeposit::StaticClass(),
+        Transform);
+    if (!IsValid(Deposit))
+    {
+        return nullptr;
+    }
+
+    if (IsValid(AuthoredMesh))
+    {
+        Deposit->SetAuthoredStaticMesh(AuthoredMesh);
+    }
+    Deposit->ConfigureInitialAlloy(InitialAlloy);
+    return Deposit;
+}
+
 bool AFrontlineGameMode::TrySpawnAuthoredMapOperationWorld()
 {
     UWorld* World = GetWorld();
@@ -375,16 +402,15 @@ bool AFrontlineGameMode::TrySpawnAuthoredMapOperationWorld()
     {
         UStaticMeshComponent* MarkerComponent = Marker->GetStaticMeshComponent();
         UStaticMesh* AuthoredMesh = MarkerComponent ? MarkerComponent->GetStaticMesh() : nullptr;
-        AFrontlineResourceDeposit* Deposit = World->SpawnActor<AFrontlineResourceDeposit>(
-            AFrontlineResourceDeposit::StaticClass(),
-            Marker->GetActorTransform());
+        AFrontlineResourceDeposit* Deposit = SpawnResourceDeposit(
+            Marker->GetActorTransform(),
+            AuthoredMesh,
+            1400);
         if (!IsValid(Deposit))
         {
             continue;
         }
 
-        Deposit->SetAuthoredStaticMesh(AuthoredMesh);
-        Deposit->ConfigureInitialAlloy(1400);
         AlignActorBottomToFloor(Deposit);
         Deposit->Tags.AddUnique(FName(TEXT("FRONTLINE_AUTHORED_RESOURCE")));
         Deposits.Add(Deposit);
@@ -981,13 +1007,12 @@ void AFrontlineGameMode::SpawnOperationWorld()
     TArray<AFrontlineResourceDeposit*> Deposits;
     for (const FVector& DepositCoordinate : DepositCoordinates)
     {
-        AFrontlineResourceDeposit* Deposit = World->SpawnActor<AFrontlineResourceDeposit>(
-            AFrontlineResourceDeposit::StaticClass(),
+        const FTransform DepositTransform(
+            FRotator::ZeroRotator,
             MapWorldPoint(DepositCoordinate),
-            FRotator::ZeroRotator);
-        if (IsValid(Deposit))
+            FVector::OneVector);
+        if (AFrontlineResourceDeposit* Deposit = SpawnResourceDeposit(DepositTransform))
         {
-            Deposit->ConfigureInitialAlloy(1400);
             Deposits.Add(Deposit);
         }
     }
