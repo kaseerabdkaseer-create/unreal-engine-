@@ -15,7 +15,7 @@ if HERE not in sys.path:
     sys.path.insert(0, HERE)
 from frontline_desert_map_math import terrain_height_m, write_heightmap_png, landscape_layout_for_resolution
 
-GENERATOR_VERSION = "1.2.0"
+GENERATOR_VERSION = "1.2.1"
 BASES = ((-0.322, -0.322), (0.322, 0.322))
 RESOURCE_ZONES = ((0.0, 0.0), (-0.184, -0.184), (0.184, 0.184))
 ROAD_PATHS = (
@@ -197,7 +197,7 @@ def export_selected(objects, filepath):
 def render_overview_preview(output_path, size_m):
     """Render a lightweight top-down visual QA image; camera/lights are not exported."""
     scene = bpy.context.scene
-    scene.render.engine = "BLENDER_EEVEE_NEXT"
+    scene.render.engine = "BLENDER_EEVEE"
     scene.render.resolution_x = 1280
     scene.render.resolution_y = 1280
     scene.render.resolution_percentage = 100
