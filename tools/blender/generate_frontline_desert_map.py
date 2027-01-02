@@ -124,6 +124,7 @@ def add_road_ribbon(name, path, size_m, seed, width_m=11.0):
 def add_rock_scatter(size_m, seed, count):
     rng = random.Random(seed ^ 0x5A17)
     mesh_objects = []
+    rock_material = material("FL_Desert_RockScatter", (0.30, 0.28, 0.24), 0.96)
     half = size_m * 0.5
     for index in range(count):
         nx, ny = rng.uniform(-0.94, 0.94), rng.uniform(-0.94, 0.94)
@@ -139,9 +140,27 @@ def add_rock_scatter(size_m, seed, count):
         rock.name = "DesertFront_Rock_%03d" % index
         rock.scale = (rng.uniform(1.2, 4.5), rng.uniform(1.0, 3.7), rng.uniform(0.7, 2.8))
         rock.rotation_euler[2] = rng.uniform(0.0, math.tau)
-        rock.data.materials.append(material("FL_RockScatter_%03d" % index, (0.30, 0.28, 0.24), 0.96))
+        rock.data.materials.append(rock_material)
         mesh_objects.append(rock)
-    return mesh_objects
+    if not mesh_objects:
+        return None
+    bpy.ops.object.select_all(action="DESELECT")
+    for obj in mesh_objects:
+        obj.select_set(True)
+    bpy.context.view_layer.objects.active = mesh_objects[0]
+    bpy.ops.object.join()
+    joined = bpy.context.object
+    joined.name = "SM_DesertFront_RockScatter"
+    return joined
+
+
+def export_selected(objects, filepath):
+    bpy.ops.object.select_all(action="DESELECT")
+    for obj in objects:
+        obj.select_set(True)
+    bpy.context.view_layer.objects.active = objects[0]
+    bpy.ops.export_scene.gltf(filepath=filepath, export_format="GLB", use_selection=True,
+                              export_apply=True, export_materials="EXPORT", export_yup=True)
 
 
 def main():
@@ -156,15 +175,23 @@ def main():
                         width_m=13.0 if i == 1 else 10.0)
         for i, path in enumerate(ROAD_PATHS)
     ]
-    rocks = add_rock_scatter(args.size_m, args.seed, max(120, int(args.size_m * 0.32)))
-    all_meshes = [terrain] + roads + rocks
+    road_mesh = roads[0]
     bpy.ops.object.select_all(action="DESELECT")
-    for obj in all_meshes:
+    for obj in roads:
         obj.select_set(True)
-    bpy.context.view_layer.objects.active = terrain
-    glb_path = os.path.join(output, "SM_DesertFront_Terrain.glb")
-    bpy.ops.export_scene.gltf(filepath=glb_path, export_format="GLB", use_selection=True,
-                              export_apply=True, export_materials="EXPORT", export_yup=True)
+    bpy.context.view_layer.objects.active = road_mesh
+    bpy.ops.object.join()
+    road_mesh = bpy.context.object
+    road_mesh.name = "SM_DesertFront_Roads"
+    rock_mesh = add_rock_scatter(args.size_m, args.seed, max(120, int(args.size_m * 0.32)))
+
+    terrain_path = os.path.join(output, "SM_DesertFront_Terrain.glb")
+    roads_path = os.path.join(output, "SM_DesertFront_Roads.glb")
+    rocks_path = os.path.join(output, "SM_DesertFront_RockScatter.glb")
+    export_selected([terrain], terrain_path)
+    export_selected([road_mesh], roads_path)
+    if rock_mesh:
+        export_selected([rock_mesh], rocks_path)
     manifest = {
         "project": "FRONTLINE",
         "map": "Desert Front",
@@ -178,15 +205,22 @@ def main():
         "base_markers_normalized": BASES,
         "resource_zones_normalized": RESOURCE_ZONES,
         "route_count": len(ROAD_PATHS),
-        "rock_instances": len(rocks),
-        "glb": os.path.basename(glb_path),
+        "rock_instances": max(120, int(args.size_m * 0.32)),
+        "assets": {
+            "terrain": os.path.basename(terrain_path),
+            "roads": os.path.basename(roads_path),
+            "rock_scatter": os.path.basename(rocks_path) if rock_mesh else None
+        },
         "units": "metres",
         "notes": "Terrain and scenery only. Gameplay actors and authored marker positions remain owned by the Unreal map/gameplay integration."
     }
     with open(os.path.join(output, "desert-front-manifest.json"), "w", encoding="utf-8") as handle:
         json.dump(manifest, handle, indent=2)
     print("FRONTLINE_DESERT_MAP_GENERATION=PASS")
-    print("FRONTLINE_DESERT_MAP_GLB=" + glb_path)
+    print("FRONTLINE_DESERT_MAP_TERRAIN=" + terrain_path)
+    print("FRONTLINE_DESERT_MAP_ROADS=" + roads_path)
+    if rock_mesh:
+        print("FRONTLINE_DESERT_MAP_ROCKS=" + rocks_path)
     print("FRONTLINE_DESERT_MAP_SEED=" + str(args.seed))
 
 
