@@ -29,6 +29,16 @@ for token in (
     require(game_mode, token, f"Authored-map floor/PlayerStart contract missing: {token}")
 require(game_mode_header, "void PrepareAuthoredMapPlayerStart();", "PlayerStart helper declaration missing")
 
+# Map scale must be measured and reported, never silently assumed.
+for token in (
+    "FloorWidthXMetres",
+    "FloorWidthYMetres",
+    "BaseSeparationMetres",
+    "Authored map measurements: floor",
+    "900 m floor width and 410 m base separation",
+):
+    require(game_mode, token, f"Authored-map scale diagnostic missing: {token}")
+
 # The spawn path must align each gameplay actor using its actual world bounds,
 # not a guessed pivot offset or the marker actor's raw Z.
 for token in (
