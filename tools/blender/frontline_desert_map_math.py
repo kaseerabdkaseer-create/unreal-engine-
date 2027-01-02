@@ -60,13 +60,13 @@ def _ridge(nx: float, ny: float, points: tuple[tuple[float, float], ...], width:
 
 def raw_height_m(nx: float, ny: float, seed: int) -> float:
     # A shallow basin, two broken ridge systems and broad plateau shoulders.
-    broad = fbm(nx * 2.2 + 17.0, ny * 2.2 - 9.0, seed, 4) * 2.1
-    detail = fbm(nx * 8.0 - 4.0, ny * 8.0 + 12.0, seed + 7919, 3) * 0.42
+    broad = fbm(nx * 2.2 + 17.0, ny * 2.2 - 9.0, seed, 4) * 3.2
+    detail = fbm(nx * 8.0 - 4.0, ny * 8.0 + 12.0, seed + 7919, 3) * 0.62
     north_ridge = _ridge(nx, ny, ((-0.92, 0.35), (-0.63, 0.68), (-0.25, 0.83)), 0.105)
     south_ridge = _ridge(nx, ny, ((0.20, -0.88), (0.58, -0.58), (0.91, -0.30)), 0.115)
     basin = math.exp(-((nx / 0.43) ** 2 + (ny / 0.36) ** 2))
     edge = max(abs(nx), abs(ny)) ** 3
-    return broad + detail + north_ridge * 5.2 + south_ridge * 4.7 - basin * 1.6 + edge * 1.1
+    return broad + detail + north_ridge * 8.8 + south_ridge * 8.0 - basin * 2.8 + edge * 1.8
 
 
 def terrain_height_m(nx: float, ny: float, seed: int) -> float:
