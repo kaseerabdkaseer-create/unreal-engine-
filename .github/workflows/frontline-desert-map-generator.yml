@@ -1,0 +1,114 @@
+name: FRONTLINE Desert Front Map Generator
+
+on:
+  pull_request:
+    branches:
+      - integration/frontline-authored-map-procedural-environment
+    paths:
+      - "tools/blender/frontline_desert_map_math.py"
+      - "tools/blender/generate_frontline_desert_map.py"
+      - "tests/test_frontline_procedural_map_math.py"
+      - ".github/workflows/frontline-desert-map-generator.yml"
+  workflow_dispatch:
+    inputs:
+      size_m:
+        description: "Explicit playable map width/depth in metres (200–1200)."
+        required: true
+        default: "900"
+        type: string
+      seed:
+        description: "Deterministic terrain seed."
+        required: true
+        default: "41027"
+        type: string
+      resolution:
+        description: "Odd terrain grid resolution (65–257)."
+        required: true
+        default: "129"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: frontline-desert-map-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  generate-map:
+    name: Generate and validate Desert Front terrain package
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Blender and Python test dependencies
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y blender python3
+          blender --version | head -n 2
+
+      - name: Test deterministic terrain algorithms
+        run: |
+          set -euo pipefail
+          python3 -m unittest tests/test_frontline_procedural_map_math.py -v
+
+      - name: Generate Desert Front map meshes
+        shell: bash
+        env:
+          MAP_SIZE: ${{ inputs.size_m || '900' }}
+          MAP_SEED: ${{ inputs.seed || '41027' }}
+          MAP_RESOLUTION: ${{ inputs.resolution || '129' }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/frontline-desert-front"
+          blender --background --factory-startup --python tools/blender/generate_frontline_desert_map.py -- \
+            --output "$RUNNER_TEMP/frontline-desert-front" \
+            --size-m "$MAP_SIZE" --seed "$MAP_SEED" --resolution "$MAP_RESOLUTION"
+
+      - name: Validate generated GLB geometry and map contract
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - "$RUNNER_TEMP/frontline-desert-front" <<'PY'
+          import json, pathlib, struct, sys
+          root = pathlib.Path(sys.argv[1])
+          manifest = json.loads((root / "desert-front-manifest.json").read_text())
+          assert manifest["project"] == "FRONTLINE"
+          assert manifest["map"] == "Desert Front"
+          assert manifest["generator_version"] == "1.0.0"
+          assert 200 <= manifest["size_m"] <= 1200
+          assert manifest["resolution"] % 2 == 1
+          assert manifest["route_count"] == 3
+          assert manifest["terrain_vertices"] == manifest["resolution"] ** 2
+          assert manifest["terrain_triangles"] == 2 * (manifest["resolution"] - 1) ** 2
+          assert len(manifest["base_markers_normalized"]) == 2
+          assert len(manifest["resource_zones_normalized"]) == 3
+          assert manifest["rock_instances"] > 0
+          for role, filename in manifest["assets"].items():
+              if filename is None:
+                  continue
+              path = root / filename
+              assert path.is_file() and path.stat().st_size > 1000, f"Missing generated {role}: {path}"
+              data = path.read_bytes()
+              assert data[:4] == b"glTF", f"Invalid GLB header: {path.name}"
+              magic, version, declared_size = struct.unpack_from("<4sII", data, 0)
+              assert version == 2 and declared_size == len(data), f"Invalid GLB length/version: {path.name}"
+              json_size, json_type = struct.unpack_from("<I4s", data, 12)
+              assert json_type == b"JSON", f"Missing GLB JSON chunk: {path.name}"
+              gltf = json.loads(data[20:20+json_size].decode("utf-8").rstrip(" \\t\\r\\n\\0"))
+              assert gltf.get("meshes"), f"No mesh geometry in {path.name}"
+              assert gltf.get("materials"), f"No materials in {path.name}"
+              print(f"Validated {role}: {path.stat().st_size} bytes, {len(gltf['meshes'])} mesh(es)")
+          print("FRONTLINE_DESERT_FRONT_VALIDATION=PASS")
+          print(f"Map: {manifest['size_m']}m x {manifest['size_m']}m; seed={manifest['seed']}; resolution={manifest['resolution']}")
+          PY
+
+      - name: Upload generated map package
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontline-desert-front-map
+          path: ${{ runner.temp }}/frontline-desert-front/
+          if-no-files-found: error
+          retention-days: 30
