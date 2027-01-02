@@ -415,8 +415,13 @@ bool UFrontlineSaveSubsystem::LoadGame(
 
     for (const FFrontlineSavedBuilding& Record : SaveData->Buildings)
     {
-        const EFrontlineBuildingType Type = static_cast<EFrontlineBuildingType>(
-            FMath::Min<uint8>(Record.BuildingType, static_cast<uint8>(EFrontlineBuildingType::TradeExchange)));
+        if (!FrontlineBuildingTypeIds::IsKnownSerializedValue(Record.BuildingType))
+        {
+            // Skip corrupt future/unknown IDs instead of restoring the wrong facility.
+            continue;
+        }
+
+        const EFrontlineBuildingType Type = static_cast<EFrontlineBuildingType>(Record.BuildingType);
         const EFrontlineBuildingState State = static_cast<EFrontlineBuildingState>(
             FMath::Min<uint8>(Record.BuildingState, static_cast<uint8>(EFrontlineBuildingState::Disabled)));
 
