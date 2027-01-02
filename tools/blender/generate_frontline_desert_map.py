@@ -193,6 +193,50 @@ def export_selected(objects, filepath):
                               export_apply=True, export_materials="EXPORT", export_yup=True)
 
 
+
+def render_overview_preview(output_path, size_m):
+    """Render a lightweight top-down visual QA image; camera/lights are not exported."""
+    scene = bpy.context.scene
+    scene.render.engine = "BLENDER_EEVEE_NEXT"
+    scene.render.resolution_x = 1280
+    scene.render.resolution_y = 1280
+    scene.render.resolution_percentage = 100
+    scene.render.image_settings.file_format = "PNG"
+    scene.render.image_settings.color_mode = "RGBA"
+    scene.render.film_transparent = False
+    scene.render.filepath = output_path
+    scene.render.image_settings.compression = 18
+    scene.view_settings.view_transform = "AgX"
+
+    world = scene.world or bpy.data.worlds.new("DesertFront_Preview_World")
+    scene.world = world
+    world.use_nodes = True
+    background = world.node_tree.nodes.get("Background")
+    background.inputs["Color"].default_value = (0.12, 0.15, 0.18, 1.0)
+    background.inputs["Strength"].default_value = 0.35
+
+    camera_data = bpy.data.cameras.new("DesertFront_Overview_Camera")
+    camera = bpy.data.objects.new("DesertFront_Overview_Camera", camera_data)
+    scene.collection.objects.link(camera)
+    camera.location = (0.0, 0.0, size_m * 1.25)
+    camera.rotation_euler = (0.0, 0.0, 0.0)
+    camera_data.type = "ORTHO"
+    camera_data.ortho_scale = size_m * 1.08
+    scene.camera = camera
+
+    sun_data = bpy.data.lights.new("DesertFront_Overview_Sun", type="SUN")
+    sun = bpy.data.objects.new("DesertFront_Overview_Sun", sun_data)
+    scene.collection.objects.link(sun)
+    sun.rotation_euler = (math.radians(24.0), math.radians(-18.0), math.radians(-28.0))
+    sun_data.energy = 3.0
+    sun_data.angle = math.radians(18.0)
+
+    scene.render.image_settings.color_mode = "RGB"
+    bpy.ops.render.render(write_still=True)
+    bpy.data.objects.remove(camera, do_unlink=True)
+    bpy.data.objects.remove(sun, do_unlink=True)
+
+
 def main():
     args = parse_args()
     output = os.path.abspath(args.output)
@@ -226,6 +270,10 @@ def main():
     export_selected([road_mesh], roads_path)
     if rock_mesh:
         export_selected([rock_mesh], rocks_path)
+
+    preview_path = os.path.join(output, "DesertFront_Overview_Preview.png")
+    render_overview_preview(preview_path, args.size_m)
+
     manifest = {
         "project": "FRONTLINE",
         "map": "Desert Front",
@@ -267,6 +315,12 @@ def main():
         "resource_zones_normalized": RESOURCE_ZONES,
         "route_count": len(ROAD_PATHS),
         "rock_instances": rock_count,
+        "preview": {
+            "file": os.path.basename(preview_path),
+            "width": 1280,
+            "height": 1280,
+            "camera": "orthographic top-down visual QA render"
+        },
         "assets": {
             "terrain": os.path.basename(terrain_path),
             "roads": os.path.basename(roads_path),
@@ -279,6 +333,7 @@ def main():
         json.dump(manifest, handle, indent=2)
     print("FRONTLINE_DESERT_MAP_GENERATION=PASS")
     print("FRONTLINE_DESERT_MAP_HEIGHTMAP=" + heightmap_path)
+    print("FRONTLINE_DESERT_MAP_PREVIEW=" + preview_path)
     print("FRONTLINE_DESERT_MAP_TERRAIN=" + terrain_path)
     print("FRONTLINE_DESERT_MAP_ROADS=" + roads_path)
     if rock_mesh:
