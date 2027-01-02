@@ -312,17 +312,28 @@ bool AFrontlineGameMode::TrySpawnAuthoredMapOperationWorld()
         return true;
     }
     const FVector Side(-Axis.Y, Axis.X, 0.0f);
-    const float FloorTopZ = [&FloorMarker]() -> float
+    FVector FloorBoundsOrigin = FVector::ZeroVector;
+    FVector FloorBoundsExtent = FVector::ZeroVector;
+    if (IsValid(FloorMarker))
     {
-        if (!IsValid(FloorMarker))
-        {
-            return 0.0f;
-        }
-        FVector Origin = FVector::ZeroVector;
-        FVector Extent = FVector::ZeroVector;
-        FloorMarker->GetActorBounds(false, false, Origin, Extent);
-        return Origin.Z + Extent.Z;
-    }();
+        FloorMarker->GetActorBounds(false, false, FloorBoundsOrigin, FloorBoundsExtent);
+    }
+    const float FloorTopZ = FloorBoundsOrigin.Z + FloorBoundsExtent.Z;
+    const float FloorWidthXMetres = FloorBoundsExtent.X * 2.0f / 100.0f;
+    const float FloorWidthYMetres = FloorBoundsExtent.Y * 2.0f / 100.0f;
+    const float BaseSeparationMetres = FVector::Dist2D(PlayerLocation, EnemyLocation) / 100.0f;
+
+    UE_LOG(LogTemp, Display,
+        TEXT("[FRONTLINE] Authored map measurements: floor %.1f x %.1f m; base separation %.1f m."),
+        FloorWidthXMetres,
+        FloorWidthYMetres,
+        BaseSeparationMetres);
+    if (FloorWidthXMetres < 900.0f || FloorWidthYMetres < 900.0f ||
+        BaseSeparationMetres < 410.0f)
+    {
+        UE_LOG(LogTemp, Warning,
+            TEXT("[FRONTLINE] Authored map is below the classic-RTS planning target (900 m floor width and 410 m base separation). Keep environment dressing pending until the map scale is reconciled."));
+    }
 
     const auto AlignActorBottomToFloor = [FloorTopZ](AActor* Actor)
     {
