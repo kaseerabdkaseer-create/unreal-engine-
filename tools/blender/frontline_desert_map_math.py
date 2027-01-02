@@ -124,3 +124,22 @@ def write_heightmap_png(height_rows: list[list[float]], output_path: str) -> tup
     with open(output_path, "wb") as handle:
         handle.write(png)
     return low, high
+
+
+LANDSCAPE_LAYOUTS = {
+    # Unreal Landscape: (components per axis, sections per component, quads per section).
+    127: (1, 2, 63),
+    253: (4, 1, 63),
+    505: (4, 2, 63),
+}
+
+
+def landscape_layout_for_resolution(resolution: int) -> tuple[int, int, int]:
+    """Return a known UE Landscape component layout for an exact heightmap resolution."""
+    try:
+        return LANDSCAPE_LAYOUTS[resolution]
+    except KeyError as exc:
+        raise ValueError(
+            "Unsupported Landscape resolution %s; use one of %s"
+            % (resolution, sorted(LANDSCAPE_LAYOUTS))
+        ) from exc
