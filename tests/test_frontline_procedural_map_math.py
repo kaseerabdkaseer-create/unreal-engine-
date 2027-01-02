@@ -58,7 +58,7 @@ class FrontlineProceduralMapMathTests(unittest.TestCase):
                 width=64, height=64
             )
             data = path.read_bytes()
-        self.assertEqual(data[:8], b"\\x89PNG\\r\\n\\x1a\\n")
+        self.assertEqual(data[:8], b"\x89PNG\r\n\x1a\n")
         width, height, bit_depth, color_type, compression, filtering, interlace = struct.unpack(">IIBBBBB", data[16:29])
         self.assertEqual((width, height, bit_depth, color_type), (64, 64, 8, 2))
         offset = 8
