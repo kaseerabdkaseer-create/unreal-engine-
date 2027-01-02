@@ -75,10 +75,18 @@ def main():
 
     level_editor = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
     require(level_editor is not None, "LevelEditorSubsystem is unavailable")
-    require(level_editor.new_level(TARGET_MAP), "Could not create the dedicated test map")
+    require(callable(getattr(level_editor, "new_level", None)),
+            "LevelEditorSubsystem.new_level is not exposed in this editor build")
 
     landscape_editor = unreal.get_editor_subsystem(unreal.LandscapeEditorSubsystem)
     require(landscape_editor is not None, "LandscapeEditorSubsystem is unavailable in this editor build")
+    require(callable(getattr(landscape_editor, "create_landscape", None)),
+            "LandscapeEditorSubsystem.create_landscape is not exposed in this editor build")
+    require(callable(getattr(landscape_editor, "import_heightmap_from_file", None)),
+            "LandscapeEditorSubsystem.import_heightmap_from_file is not exposed in this editor build")
+
+    # Create the isolated test map only after all required APIs are confirmed.
+    require(level_editor.new_level(TARGET_MAP), "Could not create the dedicated test map")
 
     landscape = landscape_editor.create_landscape(
         unreal.Vector(0.0, 0.0, actor_z_cm),
