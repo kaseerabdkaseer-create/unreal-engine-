@@ -36,7 +36,7 @@ def validate_heightmap(manifest):
     require(os.path.isfile(path), "Missing heightmap: " + path)
     with open(path, "rb") as handle:
         header = handle.read(29)
-    require(header[:8] == b"\\x89PNG\\r\\n\\x1a\\n", "Heightmap is not a PNG file")
+    require(header[:8] == b"\x89PNG\r\n\x1a\n", "Heightmap is not a PNG file")
     width, height, bit_depth, color_type, compression, filtering, interlace = struct.unpack(
         ">IIBBBBB", header[16:29]
     )
