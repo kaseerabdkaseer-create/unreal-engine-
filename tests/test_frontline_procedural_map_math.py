@@ -62,7 +62,7 @@ class FrontlineProceduralMapMathTests(unittest.TestCase):
         self.assertEqual(struct.unpack(">H", decoded[5:7])[0], 65535)
 
     def test_bases_and_center_have_smoother_local_areas(self):
-        for bx, by in ((-0.322, -0.322), (0.322, 0.322), (0.0, 0.0)):
+        for bx, by in ((-0.322, -0.322), (0.322, 0.322), (-0.184, -0.184), (0.184, 0.184), (0.0, 0.0)):
             centre = MATH.terrain_height_m(bx, by, 41027)
             neighbours = [
                 MATH.terrain_height_m(bx + dx, by + dy, 41027)
