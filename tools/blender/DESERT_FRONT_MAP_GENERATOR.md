@@ -1,6 +1,6 @@
 # FRONTLINE Desert Front procedural map generator
 
-This is a separate, deterministic Blender map-generation pipeline (generator v1.2.3). It does not modify the
+This is a separate, deterministic Blender map-generation pipeline (generator v1.2.5). It does not modify the
 64-model building/vehicle/environment package and does not replace the locally recovered
 `FRONTLINE-mainmap.umap`.
 
@@ -12,6 +12,8 @@ This is a separate, deterministic Blender map-generation pipeline (generator v1.
   deliberately smoother start/resource areas.
 - Three strategic road corridors: central basin, northern ridge approach and southern
   industrial/service approach.
+- Road ribbon widths are 20 m for the central route and 18 m for each side route, with a 0.12 m
+  surface offset to keep the visual mesh readable above the Landscape.
 - A seeded, filtered rock scatter that avoids base clearances, the central field and road
   corridors.
 - Separate GLBs for terrain, roads and rock scatter so Unreal can assign collision and
