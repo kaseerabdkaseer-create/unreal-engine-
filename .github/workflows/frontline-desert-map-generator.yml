@@ -30,9 +30,9 @@ on:
         default: "41027"
         type: string
       resolution:
-        description: "Odd terrain grid resolution (65–257)."
+        description: "Odd terrain grid resolution (65–513)."
         required: true
-        default: "129"
+        default: "257"
         type: string
 
 permissions:
@@ -54,8 +54,9 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y blender python3
+          sudo apt-get install -y blender python3 python3-numpy
           blender --version | head -n 2
+          blender --background --python-expr "import numpy; print('BLENDER_NUMPY_IMPORT=PASS', numpy.__version__)"
 
       - name: Test deterministic terrain algorithms
         run: |
@@ -67,7 +68,7 @@ jobs:
         env:
           MAP_SIZE: ${{ inputs.size_m || '900' }}
           MAP_SEED: ${{ inputs.seed || '41027' }}
-          MAP_RESOLUTION: ${{ inputs.resolution || '129' }}
+          MAP_RESOLUTION: ${{ inputs.resolution || '257' }}
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/frontline-desert-front"
@@ -75,7 +76,7 @@ jobs:
             --output "$RUNNER_TEMP/frontline-desert-front" \
             --size-m "$MAP_SIZE" --seed "$MAP_SEED" --resolution "$MAP_RESOLUTION"
 
-      - name: Validate generated GLB geometry and map contract
+      - name: Validate Landscape heightmap, GLB geometry and map contract
         shell: bash
         run: |
           set -euo pipefail
@@ -85,9 +86,21 @@ jobs:
           manifest = json.loads((root / "desert-front-manifest.json").read_text())
           assert manifest["project"] == "FRONTLINE"
           assert manifest["map"] == "Desert Front"
-          assert manifest["generator_version"] == "1.0.0"
+          assert manifest["generator_version"] == "1.1.0"
           assert 200 <= manifest["size_m"] <= 1200
           assert manifest["resolution"] % 2 == 1
+          heightmap = manifest["heightmap"]
+          heightmap_path = root / heightmap["file"]
+          assert heightmap_path.is_file() and heightmap_path.stat().st_size > 1000
+          png = heightmap_path.read_bytes()
+          assert png[:8] == b"\\x89PNG\\r\\n\\x1a\\n"
+          width, height, bit_depth, color_type, compression, filtering, interlace = struct.unpack(">IIBBBBB", png[16:29])
+          assert (width, height, bit_depth, color_type) == (manifest["resolution"], manifest["resolution"], 16, 0)
+          assert heightmap["bit_depth"] == 16
+          assert heightmap["maximum_elevation_m"] > heightmap["minimum_elevation_m"]
+          assert len(heightmap["recommended_landscape_scale_cm"]) == 3
+          assert heightmap["recommended_landscape_scale_cm"][2] > 0
+          print(f"Validated Landscape heightmap: {width}x{height}, 16-bit grayscale, {heightmap_path.stat().st_size} bytes")
           assert manifest["route_count"] == 3
           assert manifest["terrain_vertices"] == manifest["resolution"] ** 2
           assert manifest["terrain_triangles"] == 2 * (manifest["resolution"] - 1) ** 2
