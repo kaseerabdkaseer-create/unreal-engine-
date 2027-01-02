@@ -28,7 +28,7 @@ Run with Blender:
 
 ```bash
 blender --background --factory-startup --python tools/blender/generate_frontline_desert_map.py -- \
-  --output /tmp/frontline-desert-front --size-m 900 --seed 41027 --resolution 257
+  --output /tmp/frontline-desert-front --size-m 900 --seed 41027 --resolution 505
 ```
 
 The playable size is mandatory and explicit. Supported Landscape resolutions are 127, 253 and 505 vertices per side. The default 253 layout
