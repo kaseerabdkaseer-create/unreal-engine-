@@ -13,9 +13,9 @@ from mathutils import Vector
 HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
-from frontline_desert_map_math import terrain_height_m
+from frontline_desert_map_math import terrain_height_m, write_heightmap_png
 
-GENERATOR_VERSION = "1.0.0"
+GENERATOR_VERSION = "1.1.0"
 BASES = ((-0.322, -0.322), (0.322, 0.322))
 RESOURCE_ZONES = ((0.0, 0.18), (-0.18, -0.34), (0.18, 0.34))
 ROAD_PATHS = (
@@ -32,12 +32,12 @@ def parse_args():
     parser.add_argument("--size-m", type=float, required=True,
                         help="Measured playable width/depth in metres. Must be selected explicitly.")
     parser.add_argument("--seed", type=int, default=41027)
-    parser.add_argument("--resolution", type=int, default=129)
+    parser.add_argument("--resolution", type=int, default=257)
     values = parser.parse_args(args)
     if not 200.0 <= values.size_m <= 1200.0:
         parser.error("--size-m must be between 200 and 1200 metres")
-    if values.resolution < 65 or values.resolution > 257 or values.resolution % 2 == 0:
-        parser.error("--resolution must be an odd value from 65 to 257")
+    if values.resolution < 65 or values.resolution > 513 or values.resolution % 2 == 0:
+        parser.error("--resolution must be an odd value from 65 to 513")
     return values
 
 
@@ -61,14 +61,24 @@ def smooth_distance_to_path(px, py, path):
     return best
 
 
-def build_terrain(size_m, seed, resolution):
-    vertices, faces = [], []
-    half = size_m * 0.5
+def build_height_rows(seed, resolution):
+    rows = []
     for iy in range(resolution):
         ny = -1.0 + 2.0 * iy / (resolution - 1)
-        for ix in range(resolution):
+        rows.append([
+            terrain_height_m(-1.0 + 2.0 * ix / (resolution - 1), ny, seed)
+            for ix in range(resolution)
+        ])
+    return rows
+
+
+def build_terrain(size_m, seed, resolution, height_rows):
+    vertices, faces = [], []
+    half = size_m * 0.5
+    for iy, row in enumerate(height_rows):
+        ny = -1.0 + 2.0 * iy / (resolution - 1)
+        for ix, z in enumerate(row):
             nx = -1.0 + 2.0 * ix / (resolution - 1)
-            z = terrain_height_m(nx, ny, seed)
             vertices.append((nx * half, ny * half, z))
     for iy in range(resolution - 1):
         for ix in range(resolution - 1):
@@ -171,7 +181,10 @@ def main():
     os.makedirs(output, exist_ok=True)
     bpy.ops.object.select_all(action="SELECT")
     bpy.ops.object.delete(use_global=False)
-    terrain = build_terrain(args.size_m, args.seed, args.resolution)
+    height_rows = build_height_rows(args.seed, args.resolution)
+    heightmap_path = os.path.join(output, "HF_DesertFront_Heightmap_16bit.png")
+    height_min_m, height_max_m = write_heightmap_png(height_rows, heightmap_path)
+    terrain = build_terrain(args.size_m, args.seed, args.resolution, height_rows)
     roads = [
         add_road_ribbon("SM_DesertFront_Route_%02d" % (i + 1), path, args.size_m, args.seed,
                         width_m=13.0 if i == 1 else 10.0)
@@ -200,10 +213,30 @@ def main():
         "generator": "FRONTLINE deterministic Blender terrain generator",
         "generator_version": GENERATOR_VERSION,
         "seed": args.seed,
+        "independent_seeds": {
+            "elevation": args.seed,
+            "surface_detail": args.seed + 7919,
+            "rock_scatter": args.seed ^ 0x5A17
+        },
         "size_m": args.size_m,
         "resolution": args.resolution,
         "terrain_vertices": args.resolution * args.resolution,
         "terrain_triangles": 2 * (args.resolution - 1) * (args.resolution - 1),
+        "heightmap": {
+            "file": os.path.basename(heightmap_path),
+            "bit_depth": 16,
+            "width": args.resolution,
+            "height": args.resolution,
+            "minimum_elevation_m": height_min_m,
+            "maximum_elevation_m": height_max_m,
+            "recommended_landscape_scale_cm": [
+                args.size_m * 100.0 / (args.resolution - 1),
+                args.size_m * 100.0 / (args.resolution - 1),
+                (height_max_m - height_min_m) * 100.0 / 512.0
+            ],
+            "recommended_actor_z_m": (height_min_m + height_max_m) * 0.5,
+            "coordinate_convention": "PNG row 0 is north edge; columns increase west-to-east; center is normalized (0,0)"
+        },
         "base_markers_normalized": BASES,
         "resource_zones_normalized": RESOURCE_ZONES,
         "route_count": len(ROAD_PATHS),
@@ -219,6 +252,7 @@ def main():
     with open(os.path.join(output, "desert-front-manifest.json"), "w", encoding="utf-8") as handle:
         json.dump(manifest, handle, indent=2)
     print("FRONTLINE_DESERT_MAP_GENERATION=PASS")
+    print("FRONTLINE_DESERT_MAP_HEIGHTMAP=" + heightmap_path)
     print("FRONTLINE_DESERT_MAP_TERRAIN=" + terrain_path)
     print("FRONTLINE_DESERT_MAP_ROADS=" + roads_path)
     if rock_mesh:
