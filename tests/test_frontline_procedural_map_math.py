@@ -1,5 +1,8 @@
 import importlib.util
 import math
+import struct
+import tempfile
+import zlib
 from pathlib import Path
 import unittest
 
@@ -30,6 +33,33 @@ class FrontlineProceduralMapMathTests(unittest.TestCase):
                 self.assertTrue(math.isfinite(height))
                 self.assertGreater(height, -10.0)
                 self.assertLess(height, 15.0)
+
+    def test_heightmap_is_16_bit_grayscale_png(self):
+        rows = [[-2.0, 0.0, 2.0], [1.0, 0.5, -1.0], [2.0, 0.0, -2.0]]
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "heightmap.png"
+            low, high = MATH.write_heightmap_png(rows, str(path))
+            data = path.read_bytes()
+        self.assertEqual(data[:8], b"\\x89PNG\\r\\n\\x1a\\n")
+        width, height, bit_depth, color_type, compression, filtering, interlace = struct.unpack(">IIBBBBB", data[16:29])
+        self.assertEqual((width, height, bit_depth, color_type), (3, 3, 16, 0))
+        self.assertEqual((low, high), (-2.0, 2.0))
+        offset = 8
+        chunks = []
+        while offset < len(data):
+            length = struct.unpack(">I", data[offset:offset+4])[0]
+            kind = data[offset+4:offset+8]
+            payload = data[offset+8:offset+8+length]
+            chunks.append((kind, payload))
+            offset += 12 + length
+            if kind == b"IEND":
+                break
+        compressed = b"".join(payload for kind, payload in chunks if kind == b"IDAT")
+        decoded = zlib.decompress(compressed)
+        self.assertEqual(len(decoded), height * (1 + width * 2))
+        self.assertEqual(decoded[0], 0)
+        self.assertEqual(struct.unpack(">H", decoded[1:3])[0], 0)
+        self.assertEqual(struct.unpack(">H", decoded[5:7])[0], 65535)
 
     def test_bases_and_center_have_smoother_local_areas(self):
         for bx, by in ((-0.322, -0.322), (0.322, 0.322), (0.0, 0.0)):
