@@ -95,7 +95,7 @@ jobs:
           manifest = json.loads((root / "desert-front-manifest.json").read_text())
           assert manifest["project"] == "FRONTLINE"
           assert manifest["map"] == "Desert Front"
-          assert manifest["generator_version"] == "1.2.1"
+          assert manifest["generator_version"] == "1.2.2"
           assert 200 <= manifest["size_m"] <= 1200
           assert manifest["resolution"] in (127, 253, 505)
           layout = manifest["landscape_layout"]
@@ -122,7 +122,7 @@ jobs:
           preview = manifest["preview"]
           preview_path = root / preview["file"]
           assert preview_path.is_file() and preview_path.stat().st_size > 10000
-          assert (preview["width"], preview["height"]) == (1280, 1280)
+          assert (preview["width"], preview["height"]) == (1024, 1024)
           assert preview_path.read_bytes()[:8] == b"\\x89PNG\\r\\n\\x1a\\n"
           print(f"Validated visual QA preview: {preview_path.stat().st_size} bytes")
           for role, filename in manifest["assets"].items():
