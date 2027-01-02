@@ -15,7 +15,7 @@ if HERE not in sys.path:
     sys.path.insert(0, HERE)
 from frontline_desert_map_math import terrain_height_m, write_heightmap_png, landscape_layout_for_resolution
 
-GENERATOR_VERSION = "1.2.1"
+GENERATOR_VERSION = "1.2.2"
 BASES = ((-0.322, -0.322), (0.322, 0.322))
 RESOURCE_ZONES = ((0.0, 0.0), (-0.184, -0.184), (0.184, 0.184))
 ROAD_PATHS = (
@@ -197,23 +197,23 @@ def export_selected(objects, filepath):
 def render_overview_preview(output_path, size_m):
     """Render a lightweight top-down visual QA image; camera/lights are not exported."""
     scene = bpy.context.scene
-    scene.render.engine = "BLENDER_EEVEE"
-    scene.render.resolution_x = 1280
-    scene.render.resolution_y = 1280
+    # Workbench is deliberately used for headless CI: no GPU/Eevee device is required.
+    scene.render.engine = "BLENDER_WORKBENCH"
+    scene.render.resolution_x = 1024
+    scene.render.resolution_y = 1024
     scene.render.resolution_percentage = 100
     scene.render.image_settings.file_format = "PNG"
-    scene.render.image_settings.color_mode = "RGBA"
+    scene.render.image_settings.color_mode = "RGB"
     scene.render.film_transparent = False
     scene.render.filepath = output_path
     scene.render.image_settings.compression = 18
-    scene.view_settings.view_transform = "AgX"
-
-    world = scene.world or bpy.data.worlds.new("DesertFront_Preview_World")
-    scene.world = world
-    world.use_nodes = True
-    background = world.node_tree.nodes.get("Background")
-    background.inputs["Color"].default_value = (0.12, 0.15, 0.18, 1.0)
-    background.inputs["Strength"].default_value = 0.35
+    shading = scene.display.shading
+    shading.light = "STUDIO"
+    shading.color_type = "MATERIAL"
+    shading.show_shadows = True
+    shading.show_cavity = True
+    shading.cavity_type = "WORLD"
+    shading.background_type = "WORLD"
 
     camera_data = bpy.data.cameras.new("DesertFront_Overview_Camera")
     camera = bpy.data.objects.new("DesertFront_Overview_Camera", camera_data)
@@ -224,17 +224,8 @@ def render_overview_preview(output_path, size_m):
     camera_data.ortho_scale = size_m * 1.08
     scene.camera = camera
 
-    sun_data = bpy.data.lights.new("DesertFront_Overview_Sun", type="SUN")
-    sun = bpy.data.objects.new("DesertFront_Overview_Sun", sun_data)
-    scene.collection.objects.link(sun)
-    sun.rotation_euler = (math.radians(24.0), math.radians(-18.0), math.radians(-28.0))
-    sun_data.energy = 3.0
-    sun_data.angle = math.radians(18.0)
-
-    scene.render.image_settings.color_mode = "RGB"
     bpy.ops.render.render(write_still=True)
     bpy.data.objects.remove(camera, do_unlink=True)
-    bpy.data.objects.remove(sun, do_unlink=True)
 
 
 def main():
@@ -317,8 +308,8 @@ def main():
         "rock_instances": rock_count,
         "preview": {
             "file": os.path.basename(preview_path),
-            "width": 1280,
-            "height": 1280,
+            "width": 1024,
+            "height": 1024,
             "camera": "orthographic top-down visual QA render"
         },
         "assets": {
