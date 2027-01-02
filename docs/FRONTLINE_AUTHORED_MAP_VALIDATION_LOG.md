@@ -95,6 +95,17 @@ These are values from the user's local map report. The local `.umap` is not assu
 
 **Verification:** source-contract tests passed in run 53220537274. Unreal compile/PIE remains pending.
 
+### MAP-008 — recovered 64-asset library and authored map are local-only
+
+**Severity:** Release blocker for reproducible packaging  
+**Finding:** the GitHub repository currently contains only `Unreal/Content/README.md` under `Unreal/Content`; `Unreal/Content/FRONTLINE_Assets` and `FRONTLINE-mainmap.umap` are not present in the active branch. The local recovered package reported 2,055 files / 752.20 MB, but those files and the local asset-class inventory report have not been committed. The repository's tracked content bridge describes a separate 28-model Blender package imported under `/Game/FRONTLINE`. These two asset sets/roots must not be treated as interchangeable.
+
+The project config still uses `/Engine/Maps/Entry` as both EditorStartupMap and GameDefaultMap. This is intentional as a safe engine entry/fallback while the local authored map is not reproducibly present in source control. The authored-map code activates only when the opened level contains the tagged markers; otherwise it falls back to the existing generated theatre.
+
+**Resolution:** keep the repository public and do not upload the 752 MB local library blindly. Before packaging/release, verify asset provenance/licences and choose one reproducible route: (a) version the selected map/assets with appropriate size/LFS controls, or (b) provide a deterministic import/generation pipeline that recreates them. Only change the default map after the chosen map and all referenced assets exist in a clean checkout.
+
+**Verification:** repository directory and config inspection only. A clean clone still cannot reproduce the local 64-asset authored map.
+
 ## 3. Required local validation gate
 
 Run in this order after the source branch is synchronized:
