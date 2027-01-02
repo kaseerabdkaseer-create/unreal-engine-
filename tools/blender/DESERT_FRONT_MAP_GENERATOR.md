@@ -31,8 +31,9 @@ blender --background --factory-startup --python tools/blender/generate_frontline
   --output /tmp/frontline-desert-front --size-m 900 --seed 41027 --resolution 257
 ```
 
-The playable size is mandatory and explicit. Resolution 257 gives approximately 3.52 m between
-height samples on a 900 m map; 513 gives approximately 1.76 m at higher generation/import cost.
+The playable size is mandatory and explicit. Supported Landscape resolutions are 127, 253 and 505 vertices per side. The default 253 layout
+uses 4 x 4 components, one 63-quad section per component, and gives approximately 3.57 m between
+height samples on a 900 m map. 505 is a higher-detail option with higher generation/import cost.
 The 16-bit heightmap is the intended Unreal Landscape source; GLBs are separate visual/reference
 meshes and decorative assets. Do not silently use the 900 m target for the
 recovered local 200 m map: the current local map's marker positions and floor bounds must
@@ -52,3 +53,19 @@ This milestone creates deterministic **visual geometry only**. It does not yet:
 Those are explicit integration gates. The current gameplay code still assumes a largely
 flat movement plane in several systems, so adding a visibly uneven terrain mesh directly
 to the match before movement and collision are reconciled could make units float or clip.
+
+
+## Safe Unreal Engine 5.9 Landscape import
+
+The workflow artifact includes the heightmap and its manifest. Extract the artifact to:
+
+`Unreal/BuildArtifacts/DesertFront/`
+
+Then run `Unreal/BuildScripts/Import-DesertFrontLandscape.py` from the Unreal Editor Python environment.
+The script creates a separate map at `/Game/FRONTLINE_Assets/Maps/DesertFront_Generated_TEST`,
+imports the heightmap using the 5.9 Landscape Editor Subsystem and saves that test map.
+
+The script refuses to overwrite an existing test map and never opens or modifies
+`FRONTLINE-mainmap.umap`. It also reads the component layout and X/Y/Z scale from the manifest.
+This import step still requires a real UE 5.9 editor run and visual/navigation review; CI syntax
+validation is not a substitute for that test.
