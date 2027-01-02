@@ -1,6 +1,6 @@
 # FRONTLINE Desert Front procedural map generator
 
-This is a separate, deterministic Blender map-generation pipeline (generator v1.2.1). It does not modify the
+This is a separate, deterministic Blender map-generation pipeline (generator v1.2.2). It does not modify the
 64-model building/vehicle/environment package and does not replace the locally recovered
 `FRONTLINE-mainmap.umap`.
 
