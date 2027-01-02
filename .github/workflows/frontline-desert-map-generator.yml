@@ -52,7 +52,7 @@ jobs:
       - name: Test deterministic terrain algorithms
         run: |
           set -euo pipefail
-          python3 -m unittest tests/test_frontline_procedural_map_math.py -v
+          python3 tests/test_frontline_procedural_map_math.py -v
 
       - name: Generate Desert Front map meshes
         shell: bash
