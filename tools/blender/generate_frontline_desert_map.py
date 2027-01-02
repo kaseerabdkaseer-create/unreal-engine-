@@ -1,0 +1,194 @@
+#!/usr/bin/env python3
+"""Generate a deterministic, editor-importable Desert Front terrain GLB with Blender."""
+import argparse
+import json
+import math
+import os
+import random
+import sys
+
+import bpy
+from mathutils import Vector
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
+from frontline_desert_map_math import terrain_height_m
+
+GENERATOR_VERSION = "1.0.0"
+BASES = ((-0.322, -0.322), (0.322, 0.322))
+RESOURCE_ZONES = ((0.0, 0.0), (-0.31, -0.31), (0.31, 0.31))
+ROAD_PATHS = (
+    ((-0.322, -0.322), (-0.18, -0.16), (0.0, 0.0), (0.18, 0.16), (0.322, 0.322)),
+    ((-0.322, -0.322), (-0.52, -0.12), (-0.58, 0.20), (-0.30, 0.54), (0.322, 0.322)),
+    ((-0.322, -0.322), (-0.08, -0.52), (0.26, -0.58), (0.54, -0.30), (0.322, 0.322)),
+)
+
+
+def parse_args():
+    args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--output", required=True)
+    parser.add_argument("--size-m", type=float, required=True,
+                        help="Measured playable width/depth in metres. Must be selected explicitly.")
+    parser.add_argument("--seed", type=int, default=41027)
+    parser.add_argument("--resolution", type=int, default=129)
+    values = parser.parse_args(args)
+    if not 200.0 <= values.size_m <= 1200.0:
+        parser.error("--size-m must be between 200 and 1200 metres")
+    if values.resolution < 65 or values.resolution > 257 or values.resolution % 2 == 0:
+        parser.error("--resolution must be an odd value from 65 to 257")
+    return values
+
+
+def material(name, color, roughness):
+    mat = bpy.data.materials.new(name)
+    mat.diffuse_color = (*color, 1.0)
+    mat.use_nodes = True
+    shader = mat.node_tree.nodes.get("Principled BSDF")
+    shader.inputs["Base Color"].default_value = (*color, 1.0)
+    shader.inputs["Roughness"].default_value = roughness
+    return mat
+
+
+def smooth_distance_to_path(px, py, path):
+    best = float("inf")
+    for a, b in zip(path, path[1:]):
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        length = dx * dx + dy * dy
+        t = 0.0 if length <= 1e-12 else max(0.0, min(1.0, ((px-a[0])*dx+(py-a[1])*dy)/length))
+        best = min(best, math.hypot(px-(a[0]+t*dx), py-(a[1]+t*dy)))
+    return best
+
+
+def build_terrain(size_m, seed, resolution):
+    vertices, faces = [], []
+    half = size_m * 0.5
+    for iy in range(resolution):
+        ny = -1.0 + 2.0 * iy / (resolution - 1)
+        for ix in range(resolution):
+            nx = -1.0 + 2.0 * ix / (resolution - 1)
+            z = terrain_height_m(nx, ny, seed)
+            vertices.append((nx * half, ny * half, z))
+    for iy in range(resolution - 1):
+        for ix in range(resolution - 1):
+            a = iy * resolution + ix
+            faces.append((a, a + 1, a + resolution + 1, a + resolution))
+    mesh = bpy.data.meshes.new("DesertFront_TerrainMesh")
+    mesh.from_pydata(vertices, [], faces)
+    mesh.materials.append(material("FL_Desert_Sand", (0.52, 0.43, 0.29), 0.92))
+    mesh.materials.append(material("FL_Desert_Gravel", (0.34, 0.31, 0.25), 0.88))
+    mesh.materials.append(material("FL_Desert_Rock", (0.29, 0.28, 0.25), 0.94))
+    mesh.update()
+    obj = bpy.data.objects.new("SM_DesertFront_Terrain", mesh)
+    bpy.context.collection.objects.link(obj)
+    for polygon in mesh.polygons:
+        center = polygon.center
+        slope = polygon.normal.z
+        normalized_height = center.z
+        if slope < 0.91 or normalized_height > 3.2:
+            polygon.material_index = 2
+        elif slope < 0.975 or normalized_height < -0.7:
+            polygon.material_index = 1
+        else:
+            polygon.material_index = 0
+    return obj
+
+
+def add_road_ribbon(name, path, size_m, seed, width_m=11.0):
+    half = size_m * 0.5
+    vertices, faces = [], []
+    for index, (nx, ny) in enumerate(path):
+        before = path[max(0, index - 1)]
+        after = path[min(len(path) - 1, index + 1)]
+        dx, dy = after[0] - before[0], after[1] - before[1]
+        length = math.hypot(dx, dy) or 1.0
+        px, py = -dy / length, dx / length
+        for side in (-1.0, 1.0):
+            x = nx * half + px * width_m * 0.5 * side
+            y = ny * half + py * width_m * 0.5 * side
+            z = terrain_height_m(nx + px * width_m / size_m * side, ny + py * width_m / size_m * side, seed) + 0.08
+            vertices.append((x, y, z))
+    for index in range(len(path) - 1):
+        a = index * 2
+        faces.append((a, a + 1, a + 3, a + 2))
+    mesh = bpy.data.meshes.new(name + "_Mesh")
+    mesh.from_pydata(vertices, [], faces)
+    mesh.materials.append(material("FL_Faded_Service_Road", (0.22, 0.21, 0.19), 0.96))
+    mesh.update()
+    obj = bpy.data.objects.new(name, mesh)
+    bpy.context.collection.objects.link(obj)
+    return obj
+
+
+def add_rock_scatter(size_m, seed, count):
+    rng = random.Random(seed ^ 0x5A17)
+    mesh_objects = []
+    half = size_m * 0.5
+    for index in range(count):
+        nx, ny = rng.uniform(-0.94, 0.94), rng.uniform(-0.94, 0.94)
+        if any(math.hypot(nx - bx, ny - by) < 0.13 for bx, by in BASES):
+            continue
+        if any(smooth_distance_to_path(nx, ny, path) < 0.055 for path in ROAD_PATHS):
+            continue
+        if math.hypot(nx, ny) < 0.14:
+            continue
+        z = terrain_height_m(nx, ny, seed)
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=1.0, location=(nx * half, ny * half, z + 0.8))
+        rock = bpy.context.object
+        rock.name = "DesertFront_Rock_%03d" % index
+        rock.scale = (rng.uniform(1.2, 4.5), rng.uniform(1.0, 3.7), rng.uniform(0.7, 2.8))
+        rock.rotation_euler[2] = rng.uniform(0.0, math.tau)
+        rock.data.materials.append(material("FL_RockScatter_%03d" % index, (0.30, 0.28, 0.24), 0.96))
+        mesh_objects.append(rock)
+    return mesh_objects
+
+
+def main():
+    args = parse_args()
+    output = os.path.abspath(args.output)
+    os.makedirs(output, exist_ok=True)
+    bpy.ops.object.select_all(action="SELECT")
+    bpy.ops.object.delete(use_global=False)
+    terrain = build_terrain(args.size_m, args.seed, args.resolution)
+    roads = [
+        add_road_ribbon("SM_DesertFront_Route_%02d" % (i + 1), path, args.size_m, args.seed,
+                        width_m=13.0 if i == 1 else 10.0)
+        for i, path in enumerate(ROAD_PATHS)
+    ]
+    rocks = add_rock_scatter(args.size_m, args.seed, max(120, int(args.size_m * 0.32)))
+    all_meshes = [terrain] + roads + rocks
+    bpy.ops.object.select_all(action="DESELECT")
+    for obj in all_meshes:
+        obj.select_set(True)
+    bpy.context.view_layer.objects.active = terrain
+    glb_path = os.path.join(output, "SM_DesertFront_Terrain.glb")
+    bpy.ops.export_scene.gltf(filepath=glb_path, export_format="GLB", use_selection=True,
+                              export_apply=True, export_materials="EXPORT", export_yup=True)
+    manifest = {
+        "project": "FRONTLINE",
+        "map": "Desert Front",
+        "generator": "FRONTLINE deterministic Blender terrain generator",
+        "generator_version": GENERATOR_VERSION,
+        "seed": args.seed,
+        "size_m": args.size_m,
+        "resolution": args.resolution,
+        "terrain_vertices": args.resolution * args.resolution,
+        "terrain_triangles": 2 * (args.resolution - 1) * (args.resolution - 1),
+        "base_markers_normalized": BASES,
+        "resource_zones_normalized": RESOURCE_ZONES,
+        "route_count": len(ROAD_PATHS),
+        "rock_instances": len(rocks),
+        "glb": os.path.basename(glb_path),
+        "units": "metres",
+        "notes": "Terrain and scenery only. Gameplay actors and authored marker positions remain owned by the Unreal map/gameplay integration."
+    }
+    with open(os.path.join(output, "desert-front-manifest.json"), "w", encoding="utf-8") as handle:
+        json.dump(manifest, handle, indent=2)
+    print("FRONTLINE_DESERT_MAP_GENERATION=PASS")
+    print("FRONTLINE_DESERT_MAP_GLB=" + glb_path)
+    print("FRONTLINE_DESERT_MAP_SEED=" + str(args.seed))
+
+
+if __name__ == "__main__":
+    main()
