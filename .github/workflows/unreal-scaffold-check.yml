@@ -6,6 +6,7 @@ on:
       - unreal-cloud-migration
       - feature/air-domain-wraith-flight
       - integration/frontline-authored-map-procedural-environment
+      - feature/frontline-building-registry-foundation
     paths:
       - "Unreal/**"
       - "tools/blender/**"
@@ -16,6 +17,7 @@ on:
       - main
       - feature/air-domain-wraith-flight
       - integration/frontline-rts-validation-candidate
+      - integration/frontline-authored-map-procedural-environment
     paths:
       - "Unreal/**"
       - "tools/blender/**"
