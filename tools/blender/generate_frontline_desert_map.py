@@ -13,7 +13,7 @@ from mathutils import Vector
 HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
-from frontline_desert_map_math import terrain_height_m, write_heightmap_png
+from frontline_desert_map_math import terrain_height_m, write_heightmap_png, landscape_layout_for_resolution
 
 GENERATOR_VERSION = "1.1.0"
 BASES = ((-0.322, -0.322), (0.322, 0.322))
@@ -35,12 +35,14 @@ def parse_args():
     parser.add_argument("--size-m", type=float, required=True,
                         help="Measured playable width/depth in metres. Must be selected explicitly.")
     parser.add_argument("--seed", type=int, default=41027)
-    parser.add_argument("--resolution", type=int, default=257)
+    parser.add_argument("--resolution", type=int, default=253)
     values = parser.parse_args(args)
     if not 200.0 <= values.size_m <= 1200.0:
         parser.error("--size-m must be between 200 and 1200 metres")
-    if values.resolution < 65 or values.resolution > 513 or values.resolution % 2 == 0:
-        parser.error("--resolution must be an odd value from 65 to 513")
+    try:
+        landscape_layout_for_resolution(values.resolution)
+    except ValueError as exc:
+        parser.error(str(exc))
     return values
 
 
@@ -197,6 +199,7 @@ def main():
     os.makedirs(output, exist_ok=True)
     bpy.ops.object.select_all(action="SELECT")
     bpy.ops.object.delete(use_global=False)
+    components_per_axis, sections_per_component, quads_per_section = landscape_layout_for_resolution(args.resolution)
     height_rows = build_height_rows(args.seed, args.resolution)
     heightmap_path = os.path.join(output, "HF_DesertFront_Heightmap_16bit.png")
     height_min_m, height_max_m = write_heightmap_png(height_rows, heightmap_path)
@@ -236,6 +239,13 @@ def main():
         },
         "size_m": args.size_m,
         "resolution": args.resolution,
+        "landscape_layout": {
+            "components_per_axis": components_per_axis,
+            "sections_per_component": sections_per_component,
+            "quads_per_section": quads_per_section,
+            "total_components": components_per_axis * components_per_axis,
+            "verified_vertex_resolution": components_per_axis * sections_per_component * quads_per_section + 1
+        },
         "terrain_vertices": args.resolution * args.resolution,
         "terrain_triangles": 2 * (args.resolution - 1) * (args.resolution - 1),
         "heightmap": {
