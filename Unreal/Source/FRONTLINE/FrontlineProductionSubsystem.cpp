@@ -323,8 +323,13 @@ void UFrontlineProductionSubsystem::RestoreQueueState(
     TMap<TWeakObjectPtr<AFrontlineBuilding>, int32> QueueCounts;
     for (const FFrontlineProductionQueueSaveData& Record : SavedItems)
     {
-        const EFrontlineBuildingType FacilityType = static_cast<EFrontlineBuildingType>(
-            FMath::Min<uint8>(Record.FacilityType, static_cast<uint8>(EFrontlineBuildingType::TradeExchange)));
+        if (!FrontlineBuildingTypeIds::IsKnownSerializedValue(Record.FacilityType))
+        {
+            // Ignore invalid facility IDs; never redirect a queue to Trade Exchange.
+            continue;
+        }
+
+        const EFrontlineBuildingType FacilityType = static_cast<EFrontlineBuildingType>(Record.FacilityType);
 
         AFrontlineBuilding* MatchingFacility = nullptr;
         float BestDistanceSquared = FMath::Square(25.0f);
