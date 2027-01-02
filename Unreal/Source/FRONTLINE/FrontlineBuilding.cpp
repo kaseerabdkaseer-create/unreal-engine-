@@ -35,6 +35,8 @@ AFrontlineBuilding::AFrontlineBuilding()
     static ConstructorHelpers::FObjectFinder<UStaticMesh> HangarAsset(TEXT("/Game/FRONTLINE/Buildings/SM_Hangar.SM_Hangar"));
     static ConstructorHelpers::FObjectFinder<UStaticMesh> WarehouseAsset(TEXT("/Game/FRONTLINE/Buildings/SM_Warehouse.SM_Warehouse"));
     static ConstructorHelpers::FObjectFinder<UStaticMesh> TradeAsset(TEXT("/Game/FRONTLINE/Buildings/SM_TradeExchange.SM_TradeExchange"));
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> StrategicSystemsComplexAsset(
+        TEXT("/Game/FRONTLINE/Buildings/SM_StrategicSystemsComplex.SM_StrategicSystemsComplex"));
 
     if (CommandHubAsset.Succeeded()) BuildingVisuals.Add(EFrontlineBuildingType::CommandHub, CommandHubAsset.Object);
     if (WorkshopAsset.Succeeded()) BuildingVisuals.Add(EFrontlineBuildingType::Workshop, WorkshopAsset.Object);
@@ -46,6 +48,10 @@ AFrontlineBuilding::AFrontlineBuilding()
     if (HangarAsset.Succeeded()) BuildingVisuals.Add(EFrontlineBuildingType::Hangar, HangarAsset.Object);
     if (WarehouseAsset.Succeeded()) BuildingVisuals.Add(EFrontlineBuildingType::Warehouse, WarehouseAsset.Object);
     if (TradeAsset.Succeeded()) BuildingVisuals.Add(EFrontlineBuildingType::TradeExchange, TradeAsset.Object);
+    if (StrategicSystemsComplexAsset.Succeeded())
+    {
+        BuildingVisuals.Add(EFrontlineBuildingType::StrategicSystemsComplex, StrategicSystemsComplexAsset.Object);
+    }
 
     ModelHeight = GetDefaultModelHeight(BuildingType);
     UpdateVisualScale();
