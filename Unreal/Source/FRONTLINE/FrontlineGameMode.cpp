@@ -464,16 +464,6 @@ bool AFrontlineGameMode::TrySpawnAuthoredMapOperationWorld()
         return true;
     }
 
-    PlayerMarker->SetActorEnableCollision(false);
-    PlayerMarker->SetActorHiddenInGame(true);
-    EnemyMarker->SetActorEnableCollision(false);
-    EnemyMarker->SetActorHiddenInGame(true);
-    for (AStaticMeshActor* Marker : ResourceMarkers)
-    {
-        Marker->SetActorEnableCollision(false);
-        Marker->SetActorHiddenInGame(true);
-    }
-
     const auto SpawnUnit = [World, FloorTopZ, AlignActorBottomToFloor](
         const FVector& Location,
         const bool bFriendly,
@@ -509,9 +499,25 @@ bool AFrontlineGameMode::TrySpawnAuthoredMapOperationWorld()
 
     AFrontlineUnit* FriendlySurveyorBase = SpawnUnit(
         FriendlySurveyorLocation, true, EFrontlineUnitRole::Surveyor);
-    SpawnUnit(FriendlyEngineerLocation, true, EFrontlineUnitRole::Engineer);
+    AFrontlineUnit* FriendlyEngineer = SpawnUnit(
+        FriendlyEngineerLocation, true, EFrontlineUnitRole::Engineer);
     AFrontlineUnit* RivalSurveyorBase = SpawnUnit(
         RivalSurveyorLocation, false, EFrontlineUnitRole::Surveyor);
+
+    if (!IsValid(FriendlySurveyorBase) ||
+        !IsValid(FriendlyEngineer) ||
+        !IsValid(RivalSurveyorBase))
+    {
+        if (IsValid(FriendlySurveyorBase)) FriendlySurveyorBase->Destroy();
+        if (IsValid(FriendlyEngineer)) FriendlyEngineer->Destroy();
+        if (IsValid(RivalSurveyorBase)) RivalSurveyorBase->Destroy();
+        for (AFrontlineRelayBeacon* Relay : Relays) Relay->Destroy();
+        for (AFrontlineResourceDeposit* Deposit : Deposits) Deposit->Destroy();
+        FriendlyHub->Destroy();
+        RivalHub->Destroy();
+        UE_LOG(LogTemp, Error, TEXT("[FRONTLINE] Required starting units could not be created; temporary gameplay actors were removed and authored markers were preserved."));
+        return true;
+    }
 
     if (AFrontlineSurveyorUnit* Surveyor = Cast<AFrontlineSurveyorUnit>(FriendlySurveyorBase);
         IsValid(Surveyor) && IsValid(FriendlyStartingDeposit))
@@ -522,6 +528,16 @@ bool AFrontlineGameMode::TrySpawnAuthoredMapOperationWorld()
         IsValid(Surveyor) && IsValid(RivalStartingDeposit))
     {
         Surveyor->BeginSupplyRun(RivalStartingDeposit);
+    }
+
+    PlayerMarker->SetActorEnableCollision(false);
+    PlayerMarker->SetActorHiddenInGame(true);
+    EnemyMarker->SetActorEnableCollision(false);
+    EnemyMarker->SetActorHiddenInGame(true);
+    for (AStaticMeshActor* Marker : ResourceMarkers)
+    {
+        Marker->SetActorEnableCollision(false);
+        Marker->SetActorHiddenInGame(true);
     }
 
     // Keep the map's authored PlayerStart out of the central resource field.
