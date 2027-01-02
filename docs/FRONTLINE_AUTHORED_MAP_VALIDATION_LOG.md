@@ -49,6 +49,15 @@ These are values from the user's local map report. The local `.umap` is not assu
 
 **Verification:** source review only. Exercise failure paths in Unreal if practical; normal-path PIE is still required.
 
+### MAP-007 — authored-map scale was not visible in the runtime log
+
+**Severity:** Medium  
+**Finding:** the local authored map's 200 m floor and approximately 198 m base separation were known from the local inventory, but the game did not report those dimensions when the authored map path started.
+
+**Source response:** the authored-map path now logs measured floor width/height and base separation in metres, then emits a warning when it is below the 900 m floor-width / 410 m base-separation planning target. This is diagnostic only; it does not silently resize the user's level.
+
+**Verification:** the authored-map source-contract test checks these diagnostics and passed in run 53220730012. The actual runtime log values still require PIE.
+
 ### MAP-003 — playable map scale is below the project's classic-RTS target
 
 **Severity:** High  
@@ -102,7 +111,7 @@ Run in this order after the source branch is synchronized:
 ## 4. CI and merge status
 
 - A source commit is not a successful build.
-- GitHub Actions source-contract run **53220537274** passed on commit `db8e00ab5866bd4f68dc4ef351eb6e381b6837c6`. The focused contract tests and the Unreal descriptor/source checks both completed successfully.
+- GitHub Actions source-contract run **53220730012** passed on commit `51c8a0fae96c9e34beaff135577da9b08a7757c8`. The focused contract tests and the Unreal descriptor/source checks both completed successfully.
 - The new `tests/test_frontline_authored_map_spawn_contract.py` checks bounds-based grounding, safe spawn ordering, cleanup on required actor failure and exact mesh-injection APIs.
 - The legacy resource stock tests were updated to verify the shared `SpawnResourceDeposit` helper and explicit 1400-alloy stock for both authored and theatre maps.
 - This is a **source-contract CI pass only**. It is not a C++ compile, Unreal Editor test, PIE test or Android build.
