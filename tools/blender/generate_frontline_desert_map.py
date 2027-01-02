@@ -113,6 +113,11 @@ def build_terrain(size_m, seed, resolution, height_rows):
 def add_road_ribbon(name, path, size_m, seed, width_m=11.0):
     half = size_m * 0.5
     vertices, faces = [], []
+    cumulative_m = [0.0]
+    for index in range(1, len(path)):
+        dx = (path[index][0] - path[index - 1][0]) * half
+        dy = (path[index][1] - path[index - 1][1]) * half
+        cumulative_m.append(cumulative_m[-1] + math.hypot(dx, dy))
     for index, (nx, ny) in enumerate(path):
         before = path[max(0, index - 1)]
         after = path[min(len(path) - 1, index + 1)]
@@ -129,12 +134,23 @@ def add_road_ribbon(name, path, size_m, seed, width_m=11.0):
         faces.append((a, a + 1, a + 3, a + 2))
     mesh = bpy.data.meshes.new(name + "_Mesh")
     mesh.from_pydata(vertices, [], faces)
+    # The road ribbons are generated meshes, so author explicit world-scaled UVs.
+    # This keeps the PBR material detailed without depending on importer-generated UVs.
+    uv_layer = mesh.uv_layers.new(name="UVMap")
+    tile_world_m = 14.0
+    for polygon in mesh.polygons:
+        segment = polygon.index
+        u0 = cumulative_m[segment] / tile_world_m
+        u1 = cumulative_m[segment + 1] / tile_world_m
+        v0, v1 = 0.0, width_m / tile_world_m
+        loop_uvs = ((u0, v0), (u0, v1), (u1, v1), (u1, v0))
+        for loop_index, uv in zip(polygon.loop_indices, loop_uvs):
+            uv_layer.data[loop_index].uv = uv
     mesh.materials.append(material("FL_Faded_Service_Road", (0.22, 0.21, 0.19), 0.96))
     mesh.update()
     obj = bpy.data.objects.new(name, mesh)
     bpy.context.collection.objects.link(obj)
     return obj
-
 
 def add_rock_scatter(size_m, seed, count):
     rng = random.Random(seed ^ 0x5A17)
